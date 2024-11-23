@@ -1,0 +1,68 @@
+#pragma once
+
+#ifndef EARENDIL_PLUGINS_D3D12_GAL_SERVICE_H
+#define EARENDIL_PLUGINS_D3D12_GAL_SERVICE_H
+
+#include <graphics/IGraphicsService.h>
+#include <vector> // std::vector
+#include <memory> // std::shared_ptr
+#include <wrl.h> // ComPtr
+
+#include "DXGI/DXGIVersion.h" // DXGI_MAX_VERSION
+
+namespace Earendil::D3D12GAL
+{
+	class DXGIGraphicsDevice;
+
+	class D3D12GALService final : public Earendil::Graphics::IGraphicsService
+	{
+	public:
+		[[nodiscard]] virtual const std::string_view GetAPIName() const override
+		{
+			return D3D12GALService::API_NAME;
+		}
+
+		// Inherited via IGraphicsService
+		void Initialize(bool DebugEnabled) override;
+		void Deinitialize() override;
+		void BeforeRenderFrame() override;
+		std::shared_ptr<Earendil::Graphics::IGraphicsDevice> GetGraphicsDeviceByIndex(std::size_t Index) const override;
+		std::shared_ptr<Earendil::Graphics::IGraphicsDevice> GetSoftwareDevice() override;
+		std::size_t GetGraphicsDevicesCount() const override;
+		void *GetWindow() const override;
+		bool SetWindow(void *Window) override;
+		bool IsDebugEnabled() const override;
+
+
+	private:
+		void InitializeDebugLayer();
+		void InitializeDXGIFactory();
+		void InitializeAdapters();
+		void DeinitializeDebugLayer();
+		void DeinitializeDXGIFactory();
+
+		// Call this on each frame, before render, and recreate DXGI factory if the return value is true
+		// Source : https://github.com/microsoft/DirectX-Graphics-Samples/blob/master/Samples/Desktop/D3D12xGPU/src/D3D12xGPU.cpp
+		bool QueryAdapterChanged();
+
+	public:
+		static constexpr inline const char *const API_NAME{ "D3D12" };
+
+	private:
+		// IDXGIFactory and IDXGIFactory1 usages shouldn't be mixed in the same application
+		// Source : https://learn.microsoft.com/fr-fr/windows/win32/api/dxgi/nf-dxgi-createdxgifactory1
+		Microsoft::WRL::ComPtr<IDXGIFactory1> Factory{ nullptr };
+		std::vector<std::shared_ptr<DXGIGraphicsDevice>> Adapters{};
+
+		// Set during Initialize, can be used to enable API validation and debug layers, and to enable certain API messages
+		bool DebugEnabled{ false };
+		// With DXGI 1.6, IDXGIFactory7 has a RegisterAdaptersChangedEvent method
+#if DXGI_MAX_VERSION >= 6
+		HANDLE AdaptersChangedEvent{ INVALID_HANDLE_VALUE };
+		DWORD AdaptersChangedEventToken{ 0 };
+#endif
+	};
+}
+
+#endif // EARENDIL_PLUGINS_D3D12_GAL_SERVICE_H
+

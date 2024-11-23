@@ -1,0 +1,53 @@
+include(GenerateExportHeader)
+
+if (CMAKE_PROJECT_VERSION)
+    set(EARENDIL_VERSION ${CMAKE_PROJECT_VERSION})
+else(CMAKE_PROJECT_VERSION)
+    set(EARENDIL_VERSION 1)
+endif(CMAKE_PROJECT_VERSION)
+
+
+if(CMAKE_SYSTEM MATCHES Windows)
+   set(EARENDIL_PLATFORM_NAME "Windows")
+   set(EARENDIL_PLATFORM_WINDOWS ON)
+elseif(CMAKE_HOST_SYSTEM MATCHES Linux)
+   set(EARENDIL_PLATFORM_NAME "Linux")
+   set(EARENDIL_PLATFORM_LINUX ON)
+elseif(CMAKE_HOST_SYSTEM MATCHES Darwin)
+   set(EARENDIL_PLATFORM_NAME "MacOS")
+   set(EARENDIL_PLATFORM_MAC_OS ON)
+elseif(CMAKE_HOST_SYSTEM MATCHES Android)
+   set(EARENDIL_PLATFORM_NAME "Android")
+   set(EARENDIL_PLATFORM_ANDROID ON)
+else(CMAKE_SYSTEM MATCHES Windows)
+   set(EARENDIL_PLATFORM_NAME "Unknown")
+endif(CMAKE_SYSTEM MATCHES Windows)
+
+if(CMAKE_BUILD_TYPE STREQUAL "Debug")
+    set(EARENDIL_DEBUG ON)
+endif(CMAKE_BUILD_TYPE STREQUAL "Debug")
+
+
+
+configure_file("${CMAKE_CURRENT_SOURCE_DIR}/CommonDefines.h.in" "${CMAKE_CURRENT_SOURCE_DIR}/include/common/CommonDefines.h" @ONLY)
+
+add_library(Earendil SHARED "include/common/CommonDefines.h" "include/plugin/CommonPlugin.h" "include/plugin/IPlugin.h" "include/plugin/PluginManager.h" "src/plugin/PluginManager.cpp" "include/plugin/PluginDescriptor.h" "src/plugin/PluginDescriptor.cpp" "include/common/Result.h" $<$<PLATFORM_ID:Windows>:src/plugin/Windows/PluginManager_Windows.cpp> "include/graphics/IGraphicsDevice.h" "src/graphics/IGraphicsDevice.cpp" "include/graphics/IGraphicsOutputDevice.h" "src/graphics/IGraphicsOutputDevice.cpp" "include/graphics/DisplayMode.h" "include/service/ServiceRegistry.h" "src/service/ServiceRegistry.cpp" "include/service/Service.h"  "include/graphics/IGraphicsService.h" "include/common/Asserts.h") # Use CONFIGURE_DEPENDS
+generate_export_header(Earendil EXPORT_MACRO_NAME "EARENDIL_API" EXPORT_FILE_NAME "${CMAKE_CURRENT_SOURCE_DIR}/include/common/EarendilExport.h")
+
+target_link_libraries(Earendil PRIVATE spdlog::spdlog)
+
+include_directories(Earendil PRIVATE
+    $<BUILD_INTERFACE:${CMAKE_SOURCE_DIR}/core/include>
+    $<INSTALL_INTERFACE:/include/${LIBRARY_NAME}>
+)
+include_directories(Earendil PUBLIC
+    $<BUILD_INTERFACE:${CMAKE_SOURCE_DIR}/core/include>
+    $<INSTALL_INTERFACE:include>
+)
+
+target_include_directories(Earendil PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")
+
+install(TARGETS Earendil
+    RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+    LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
+)

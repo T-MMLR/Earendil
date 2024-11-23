@@ -1,0 +1,4 @@
+add_library(D3D12GAL SHARED "D3D12GAL.cpp" "D3D12GAL.h" "D3D12GALService.h" "D3D12GALService.cpp" "DXGI/DXGIGraphicsDevice.h" "DXGI/DXGIGraphicsDevice.cpp" "DXGI/DXGIVersion.h" "DXGI/DXGIOutputDevice.h")
+add_dependencies(D3D12GAL Earendil)
+target_link_libraries(D3D12GAL Earendil d3d12.lib dxgi.lib dxguid.lib)
+target_include_directories(D3D12GAL PUBLIC "${CMAKE_SOURCE_DIR}/core/include")

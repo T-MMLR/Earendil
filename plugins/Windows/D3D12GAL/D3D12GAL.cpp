@@ -1,0 +1,3 @@
+#include "D3D12GAL.h"
+
+EARENDIL_PLUGIN(D3D12GAL)

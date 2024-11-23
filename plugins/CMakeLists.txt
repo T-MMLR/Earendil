@@ -1,0 +1,8 @@
+if(CMAKE_SYSTEM MATCHES Windows)
+   add_subdirectory("Windows")
+elseif(CMAKE_HOST_SYSTEM MATCHES Linux)
+   add_subdirectory("Linux")
+elseif(CMAKE_HOST_SYSTEM MATCHES Darwin)
+elseif(CMAKE_HOST_SYSTEM MATCHES Android)
+else(CMAKE_SYSTEM MATCHES Windows)
+endif(CMAKE_SYSTEM MATCHES Windows)

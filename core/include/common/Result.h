@@ -1,0 +1,68 @@
+#pragma once
+
+#ifndef EARENDIL_CORE_COMMON_RESULT_H
+#define EARENDIL_CORE_COMMON_RESULT_H
+
+#include <variant> // std::variant
+#include <optional> // std::optional
+#include <utility> // std::move, std::in_place_index
+#include <cstddef> // std::size_t
+
+namespace Earendil
+{
+	template<typename T>
+	class Valid final {
+	public:
+		explicit constexpr Valid(T ValidValue) : Value{ std::move(ValidValue) } {}
+
+		T Value;
+	};
+
+	template<typename T>
+	class Error final {
+	public:
+		explicit constexpr Error(T ErrorValue) : Value{ std::move(ErrorValue) } {}
+
+		T Value;
+	};
+
+	template<typename ValidT, typename ErrorT>
+	class Result final
+	{
+	private:
+		std::variant<Valid<ValidT>, Error<ErrorT>> Variant;
+
+	public:
+		/* implicit */ constexpr Result(Valid<ValidT> ValidValue) : Variant { std::move(ValidValue) }
+		{}
+		/* implicit */ constexpr Result(Error<ErrorT> ErrorValue) : Variant{ std::move(ErrorValue) }
+		{}
+
+		constexpr inline bool IsValid() const { return std::holds_alternative<Valid<ValidT>>(Variant); }
+		constexpr inline bool IsError() const { return std::holds_alternative<Error<ErrorT>>(Variant); }
+		[[nodiscard]] constexpr inline ValidT ValidValue() const &{ return std::get<Valid<ValidT>>(Variant).Value; }
+		[[nodiscard]] constexpr inline ErrorT ErrorValue() const &{ return std::get<Error<ErrorT>>(Variant).Value; }
+		[[nodiscard]] constexpr inline ValidT &&ValidValue() const &&{ return std::move(std::get<Valid<ValidT>>(Variant).Value); }
+		[[nodiscard]] constexpr inline ErrorT &&ErrorValue() const &&{ return std::move(std::get<Error<ErrorT>>(Variant).Value); }
+	};
+
+	template<typename ErrorT>
+	class EmptyResult final
+	{
+	private:
+		std::optional<Error<ErrorT>> Optional;
+
+	public:
+		/* implicit */ constexpr EmptyResult() : Optional{ std::nullopt }
+		{}
+		/* implicit */ constexpr EmptyResult(Error<ErrorT> ErrorValue) : Optional{ std::move(ErrorValue) }
+		{}
+
+		constexpr inline bool IsValid() const { return !Optional.has_value(); }
+		constexpr inline bool IsError() const { return !IsValid(); }
+		[[nodiscard]] constexpr inline ErrorT ErrorValue() const &{ return Optional.value(); }
+		[[nodiscard]] constexpr inline ErrorT &&ErrorValue() const &&{ return std::move(Optional.value()); }
+	};
+}
+
+#endif // EARENDIL_CORE_COMMON_RESULT_H

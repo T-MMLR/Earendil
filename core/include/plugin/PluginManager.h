@@ -1,0 +1,60 @@
+#pragma once
+
+#ifndef EARENDIL_CORE_PLUGIN_PLUGIN_MANAGER_H
+#define EARENDIL_CORE_PLUGIN_PLUGIN_MANAGER_H
+
+#include <common/EarendilExport.h> // EARENDIL_API
+#include <common/Result.h> // EmptyResult
+#include <plugin/CommonPlugin.h>
+#include <plugin/PluginDescriptor.h> // PluginDescriptor
+
+#include <unordered_map> // std::unoredered_map
+#include <set> // std::set
+#include <string> // std::string
+#include <string_view> // std::string_view
+#include <cstdint> // int8_t
+
+namespace Earendil::Plugin
+{
+
+	enum class EARENDIL_API PluginState : int8_t
+	{
+		/**
+		 * @brief No plugin with that name is registered in the plugin manager.
+		*/
+		NOT_FOUND,
+		/**
+		 * @brief The plugin is found and registered in the plugin manager, but not yet loaded.
+		*/
+		REGISTERED,
+		/**
+		 * @brief The plugin is found, registered and loaded in the plugin manager.
+		*/
+		LOADED,
+	};
+
+	// We can't use EARENDIL_API on the whole class, as it would also expose the std::unoredered_map, which is not supported
+	// @see https://learn.microsoft.com/en-us/cpp/error-messages/compiler-warnings/compiler-warning-level-1-c4251?view=msvc-170
+	class PluginManager final
+	{
+	public:
+		EARENDIL_API ~PluginManager();
+		EARENDIL_API void DiscoverAllPlugins();
+		[[nodiscard]] EARENDIL_API EmptyResult<std::string_view> RegisterPluginByPath(const std::string& PluginPath);
+		[[nodiscard]] EARENDIL_API EmptyResult<std::string_view> RegisterPluginByName(const std::string& PluginName);
+		[[nodiscard]] EARENDIL_API PluginState GetPluginState(const std::string& PluginName) const;
+		[[nodiscard]] EARENDIL_API const PluginDescriptor* GetPluginByName(const std::string &PluginName) const;
+		[[nodiscard]] EARENDIL_API PluginDescriptor* GetPluginByName(const std::string &PluginName);
+		[[nodiscard]] EARENDIL_API Earendil::EmptyResult<std::string_view> LoadPlugin(const std::string &PluginName);
+		[[nodiscard]] EARENDIL_API Earendil::EmptyResult<std::string_view> LoadPlugin(PluginDescriptor& PluginDescriptor);
+		EARENDIL_API void UnloadAllPlugins();
+	private:
+		/**
+		 * @brief Stores discovered plugins.
+		*/
+		std::unordered_map<std::string, PluginDescriptor> Plugins;
+		std::set<std::string> PluginSearchPaths;
+	};
+}
+
+#endif // EARENDIL_CORE_PLUGIN_PLUGIN_MANAGER_H

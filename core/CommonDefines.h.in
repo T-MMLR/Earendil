@@ -1,0 +1,16 @@
+#pragma once
+
+#ifndef EARENDIL_CORE_COMMON_DEFINES_H
+#define EARENDIL_CORE_COMMON_DEFINES_H
+
+// Generated from CMake variables, do not modify directly
+
+#cmakedefine EARENDIL_VERSION @EARENDIL_VERSION@
+#cmakedefine EARENDIL_PLATFORM_WINDOWS 1
+#cmakedefine EARENDIL_PLATFORM_LINUX 1
+#cmakedefine EARENDIL_PLATFORM_MAC_OS 1
+#cmakedefine EARENDIL_PLATFORM_ANDROID 1
+
+#cmakedefine EARENDIL_DEBUG 1
+
+#endif // EARENDIL_CORE_COMMON_DEFINES_H

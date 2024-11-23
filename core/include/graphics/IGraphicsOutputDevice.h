@@ -1,0 +1,14 @@
+#pragma once
+
+#ifndef EARENDIL_CORE_GRAPHICS_IGRAPHICS_OUTPUT_DEVICE_H
+#define EARENDIL_CORE_GRAPHICS_IGRAPHICS_OUTPUT_DEVICE_H
+
+namespace Earendil::Graphics
+{
+	class IGraphicsOutputDevice
+	{
+
+	};
+}
+
+#endif // EARENDIL_CORE_GRAPHICS_IGRAPHICS_OUTPUT_DEVICE_H
