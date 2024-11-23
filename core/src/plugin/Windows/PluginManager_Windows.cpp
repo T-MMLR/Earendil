@@ -1,5 +1,6 @@
 #include <common/Result.h>
 #include <plugin/IPlugin.h>
+#include <plugin/PluginManager.h>
 
 // Windows-specific headers and defines
 #ifndef WIN32_LEAN_AND_MEAN
