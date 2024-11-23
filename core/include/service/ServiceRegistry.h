@@ -68,8 +68,8 @@ namespace Earendil::Service
 			auto it = Services.find(serviceName);
 			if (it != Services.end())
 			{
-				std::shared_ptr<Service<ImplInterface>> Service = std::static_pointer_cast<Service<ImplInterface>>>(it->second);
-				for (ImplInterface *Impl : Service->Implementations)
+				std::shared_ptr<Service<ImplInterface>> service = std::static_pointer_cast<Service<ImplInterface>>>(it->second);
+				for (ImplInterface *Impl : service->Implementations)
 				{
 					UnaryFunc(Impl);
 				}

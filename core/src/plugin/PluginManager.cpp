@@ -171,7 +171,7 @@ namespace Earendil
 				// be called afterwards.
 				PluginDescriptor.PluginInstance = nullptr;
 				// TODO : assert(PluginDescriptor.PluginPlatformHandle != nullptr)
-				PlatformFreePlugin(PluginDescriptor.PluginPlatformHandle);
+				std::ignore = PlatformFreePlugin(PluginDescriptor.PluginPlatformHandle);
 				// TODO : handle result
 			}
 		}
