@@ -4,7 +4,6 @@
 
 # See all CMake release notes here : https://cmake.org/cmake/help/latest/release/index.html
 cmake_minimum_required (VERSION 3.13.0 FATAL_ERROR)
-set(VCPKG_TARGET_TRIPLET "x64-windows" CACHE STRING "")
 project ("EarendilV2")
 
 include(Common.cmake)
