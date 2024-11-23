@@ -55,12 +55,14 @@ namespace Earendil::Service
 	inline const std::string_view Service<ImplInterface>::GetServiceUniqueName()
 	{
 		static_assert(sizeof(ImplInterface) != sizeof(ImplInterface), "GetServiceUniqueName must be specialized.");
+		return "";
 	}
 
 	template<typename ImplInterface>
 	inline ImplInterface& Service<ImplInterface>::GetImplementation()
 	{
 		static_assert(sizeof(ImplInterface) != sizeof(ImplInterface), "GetImplementation must be specialized.");
+		return std::declval<ImplInterface>();
 	}
 
 	template<typename ImplInterface>

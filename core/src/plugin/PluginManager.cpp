@@ -14,9 +14,9 @@ namespace Earendil
 	 * @param PluginPath File path of the plugin, without file extensions.
 	 * @return The platform-specific handle of the loaded plugin, or an error message.
 	*/
-	extern [[nodiscard]] Result<Plugin::PluginHandle, std::string_view> PlatformLoadPlugin(std::string_view PluginPath);
-	extern [[nodiscard]] Result<Plugin::PluginSymbolHandle, std::string_view> PlatformFindPluginSymbol(const Plugin::PluginHandle PluginHandle, std::string_view SymbolName);
-	extern [[nodiscard]] EmptyResult<std::string_view> PlatformFreePlugin(const Plugin::PluginHandle PluginHandle);
+	[[nodiscard]] extern Result<Plugin::PluginHandle, std::string_view> PlatformLoadPlugin(std::string_view PluginPath);
+	[[nodiscard]] extern Result<Plugin::PluginSymbolHandle, std::string_view> PlatformFindPluginSymbol(const Plugin::PluginHandle PluginHandle, std::string_view SymbolName);
+	[[nodiscard]] extern EmptyResult<std::string_view> PlatformFreePlugin(const Plugin::PluginHandle PluginHandle);
 
 
 	Plugin::PluginManager::~PluginManager()
