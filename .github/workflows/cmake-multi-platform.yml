@@ -48,12 +48,16 @@ jobs:
     steps:
     - uses: actions/checkout@v4
     - uses: lukka/get-cmake@latest
+    - if: matrix.os == 'windows-latest'
+      name: Windows override triplet
+      run: |
+        echo "VCPKG_DEFAULT_HOST_TRIPLET=x64-mingw-static" >> $GITHUB_ENV
     - name: Setup vcpkg
       uses: lukka/run-vcpkg@v11
       with:
         vcpkgDirectory: '${{ github.workspace }}/vcpkg'
         doNotCache: true
-
+        runVcpkgInstall: true
     - name: Set reusable strings
       # Turn repeated input strings (such as the build output directory) into step outputs. These step outputs can be used throughout the workflow file.
       id: strings
