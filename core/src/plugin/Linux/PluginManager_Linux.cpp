@@ -11,7 +11,7 @@ namespace Earendil
 {
 	[[nodiscard]] Result<Plugin::PluginHandle, std::string_view> PlatformLoadPlugin(std::string_view PluginPath)
 	{
-		void *handle = dlopen(PluginPath.c_str(), RTLD_LAZY | RTLD_GLOBAL);
+		void *handle = dlopen(PluginPath.data(), RTLD_LAZY | RTLD_GLOBAL);
 		if (handle)
 		{
 			return Valid(handle);
@@ -25,7 +25,7 @@ namespace Earendil
 	{
 		if (PluginHandle)
 		{
-			if (const void *symbol_address = dlsym(static_cast<void*>(PluginHandle), SymbolName.c_str()))
+			if (const void *symbol_address = dlsym(static_cast<void*>(PluginHandle), SymbolName.data()))
 			{
 				return Valid<Plugin::PluginSymbolHandle>(symbol_address);
 			}
@@ -45,7 +45,7 @@ namespace Earendil
 		if (PluginHandle)
 		{
 			// Success return value is 0
-			if (dlclose(static_cast<void *>(Module)) == 0)
+			if (dlclose(static_cast<void*>(PluginHandle)) == 0)
 			{
 				return EmptyResult<std::string_view>();
 			}
