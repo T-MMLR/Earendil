@@ -4,6 +4,7 @@
 
 # See all CMake release notes here : https://cmake.org/cmake/help/latest/release/index.html
 cmake_minimum_required (VERSION 3.13.0)
+
 project ("EarendilV2")
 
 include(Common.cmake)
