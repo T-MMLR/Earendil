@@ -1,3 +1,5 @@
+![Badge](https://github.com/T-MMLR/Earendil/actions/workflows/cmake-multi-platform.yml/badge.svg)
+
 # Project structure :
 - /out/ : output binaries and install logic, ignored by .gitignore
 - /core/ : main application and core features
