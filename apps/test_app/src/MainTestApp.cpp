@@ -3,6 +3,7 @@
 #include <plugin/PluginManager.h>
 #include <service/ServiceRegistry.h> // ServiceRegistry
 #include <graphics/IGraphicsService.h> 
+#include <graphics/IGraphicsOutputDevice.h> // IGraphicsOutputDevice
 #include <common/Asserts.h>
 
 int main(int argc, const char **argv)
@@ -22,6 +23,12 @@ int main(int argc, const char **argv)
 		for (size_t i{ 0 }; i < GraphicsImplementation.GetGraphicsDevicesCount(); i++)
 		{
 			std::cout << "Device " << i << " : " << GraphicsImplementation.GetGraphicsDeviceByIndex(i)->GetDeviceDescription() << "\n";
+			size_t output_count{ GraphicsImplementation.GetGraphicsDeviceByIndex(i)->GetGraphicsOutputDevicesCount() };
+			for (size_t j = 0; j < output_count; j++)
+			{
+				std::shared_ptr<Earendil::Graphics::IGraphicsOutputDevice> output = GraphicsImplementation.GetGraphicsDeviceByIndex(i)->GetGraphicsOutputDeviceByIndex(j);
+				std::cout << "\t Output " << j << " : " << output->GetName() << " (Monitor : " << output->GetConnectedMonitor() << ")\n";
+			}
 		}
 
 	}

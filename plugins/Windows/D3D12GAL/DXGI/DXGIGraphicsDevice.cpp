@@ -1,34 +1,14 @@
 #include "DXGIGraphicsDevice.h"
-
+#include "DXGIOutputDevice.h" // DXGIOutputDevice
 #include "DXGIVersion.h" // DXGI_MAX_VERSION
-
+#include "../utils/WindowsUtils.h" // WCharToString
 #include <stringapiset.h> // WideCharToMultiByte
 
 using Microsoft::WRL::ComPtr;
 
-static std::string WCharToString(const WCHAR *WStr)
-{
-	if (WStr)
-	{
-		// Convert wide char windows string (null-terminated, hence the "-1" input size parameter) to UTF-8 multibyte char string
-		// By specifying a 0 size output, the function returns the number of chars needed (including null character)
-		int NumCharsIncludingNull = WideCharToMultiByte(CP_UTF8, 0, WStr, -1, NULL, 0, NULL, NULL);
-
-		// Create a string from an empty buffer, with NumCharsIncludingNull characters reserved
-		std::string str(static_cast<size_t>(NumCharsIncludingNull), 0);
-
-		WideCharToMultiByte(CP_UTF8, 0, WStr, -1, str.data(), NumCharsIncludingNull, NULL, NULL);
-
-		return str;
-	}
-	else
-	{
-		return "";
-	}
-}
-
 Earendil::D3D12GAL::DXGIGraphicsDevice::DXGIGraphicsDevice(Microsoft::WRL::ComPtr<IDXGIAdapter1> Adapter) : Adapter{ Adapter }
 {
+	// TODO : assert Adapter != nullptr
 	if (Adapter)
 	{
 		// There are two ways to detect the "Microsoft Basic Render Driver"
@@ -53,23 +33,18 @@ Earendil::D3D12GAL::DXGIGraphicsDevice::DXGIGraphicsDevice(Microsoft::WRL::ComPt
 		}
 
 		InitializeDeviceDescription();
-
-		IDXGIOutput *Output{ nullptr };
-		for (UINT i{ 0 }; Adapter->EnumOutputs(i, &Output) != DXGI_ERROR_NOT_FOUND; i++)
-		{
-			// Output->
-		}
+		InitializeOutputDevices();
 	}
 }
 
 std::shared_ptr<Earendil::Graphics::IGraphicsOutputDevice> Earendil::D3D12GAL::DXGIGraphicsDevice::GetGraphicsOutputDeviceByIndex(std::size_t Index) const
 {
-	return std::shared_ptr<Earendil::Graphics::IGraphicsOutputDevice>();
+	return OutputDevices[Index];
 }
 
 std::size_t Earendil::D3D12GAL::DXGIGraphicsDevice::GetGraphicsOutputDevicesCount() const
 {
-	return std::size_t();
+	return OutputDevices.size();
 }
 
 Earendil::Graphics::GraphicsDeviceType Earendil::D3D12GAL::DXGIGraphicsDevice::GetDeviceType() const
@@ -92,7 +67,7 @@ void Earendil::D3D12GAL::DXGIGraphicsDevice::InitializeDeviceDescription()
 		DXGI_ADAPTER_DESC3 desc_3{};
 		if (SUCCEEDED(adapter_4->GetDesc3(&desc_3)))
 		{
-			CachedDescription = WCharToString(desc_3.Description);
+			CachedDescription = Earendil::Windows::WCharToString(desc_3.Description);
 			return;
 		}
 		else
@@ -113,7 +88,7 @@ void Earendil::D3D12GAL::DXGIGraphicsDevice::InitializeDeviceDescription()
 		DXGI_ADAPTER_DESC2 desc_2{};
 		if (SUCCEEDED(adapter_2->GetDesc2(&desc_2)))
 		{
-			CachedDescription = WCharToString(desc_2.Description);
+			CachedDescription = Earendil::Windows::WCharToString(desc_2.Description);
 			return;
 		}
 		else
@@ -131,7 +106,7 @@ void Earendil::D3D12GAL::DXGIGraphicsDevice::InitializeDeviceDescription()
 	DXGI_ADAPTER_DESC1 desc_1{};
 	if (SUCCEEDED(Adapter->GetDesc1(&desc_1)))
 	{
-		CachedDescription = WCharToString(desc_1.Description);
+		CachedDescription = Earendil::Windows::WCharToString(desc_1.Description);
 		return;
 	}
 	else
@@ -143,7 +118,7 @@ void Earendil::D3D12GAL::DXGIGraphicsDevice::InitializeDeviceDescription()
 	DXGI_ADAPTER_DESC desc{};
 	if (SUCCEEDED(Adapter->GetDesc(&desc)))
 	{
-		CachedDescription = WCharToString(desc.Description);
+		CachedDescription = Earendil::Windows::WCharToString(desc.Description);
 		return;
 	}
 	else
@@ -152,4 +127,20 @@ void Earendil::D3D12GAL::DXGIGraphicsDevice::InitializeDeviceDescription()
 	}
 
 	CachedDescription = "UNKNOWN DESCRIPTION";
+}
+
+void Earendil::D3D12GAL::DXGIGraphicsDevice::InitializeOutputDevices()
+{
+	OutputDevices.clear();
+
+	// TODO : assert Adapter != nullptr
+
+	// TODO : for a software WARP adapter, EnumOutputs will always return DXGI_ERROR_NOT_FOUND. In that case, don't log error.
+	// Use GetDeviceType to detect WARP
+
+	Microsoft::WRL::ComPtr<IDXGIOutput> output{ nullptr };
+	for (UINT i{ 0 }; Adapter->EnumOutputs(i, output.GetAddressOf()) != DXGI_ERROR_NOT_FOUND; i++)
+	{
+		OutputDevices.emplace_back(std::make_shared<DXGIOutputDevice>(output));
+	}
 }

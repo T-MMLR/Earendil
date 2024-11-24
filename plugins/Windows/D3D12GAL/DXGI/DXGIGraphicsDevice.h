@@ -10,7 +10,7 @@
 
 namespace Earendil::D3D12GAL
 {
-	class DXGIGraphicsOutputDevice;
+	class DXGIOutputDevice;
 
 	/**
 	 * @brief Wrapper over a IDXGIAdapter1.
@@ -27,10 +27,14 @@ namespace Earendil::D3D12GAL
 		std::string GetDeviceDescription() const override;
 	private:
 		void InitializeDeviceDescription();
+		/**
+		 * @brief This should be called during initialization and everytime a WM_DISPLAYCHANGE message is received.
+		 */
+		void InitializeOutputDevices();
 
 	private:
 		Microsoft::WRL::ComPtr<IDXGIAdapter1> Adapter{ nullptr };
-		std::vector<std::shared_ptr<DXGIGraphicsOutputDevice>> OutputDevices;		
+		std::vector<std::shared_ptr<DXGIOutputDevice>> OutputDevices;
 		Earendil::Graphics::GraphicsDeviceType DeviceType{Earendil::Graphics::GraphicsDeviceType::UNKNOWN};
 		std::string CachedDescription{};
 	};
