@@ -11,6 +11,9 @@
 
 namespace Earendil::Graphics
 {
+	/**
+	 * @brief Represents the type of graphics device, either software or hardware.
+	 */
 	enum class GraphicsDeviceType
 	{
 		UNKNOWN,
@@ -18,6 +21,10 @@ namespace Earendil::Graphics
 		HARDWARE
 	};
 
+	/**
+	 * @brief Represents a video card or a virtual device capable of rendering and outputing images.
+	 * DXGI : IDXGIAdapterX
+	 */
 	class EARENDIL_API IGraphicsDevice
 	{
 	public:

@@ -12,6 +12,15 @@ void Earendil::D3D12GAL::D3D12GALService::Initialize(bool DebugEnabled)
 	this->DebugEnabled = DebugEnabled;
 	InitializeDebugLayer();
 	InitializeDXGIFactory();
+
+	// Before working with D3D API and creating the D3D device, we can enable experimental features
+	// D3D12EnableExperimentalFeatures
+
+	// Maybe expose a command-line argument to select the preferred adapter by index (or by name), instead of automatically choosing
+	// Also allow to select the WARP device
+	// Also allow to select GPU preference enum value
+
+	// Unreal Engine builds a list of matching adapters, then select the first one by default
 }
 
 void Earendil::D3D12GAL::D3D12GALService::Deinitialize()
@@ -167,6 +176,11 @@ void Earendil::D3D12GAL::D3D12GALService::InitializeAdapters()
 	}
 	// Else, fallback to DXGI1.1's EnumAdapters1
 #endif
+
+	// TODO : make sure that each adapter enumerated supports D3D12, follow Unreal Engine's logic (SafeTestD3D12CreateDevice)
+	// Call D3D12CreateDevice with feature level 12, check SUCCEEDED
+	// Make a bunch of check (shader model, resource tiers, wave ops, atomtics)
+
 
 	for (UINT adapter_index{ 0u }; Factory->EnumAdapters1(adapter_index, adapter.GetAddressOf()) != DXGI_ERROR_NOT_FOUND; adapter_index++)
 	{
