@@ -4,6 +4,7 @@
     {
       "name": "spdlog",
       "version>=": "1.10.0"
-    }
+    },
+    "directx-headers"
   ]
 }

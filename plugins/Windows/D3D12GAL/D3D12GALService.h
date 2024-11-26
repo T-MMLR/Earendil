@@ -8,7 +8,8 @@
 #include <memory> // std::shared_ptr
 #include <wrl.h> // ComPtr
 
-#include <d3d12.h> // ID3D12DeviceFactory
+// Has to be installed either from https://github.com/microsoft/DirectX-Headers/blob/main/include/directx/, or using vcpkg (port : directx-headers)
+#include <d3dx12.h> // ID3D12DeviceFactory
 
 #include "DXGI/DXGIVersion.h" // DXGI_MAX_VERSION, IDXGIFactory1
 
