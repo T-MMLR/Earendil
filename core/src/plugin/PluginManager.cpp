@@ -7,17 +7,6 @@ namespace Earendil
 {
 	using namespace std::string_view_literals;
 
-	/**
-	 * @brief Each platform has to define this function to implement plugin loading for the specific OS and CPU architecture.
-	 * It doesn't initialize the plugin.
-	 * On Windows, it would boil down to a call to ::LoadLibraryEx, while on Linux it would be dlopen.
-	 * @param PluginPath File path of the plugin, without file extensions.
-	 * @return The platform-specific handle of the loaded plugin, or an error message.
-	*/
-	[[nodiscard]] extern Result<Plugin::PluginHandle, std::string_view> PlatformLoadPlugin(std::string_view PluginPath);
-	[[nodiscard]] extern Result<Plugin::PluginSymbolHandle, std::string_view> PlatformFindPluginSymbol(const Plugin::PluginHandle PluginHandle, std::string_view SymbolName);
-	[[nodiscard]] extern EmptyResult<std::string_view> PlatformFreePlugin(const Plugin::PluginHandle PluginHandle);
-
 
 	Plugin::PluginManager::~PluginManager()
 	{
@@ -32,7 +21,7 @@ namespace Earendil
 	EmptyResult<std::string_view> Plugin::PluginManager::RegisterPluginByPath(const std::string& PluginPath)
 	{
 		// TODO : ensure that plugin isn't already loaded
-		const Result<Plugin::PluginHandle, std::string_view> pluginResult = PlatformLoadPlugin(PluginPath);
+		const Result<Plugin::LibraryHandle, std::string_view> pluginResult = PlatformLoadLibrary(PluginPath);
 		if (pluginResult.IsError())
 		{
 			// TODO : handle error
@@ -40,9 +29,9 @@ namespace Earendil
 		}
 		else
 		{
-			Plugin::PluginHandle loadedPluginHandle = pluginResult.ValidValue();
+			Plugin::LibraryHandle loadedPluginHandle = pluginResult.ValidValue();
 			// TODO : add assert(loadedPluginHandle != nullptr)
-			const Result<Plugin::PluginSymbolHandle, std::string_view> getNameSymbolResult = PlatformFindPluginSymbol(loadedPluginHandle, EARENDIL_PLUGIN_SYMBOL_GET_NAME_STR);
+			const Result<Plugin::LibrarySymbolHandle, std::string_view> getNameSymbolResult = PlatformFindLibrarySymbol(loadedPluginHandle, EARENDIL_PLUGIN_SYMBOL_GET_NAME_STR);
 			if (getNameSymbolResult.IsError())
 			{
 				// TODO : unload library and return
@@ -52,7 +41,7 @@ namespace Earendil
 			// Call the EARENDIL_PLUGIN_SYMBOL_GET_VERSION function and get the plugin's version
 			const char* pluginUniqueName = ((PluginGetNameFunction) getNameSymbolResult.ValidValue())();
 
-			const Result<Plugin::PluginSymbolHandle, std::string_view> getVersionSymbolResult = PlatformFindPluginSymbol(loadedPluginHandle, EARENDIL_PLUGIN_SYMBOL_GET_VERSION_STR);
+			const Result<Plugin::LibrarySymbolHandle, std::string_view> getVersionSymbolResult = PlatformFindLibrarySymbol(loadedPluginHandle, EARENDIL_PLUGIN_SYMBOL_GET_VERSION_STR);
 			if (getVersionSymbolResult.IsError())
 			{
 				// TODO : unload library and return
@@ -62,7 +51,7 @@ namespace Earendil
 			// Call the EARENDIL_PLUGIN_SYMBOL_GET_VERSION function and get the plugin's version
 			const int32_t pluginVersion = ((PluginGetVersionFunction) getVersionSymbolResult.ValidValue())();
 
-			const Result<Plugin::PluginSymbolHandle, std::string_view> createInstanceSymbolResult = PlatformFindPluginSymbol(loadedPluginHandle, EARENDIL_PLUGIN_SYMBOL_PLUGIN_INSTANCE_FACTORY_STR);
+			const Result<Plugin::LibrarySymbolHandle, std::string_view> createInstanceSymbolResult = PlatformFindLibrarySymbol(loadedPluginHandle, EARENDIL_PLUGIN_SYMBOL_PLUGIN_INSTANCE_FACTORY_STR);
 			if (createInstanceSymbolResult.IsError())
 			{
 				// TODO : unload library and return
@@ -166,12 +155,12 @@ namespace Earendil
 			{
 				PluginDescriptor.PluginInstance->OnUnload();
 				// Manually set the unique_ptr to nullptr so that the allocated memory is freed.
-				// After PlatformFreePlugin has been called, the plugin's library has been unloaded from the memory space,
+				// After PlatformFreeLibrary has been called, the plugin's library has been unloaded from the memory space,
 				// which means that when calling Plugins.clear(), we need to make sure that IPlugin's overloaded destructor won't
 				// be called afterwards.
 				PluginDescriptor.PluginInstance = nullptr;
 				// TODO : assert(PluginDescriptor.PluginPlatformHandle != nullptr)
-				std::ignore = PlatformFreePlugin(PluginDescriptor.PluginPlatformHandle);
+				std::ignore = PlatformFreeLibrary(PluginDescriptor.PluginPlatformHandle);
 				// TODO : handle result
 			}
 		}

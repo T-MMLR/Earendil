@@ -4,7 +4,7 @@
 #define EARENDIL_CORE_PLUGIN_PLUGIN_DESCRIPTOR_H
 
 #include <common/EarendilExport.h> // EARENDIL_API
-#include <plugin/CommonPlugin.h> // PluginHandle, PluginInstanceFactoryFunction
+#include <plugin/CommonPlugin.h> // LibraryHandle, PluginInstanceFactoryFunction
 #include <plugin/IPlugin.h> // IPlugin
 
 #include <string> // std::string
@@ -17,7 +17,7 @@ namespace Earendil::Plugin
 	{
 		friend class PluginManager;
 	public:
-		PluginDescriptor(std::string PluginName, std::string PluginFilePath, int32_t PluginVersion, PluginHandle PluginPlatformHandle, PluginInstanceFactoryFunction PluginCreateFunction) : PluginName{ std::move(PluginName) }, PluginFilePath{ std::move(PluginFilePath) }, PluginVersion{ PluginVersion }, PluginPlatformHandle{ PluginPlatformHandle }, PluginCreateFunction{ PluginCreateFunction }, PluginInstance{ nullptr }
+		PluginDescriptor(std::string PluginName, std::string PluginFilePath, int32_t PluginVersion, LibraryHandle PluginPlatformHandle, PluginInstanceFactoryFunction PluginCreateFunction) : PluginName{ std::move(PluginName) }, PluginFilePath{ std::move(PluginFilePath) }, PluginVersion{ PluginVersion }, PluginPlatformHandle{ PluginPlatformHandle }, PluginCreateFunction{ PluginCreateFunction }, PluginInstance{ nullptr }
 		{}
 	private:
 		/**
@@ -33,7 +33,7 @@ namespace Earendil::Plugin
 		*/
 		int32_t PluginVersion;
 		// The following handles are automatically loaded from plugin (OS-specific)
-		PluginHandle PluginPlatformHandle;
+		LibraryHandle PluginPlatformHandle;
 		PluginInstanceFactoryFunction PluginCreateFunction;
 		/**
 		 * @brief Runtime-created plugin instance. After the plugin has been discovered, it can be loaded (optionnaly, in the future

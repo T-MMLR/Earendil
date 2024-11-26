@@ -48,6 +48,7 @@ namespace Earendil::Plugin
 		[[nodiscard]] EARENDIL_API Earendil::EmptyResult<std::string_view> LoadPlugin(const std::string &PluginName);
 		[[nodiscard]] EARENDIL_API Earendil::EmptyResult<std::string_view> LoadPlugin(PluginDescriptor& PluginDescriptor);
 		EARENDIL_API void UnloadAllPlugins();
+
 	private:
 		/**
 		 * @brief Stores discovered plugins.

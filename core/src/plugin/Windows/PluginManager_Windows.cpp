@@ -14,9 +14,9 @@
 
 using namespace std::string_view_literals;
 
-namespace Earendil
+namespace Earendil::Plugin
 {
-	[[nodiscard]] Result<Plugin::PluginHandle, std::string_view> PlatformLoadPlugin(std::string_view PluginPath)
+	[[nodiscard]] Result<Plugin::LibraryHandle, std::string_view> PlatformLoadLibrary(std::string_view PluginPath)
 	{
 		if (const HANDLE Module = ::LoadLibraryEx(PluginPath.data(), NULL, 0))
 		{
@@ -26,13 +26,13 @@ namespace Earendil
 		return Error("Could not load plugin."sv);
 	}
 
-	Result<Plugin::PluginSymbolHandle, std::string_view> PlatformFindPluginSymbol(const Plugin::PluginHandle PluginHandle, std::string_view SymbolName)
+	Result<Plugin::LibrarySymbolHandle, std::string_view> PlatformFindLibrarySymbol(const Plugin::LibraryHandle LibraryHandle, std::string_view SymbolName)
 	{
-		if (PluginHandle)
+		if (LibraryHandle)
 		{
-			if (const FARPROC ProcAddress = ::GetProcAddress(static_cast<HMODULE>(PluginHandle), SymbolName.data()))
+			if (const FARPROC ProcAddress = ::GetProcAddress(static_cast<HMODULE>(LibraryHandle), SymbolName.data()))
 			{
-				return Valid<Plugin::PluginSymbolHandle>(ProcAddress);
+				return Valid<Plugin::LibrarySymbolHandle>(ProcAddress);
 			}
 			else
 			{
@@ -44,11 +44,11 @@ namespace Earendil
 			return Error("PluginHandle is nullptr."sv);
 		}
 	}
-	EmptyResult<std::string_view> PlatformFreePlugin(const Plugin::PluginHandle PluginHandle)
+	EmptyResult<std::string_view> PlatformFreeLibrary(const Plugin::LibraryHandle LibraryHandle)
 	{
-		if (PluginHandle)
+		if (LibraryHandle)
 		{
-			if (::FreeLibrary(static_cast<HMODULE>(PluginHandle)))
+			if (::FreeLibrary(static_cast<HMODULE>(LibraryHandle)))
 			{
 				return EmptyResult<std::string_view>();
 			}

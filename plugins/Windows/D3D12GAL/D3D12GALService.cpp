@@ -10,6 +10,7 @@ using namespace Microsoft::WRL;
 void Earendil::D3D12GAL::D3D12GALService::Initialize(bool DebugEnabled)
 {
 	this->DebugEnabled = DebugEnabled;
+	InitializeAgilitySDKDeviceFactory();
 	InitializeDebugLayer();
 	InitializeDXGIFactory();
 
@@ -21,6 +22,46 @@ void Earendil::D3D12GAL::D3D12GALService::Initialize(bool DebugEnabled)
 	// Also allow to select GPU preference enum value
 
 	// Unreal Engine builds a list of matching adapters, then select the first one by default
+
+	// See : https://microsoft.github.io/DirectX-Specs/d3d/IndependentDevices.html
+	// Instead of using D3D12EnableExperimentalFeatures and D3D12CreateDevice, favor ID3D12DeviceFactory and ID3D12SDKConfiguration1
+	// It supports Agility SDK (which allows to package and distribute a certain newer D3D version within the program's DLLs ; if the user
+	// has a newer D3D version, it uses the system's one, otherwise it uses the packaged DLLs).
+	// It also supports multiple D3D12 devices created on the same DXGI adapter, and proper management of device removal.
+	// New workflow :
+	// D3D12GetInterface(<CLSID>)
+	// The following CLSIDs are defined :
+
+	// DEFINE_GUID(CLSID_D3D12Debug, 0xf2352aeb, 0xdd84, 0x49fe, 0xb9, 0x7b, 0xa9, 0xdc, 0xfd, 0xcc, 0x1b, 0x4f);
+	// DEFINE_GUID(CLSID_D3D12Tools, 0xe38216b1, 0x3c8c, 0x4833, 0xaa, 0x09, 0x0a, 0x06, 0xb6, 0x5d, 0x96, 0xc8);
+	// DEFINE_GUID(CLSID_D3D12DeviceRemovedExtendedData, 0x4a75bbc4, 0x9ff4, 0x4ad8, 0x9f, 0x18, 0xab, 0xae, 0x84, 0xdc, 0x5f, 0xf2);
+	// DEFINE_GUID(CLSID_D3D12SDKConfiguration, 0x7cda6aca, 0xa03e, 0x49c8, 0x94, 0x58, 0x03, 0x34, 0xd2, 0x0e, 0x07, 0xce);
+	// They correspond, respectively, to the following interfaces.
+
+	// ID3D12Debug interface
+	// ID3D12Tools interface
+	// ID3D12DeviceRemovedExtendedDataSettings interface
+	// ID3D12SDKConfiguration interface
+
+	// Get the ID3D12SDKConfiguration interface
+	// Create a ID3D12DeviceFactory : ID3D12SDKConfiguration1::CreateDeviceFactory
+	// Configure it further with ID3D12DeviceFactory::GetConfigInterface(<CLSID>) and one of the 3 first GUIDs (Debug, Tools, DeviceRemovedExtendedDataSettings)
+	// The settings will only be applied to this specific device factory. To apply to all (current and future) device factories : ApplyToGlobalState.
+	// Call InitializeFromGlobalState to initialize from already set global set (and to use experimental features!!!), by default any ID3D12DeviceFactory will be default-initialized.
+	// Call ID3D12DeviceFactory::CreateDevice
+
+	// Loaded through Agility SDK DLL
+	/*if (DeviceFactory)
+	{
+		DeviceFactory->CreateDevice(...);
+	}
+	else
+	{
+		D3D12CreateDevice()
+	}*/
+	// See : https://github.com/godotengine/godot/blob/bbc54692c05ff6a85a6aeefbf5b9c87de91983d8/drivers/d3d12/rendering_device_driver_d3d12.cpp#L6299
+
+
 }
 
 void Earendil::D3D12GAL::D3D12GALService::Deinitialize()
@@ -32,6 +73,11 @@ void Earendil::D3D12GAL::D3D12GALService::Deinitialize()
 
 std::shared_ptr<Earendil::Graphics::IGraphicsDevice> Earendil::D3D12GAL::D3D12GALService::GetGraphicsDeviceByIndex(std::size_t Index) const
 {
+	if (Index >= GetGraphicsDevicesCount())
+	{
+		// TODO : log error
+		return nullptr;
+	}
 	return Adapters[Index];
 }
 
@@ -54,6 +100,38 @@ void *Earendil::D3D12GAL::D3D12GALService::GetWindow() const
 bool Earendil::D3D12GAL::D3D12GALService::SetWindow(void *Window)
 {
 	return false;
+}
+
+void Earendil::D3D12GAL::D3D12GALService::InitializeAgilitySDKDeviceFactory()
+{
+	if (DeviceFactory)
+	{
+		// TODO : deinitialize
+	}
+
+
+
+	// Here, load D3D12.dll
+	// Get symbol "D3D12GetInterface"
+
+	// See : https://github.com/EpicGames/UnrealEngine/blob/1308e62273a620dd4584b830f6b32cd8200c2ad3/Engine/Source/Runtime/D3D12RHI/Private/D3D12Adapter.cpp#L408
+	// See : https://github.com/godotengine/godot/blob/bbc54692c05ff6a85a6aeefbf5b9c87de91983d8/drivers/d3d12/rendering_context_driver_d3d12.cpp#L104
+
+	/*
+	ID3D12SDKConfiguration *sdk_config = nullptr;
+	if (SUCCEEDED(d3d_D3D12GetInterface(CLSID_D3D12SDKConfigurationGodot, IID_PPV_ARGS(&sdk_config)))) {
+		ID3D12SDKConfiguration1 *sdk_config1 = nullptr;
+		if (SUCCEEDED(sdk_config->QueryInterface(&sdk_config1))) {
+			if (SUCCEEDED(sdk_config1->CreateDeviceFactory(agility_sdk_version, agility_sdk_path.ascii().get_data(), IID_PPV_ARGS(device_factory.GetAddressOf())))) {
+				d3d_D3D12GetInterface(CLSID_D3D12DeviceFactoryGodot, IID_PPV_ARGS(device_factory.GetAddressOf()));
+			}
+			else if (SUCCEEDED(sdk_config1->CreateDeviceFactory(agility_sdk_version, ".\\", IID_PPV_ARGS(device_factory.GetAddressOf())))) {
+				d3d_D3D12GetInterface(CLSID_D3D12DeviceFactoryGodot, IID_PPV_ARGS(device_factory.GetAddressOf()));
+			}
+			sdk_config1->Release();
+		}
+		sdk_config->Release();
+	}*/
 }
 
 void Earendil::D3D12GAL::D3D12GALService::InitializeDebugLayer()
@@ -80,6 +158,12 @@ void Earendil::D3D12GAL::D3D12GALService::InitializeDebugLayer()
 			// Break on corruption and errors
 			dxgi_info_queue->SetBreakOnSeverity(DXGI_DEBUG_ALL, DXGI_INFO_QUEUE_MESSAGE_SEVERITY_ERROR, true);
 			dxgi_info_queue->SetBreakOnSeverity(DXGI_DEBUG_ALL, DXGI_INFO_QUEUE_MESSAGE_SEVERITY_CORRUPTION, true);
+		}
+
+		ComPtr<ID3D12Debug1> debug_controller_1{ nullptr };
+		if (SUCCEEDED(debug_controller->QueryInterface(IID_PPV_ARGS(debug_controller_1.GetAddressOf()))))
+		{
+			debug_controller_1->SetEnableGPUBasedValidation(true);
 		}
 #endif
 	}

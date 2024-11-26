@@ -7,9 +7,9 @@
 
 using namespace std::string_view_literals;
 
-namespace Earendil
+namespace Earendil::Plugin
 {
-	[[nodiscard]] Result<Plugin::PluginHandle, std::string_view> PlatformLoadPlugin(std::string_view PluginPath)
+	[[nodiscard]] Result<Plugin::LibraryHandle, std::string_view> PlatformLoadLibrary(std::string_view PluginPath)
 	{
 		void *handle = dlopen(PluginPath.data(), RTLD_LAZY | RTLD_GLOBAL);
 		if (handle)
@@ -21,13 +21,13 @@ namespace Earendil
 		return Error("Could not load plugin."sv);
 	}
 
-	Result<Plugin::PluginSymbolHandle, std::string_view> PlatformFindPluginSymbol(const Plugin::PluginHandle PluginHandle, std::string_view SymbolName)
+	Result<Plugin::LibrarySymbolHandle, std::string_view> PlatformFindLibrarySymbol(const Plugin::LibraryHandle LibraryHandle, std::string_view SymbolName)
 	{
-		if (PluginHandle)
+		if (LibraryHandle)
 		{
-			if (const void *symbol_address = dlsym(static_cast<void*>(PluginHandle), SymbolName.data()))
+			if (const void *symbol_address = dlsym(static_cast<void*>(LibraryHandle), SymbolName.data()))
 			{
-				return Valid<Plugin::PluginSymbolHandle>(symbol_address);
+				return Valid<Plugin::LibrarySymbolHandle>(symbol_address);
 			}
 			else
 			{
@@ -40,12 +40,12 @@ namespace Earendil
 			return Error("PluginHandle is nullptr."sv);
 		}
 	}
-	EmptyResult<std::string_view> PlatformFreePlugin(const Plugin::PluginHandle PluginHandle)
+	EmptyResult<std::string_view> PlatformFreeLibrary(const Plugin::LibraryHandle LibraryHandle)
 	{
-		if (PluginHandle)
+		if (LibraryHandle)
 		{
 			// Success return value is 0
-			if (dlclose(static_cast<void*>(PluginHandle)) == 0)
+			if (dlclose(static_cast<void*>(LibraryHandle)) == 0)
 			{
 				return EmptyResult<std::string_view>();
 			}

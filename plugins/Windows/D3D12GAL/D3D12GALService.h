@@ -8,7 +8,9 @@
 #include <memory> // std::shared_ptr
 #include <wrl.h> // ComPtr
 
-#include "DXGI/DXGIVersion.h" // DXGI_MAX_VERSION
+#include <d3d12.h> // ID3D12DeviceFactory
+
+#include "DXGI/DXGIVersion.h" // DXGI_MAX_VERSION, IDXGIFactory1
 
 namespace Earendil::D3D12GAL
 {
@@ -35,6 +37,7 @@ namespace Earendil::D3D12GAL
 
 
 	private:
+		void InitializeAgilitySDKDeviceFactory();
 		void InitializeDebugLayer();
 		void InitializeDXGIFactory();
 		void InitializeAdapters();
@@ -49,6 +52,7 @@ namespace Earendil::D3D12GAL
 		static constexpr inline const char *const API_NAME{ "D3D12" };
 
 	private:
+		Microsoft::WRL::ComPtr<ID3D12DeviceFactory> DeviceFactory{ nullptr };
 		// IDXGIFactory and IDXGIFactory1 usages shouldn't be mixed in the same application
 		// Source : https://learn.microsoft.com/fr-fr/windows/win32/api/dxgi/nf-dxgi-createdxgifactory1
 		Microsoft::WRL::ComPtr<IDXGIFactory1> Factory{ nullptr };
