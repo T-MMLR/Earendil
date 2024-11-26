@@ -5,6 +5,9 @@
       "name": "spdlog",
       "version>=": "1.10.0"
     },
-    "directx-headers"
+    {
+      "name": "directx-headers",
+      "platform": "windows"
+    }
   ]
 }

@@ -3,5 +3,5 @@ add_dependencies(D3D12GAL Earendil)
 
 # Installed through vcpkg
 find_package(directx-headers CONFIG REQUIRED)
-target_link_libraries(D3D12GAL Earendil d3d12.lib dxgi.lib dxguid.lib PRIVATE Microsoft::DirectX-Headers)
+target_link_libraries(D3D12GAL Earendil d3d12.lib dxgi.lib dxguid.lib Microsoft::DirectX-Headers)
 target_include_directories(D3D12GAL PUBLIC "${CMAKE_SOURCE_DIR}/core/include")
