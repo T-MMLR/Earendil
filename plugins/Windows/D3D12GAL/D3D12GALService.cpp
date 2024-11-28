@@ -107,31 +107,120 @@ void Earendil::D3D12GAL::D3D12GALService::InitializeAgilitySDKDeviceFactory()
 	if (DeviceFactory)
 	{
 		// TODO : deinitialize
+		DeviceFactory = nullptr;
 	}
 
+	// TODO : assert DeviceFactory == nullptr
+	
+	// See documentation : https://github.com/microsoft/DirectX-Specs/blob/master/d3d/D3D12Redistributable.md
+	// Each app can now distribute their own version of D3D12Core.dll with the app files. This way, the program can have a newer, more
+	// up to date D3D than what is installed on the host system.
+	// D3D12.dll is just a light loader, installed on the OS, which tries to load the most recent D3D12Core.dll (either from the program's files or the OS
+	// installed DirectX files, depending on which is more up to date).
+	// To export to the D3D runtime which version we're using, we need to export those symbols FROM THE MAIN EXECUTABLE MODULE, NOT THIS DLL :
+	// extern "C" { _declspec(dllexport) extern const UINT D3D12SDKVersion = 4; }
+	// extern "C" { _declspec(dllexport) extern const char *D3D12SDKPath = u8".\\D3D12\\"; }
+	// ^ UTF-8 string path specifying which directory, within the application files, relative to the main executable, contains D3D12Core.dll, D3D12SDKLayers.dll...
 
 
-	// Here, load D3D12.dll
-	// Get symbol "D3D12GetInterface"
+	// This is unfortunate, but we'll have define and export in the main Windows entry point definition file.
+	
+	
+
+
+	// Instead of statically linking agains D3D12.dll, we can also load it dynamically, and get the symbol "D3D12GetInterface"
+	// and store it using the function pointer type PFN_D3D12_GET_INTERFACE defined in "d3d12.h"
+	// This is what godot does. It avoids having to statically link against D3D12, which will crash if the DLL is not found in the host
+	// system. Here, since we have our own separate module, this is fine.
+	
+	// We need to get a specific D3D12 interface, defined by their class GUID.
+	// The following CLSIDs are defined :
+
+	// DEFINE_GUID(CLSID_D3D12Debug, 0xf2352aeb, 0xdd84, 0x49fe, 0xb9, 0x7b, 0xa9, 0xdc, 0xfd, 0xcc, 0x1b, 0x4f);
+	// DEFINE_GUID(CLSID_D3D12Tools, 0xe38216b1, 0x3c8c, 0x4833, 0xaa, 0x09, 0x0a, 0x06, 0xb6, 0x5d, 0x96, 0xc8);
+	// DEFINE_GUID(CLSID_D3D12DeviceRemovedExtendedData, 0x4a75bbc4, 0x9ff4, 0x4ad8, 0x9f, 0x18, 0xab, 0xae, 0x84, 0xdc, 0x5f, 0xf2);
+	// DEFINE_GUID(CLSID_D3D12SDKConfiguration, 0x7cda6aca, 0xa03e, 0x49c8, 0x94, 0x58, 0x03, 0x34, 0xd2, 0x0e, 0x07, 0xce);
+	// They correspond, respectively, to the following interfaces.
+
+	// ID3D12Debug interface
+	// ID3D12Tools interface
+	// ID3D12DeviceRemovedExtendedDataSettings interface
+	// ID3D12SDKConfiguration interface
+	// Here we only care about the last one.
+
+	// The other interfaces can be queried using D3D12GetInterface, or, after creating a ID3D12DeviceFactory using its method GetConfigurationInterface.
+	// This ties the queried interface to the device factory, making any debug interface change only visible to this factory.
+	// Using ID3D12DeviceFactory::ApplyToGlobalState, it doesn't matter if we use interfaces obtained from GetConfigurationInterface or the free-standing
+	// D3D12GetInterface, settings will be applied globally to all device factories and devices.
+
+	ComPtr<ID3D12SDKConfiguration> sdk_config{ nullptr };
+	if (FAILED(D3D12GetInterface(CLSID_D3D12SDKConfiguration, IID_PPV_ARGS(sdk_config.GetAddressOf()))))
+	{
+		// TODO : log error
+		return;
+	}
+	// ID3D12SDKConfiguration by itself is useless. It only defines one method : SetSDKVersion.
+	// This method is only available in Windows Developer Mode, and can be called before device creation (otherwise the device gets removed)
+	// to override the D3D12Core.dll path. If the OS version is more recent, this doesn't have an effect, the OS version will be used.
+	// This is for development purposes only.
+
+
+	ComPtr<ID3D12SDKConfiguration1> sdk_config_1{ nullptr };
+	if (FAILED(sdk_config->QueryInterface(sdk_config_1.GetAddressOf())))
+	{
+		// TODO : log error
+		return;
+	}
+
+	// You have to pass in the desired SDK version and provide a redistribuable search path, relative to the main executable.
+	// These should be the same as the ones exported in the main application.
+	if (FAILED(sdk_config_1->CreateDeviceFactory(4, ".\\D3D12\\", IID_PPV_ARGS(DeviceFactory.GetAddressOf()))))
+	{
+		// TODO : log error
+		return;
+	}
+
+	// TODO : assert DeviceFactory != nullptr
+
+	// Make all current and future debug interface changes visible to other device factories, by storing them in the global state.
+	if (FAILED(DeviceFactory->ApplyToGlobalState()))
+	{
+		// TODO : proper deinitialization
+		DeviceFactory = nullptr;
+		return;
+	}
+
+	// Call DeviceFactory->GetConfigurationInterface() here if needed
+
+	// A device factory is always created with the default settings, even after ApplyToGlobalState is called.
+	// We have to manually initialize from the global state.
+	// If the redist SDK version doesn't support it, this call retuns D3D12_ERROR_INVALID_REDIST.
+	HRESULT hr = DeviceFactory->InitializeFromGlobalState();
+
+	if (hr == D3D12_ERROR_INVALID_REDIST)
+	{
+		// TODO : log specific error but we might want to continue execution and instead apply all settings with debug interfaces manually
+	}
+	// Other error
+	else if (FAILED(hr))
+	{
+		// TODO : log error
+		DeviceFactory = nullptr;
+		return;
+	}
+
+	// Here, before device creation, we can set flags, of enum type D3D12_DEVICE_FACTORY_FLAGS.
+	// It doesn't affect already created devices.
+	// DeviceFactory->SetFlags()
+	// This is mostly to handle what to do if another device has already been created and the driver doesn't support independant devices
+	// (only singletons like in the old D3D12CreateDevice API).
+
+	// ComPtr<ID3D12Device> d3d12_device{ nullptr };
+	// DeviceFactory->CreateDevice(nullptr, D3D_FEATURE_LEVEL_12_0, IID_PPV_ARGS(d3d12_device.GetAddressOf()));
 
 	// See : https://github.com/EpicGames/UnrealEngine/blob/1308e62273a620dd4584b830f6b32cd8200c2ad3/Engine/Source/Runtime/D3D12RHI/Private/D3D12Adapter.cpp#L408
 	// See : https://github.com/godotengine/godot/blob/bbc54692c05ff6a85a6aeefbf5b9c87de91983d8/drivers/d3d12/rendering_context_driver_d3d12.cpp#L104
-
-	/*
-	ID3D12SDKConfiguration *sdk_config = nullptr;
-	if (SUCCEEDED(d3d_D3D12GetInterface(CLSID_D3D12SDKConfigurationGodot, IID_PPV_ARGS(&sdk_config)))) {
-		ID3D12SDKConfiguration1 *sdk_config1 = nullptr;
-		if (SUCCEEDED(sdk_config->QueryInterface(&sdk_config1))) {
-			if (SUCCEEDED(sdk_config1->CreateDeviceFactory(agility_sdk_version, agility_sdk_path.ascii().get_data(), IID_PPV_ARGS(device_factory.GetAddressOf())))) {
-				d3d_D3D12GetInterface(CLSID_D3D12DeviceFactoryGodot, IID_PPV_ARGS(device_factory.GetAddressOf()));
-			}
-			else if (SUCCEEDED(sdk_config1->CreateDeviceFactory(agility_sdk_version, ".\\", IID_PPV_ARGS(device_factory.GetAddressOf())))) {
-				d3d_D3D12GetInterface(CLSID_D3D12DeviceFactoryGodot, IID_PPV_ARGS(device_factory.GetAddressOf()));
-			}
-			sdk_config1->Release();
-		}
-		sdk_config->Release();
-	}*/
+	// See : https://github.com/andrejnau/FlyCube/blob/c05555f8f2b7a6fbc2bb07587a6adbf19653505c/src/FlyCube/Instance/DXInstance.cpp#L29
 }
 
 void Earendil::D3D12GAL::D3D12GALService::InitializeDebugLayer()

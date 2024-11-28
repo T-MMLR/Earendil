@@ -53,6 +53,9 @@ namespace Earendil::D3D12GAL
 		static constexpr inline const char *const API_NAME{ "D3D12" };
 
 	private:
+		// In case we ever need to dynamically load D3D12 library, for now we statically link against it
+		static inline const std::string D3D12_LIBRARY_NAME{ "D3D12.dll" };
+
 		Microsoft::WRL::ComPtr<ID3D12DeviceFactory> DeviceFactory{ nullptr };
 		// IDXGIFactory and IDXGIFactory1 usages shouldn't be mixed in the same application
 		// Source : https://learn.microsoft.com/fr-fr/windows/win32/api/dxgi/nf-dxgi-createdxgifactory1
