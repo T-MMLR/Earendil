@@ -9,7 +9,7 @@
 #include <wrl.h> // ComPtr
 
 // Has to be installed either from https://github.com/microsoft/DirectX-Headers/blob/main/include/directx/, or using vcpkg (port : directx-headers)
-#include <d3dx12.h> // ID3D12DeviceFactory
+#include <directx/d3dx12.h> // ID3D12DeviceFactory
 
 #include "DXGI/DXGIVersion.h" // DXGI_MAX_VERSION, IDXGIFactory1
 
