@@ -118,10 +118,11 @@ void Earendil::D3D12GAL::D3D12GALService::InitializeAgilitySDKDeviceFactory()
 	// D3D12.dll is just a light loader, installed on the OS, which tries to load the most recent D3D12Core.dll (either from the program's files or the OS
 	// installed DirectX files, depending on which is more up to date).
 	// To export to the D3D runtime which version we're using, we need to export those symbols FROM THE MAIN EXECUTABLE MODULE, NOT THIS DLL :
-	// extern "C" { _declspec(dllexport) extern const UINT D3D12SDKVersion = 4; }
+	// extern "C" { _declspec(dllexport) extern const UINT D3D12SDKVersion = D3D12_SDK_VERSION; }
 	// extern "C" { _declspec(dllexport) extern const char *D3D12SDKPath = u8".\\D3D12\\"; }
 	// ^ UTF-8 string path specifying which directory, within the application files, relative to the main executable, contains D3D12Core.dll, D3D12SDKLayers.dll...
-
+	
+	// Instead of defining the version using a magic constant, use D3D12_SDK_VERSION, provided in "d3d12.h"
 
 	// This is unfortunate, but we'll have define and export in the main Windows entry point definition file.
 	
