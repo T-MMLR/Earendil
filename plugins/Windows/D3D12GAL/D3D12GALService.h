@@ -9,7 +9,7 @@
 #include <wrl.h> // ComPtr
 
 // Has to be installed either from https://github.com/microsoft/DirectX-Headers/blob/main/include/directx/, or using vcpkg (port : directx-headers)
-#include <directx/d3dx12.h> // ID3D12DeviceFactory
+#include <directx/d3dx12.h> // ID3D12DeviceFactory, ID3D12Device
 
 #include "DXGI/DXGIVersion.h" // DXGI_MAX_VERSION, IDXGIFactory1
 
@@ -30,8 +30,10 @@ namespace Earendil::D3D12GAL
 		void Deinitialize() override;
 		void BeforeRenderFrame() override;
 		std::shared_ptr<Earendil::Graphics::IGraphicsDevice> GetGraphicsDeviceByIndex(std::size_t Index) const override;
-		std::shared_ptr<Earendil::Graphics::IGraphicsDevice> GetSoftwareDevice() override;
+		std::shared_ptr<Earendil::Graphics::IGraphicsDevice> GetSoftwareGraphicsDevice() const override;
 		std::size_t GetGraphicsDevicesCount() const override;
+		void SetPreferredGraphicsDevice(std::shared_ptr<Earendil::Graphics::IGraphicsDevice> GraphicsDevice) override;
+
 		void *GetWindow() const override;
 		bool SetWindow(void *Window) override;
 		bool IsDebugEnabled() const override;
@@ -42,8 +44,10 @@ namespace Earendil::D3D12GAL
 		void InitializeDebugLayer();
 		void InitializeDXGIFactory();
 		void InitializeAdapters();
+		void InitializeD3D12Device();
 		void DeinitializeDebugLayer();
 		void DeinitializeDXGIFactory();
+		std::shared_ptr<Earendil::Graphics::IGraphicsDevice> GetPreferredGraphicsDeviceOrDefault() const;
 
 		// Call this on each frame, before render, and recreate DXGI factory if the return value is true
 		// Source : https://github.com/microsoft/DirectX-Graphics-Samples/blob/master/Samples/Desktop/D3D12xGPU/src/D3D12xGPU.cpp
@@ -61,6 +65,8 @@ namespace Earendil::D3D12GAL
 		// Source : https://learn.microsoft.com/fr-fr/windows/win32/api/dxgi/nf-dxgi-createdxgifactory1
 		Microsoft::WRL::ComPtr<IDXGIFactory1> Factory{ nullptr };
 		std::vector<std::shared_ptr<DXGIGraphicsDevice>> Adapters{};
+		std::shared_ptr<DXGIGraphicsDevice> PreferredAdapter{ nullptr };
+		Microsoft::WRL::ComPtr<ID3D12Device> D3D12Device{ nullptr };
 
 		// Set during Initialize, can be used to enable API validation and debug layers, and to enable certain API messages
 		bool DebugEnabled{ false };

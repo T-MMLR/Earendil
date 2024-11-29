@@ -28,8 +28,14 @@ namespace Earendil::Graphics
 		virtual void BeforeRenderFrame() = 0;
 		
 		[[nodiscard]] virtual std::shared_ptr<IGraphicsDevice> GetGraphicsDeviceByIndex(std::size_t Index) const = 0;
-		[[nodiscard]] virtual std::shared_ptr<IGraphicsDevice> GetSoftwareDevice() = 0;
+		[[nodiscard]] virtual std::shared_ptr<IGraphicsDevice> GetSoftwareGraphicsDevice() const = 0;
 		[[nodiscard]] virtual std::size_t GetGraphicsDevicesCount() const = 0;
+		/**
+		 * @brief nullptr is allowed, in which case the implementation is free to select any IGraphicsDevice instance 
+		 * exposed in GetGraphicsDeviceByIndex.
+		 * @param GraphicsDevice 
+		 */
+		virtual void SetPreferredGraphicsDevice(std::shared_ptr<Earendil::Graphics::IGraphicsDevice> GraphicsDevice) = 0;
 		[[nodiscard]] virtual void *GetWindow() const = 0;
 		[[nodiscard]] virtual bool SetWindow(void *Window) = 0;
 		[[nodiscard]] virtual bool IsDebugEnabled() const = 0;

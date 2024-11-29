@@ -57,6 +57,11 @@ std::string Earendil::D3D12GAL::DXGIGraphicsDevice::GetDeviceDescription() const
 	return CachedDescription;
 }
 
+Microsoft::WRL::ComPtr<IDXGIAdapter1> Earendil::D3D12GAL::DXGIGraphicsDevice::GetDXGIAdapter() const
+{
+	return Adapter;
+}
+
 void Earendil::D3D12GAL::DXGIGraphicsDevice::InitializeDeviceDescription()
 {
 	// TODO : assert Adapter != null

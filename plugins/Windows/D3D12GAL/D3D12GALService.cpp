@@ -10,8 +10,11 @@ using namespace Microsoft::WRL;
 void Earendil::D3D12GAL::D3D12GALService::Initialize(bool DebugEnabled)
 {
 	this->DebugEnabled = DebugEnabled;
+	// These should only be called once
 	InitializeAgilitySDKDeviceFactory();
 	InitializeDebugLayer();
+
+	// This will be called several times
 	InitializeDXGIFactory();
 
 	// Before working with D3D API and creating the D3D device, we can enable experimental features
@@ -81,7 +84,7 @@ std::shared_ptr<Earendil::Graphics::IGraphicsDevice> Earendil::D3D12GAL::D3D12GA
 	return Adapters[Index];
 }
 
-std::shared_ptr<Earendil::Graphics::IGraphicsDevice> Earendil::D3D12GAL::D3D12GALService::GetSoftwareDevice()
+std::shared_ptr<Earendil::Graphics::IGraphicsDevice> Earendil::D3D12GAL::D3D12GALService::GetSoftwareGraphicsDevice() const
 {
 	// TODO : lazily create WARP device (if (SoftwareDevice == nullptr) Adapter->EnumWARPAdapter(...))
 	return std::shared_ptr<Earendil::Graphics::IGraphicsDevice>();
@@ -90,6 +93,26 @@ std::shared_ptr<Earendil::Graphics::IGraphicsDevice> Earendil::D3D12GAL::D3D12GA
 std::size_t Earendil::D3D12GAL::D3D12GALService::GetGraphicsDevicesCount() const
 {
 	return Adapters.size();
+}
+
+void Earendil::D3D12GAL::D3D12GALService::SetPreferredGraphicsDevice(std::shared_ptr<Earendil::Graphics::IGraphicsDevice> GraphicsDevice)
+{
+	if (GraphicsDevice == nullptr)
+	{
+		PreferredAdapter = nullptr;
+		return;
+	}
+
+	// TODO : only define this in debug
+	
+	if (auto it = std::find(Adapters.begin(), Adapters.end(), GraphicsDevice); it == Adapters.end())
+	{
+		// TODO : log error, unknown adapter
+		return;
+	}
+
+	PreferredAdapter = std::dynamic_pointer_cast<DXGIGraphicsDevice>(GraphicsDevice);
+
 }
 
 void *Earendil::D3D12GAL::D3D12GALService::GetWindow() const
@@ -215,6 +238,8 @@ void Earendil::D3D12GAL::D3D12GALService::InitializeAgilitySDKDeviceFactory()
 	// DeviceFactory->SetFlags()
 	// This is mostly to handle what to do if another device has already been created and the driver doesn't support independant devices
 	// (only singletons like in the old D3D12CreateDevice API).
+
+	// Now we're ready to create the D3D12 device
 
 	// ComPtr<ID3D12Device> d3d12_device{ nullptr };
 	// DeviceFactory->CreateDevice(nullptr, D3D_FEATURE_LEVEL_12_0, IID_PPV_ARGS(d3d12_device.GetAddressOf()));
@@ -362,6 +387,49 @@ void Earendil::D3D12GAL::D3D12GALService::InitializeAdapters()
 	}
 }
 
+void Earendil::D3D12GAL::D3D12GALService::InitializeD3D12Device()
+{
+	if (D3D12Device != nullptr)
+	{
+		// Deinitialize D3D12Device
+		D3D12Device = nullptr;
+
+	}
+
+	if (DeviceFactory == nullptr)
+	{
+		// TODO : log error
+		return;
+	}
+
+	std::shared_ptr<Earendil::Graphics::IGraphicsDevice> preferred_graphics_device{ GetPreferredGraphicsDeviceOrDefault() };
+
+	if (preferred_graphics_device == nullptr)
+	{
+		D3D12Device = nullptr;
+		return;
+	}
+
+	std::shared_ptr<DXGIGraphicsDevice> dxgi_graphics_device{ std::dynamic_pointer_cast<DXGIGraphicsDevice>(preferred_graphics_device) };
+	
+	if (dxgi_graphics_device == nullptr)
+	{
+		D3D12Device = nullptr;
+		// TODO : log cast failed, incorrect IGraphicsDevice type
+		return;
+	}
+
+	ComPtr<ID3D12Device> d3d12_device{ nullptr };
+	if (SUCCEEDED(DeviceFactory->CreateDevice(dxgi_graphics_device->GetDXGIAdapter().Get(), D3D_FEATURE_LEVEL_12_0, IID_PPV_ARGS(d3d12_device.GetAddressOf()))))
+	{
+		D3D12Device = d3d12_device;
+	}
+	else
+	{
+		// TODO : log error
+	}
+}
+
 void Earendil::D3D12GAL::D3D12GALService::DeinitializeDebugLayer()
 {
 	ComPtr<IDXGIDebug1> debug_controller{ nullptr };
@@ -395,9 +463,32 @@ void Earendil::D3D12GAL::D3D12GALService::DeinitializeDXGIFactory()
 #endif
 
 	Adapters.clear();
+	PreferredAdapter = nullptr;
+
 
 	// Release the IDXGIFactory instance
 	Factory = nullptr;
+	// Release the ID3D12DeviceFactory instance
+	DeviceFactory = nullptr;
+}
+
+std::shared_ptr<Earendil::Graphics::IGraphicsDevice> Earendil::D3D12GAL::D3D12GALService::GetPreferredGraphicsDeviceOrDefault() const
+{
+	// Adapters not initialized
+	if (Factory == nullptr)
+	{
+		// TODO : log error
+		return nullptr;
+	}
+
+	if (!Adapters.empty())
+	{
+		return GetGraphicsDeviceByIndex(0);
+	}
+	else
+	{
+		return GetSoftwareGraphicsDevice();
+	}
 }
 
 bool Earendil::D3D12GAL::D3D12GALService::QueryAdapterChanged()

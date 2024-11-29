@@ -25,6 +25,8 @@ namespace Earendil::D3D12GAL
 		std::size_t GetGraphicsOutputDevicesCount() const override;
 		Earendil::Graphics::GraphicsDeviceType GetDeviceType() const override;
 		std::string GetDeviceDescription() const override;
+
+		Microsoft::WRL::ComPtr<IDXGIAdapter1> GetDXGIAdapter() const;
 	private:
 		void InitializeDeviceDescription();
 		/**
