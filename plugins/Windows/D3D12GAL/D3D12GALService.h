@@ -37,6 +37,8 @@ namespace Earendil::D3D12GAL
 		void *GetWindow() const override;
 		bool SetWindow(void *Window) override;
 		bool IsDebugEnabled() const override;
+		// TODO : test with DXGIAdapterRemovalSupportTest (https://github.com/microsoft/DirectX-Graphics-Samples/tree/master/Tools/DXGIAdapterRemovalSupportTest)
+		bool SupportsRuntimeDeviceRemoval() const override;
 
 
 	private:

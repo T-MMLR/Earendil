@@ -5,12 +5,14 @@
 
 #include <common/CommonDefines.h> // EARENDIL_PLATFORM_<...>, EARENDIL_DEBUG
 
+#include <exception> // std::terminate
+
 #define NO_OP ((void) 0)
 
 /**
  * All build types
  */
-#define ASSERT(x) NO_OP
+#define ASSERT(x) NO_OP // TODO : call std::terminate
 
 /**
  * All build types

@@ -10,12 +10,25 @@ using namespace Microsoft::WRL;
 void Earendil::D3D12GAL::D3D12GALService::Initialize(bool DebugEnabled)
 {
 	this->DebugEnabled = DebugEnabled;
+
+#if DXGI_MAX_VERSION >= 6
+	// This must be called before device creation, otherwise it returns DXGI_ERROR_INVALID_CALL
+	// If this function is called several times, it returns DXGI_ERROR_ALREADY_EXISTS
+
+	// It doesn't matter which graphics API you use later (Vulkan, D3D).
+	// TODO : move this to application code
+	// TODO : check return value
+	DXGIDeclareAdapterRemovalSupport();
+#endif
+
 	// These should only be called once
 	InitializeAgilitySDKDeviceFactory();
 	InitializeDebugLayer();
 
 	// This will be called several times
 	InitializeDXGIFactory();
+
+	// Main logic should follow : https://github.com/microsoft/DirectX-Graphics-Samples/blob/master/Samples/Desktop/D3D12xGPU/src/D3D12xGPU.cpp
 
 	// Before working with D3D API and creating the D3D device, we can enable experimental features
 	// D3D12EnableExperimentalFeatures
@@ -526,6 +539,11 @@ bool Earendil::D3D12GAL::D3D12GALService::QueryAdapterChanged()
 
 	// The old way of signaling an application to re-enumerate adapters is when IsCurrent returns false, the factory should be re-created
 	return !Factory->IsCurrent();
+}
+
+bool Earendil::D3D12GAL::D3D12GALService::SupportsRuntimeDeviceRemoval() const
+{
+	return true;
 }
 
 void Earendil::D3D12GAL::D3D12GALService::BeforeRenderFrame()

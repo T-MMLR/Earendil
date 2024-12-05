@@ -31,13 +31,35 @@ endif(CMAKE_BUILD_TYPE STREQUAL "Debug")
 
 configure_file("${CMAKE_CURRENT_SOURCE_DIR}/CommonDefines.h.in" "${CMAKE_CURRENT_SOURCE_DIR}/include/common/CommonDefines.h" @ONLY)
 
-add_library(Earendil SHARED "include/common/CommonDefines.h" "include/plugin/CommonPlugin.h" "include/plugin/IPlugin.h" "include/plugin/PluginManager.h" "src/plugin/PluginManager.cpp" "include/plugin/PluginDescriptor.h" "src/plugin/PluginDescriptor.cpp" "include/common/Result.h" $<$<PLATFORM_ID:Windows>:src/plugin/Windows/PluginManager_Windows.cpp> $<$<PLATFORM_ID:Linux>:src/plugin/Linux/PluginManager_Linux.cpp> "include/graphics/IGraphicsDevice.h" "src/graphics/IGraphicsDevice.cpp" "include/graphics/IGraphicsOutputDevice.h" "src/graphics/IGraphicsOutputDevice.cpp" "include/graphics/DisplayMode.h" "include/service/ServiceRegistry.h" "src/service/ServiceRegistry.cpp" "include/service/Service.h"  "include/graphics/IGraphicsService.h" "include/common/Asserts.h") # Use CONFIGURE_DEPENDS
+add_library(Earendil SHARED 
+    $<$<PLATFORM_ID:Windows>:src/plugin/Windows/PluginManager_Windows.cpp src/app/Windows/ApplicationEntryPoint_Windows.cpp src/app/Windows/Application_Windows.h src/app/Windows/Application_Windows.cpp>
+    $<$<PLATFORM_ID:Linux>:src/plugin/Linux/PluginManager_Linux.cpp> 
+    "include/common/CommonDefines.h"
+    "include/plugin/CommonPlugin.h"
+    "include/plugin/IPlugin.h"
+    "include/plugin/PluginManager.h"
+    "src/plugin/PluginManager.cpp"
+    "include/plugin/PluginDescriptor.h"
+    "src/plugin/PluginDescriptor.cpp"
+    "include/common/Result.h"
+    "include/graphics/IGraphicsDevice.h"
+    "src/graphics/IGraphicsDevice.cpp"
+    "include/graphics/IGraphicsOutputDevice.h"
+    "src/graphics/IGraphicsOutputDevice.cpp"
+    "include/graphics/DisplayMode.h"
+    "include/service/ServiceRegistry.h"
+    "src/service/ServiceRegistry.cpp"
+    "include/service/Service.h"
+    "include/graphics/IGraphicsService.h"
+    "include/common/Asserts.h"
+ "include/app/ApplicationLoop.h" "include/app/IApplication.h" "include/app/CommandLine.h" "src/app/IApplication.cpp" "src/app/CommandLine.cpp")
+
 generate_export_header(Earendil EXPORT_MACRO_NAME "EARENDIL_API" EXPORT_FILE_NAME "${CMAKE_CURRENT_SOURCE_DIR}/include/common/EarendilExport.h")
 
 target_link_libraries(Earendil PRIVATE spdlog::spdlog)
 
 include_directories(Earendil PRIVATE
-    $<BUILD_INTERFACE:${CMAKE_SOURCE_DIR}/core/include>
+    $<BUILD_INTERFACE:${CMAKE_SOURCE_DIR}/core/include $<$<PLATFORM_ID:Windows>:${CMAKE_SOURCE_DIR}/core/src/app/Windows>>
     $<INSTALL_INTERFACE:/include/${LIBRARY_NAME}>
 )
 include_directories(Earendil PUBLIC

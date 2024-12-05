@@ -39,6 +39,7 @@ namespace Earendil::Graphics
 		[[nodiscard]] virtual void *GetWindow() const = 0;
 		[[nodiscard]] virtual bool SetWindow(void *Window) = 0;
 		[[nodiscard]] virtual bool IsDebugEnabled() const = 0;
+		[[nodiscard]] virtual bool SupportsRuntimeDeviceRemoval() const = 0;
 	};
 
 	constexpr static inline const char *const GRAPHICS_SERVICE_NAME{"GRAPHICS_SERVICE"};
