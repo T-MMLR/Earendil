@@ -1,5 +1,5 @@
 #include <app/CommandLine.h> // CommandLine
-#include "Application_Windows.h" // WindowsApplication
+#include <app/Application_Windows.h> // WindowsApplication
 
 // Windows-specific headers and defines
 #ifndef WIN32_LEAN_AND_MEAN
@@ -11,7 +11,7 @@
 #include <processenv.h> // GetCommandLineW
 #include <shellapi.h> // CommandLineToArgvW
 
-#include <cstdlib> // EXIT_SUCCESS, std::string
+#include <cstdlib> // EXIT_SUCCESS
 #include <string> // std::string
 #include <vector> // std::vector
 

@@ -1,6 +1,6 @@
 #include "WindowsUtils.h"
 
-std::string Earendil::Windows::WCharToString(const WCHAR *WStr)
+std::string /*Earendil::Windows::*/WCharToString(const WCHAR *WStr)
 {
 	if (WStr)
 	{

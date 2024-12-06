@@ -1,9 +1,10 @@
 #pragma once
 
-#ifndef EARENDIL_APP_WINDOWS_APPLICATION_WINDOWS_H
-#define EARENDIL_APP_WINDOWS_APPLICATION_WINDOWS_H
+#ifndef EARENDIL_APP_APPLICATION_WINDOWS_H
+#define EARENDIL_APP_APPLICATION_WINDOWS_H
 
 #include <app/IApplication.h>
+#include <common/Result.h> // Result
 
 // Windows-specific headers and defines
 #ifndef WIN32_LEAN_AND_MEAN
@@ -13,6 +14,7 @@
 #include <windows.h> // HINSTANCE
 
 #include <cstdlib> // EXIT_SUCCESSS
+#include <string> // std::string
 
 namespace Earendil::App
 {
@@ -27,6 +29,9 @@ namespace Earendil::App
 		[[nodiscard]] HINSTANCE GetApplicationHandle() const;
 		[[nodiscard]] int GetExitCode() const;
 
+		[[nodiscard]] static Earendil::Result<WindowsApplication, std::string> CreateWindowsApplications(HINSTANCE AppHandle);
+
+
 	private:
 		LRESULT CALLBACK WindowProcedure(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam);
 
@@ -36,4 +41,4 @@ namespace Earendil::App
 	};
 }
 
-#endif // EARENDIL_APP_WINDOWS_APPLICATION_WINDOWS_H
+#endif // EARENDIL_APP_APPLICATION_WINDOWS_H

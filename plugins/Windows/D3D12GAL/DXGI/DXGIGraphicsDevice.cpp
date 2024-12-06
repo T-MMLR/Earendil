@@ -1,7 +1,7 @@
 #include "DXGIGraphicsDevice.h"
 #include "DXGIOutputDevice.h" // DXGIOutputDevice
 #include "DXGIVersion.h" // DXGI_MAX_VERSION
-#include "../utils/WindowsUtils.h" // WCharToString
+#include <common/Utils_Windows.h>/ WCharStrToString
 #include <stringapiset.h> // WideCharToMultiByte
 
 using Microsoft::WRL::ComPtr;
@@ -72,7 +72,7 @@ void Earendil::D3D12GAL::DXGIGraphicsDevice::InitializeDeviceDescription()
 		DXGI_ADAPTER_DESC3 desc_3{};
 		if (SUCCEEDED(adapter_4->GetDesc3(&desc_3)))
 		{
-			CachedDescription = Earendil::Windows::WCharToString(desc_3.Description);
+			CachedDescription = Earendil::Windows::WCharStrToString(desc_3.Description);
 			return;
 		}
 		else
@@ -93,7 +93,7 @@ void Earendil::D3D12GAL::DXGIGraphicsDevice::InitializeDeviceDescription()
 		DXGI_ADAPTER_DESC2 desc_2{};
 		if (SUCCEEDED(adapter_2->GetDesc2(&desc_2)))
 		{
-			CachedDescription = Earendil::Windows::WCharToString(desc_2.Description);
+			CachedDescription = Earendil::Windows::WCharStrToString(desc_2.Description);
 			return;
 		}
 		else
@@ -111,7 +111,7 @@ void Earendil::D3D12GAL::DXGIGraphicsDevice::InitializeDeviceDescription()
 	DXGI_ADAPTER_DESC1 desc_1{};
 	if (SUCCEEDED(Adapter->GetDesc1(&desc_1)))
 	{
-		CachedDescription = Earendil::Windows::WCharToString(desc_1.Description);
+		CachedDescription = Earendil::Windows::WCharStrToString(desc_1.Description);
 		return;
 	}
 	else
@@ -123,7 +123,7 @@ void Earendil::D3D12GAL::DXGIGraphicsDevice::InitializeDeviceDescription()
 	DXGI_ADAPTER_DESC desc{};
 	if (SUCCEEDED(Adapter->GetDesc(&desc)))
 	{
-		CachedDescription = Earendil::Windows::WCharToString(desc.Description);
+		CachedDescription = Earendil::Windows::WCharStrToString(desc.Description);
 		return;
 	}
 	else

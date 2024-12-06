@@ -1,7 +1,7 @@
 #include "DXGIOutputDevice.h"
 
 #include "DXGIVersion.h" // DXGI_MAX_VERSION
-#include "../utils/WindowsUtils.h" // WCharToString
+#include <common/Utils_Windows.h> // WCharStrToString
 
 using Microsoft::WRL::ComPtr;
 
@@ -21,7 +21,7 @@ void Earendil::D3D12GAL::DXGIOutputDevice::InitializeOutputProperties()
 		DXGI_OUTPUT_DESC1 desc_1{};
 		if (SUCCEEDED(output_6->GetDesc1(&desc_1)))
 		{
-			this->OutputName = Earendil::Windows::WCharToString(desc_1.DeviceName);
+			this->OutputName = Earendil::Windows::WCharStrToString(desc_1.DeviceName);
 			this->OutputMonitor = desc_1.Monitor;
 			this->OutputDisplayRotation = DXGIRotationToMonitorRotation(desc_1.Rotation);
 			// TODO : determine if desc_1.AttachedToDesktop is of any use
@@ -47,7 +47,7 @@ void Earendil::D3D12GAL::DXGIOutputDevice::InitializeOutputProperties()
 	if (SUCCEEDED(Output->GetDesc(&desc)))
 	{
 		// TODO : determine if desc.AttachedToDesktop is of any use
-		this->OutputName = Earendil::Windows::WCharToString(desc.DeviceName);
+		this->OutputName = Earendil::Windows::WCharStrToString(desc.DeviceName);
 		this->OutputMonitor = desc.Monitor;
 		this->OutputDisplayRotation = DXGIRotationToMonitorRotation(desc.Rotation);
 	}

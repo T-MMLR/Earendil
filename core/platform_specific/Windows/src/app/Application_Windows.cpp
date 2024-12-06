@@ -1,4 +1,13 @@
-#include "Application_Windows.h"
+#include <app/Application_Windows.h>
+
+#include <app/CommandLine.h> // CommandLine
+
+#include <common/Utils_Windows.h> // WCharStrToString
+
+#include <processenv.h> // GetCommandLineW
+#include <shellapi.h> // CommandLineToArgvW
+
+#include <vector> // std::vector
 
 Earendil::App::WindowsApplication::WindowsApplication(const CommandLine &CommandLineArguments, HINSTANCE AppHandle) : Earendil::App::IApplication{CommandLineArguments}, CurrentApplicationHandle{AppHandle}
 {
@@ -61,5 +70,40 @@ void Earendil::App::WindowsApplication::Run()
     // lParam contains nothing.
     // It is a special message, taht won't be dispactched to the window procedure.
 
-    this->ExitCode = msg.wParam;
+    this->ExitCode = static_cast<int>(msg.wParam);
+}
+
+Earendil::Result<Earendil::App::WindowsApplication, std::string> Earendil::App::WindowsApplication::CreateWindowsApplications(HINSTANCE AppHandle)
+{
+    LPWSTR *argv{ nullptr };
+    int argc{ 0 };
+
+    // GetCommandLine is a macro that is defined to either A or W version
+    // There is only CommandLineToArgvW, no CommandLineToArgvA
+    // GetCommandLineW returns a LPWSTR (a single wide null-terminated string). No need to free it,
+    // lifetime is managed by the OS. This command-line string includes the program name, as opposed to lpCmdLine.
+    argv = ::CommandLineToArgvW(::GetCommandLineW(), &argc);
+    if (argv == NULL)
+    {
+        // TODO : log error from GetLastError
+        return Error<std::string>("Error : CommandLineToArgvW failed.");
+    }
+
+    std::vector<std::string> args_list(argc);
+    for (std::size_t i{ 0 }; i < argc; i++)
+    {
+        args_list.emplace_back(Earendil::Windows::WCharStrToString(argv[i]));
+    }
+
+    // When the function succeeds, the value is NULL
+    if (::LocalFree(argv) != NULL)
+    {
+        // TODO : log error from GetLastError
+        return Error<std::string>("Error : LocalFree failed.");
+    }
+
+    Earendil::App::CommandLine command_line{ args_list };
+
+
+    return Valid(WindowsApplication{ command_line, AppHandle });
 }

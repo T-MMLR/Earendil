@@ -16,7 +16,7 @@
 
 namespace Earendil::Windows
 {
-	[[nodiscard]] extern std::string WCharToString(const WCHAR *WStr);
+	// [[nodiscard]] extern std::string WCharToString(const WCHAR *WStr);
 }
 
 #endif // EARENDIL_PLUGINS_D3D12_GAL_WINDOWS_UTILS_H

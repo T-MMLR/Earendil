@@ -28,12 +28,12 @@ if(CMAKE_BUILD_TYPE STREQUAL "Debug")
 endif(CMAKE_BUILD_TYPE STREQUAL "Debug")
 
 
-
+# @ONLY restricts variable replacement to variables with the format @VAR@ and not ${VAR}
 configure_file("${CMAKE_CURRENT_SOURCE_DIR}/CommonDefines.h.in" "${CMAKE_CURRENT_SOURCE_DIR}/include/common/CommonDefines.h" @ONLY)
 
 add_library(Earendil SHARED 
-    $<$<PLATFORM_ID:Windows>:src/plugin/Windows/PluginManager_Windows.cpp src/app/Windows/ApplicationEntryPoint_Windows.cpp src/app/Windows/Application_Windows.h src/app/Windows/Application_Windows.cpp>
-    $<$<PLATFORM_ID:Linux>:src/plugin/Linux/PluginManager_Linux.cpp> 
+    $<$<PLATFORM_ID:Windows>:platform_specific/Windows/src/plugin/PluginManager_Windows.cpp platform_specific/Windows/src/app/Application_Windows.cpp platform_specific/Windows/src/common/Utils_Windows.cpp>
+    $<$<PLATFORM_ID:Linux>:platform_specific/Linux/src/plugin/PluginManager_Linux.cpp> 
     "include/common/CommonDefines.h"
     "include/plugin/CommonPlugin.h"
     "include/plugin/IPlugin.h"
@@ -52,22 +52,27 @@ add_library(Earendil SHARED
     "include/service/Service.h"
     "include/graphics/IGraphicsService.h"
     "include/common/Asserts.h"
- "include/app/ApplicationLoop.h" "include/app/IApplication.h" "include/app/CommandLine.h" "src/app/IApplication.cpp" "src/app/CommandLine.cpp")
+    "include/app/ApplicationLoop.h"
+    "include/app/IApplication.h"
+    "include/app/CommandLine.h"
+    "src/app/IApplication.cpp"
+    "src/app/CommandLine.cpp")
 
 generate_export_header(Earendil EXPORT_MACRO_NAME "EARENDIL_API" EXPORT_FILE_NAME "${CMAKE_CURRENT_SOURCE_DIR}/include/common/EarendilExport.h")
 
 target_link_libraries(Earendil PRIVATE spdlog::spdlog)
 
 include_directories(Earendil PRIVATE
-    $<BUILD_INTERFACE:${CMAKE_SOURCE_DIR}/core/include $<$<PLATFORM_ID:Windows>:${CMAKE_SOURCE_DIR}/core/src/app/Windows>>
+    $<BUILD_INTERFACE:${CMAKE_SOURCE_DIR}/core/include $<$<PLATFORM_ID:Windows>:${CMAKE_SOURCE_DIR}/core/platform_specific/Windows/include>>
     $<INSTALL_INTERFACE:/include/${LIBRARY_NAME}>
 )
 include_directories(Earendil PUBLIC
-    $<BUILD_INTERFACE:${CMAKE_SOURCE_DIR}/core/include>
+    $<BUILD_INTERFACE:${CMAKE_SOURCE_DIR}/core/include $<$<PLATFORM_ID:Windows>:${CMAKE_SOURCE_DIR}/core/platform_specific/Windows/include>>
     $<INSTALL_INTERFACE:include>
 )
 
-target_include_directories(Earendil PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")
+# Redundant ?
+# target_include_directories(Earendil PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")
 
 install(TARGETS Earendil
     RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
