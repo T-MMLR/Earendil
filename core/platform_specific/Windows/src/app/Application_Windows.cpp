@@ -23,8 +23,10 @@ int Earendil::App::WindowsApplication::GetExitCode() const
     return ExitCode;
 }
 
-LRESULT Earendil::App::WindowsApplication::WindowProcedure(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
+/* static */ LRESULT Earendil::App::WindowsApplication::WindowProcedure(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
+    Earendil::App::WindowsApplication *app{ reinterpret_cast<Earendil::App::WindowsApplication*>(GetWindowLongPtr(hwnd, GWLP_USERDATA)) };
+
     // See all values : https://learn.microsoft.com/fr-fr/windows/win32/winmsg/window-notifications
     // Look at the documentation of each value to know which LRESULT value to return.
     switch (uMsg)
@@ -43,16 +45,49 @@ LRESULT Earendil::App::WindowsApplication::WindowProcedure(HWND hwnd, UINT uMsg,
 
 void Earendil::App::WindowsApplication::Run()
 {
-    WNDCLASSEX windowClass = { 0 };
-    windowClass.cbSize = sizeof(WNDCLASSEX);
+    WNDCLASSEX window_class = { 0 };
+    window_class.cbSize = sizeof(WNDCLASSEX);
     // https://learn.microsoft.com/fr-fr/windows/win32/winmsg/window-class-styles
     // Redraw the entire window on horizontal or vertical movement or size adjustment
-    windowClass.style = CS_HREDRAW | CS_VREDRAW;
-    windowClass.lpfnWndProc = nullptr; // WindowProcedure;
-    windowClass.hInstance = this->CurrentApplicationHandle;
-    windowClass.hCursor = LoadCursor(NULL, IDC_ARROW);
-    windowClass.lpszClassName = "Earendil";
-    RegisterClassEx(&windowClass);
+    window_class.style = CS_HREDRAW | CS_VREDRAW;
+    window_class.lpfnWndProc = WindowProcedure;
+    window_class.hInstance = this->CurrentApplicationHandle;
+    window_class.hCursor = LoadCursor(NULL, IDC_ARROW);
+    window_class.lpszClassName = "Earendil";
+    const ATOM class_id{ RegisterClassEx(&window_class) };
+
+    if (class_id == 0)
+    {
+        // TODO : log error from GetLastError
+        this->ExitCode = EXIT_FAILURE;
+        return;
+    }
+
+    RECT window_rect{ 0l, 0l, 100l, 100l };
+    ::AdjustWindowRect(&window_rect, WS_OVERLAPPEDWINDOW, FALSE);
+
+    // See : https://learn.microsoft.com/en-us/windows/win32/winmsg/window-styles
+    // See : https://learn.microsoft.com/en-us/windows/win32/winmsg/extended-window-styles
+    // Other values can also be used :
+    // - WS_EX_NOACTIVATE : prevents foreground activation by the system. Trigger it manually with SetForegroundWindow or SetActiveWindow
+    // - WS_EX_COMPOSITED : all descendants of a window get painted in a bottom-to-top order (with double buffering)
+    constexpr DWORD window_style{ WS_OVERLAPPEDWINDOW };
+
+    const HWND window_hwnd{ CreateWindow(
+        window_class.lpszClassName,
+        "Test window ",
+        window_style,
+        CW_USEDEFAULT,
+        CW_USEDEFAULT,
+        window_rect.right - window_rect.left,
+        window_rect.bottom - window_rect.top,
+        nullptr, // No parent window.
+        nullptr, // No menus.
+        this->CurrentApplicationHandle,
+        this) };
+
+    // TODO : passing SW_SHOW directly is ugly, get the one from WinMain
+    ::ShowWindow(window_hwnd, SW_SHOW);
 
     MSG msg = {};
     while (msg.message != WM_QUIT)

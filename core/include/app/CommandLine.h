@@ -10,10 +10,10 @@
 
 namespace Earendil::App
 {
-	class EARENDIL_API CommandLine
+	class CommandLine
 	{
 	public:
-		explicit CommandLine(std::vector<std::string> Arguments);
+		EARENDIL_API explicit CommandLine(std::vector<std::string> Arguments);
 	private:
 		std::vector<std::string> Argugments{};
 	};

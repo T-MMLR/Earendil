@@ -1,7 +1,11 @@
-add_executable(TestApp "src/MainTestApp.cpp")
+add_executable(TestApp WIN32 "src/ApplicationEntryPoint_Windows.cpp")
 add_dependencies(TestApp Earendil)
 target_link_libraries(TestApp Earendil)
-target_include_directories(TestApp PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/../../core/include")
+
+get_target_property(EARENDIL_INCLUDES_FOR_TEST_APP Earendil INCLUDE_DIRECTORIES)
+
+target_include_directories(TestApp PUBLIC "${EARENDIL_INCLUDES_FOR_TEST_APP}")
+
 if (MSVC)
     # The /SUBSYSTEM option has no impact on a library as it only defines the entry point of an executable
     # target_link_options(TestApp PRIVATE "/SUBSYSTEM:WINDOWS")

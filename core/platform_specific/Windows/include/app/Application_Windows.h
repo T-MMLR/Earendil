@@ -13,7 +13,7 @@
 
 #include <windows.h> // HINSTANCE
 
-#include <cstdlib> // EXIT_SUCCESSS
+#include <cstdlib> // EXIT_SUCCESS
 #include <string> // std::string
 
 namespace Earendil::App
@@ -33,7 +33,7 @@ namespace Earendil::App
 
 
 	private:
-		LRESULT CALLBACK WindowProcedure(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam);
+		static LRESULT CALLBACK WindowProcedure(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam);
 
 	private:
 		HINSTANCE CurrentApplicationHandle{ NULL };
