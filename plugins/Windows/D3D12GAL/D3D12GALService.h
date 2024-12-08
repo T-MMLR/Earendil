@@ -34,8 +34,8 @@ namespace Earendil::D3D12GAL
 		std::size_t GetGraphicsDevicesCount() const override;
 		void SetPreferredGraphicsDevice(std::shared_ptr<Earendil::Graphics::IGraphicsDevice> GraphicsDevice) override;
 
-		void *GetWindow() const override;
-		bool SetWindow(void *Window) override;
+		Earendil::App::WindowHandle GetWindow() const override;
+		bool SetWindow(Earendil::App::WindowHandle Window) override;
 		bool IsDebugEnabled() const override;
 		// TODO : test with DXGIAdapterRemovalSupportTest (https://github.com/microsoft/DirectX-Graphics-Samples/tree/master/Tools/DXGIAdapterRemovalSupportTest)
 		bool SupportsRuntimeDeviceRemoval() const override;

@@ -2,6 +2,7 @@
 #include <plugin/PluginManager.h>
 
 #include <string_view> // std::string_view
+#include <filesystem> // std::filesystem::directory_iterator
 
 namespace Earendil
 {
@@ -15,6 +16,24 @@ namespace Earendil
 
 	void Plugin::PluginManager::DiscoverAllPlugins()
 	{
+		const std::string platform_library_extension{ PlatformGetLibraryExtension() };
+		for (const auto &entry : std::filesystem::directory_iterator("./plugins/"))
+		{
+			if (entry.path().has_extension() && !platform_library_extension.empty())
+			{
+				auto ext{ entry.path().extension() };
+				if (ext.string() == platform_library_extension)
+				{
+					// TODO : log error
+					std::ignore = RegisterPluginByPath(entry.path().string());
+				}
+			}
+			else if (platform_library_extension.empty())
+			{
+				// TODO : log error
+				std::ignore = RegisterPluginByPath(entry.path().string());
+			}
+		}
 		// TODO : implement and handle plugins that need auto-register and those that need to be loaded manually, use PluginSearchPaths
 	}
 

@@ -27,9 +27,10 @@ int Earendil::App::WindowsApplication::GetExitCode() const
 {
     Earendil::App::WindowsApplication *app{ reinterpret_cast<Earendil::App::WindowsApplication*>(GetWindowLongPtr(hwnd, GWLP_USERDATA)) };
 
-    if (!app)
+    // We first initialize the user data window pointer when receiving the WM_CREATE message
+    if (!app && uMsg != WM_CREATE)
     {
-        return 0;
+        return DefWindowProc(hwnd, uMsg, wParam, lParam);
     }
 
     // See all values : https://learn.microsoft.com/fr-fr/windows/win32/winmsg/window-notifications
@@ -94,6 +95,21 @@ int Earendil::App::WindowsApplication::GetExitCode() const
 
 void Earendil::App::WindowsApplication::Run()
 {
+    if (AllocConsole() == 0)
+    {
+        // TODO : log error from GetLastError
+        this->ExitCode = EXIT_FAILURE;
+        return;
+    }
+
+    const Earendil::EmptyResult<std::string> result{ Earendil::Windows::BindStdHandlesToConsole() };
+    if (result.IsError())
+    {
+        // TODO : log error from result.ErrorValue()
+        this->ExitCode = EXIT_FAILURE;
+        return;
+    }
+
     AppLoop.OnApplicationLoopInitialize();
 
     WNDCLASSEX window_class = { 0 };
@@ -163,11 +179,24 @@ void Earendil::App::WindowsApplication::Run()
     // For WM_QUIT :
     // wParam contains the exit code.
     // lParam contains nothing.
-    // It is a special message, taht won't be dispactched to the window procedure.
+    // It is a special message, that won't be dispactched to the window procedure.
 
     this->ExitCode = static_cast<int>(msg.wParam);
 
     AppLoop.OnApplicationLoopDeinitialize();
+}
+
+EARENDIL_API void Earendil::App::WindowsApplication::RequestTermination(int ExitCode, bool Instant /* = false*/)
+{
+    this->ExitCode = ExitCode;
+    if (this->WindowHwnd && !Instant)
+    {
+        SendMessage(this->WindowHwnd, WM_CLOSE, 0, 0);
+    }
+    else
+    {
+        std::exit(ExitCode);
+    }
 }
 
 /*Earendil::Result<*/Earendil::App::WindowsApplication/*, std::string>*/ Earendil::App::WindowsApplication::CreateWindowsApplications(HINSTANCE AppHandle)

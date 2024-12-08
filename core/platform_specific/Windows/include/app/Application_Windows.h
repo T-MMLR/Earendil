@@ -24,11 +24,10 @@ namespace Earendil::App
 	{
 	public:
 		EARENDIL_API WindowsApplication(const CommandLine &CommandLineArguments, HINSTANCE AppHandle);
-		EARENDIL_API WindowsApplication(WindowsApplication &) = delete;
-		EARENDIL_API WindowsApplication(WindowsApplication &&) = default;
 
 		// Inherited via IApplication
 		EARENDIL_API void Run() override;
+		EARENDIL_API void RequestTermination(int ExitCode, bool Instant = false) override;
 		[[nodiscard]] EARENDIL_API WindowHandle GetWindowHandle() const override;
 
 		[[nodiscard]] EARENDIL_API HINSTANCE GetApplicationHandle() const;

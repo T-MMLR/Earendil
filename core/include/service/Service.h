@@ -35,6 +35,7 @@ namespace Earendil::Service
 		void UnregisterImplementation(const ImplInterface *Implementation);
 
 		[[nodiscard]] ImplInterface& GetImplementationByIndex(std::size_t Index) const;
+		[[nodiscard]] std::size_t GetImplementationsCount() const;
 	private:
 		void OnImplementationRegistered(ImplInterface *NewImplementation) const;
 		void OnImplementationUnregistered(ImplInterface *Implementation) const;
@@ -112,6 +113,12 @@ namespace Earendil::Service
 			// TODO : log error
 			return *Implementation;
 		}
+	}
+
+	template<typename ImplInterface>
+	inline std::size_t Service<ImplInterface>::GetImplementationsCount() const
+	{
+		return Implementations.size();
 	}
 }
 

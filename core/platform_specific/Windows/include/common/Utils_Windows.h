@@ -5,6 +5,8 @@
 
 #include <common/EarendilExport.h> // EARENDIL_API
 
+#include <common/Result.h> // EmptyResult
+
 // Windows-specific headers and defines
 #ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN
@@ -17,6 +19,7 @@
 namespace Earendil::Windows
 {
 	[[nodiscard]] EARENDIL_API extern std::string WCharStrToString(const WCHAR *WStr);
+	[[nodiscard]] EARENDIL_API extern Earendil::EmptyResult<std::string> BindStdHandlesToConsole();
 }
 
 #endif // EARENDIL_COMMON_UTILS_WINDOWS_H

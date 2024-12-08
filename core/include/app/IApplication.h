@@ -12,6 +12,7 @@ namespace Earendil::App
 
 	/**
 	 * \brief Opaque type for a platform-specific handle to a window.
+	 * On windows this is a HWND.
 	 */
 	using WindowHandle = void *;
 
@@ -28,6 +29,7 @@ namespace Earendil::App
 		EARENDIL_API virtual ~IApplication() {};
 
 		EARENDIL_API virtual void Run() = 0;
+		EARENDIL_API virtual void RequestTermination(int ExitCode, bool Instant = false) = 0;
 		[[nodiscard]] EARENDIL_API virtual WindowHandle GetWindowHandle() const = 0;
 
 		[[nodiscard]] EARENDIL_API virtual Earendil::Plugin::PluginManager &GetPluginManager() { return PluginManager; };

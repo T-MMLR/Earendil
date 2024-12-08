@@ -128,13 +128,54 @@ void Earendil::D3D12GAL::D3D12GALService::SetPreferredGraphicsDevice(std::shared
 
 }
 
-void *Earendil::D3D12GAL::D3D12GALService::GetWindow() const
+Earendil::App::WindowHandle Earendil::D3D12GAL::D3D12GALService::GetWindow() const
 {
+	if (Factory)
+	{
+		HWND window_handle{ nullptr };
+		if (FAILED(Factory->GetWindowAssociation(&window_handle)))
+		{
+			// TODO : log error from GetLastError
+			return nullptr;
+		}
+		return window_handle;
+	}
 	return nullptr;
 }
 
-bool Earendil::D3D12GAL::D3D12GALService::SetWindow(void *Window)
+bool Earendil::D3D12GAL::D3D12GALService::SetWindow(Earendil::App::WindowHandle Window)
 {
+	if (!Factory)
+	{
+		return false;
+	}
+
+	// MakeWindowAssociation allows DXGI to monitor the window's messages, and to stop monitoring the previous window's messages.
+	// Using the "Flags" parameter, we can configure if we want to exclude certain events from being received :
+	// - DXGI_MWA_NO_WINDOW_CHANGES : DXGI won't be aware of mode changes
+	// - DXGI_MWA_NO_ALT_ENTER : DXGI won't respond to a ALT+ENTER sequence
+	// - DXGI_MWA_NO_PRINT_SCREEN : DXGI won't respond to PRINT SCREEN key
+	// This is useful for applications that don't wan't the default DXGI behaviour when going into fullscreen, and prefer to handle it themselves.
+
+	if (Window)
+	{
+		if (FAILED(Factory->MakeWindowAssociation(static_cast<HWND>(Window), 0)))
+		{
+			// TODO : log error from GetLastError
+			return false;
+		}
+		return true;
+	}
+	else
+	{
+		// If the window handle is nullptr, then the "Flags" parameter has to be 0.
+		if (FAILED(Factory->MakeWindowAssociation(nullptr, 0)))
+		{
+			// TODO : log error from GetLastError
+			return false;
+		}
+		return true;
+	}
 	return false;
 }
 

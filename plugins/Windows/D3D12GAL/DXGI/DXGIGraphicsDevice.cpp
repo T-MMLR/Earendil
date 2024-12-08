@@ -49,7 +49,7 @@ std::size_t Earendil::D3D12GAL::DXGIGraphicsDevice::GetGraphicsOutputDevicesCoun
 
 Earendil::Graphics::GraphicsDeviceType Earendil::D3D12GAL::DXGIGraphicsDevice::GetDeviceType() const
 {
-	return Earendil::Graphics::GraphicsDeviceType();
+	return DeviceType;
 }
 
 std::string Earendil::D3D12GAL::DXGIGraphicsDevice::GetDeviceDescription() const

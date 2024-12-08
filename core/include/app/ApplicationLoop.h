@@ -24,8 +24,6 @@ namespace Earendil::App
 	{
 	public:
 		EARENDIL_API ApplicationLoop(IApplication& OwningApplication);
-		EARENDIL_API ApplicationLoop(ApplicationLoop &) = delete;
-		EARENDIL_API ApplicationLoop(ApplicationLoop &&) = default;
 		
 		/**
 		 * @brief Called once.

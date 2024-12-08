@@ -5,6 +5,7 @@
 
 #include <service/Service.h>
 #include <graphics/IGraphicsDevice.h> // IGraphicsDevice
+#include <app/IApplication.h> // WindowHandle
 
 #include <iostream> // std::cout
 #include <memory> // std::shared_ptr
@@ -36,8 +37,8 @@ namespace Earendil::Graphics
 		 * @param GraphicsDevice 
 		 */
 		virtual void SetPreferredGraphicsDevice(std::shared_ptr<Earendil::Graphics::IGraphicsDevice> GraphicsDevice) = 0;
-		[[nodiscard]] virtual void *GetWindow() const = 0;
-		[[nodiscard]] virtual bool SetWindow(void *Window) = 0;
+		[[nodiscard]] virtual Earendil::App::WindowHandle GetWindow() const = 0;
+		[[nodiscard]] virtual bool SetWindow(Earendil::App::WindowHandle Window) = 0;
 		[[nodiscard]] virtual bool IsDebugEnabled() const = 0;
 		[[nodiscard]] virtual bool SupportsRuntimeDeviceRemoval() const = 0;
 	};

@@ -54,6 +54,12 @@ namespace Earendil::Plugin
 	[[nodiscard]] EARENDIL_API extern Result<Plugin::LibraryHandle, std::string_view> PlatformLoadLibrary(std::string_view PluginPath);
 	[[nodiscard]] EARENDIL_API extern Result<Plugin::LibrarySymbolHandle, std::string_view> PlatformFindLibrarySymbol(const Plugin::LibraryHandle LibraryHandle, std::string_view SymbolName);
 	[[nodiscard]] EARENDIL_API extern EmptyResult<std::string_view> PlatformFreeLibrary(const Plugin::LibraryHandle LibraryHandle);
+	/**
+	 * @brief 
+	 * @return The file extension used for libraries on this platform, with the dot.
+	 */
+	[[nodiscard]] EARENDIL_API extern std::string PlatformGetLibraryExtension();
+
 }
 
 #define DLLEXPORT __declspec(dllexport)

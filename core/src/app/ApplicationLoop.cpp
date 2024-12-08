@@ -17,5 +17,15 @@ EARENDIL_API void Earendil::App::ApplicationLoop::OnApplicationLoopInitialize()
 
 	PlatformApp.GetPluginManager().DiscoverAllPlugins();
 
-	// GraphicsService->GetImplementation();
+	if (GraphicsService->GetImplementationsCount() == 0)
+	{
+		// TODO : log error no GAL found
+		PlatformApp.RequestTermination(EXIT_FAILURE);
+		return;
+	}
+
+	Earendil::Graphics::IGraphicsService& GAL{ GraphicsService->GetImplementation() };
+
+	// TODO : log here the API name using GAL.GetAPIName()
+
 }

@@ -63,4 +63,9 @@ namespace Earendil::Plugin
 			return Error("PluginHandle is nullptr."sv);
 		}
 	}
+
+	EARENDIL_API std::string Earendil::Plugin::PlatformGetLibraryExtension()
+	{
+		return ".dll";
+	}
 }

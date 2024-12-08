@@ -20,3 +20,82 @@ EARENDIL_API std::string Earendil::Windows::WCharStrToString(const WCHAR *WStr)
 		return std::string{};
 	}
 }
+
+// https://gist.github.com/kingseva/a918ec66079a9475f19642ec31276a21
+EARENDIL_API Earendil::EmptyResult<std::string> Earendil::Windows::BindStdHandlesToConsole()
+{
+    errno_t error;
+    FILE *ignored = 0;
+    // Redirect the CRT standard input, output, and error handles to the console
+    error = freopen_s(&ignored, "CONIN$", "r", stdin);
+    if (error != 0)
+    {
+        return Earendil::Error<std::string>("freopen_s failed on CONIN$ for stdin.");
+    }
+    error = freopen_s(&ignored, "CONOUT$", "w", stderr);
+    if (error != 0)
+    {
+        return Earendil::Error<std::string>("freopen_s failed on CONOUT$ for stderr.");
+    }
+    error = freopen_s(&ignored, "CONOUT$", "w", stdout);
+    if (error != 0)
+    {
+        return Earendil::Error<std::string>("freopen_s failed on CONOUT for stdout.");
+    }
+
+    // Note that there is no CONERR$ file
+    HANDLE hStdout = CreateFile("CONOUT$", GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE,
+        NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
+
+    if (hStdout == INVALID_HANDLE_VALUE)
+    {
+        // TODO : log error from GetLastError
+        return Earendil::Error<std::string>("CreateFile failed on CONOUT$.");
+    }
+
+    HANDLE hStdin = CreateFile("CONIN$", GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE,
+        NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
+
+    if (hStdin == INVALID_HANDLE_VALUE)
+    {
+        // TODO : log error from GetLastError
+        return Earendil::Error<std::string>("CreateFile failed on CONIN$.");
+    }
+
+    BOOL success;
+
+    success = SetStdHandle(STD_OUTPUT_HANDLE, hStdout);
+
+    if (!success)
+    {
+        // TODO : log error from GetLastError
+        return Earendil::Error<std::string>("SetStdHandle failed on CONOUT$ for output handle.");
+    }
+
+    success = SetStdHandle(STD_ERROR_HANDLE, hStdout);
+
+    if (!success)
+    {
+        // TODO : log error from GetLastError
+        return Earendil::Error<std::string>("SetStdHandle failed on CONOUT$ for error handle.");
+    }
+
+    success = SetStdHandle(STD_INPUT_HANDLE, hStdin);
+
+    if (!success)
+    {
+        // TODO : log error from GetLastError
+        return Earendil::Error<std::string>("SetStdHandle failed on CONIN$ for input handle.");
+    }
+
+    std::wclog.clear();
+    std::clog.clear();
+    std::wcout.clear();
+    std::cout.clear();
+    std::wcerr.clear();
+    std::cerr.clear();
+    std::wcin.clear();
+    std::cin.clear();
+
+    return Earendil::EmptyResult<std::string>();
+}
