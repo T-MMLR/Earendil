@@ -21,7 +21,7 @@ void Earendil::D3D12GAL::D3D12GALService::Initialize(bool DebugEnabled)
 	DXGIDeclareAdapterRemovalSupport();
 #endif
 
-	// These should only be called once
+	// These should only be called once per application
 	InitializeAgilitySDKDeviceFactory();
 	InitializeDebugLayer();
 

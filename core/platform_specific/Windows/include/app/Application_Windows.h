@@ -5,6 +5,7 @@
 
 #include <app/IApplication.h>
 #include <common/Result.h> // Result
+#include <app/ApplicationLoop.h> // ApplicationLoop
 
 // Windows-specific headers and defines
 #ifndef WIN32_LEAN_AND_MEAN
@@ -18,26 +19,33 @@
 
 namespace Earendil::App
 {
-	class EARENDIL_API WindowsApplication final : public Earendil::App::IApplication
+
+	class WindowsApplication final : public Earendil::App::IApplication
 	{
 	public:
-		WindowsApplication(const CommandLine &CommandLineArguments, HINSTANCE AppHandle);
+		EARENDIL_API WindowsApplication(const CommandLine &CommandLineArguments, HINSTANCE AppHandle);
+		EARENDIL_API WindowsApplication(WindowsApplication &) = delete;
+		EARENDIL_API WindowsApplication(WindowsApplication &&) = default;
 
 		// Inherited via IApplication
-		void Run() override;
+		EARENDIL_API void Run() override;
+		[[nodiscard]] EARENDIL_API WindowHandle GetWindowHandle() const override;
 
-		[[nodiscard]] HINSTANCE GetApplicationHandle() const;
-		[[nodiscard]] int GetExitCode() const;
+		[[nodiscard]] EARENDIL_API HINSTANCE GetApplicationHandle() const;
+		[[nodiscard]] EARENDIL_API int GetExitCode() const;
 
-		[[nodiscard]] static Earendil::Result<WindowsApplication, std::string> CreateWindowsApplications(HINSTANCE AppHandle);
+		[[nodiscard]] EARENDIL_API static WindowsApplication CreateWindowsApplications(HINSTANCE AppHandle);
 
-
+		[[nodiscard]] EARENDIL_API static Earendil::App::WindowResizeType Win32ResizingParamToResizeType(WPARAM wParam);
 	private:
 		static LRESULT CALLBACK WindowProcedure(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam);
 
 	private:
 		HINSTANCE CurrentApplicationHandle{ NULL };
 		int ExitCode{ EXIT_SUCCESS };
+		ApplicationLoop AppLoop;
+		HWND WindowHwnd{ NULL };
+
 	};
 }
 

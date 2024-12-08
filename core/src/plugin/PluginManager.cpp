@@ -61,7 +61,7 @@ namespace Earendil
 			// Call the EARENDIL_PLUGIN_SYMBOL_CREATE_PLUGIN_INSTANCE function and get the plugin's version
 			const PluginInstanceFactoryFunction PluginCreateInstance = (PluginInstanceFactoryFunction) createInstanceSymbolResult.ValidValue();
 
-			auto [it, inserted] = Plugins.try_emplace(pluginUniqueName, PluginPath, pluginUniqueName, pluginVersion, loadedPluginHandle, PluginCreateInstance);
+			auto&& [it, inserted] = Plugins.try_emplace(pluginUniqueName, PluginPath, pluginUniqueName, pluginVersion, loadedPluginHandle, PluginCreateInstance);
 			if (!inserted)
 			{
 				// TODO : log error, plugin already loaded
@@ -97,7 +97,7 @@ namespace Earendil
 
 	const Plugin::PluginDescriptor* Plugin::PluginManager::GetPluginByName(const std::string &PluginName) const
 	{
-		auto it = Plugins.find(PluginName);
+		const auto& it = Plugins.find(PluginName);
 		if (it == Plugins.end())
 		{
 			return nullptr;
@@ -108,7 +108,7 @@ namespace Earendil
 
 	Plugin::PluginDescriptor* Plugin::PluginManager::GetPluginByName(const std::string &PluginName)
 	{
-		auto it = Plugins.find(PluginName);
+		auto&& it = Plugins.find(PluginName);
 		if (it == Plugins.end())
 		{
 			return nullptr;
@@ -142,7 +142,7 @@ namespace Earendil
 			return Earendil::Error("Could not create plugin instance using factory function."sv);
 		}
 
-		PluginDescriptor.PluginInstance = std::unique_ptr<IPlugin>{ pluginInstance };
+		PluginDescriptor.PluginInstance = pluginInstance;
 		PluginDescriptor.PluginInstance->OnLoad();
 		return Earendil::EmptyResult<std::string_view>{};
 	}
@@ -158,6 +158,7 @@ namespace Earendil
 				// After PlatformFreeLibrary has been called, the plugin's library has been unloaded from the memory space,
 				// which means that when calling Plugins.clear(), we need to make sure that IPlugin's overloaded destructor won't
 				// be called afterwards.
+				delete PluginDescriptor.PluginInstance;
 				PluginDescriptor.PluginInstance = nullptr;
 				// TODO : assert(PluginDescriptor.PluginPlatformHandle != nullptr)
 				std::ignore = PlatformFreeLibrary(PluginDescriptor.PluginPlatformHandle);

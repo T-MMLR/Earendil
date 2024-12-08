@@ -29,6 +29,7 @@ namespace Earendil::Graphics
 		[[nodiscard]] virtual std::string GetName() const = 0;
 		[[nodiscard]] virtual MonitorHandle GetConnectedMonitor() const = 0;
 		[[nodiscard]] virtual MonitorRotation GetMonitorRotation() const = 0;
+		virtual void WaitForVBlank() const = 0;
 	};
 }
 

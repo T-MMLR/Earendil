@@ -1,7 +1,7 @@
 #include "DXGIGraphicsDevice.h"
 #include "DXGIOutputDevice.h" // DXGIOutputDevice
 #include "DXGIVersion.h" // DXGI_MAX_VERSION
-#include <common/Utils_Windows.h>/ WCharStrToString
+#include <common/Utils_Windows.h> // WCharStrToString
 #include <stringapiset.h> // WideCharToMultiByte
 
 using Microsoft::WRL::ComPtr;

@@ -9,7 +9,7 @@
 
 #include <vector> // std::vector
 
-Earendil::App::WindowsApplication::WindowsApplication(const CommandLine &CommandLineArguments, HINSTANCE AppHandle) : Earendil::App::IApplication{CommandLineArguments}, CurrentApplicationHandle{AppHandle}
+Earendil::App::WindowsApplication::WindowsApplication(const CommandLine &CommandLineArguments, HINSTANCE AppHandle) : Earendil::App::IApplication{CommandLineArguments}, CurrentApplicationHandle{AppHandle}, AppLoop{*this}, WindowHwnd{ NULL }
 {
 }
 
@@ -27,17 +27,66 @@ int Earendil::App::WindowsApplication::GetExitCode() const
 {
     Earendil::App::WindowsApplication *app{ reinterpret_cast<Earendil::App::WindowsApplication*>(GetWindowLongPtr(hwnd, GWLP_USERDATA)) };
 
+    if (!app)
+    {
+        return 0;
+    }
+
     // See all values : https://learn.microsoft.com/fr-fr/windows/win32/winmsg/window-notifications
     // Look at the documentation of each value to know which LRESULT value to return.
     switch (uMsg)
     {
-    case WM_CLOSE:
-        DestroyWindow(hwnd);
+    case WM_CLOSE: // Window or application should terminate.
+        DestroyWindow(hwnd); // Sends WM_DESTROY (to this window and then all child windows) and WM_NCDESTROY once afterwards.
         return 0;
     case WM_DESTROY:
         CloseWindow(hwnd);
-        PostQuitMessage(0);
+        PostQuitMessage(0); // Triggers a WM_QUIT, which won't be received by this window procedure
         return 0;
+    // Unused in this application : case WM_NCDESTROY: // Message sent once before the non-client area is destroyed (title bar, menu bar, window frame)
+
+    case WM_CHILDACTIVATE:
+        return 0;
+    case WM_CREATE: // Called after a CreateWindow/CreateWindowEx call, but before the window is visible.
+    {
+        const LPCREATESTRUCT create_struct{ reinterpret_cast<LPCREATESTRUCT>(lParam) };
+        // SetWindowLongPtr returns the previous value or 0 in case of an error. A value of 0 can also be returned if it was the previous value.
+        // First, clear last error
+        SetLastError(0);
+        // Then, call SetWindowLongPtr and if the return type is 0 and GetLastError() returns a non-zero value, then it failed
+        if (SetWindowLongPtr(hwnd, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(create_struct->lpCreateParams)) == 0 && GetLastError())
+        {
+            // TODO : log error from GetLastError
+            return -1;
+        }
+        return 0; // Return 0 to continue normally, and -1 to destroy the window (causing CreatWindow/CreateWindowEx to return NULL).
+    }
+    case WM_PAINT: // Called when UpdateWindow or RedrawWindow is called
+    {
+        app->AppLoop.OnBeforeRenderFrame();
+        app->AppLoop.OnRenderFrame();
+        app->AppLoop.OnPostRenderFrame();
+        return 0;
+    }
+    case WM_DISPLAYCHANGE: // Sent to all windows when display resolution has changed
+    {
+        // wParam contains the new bit depth of the display (in bits per pixel)
+        // lParam contains the new resolution of the display. In the half low order bits is the horizontal resolution, the vertical resolution being in the high order bits.
+        app->AppLoop.OnDisplayChanged();
+        return 0;
+    }
+    case WM_SIZE:
+    {
+        // wParam is the window resizing type :
+        // - SIZE_MAXHIDE : window has been maximized, sent to all popups
+        // - SIZE_MAXIMIZED : window has been maximized
+        // - SIZE_MAXSHOW : sent to all popups when a window has been restored to its original size
+        // - SIZE_MINIMIZED : window has been minimized
+        // - SIZE_RESTORED : any resize
+        // lParam contains the new resolution. In the half low order bits is the horizontal resolution, the vertical resolution being in the high order bits.
+        app->AppLoop.OnResize(LOWORD(lParam), HIWORD(lParam), Win32ResizingParamToResizeType(wParam));
+        return 0;
+    }
     default:
         return DefWindowProc(hwnd, uMsg, wParam, lParam);
     }
@@ -45,6 +94,8 @@ int Earendil::App::WindowsApplication::GetExitCode() const
 
 void Earendil::App::WindowsApplication::Run()
 {
+    AppLoop.OnApplicationLoopInitialize();
+
     WNDCLASSEX window_class = { 0 };
     window_class.cbSize = sizeof(WNDCLASSEX);
     // https://learn.microsoft.com/fr-fr/windows/win32/winmsg/window-class-styles
@@ -86,6 +137,15 @@ void Earendil::App::WindowsApplication::Run()
         this->CurrentApplicationHandle,
         this) };
 
+    if (window_hwnd == NULL)
+    {
+        // TODO : log error from GetLastError
+        this->ExitCode = EXIT_FAILURE;
+        return;
+    }
+
+    WindowHwnd = window_hwnd;
+
     // TODO : passing SW_SHOW directly is ugly, get the one from WinMain
     ::ShowWindow(window_hwnd, SW_SHOW);
 
@@ -106,9 +166,11 @@ void Earendil::App::WindowsApplication::Run()
     // It is a special message, taht won't be dispactched to the window procedure.
 
     this->ExitCode = static_cast<int>(msg.wParam);
+
+    AppLoop.OnApplicationLoopDeinitialize();
 }
 
-Earendil::Result<Earendil::App::WindowsApplication, std::string> Earendil::App::WindowsApplication::CreateWindowsApplications(HINSTANCE AppHandle)
+/*Earendil::Result<*/Earendil::App::WindowsApplication/*, std::string>*/ Earendil::App::WindowsApplication::CreateWindowsApplications(HINSTANCE AppHandle)
 {
     LPWSTR *argv{ nullptr };
     int argc{ 0 };
@@ -121,7 +183,7 @@ Earendil::Result<Earendil::App::WindowsApplication, std::string> Earendil::App::
     if (argv == NULL)
     {
         // TODO : log error from GetLastError
-        return Error<std::string>("Error : CommandLineToArgvW failed.");
+        // return Error<std::string>("Error : CommandLineToArgvW failed.");
     }
 
     std::vector<std::string> args_list(argc);
@@ -134,11 +196,28 @@ Earendil::Result<Earendil::App::WindowsApplication, std::string> Earendil::App::
     if (::LocalFree(argv) != NULL)
     {
         // TODO : log error from GetLastError
-        return Error<std::string>("Error : LocalFree failed.");
+        // return Error<std::string>("Error : LocalFree failed.");
     }
 
     Earendil::App::CommandLine command_line{ args_list };
 
+    return /*Valid<WindowsApplication>(*/Earendil::App::WindowsApplication{ command_line, AppHandle }; // );
+}
 
-    return Valid(WindowsApplication{ command_line, AppHandle });
+EARENDIL_API Earendil::App::WindowResizeType Earendil::App::WindowsApplication::Win32ResizingParamToResizeType(WPARAM wParam)
+{
+    switch (wParam)
+    {
+    case SIZE_MINIMIZED:
+        return Earendil::App::WindowResizeType::MINIMIZED;
+    case SIZE_MAXIMIZED:
+        return Earendil::App::WindowResizeType::MAXIMIZED;
+    default:
+        return Earendil::App::WindowResizeType::UNKNOWN;
+    }
+}
+
+EARENDIL_API Earendil::App::WindowHandle Earendil::App::WindowsApplication::GetWindowHandle() const
+{
+    return WindowHwnd;
 }

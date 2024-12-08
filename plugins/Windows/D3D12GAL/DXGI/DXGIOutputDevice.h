@@ -28,6 +28,7 @@ namespace Earendil::D3D12GAL
 		std::string GetName() const override;
 		Earendil::Graphics::MonitorHandle GetConnectedMonitor() const override;
 		Earendil::Graphics::MonitorRotation GetMonitorRotation() const override;
+		void WaitForVBlank() const override;
 
 	private:
 		void InitializeOutputProperties();

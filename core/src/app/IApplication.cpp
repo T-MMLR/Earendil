@@ -2,6 +2,6 @@
 
 #include <app/CommandLine.h> // CommandLine
 
-Earendil::App::IApplication::IApplication(const CommandLine& CommandLineArguments) : CommandLineArguments{CommandLineArguments}
+Earendil::App::IApplication::IApplication(const CommandLine& CommandLineArguments) : CommandLineArguments{CommandLineArguments}, PluginManager{}
 {
 }

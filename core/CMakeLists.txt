@@ -56,7 +56,7 @@ add_library(Earendil SHARED
     "include/app/IApplication.h"
     "include/app/CommandLine.h"
     "src/app/IApplication.cpp"
-    "src/app/CommandLine.cpp")
+    "src/app/CommandLine.cpp" "src/app/ApplicationLoop.cpp")
 
 generate_export_header(Earendil EXPORT_MACRO_NAME "EARENDIL_API" EXPORT_FILE_NAME "${CMAKE_CURRENT_SOURCE_DIR}/include/common/EarendilExport.h")
 

@@ -58,6 +58,15 @@ void Earendil::D3D12GAL::DXGIOutputDevice::InitializeOutputProperties()
 	}
 }
 
+void Earendil::D3D12GAL::DXGIOutputDevice::WaitForVBlank() const
+{
+	// TODO : assert Output != nullptr
+	if (FAILED(Output->WaitForVBlank()))
+	{
+		// TODO : log error from GetLastError
+	}
+}
+
 std::string Earendil::D3D12GAL::DXGIOutputDevice::GetName() const
 {
 	return OutputName;

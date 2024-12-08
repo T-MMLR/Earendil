@@ -9,7 +9,6 @@
 
 #include <string> // std::string
 #include <cstdint> // int32_t
-#include <memory> // std::unique_ptr
 
 namespace Earendil::Plugin
 {
@@ -17,8 +16,9 @@ namespace Earendil::Plugin
 	{
 		friend class PluginManager;
 	public:
-		PluginDescriptor(std::string PluginName, std::string PluginFilePath, int32_t PluginVersion, LibraryHandle PluginPlatformHandle, PluginInstanceFactoryFunction PluginCreateFunction) : PluginName{ std::move(PluginName) }, PluginFilePath{ std::move(PluginFilePath) }, PluginVersion{ PluginVersion }, PluginPlatformHandle{ PluginPlatformHandle }, PluginCreateFunction{ PluginCreateFunction }, PluginInstance{ nullptr }
+		EARENDIL_API PluginDescriptor(std::string PluginName, std::string PluginFilePath, int32_t PluginVersion, LibraryHandle PluginPlatformHandle, PluginInstanceFactoryFunction PluginCreateFunction) : PluginName{ std::move(PluginName) }, PluginFilePath{ std::move(PluginFilePath) }, PluginVersion{ PluginVersion }, PluginPlatformHandle{ PluginPlatformHandle }, PluginCreateFunction{ PluginCreateFunction }, PluginInstance{ nullptr }
 		{}
+
 	private:
 		/**
 		 * @brief Plugin's unique name (identifier).
@@ -40,7 +40,7 @@ namespace Earendil::Plugin
 		 * some plugins will be able to opt-out from automatically loading), therefore calling PluginCreateFunction and storing
 		 * the plugin instance in this field. Initially, it is nullptr.
 		 */
-		std::unique_ptr<IPlugin> PluginInstance;
+		IPlugin *PluginInstance;
 	};
 }
 
