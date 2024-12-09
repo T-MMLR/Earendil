@@ -4,43 +4,13 @@
 #define EARENDIL_CORE_ASSERTS_H
 
 #include <common/CommonDefines.h> // EARENDIL_PLATFORM_<...>, EARENDIL_DEBUG
+#include <common/Logger.h>
 
 #include <exception> // std::terminate
 
 #define NO_OP ((void) 0)
 
-/**
- * All build types
- */
-#define ASSERT(x) NO_OP // TODO : call std::terminate
-
-/**
- * All build types
- */
-#define ASSERT_EQUAL(x, y) NO_OP
-
-/**
- * Debug only. 
- */
-#if defined(EARENDIL_DEBUG)
-#define ASSERT_DEBUG(x) NO_OP
-#else
-#define ASSERT_DEBUG(x) NO_OP
-#endif
-
-/**
- * Debug only.
- */
-#if defined(EARENDIL_DEBUG)
-#define ASSERT_EQUAL_DEBUG(x, y) NO_OP
-#else
-#define ASSERT_EQUAL_DEBUG(x, y) NO_OP
-#endif
-
-/**
- * All build types.
- */
-#define PANIC() NO_OP
+#define EARENDIL_ASSERT_LOGGER "EarendilAssert"
 
 /**
  * Debug only.
@@ -49,7 +19,7 @@
 #if defined(EARENDIL_DEBUG)
 	#if defined(__clang__)
 		#if defined(__has_builtin) && __has_builtin(__builtin_debugtrap) \
-				#define BREAK_DEBUG() __builtin_debugtrap() \
+			#define BREAK_DEBUG() __builtin_debugtrap() \
 		#else
 			#define BREAK_DEBUG() NO_OP
 		#endif
@@ -62,6 +32,65 @@
 	#endif
 #else
 	#define BREAK_DEBUG() NO_OP
+#endif
+
+ /**
+  * All build types.
+  */
+#define PANIC() std::terminate()
+
+/**
+ * All build types
+ */
+#define ASSERT(x) { \
+	if (!(x)) \
+	{ \
+		BREAK_DEBUG(); \
+		Earendil::Logger::GetLoggerInstance(EARENDIL_ASSERT_LOGGER)->critical("Assert failed at file {}:{} : '{}'", __FILE__, __LINE__, #x); \
+		PANIC(); \
+	} \
+} \
+
+/**
+ * All build types
+ */
+#define ASSERT_EQUAL(x, y) { \
+	if ((x) != (y)) \
+	{ \
+		BREAK_DEBUG(); \
+		Earendil::Logger::GetLoggerInstance(EARENDIL_ASSERT_LOGGER)->critical("Assert failed at file {}:{} : {} == {}", __FILE__, __LINE__, #x, #y); \
+		PANIC(); \
+	} \
+} \
+
+ /**
+  * All build types
+  */
+#define ASSERT_N_EQUAL(x, y) { \
+	if ((x) == (y)) \
+	{ \
+		BREAK_DEBUG(); \
+		Earendil::Logger::GetLoggerInstance(EARENDIL_ASSERT_LOGGER)->critical("Assert failed at file {}:{} : {} != {}", __FILE__, __LINE__, #x, #y); \
+		PANIC(); \
+	} \
+} \
+
+/**
+ * Debug only. 
+ */
+#if defined(EARENDIL_DEBUG)
+#define ASSERT_DEBUG(x) ASSERT(x)
+#else
+#define ASSERT_DEBUG(x) NO_OP
+#endif
+
+/**
+ * Debug only.
+ */
+#if defined(EARENDIL_DEBUG)
+#define ASSERT_EQUAL_DEBUG(x, y) ASSERT_EQUAL(x, y)
+#else
+#define ASSERT_EQUAL_DEBUG(x, y) NO_OP
 #endif
 
 #endif // EARENDIL_CORE_ASSERTS_H

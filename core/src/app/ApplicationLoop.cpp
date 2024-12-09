@@ -2,6 +2,8 @@
 
 #include <app/IApplication.h> // IApplication
 #include <service/ServiceRegistry.h> // ServiceRegistry
+#include <common/Asserts.h> // ASSERT_EQUAL
+#include<common/Logger.h>
 
 Earendil::App::ApplicationLoop::ApplicationLoop(IApplication &OwningApplication) : PlatformApp{OwningApplication}, GraphicsService{ nullptr }
 {
@@ -12,6 +14,8 @@ EARENDIL_API void Earendil::App::ApplicationLoop::OnApplicationLoopInitialize()
 	// TODO : find project
 
 	// TODO : assert GraphicsSevice == nullptr
+	ASSERT_EQUAL(GraphicsService, nullptr);
+
 	GraphicsService = std::make_shared<Earendil::Service::Service<Earendil::Graphics::IGraphicsService>>();
 	Earendil::Service::ServiceRegistry::GetInstance().RegisterService<Earendil::Graphics::IGraphicsService>(GraphicsService);
 
@@ -20,6 +24,7 @@ EARENDIL_API void Earendil::App::ApplicationLoop::OnApplicationLoopInitialize()
 	if (GraphicsService->GetImplementationsCount() == 0)
 	{
 		// TODO : log error no GAL found
+		Earendil::Logger::GetLoggerInstance(EARENDIL_LOGGER)->error("No IGraphicsService implementation found. Aborting application.");
 		PlatformApp.RequestTermination(EXIT_FAILURE);
 		return;
 	}
@@ -27,5 +32,6 @@ EARENDIL_API void Earendil::App::ApplicationLoop::OnApplicationLoopInitialize()
 	Earendil::Graphics::IGraphicsService& GAL{ GraphicsService->GetImplementation() };
 
 	// TODO : log here the API name using GAL.GetAPIName()
+	Earendil::Logger::GetLoggerInstance(EARENDIL_LOGGER)->info("Chosen graphics API : {}.", GAL.GetAPIName());
 
 }

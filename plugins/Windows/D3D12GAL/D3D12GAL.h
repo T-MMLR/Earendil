@@ -6,6 +6,7 @@
 #include <plugin/IPlugin.h>
 #include <service/ServiceRegistry.h> // ServiceRegistry
 #include <graphics/IGraphicsService.h> // IGraphicsService
+#include <common/Asserts.h> // ASSERT_EQUAL, ASSERT_N_EQUAL
 
 #include "D3D12GALService.h" // D3D12GALService
 
@@ -21,7 +22,7 @@ class D3D12GAL final : public Earendil::Plugin::IPlugin
 		const std::shared_ptr<Earendil::Service::Service<Earendil::Graphics::IGraphicsService>> Service = Registry.GetService<Earendil::Graphics::IGraphicsService>();
 		if (Service)
 		{
-			// TODO : assert(ServiceInstance == nullptr);
+			ASSERT_EQUAL(ServiceInstance, nullptr);
 			ServiceInstance = new Earendil::D3D12GAL::D3D12GALService;
 			Service->RegisterImplementation(ServiceInstance);
 		}
@@ -37,7 +38,7 @@ class D3D12GAL final : public Earendil::Plugin::IPlugin
 		const std::shared_ptr<Earendil::Service::Service<Earendil::Graphics::IGraphicsService>> Service = Registry.GetService<Earendil::Graphics::IGraphicsService>();
 		if (Service)
 		{
-			// TODO : assert(ServiceInstance != nullptr);
+			ASSERT_N_EQUAL(ServiceInstance, nullptr);
 			Service->UnregisterImplementation(ServiceInstance);
 			delete ServiceInstance;
 			ServiceInstance = nullptr;

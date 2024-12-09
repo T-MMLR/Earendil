@@ -1,5 +1,6 @@
 #include <common/Result.h>
 #include <plugin/PluginManager.h>
+#include <common/Asserts.h> // ASSERT_N_EQUAL
 
 #include <string_view> // std::string_view
 #include <filesystem> // std::filesystem::directory_iterator
@@ -100,14 +101,14 @@ namespace Earendil
 
 	Plugin::PluginState Plugin::PluginManager::GetPluginState(const std::string &PluginName) const
 	{
-		const Plugin::PluginDescriptor * const pluginDescriptor = GetPluginByName(PluginName);
-		if (!pluginDescriptor)
+		const Plugin::PluginDescriptor * const plugin_descriptor = GetPluginByName(PluginName);
+		if (!plugin_descriptor)
 		{
 			return Plugin::PluginState::NOT_FOUND;
 		}
 
-		// TODO : assert(pluginDescriptor->PluginPlatformHandle != nullptr)
-		if (pluginDescriptor->PluginInstance)
+		ASSERT_N_EQUAL(plugin_descriptor->PluginPlatformHandle, nullptr);
+		if (plugin_descriptor->PluginInstance)
 		{
 			return Plugin::PluginState::LOADED;
 		}
@@ -179,7 +180,8 @@ namespace Earendil
 				// be called afterwards.
 				delete PluginDescriptor.PluginInstance;
 				PluginDescriptor.PluginInstance = nullptr;
-				// TODO : assert(PluginDescriptor.PluginPlatformHandle != nullptr)
+
+				ASSERT_N_EQUAL(PluginDescriptor.PluginPlatformHandle, nullptr);
 				std::ignore = PlatformFreeLibrary(PluginDescriptor.PluginPlatformHandle);
 				// TODO : handle result
 			}

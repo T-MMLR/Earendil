@@ -37,6 +37,11 @@ namespace Earendil::App
 		// TODO : call after message WM_DISPLAYCHANGE on Windows
 		EARENDIL_API void OnDisplayChanged() {};
 		EARENDIL_API void OnApplicationLoopDeinitialize() {};
+
+	public:
+		static inline const char *const EARENDIL_LOGGER{ "LogEarendil" };
+
+
 	private:
 		// std::unique_ptr<IProject> Project{ nullptr };
 		IApplication& PlatformApp;

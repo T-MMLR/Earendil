@@ -56,11 +56,11 @@ add_library(Earendil SHARED
     "include/app/IApplication.h"
     "include/app/CommandLine.h"
     "src/app/IApplication.cpp"
-    "src/app/CommandLine.cpp" "src/app/ApplicationLoop.cpp")
+    "src/app/CommandLine.cpp" "src/app/ApplicationLoop.cpp" "include/common/Logger.h" "src/common/Logger.cpp")
 
 generate_export_header(Earendil EXPORT_MACRO_NAME "EARENDIL_API" EXPORT_FILE_NAME "${CMAKE_CURRENT_SOURCE_DIR}/include/common/EarendilExport.h")
 
-target_link_libraries(Earendil PRIVATE spdlog::spdlog)
+target_link_libraries(Earendil PUBLIC spdlog::spdlog)
 
 include_directories(Earendil PRIVATE
     $<BUILD_INTERFACE:${CMAKE_SOURCE_DIR}/core/include $<$<PLATFORM_ID:Windows>:${CMAKE_SOURCE_DIR}/core/platform_specific/Windows/include>>

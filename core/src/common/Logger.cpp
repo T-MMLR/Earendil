@@ -1,0 +1,23 @@
+#include <common/Logger.h>
+
+#include <spdlog/sinks/stdout_color_sinks.h> // stdout_color_sink_mt
+#include <spdlog/sinks/basic_file_sink.h> // basic_file_sink_mt
+
+
+std::shared_ptr<spdlog::logger> Earendil::Logger::GetLoggerInstance(const std::string &LoggerName)
+{
+	std::shared_ptr<spdlog::logger> LoggerInstance{ spdlog::get(LoggerName) };
+	if (LoggerInstance)
+	{
+		return LoggerInstance;
+	}
+
+	std::vector<spdlog::sink_ptr> sinks;
+	sinks.reserve(2);
+	sinks.push_back(std::make_shared<spdlog::sinks::stdout_color_sink_mt>());
+	sinks.push_back(std::make_shared<spdlog::sinks::basic_file_sink_mt>("logs/log_" + LoggerName + ".txt"));
+	std::shared_ptr<spdlog::logger> combined_logger{ std::make_shared<spdlog::logger>(LoggerName, begin(sinks), end(sinks)) };
+	spdlog::register_logger(combined_logger);
+
+	return combined_logger;
+}
