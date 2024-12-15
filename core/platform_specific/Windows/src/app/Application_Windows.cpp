@@ -1,15 +1,12 @@
 #include <app/Application_Windows.h>
 
 #include <app/CommandLine.h> // CommandLine
-
 #include <common/Utils_Windows.h> // WCharStrToString
-
 #include <processenv.h> // GetCommandLineW
 #include <shellapi.h> // CommandLineToArgvW
-
 #include <vector> // std::vector
 
-Earendil::App::WindowsApplication::WindowsApplication(const CommandLine &CommandLineArguments, HINSTANCE AppHandle) : Earendil::App::IApplication{CommandLineArguments}, CurrentApplicationHandle{AppHandle}, AppLoop{*this}, WindowHwnd{ NULL }
+Earendil::App::WindowsApplication::WindowsApplication(const CommandLine &CommandLineArguments, HINSTANCE AppHandle) : Earendil::App::INativeApplication{CommandLineArguments}, CurrentApplicationHandle{AppHandle}, AppLoop{*this}, WindowHwnd{ NULL }
 {
 }
 
@@ -44,7 +41,7 @@ int Earendil::App::WindowsApplication::GetExitCode() const
         CloseWindow(hwnd);
         PostQuitMessage(0); // Triggers a WM_QUIT, which won't be received by this window procedure
         return 0;
-    // Unused in this application : case WM_NCDESTROY: // Message sent once before the non-client area is destroyed (title bar, menu bar, window frame)
+    // Unused in this application -> case WM_NCDESTROY: // Message sent once before the non-client area is destroyed (title bar, menu bar, window frame)
 
     case WM_CHILDACTIVATE:
         return 0;
@@ -93,6 +90,54 @@ int Earendil::App::WindowsApplication::GetExitCode() const
     }
 }
 
+void Earendil::App::WindowsApplication::DeclareDeviceRemovalSupport()
+{
+    static const std::string DXGI_LIBRARY_NAME{ "dxgi.dll" };
+    // DXGI 1.6 function
+    // It doesn't matter which graphics API you use later (Vulkan, D3D).
+    static const std::string DXGI_SYMBOL_NAME{ "DXGIDeclareAdapterRemovalSupport" };
+
+    const Result<Plugin::LibraryHandle, std::string_view> LoadResult{ Earendil::Plugin::PlatformLoadLibrary(DXGI_LIBRARY_NAME) };
+
+    if (LoadResult.IsValid())
+    {
+        const Plugin::LibraryHandle ModuleHandle{ LoadResult.ValidValue() };
+        const Result<Plugin::LibrarySymbolHandle, std::string_view> SymbolResult{ Earendil::Plugin::PlatformFindLibrarySymbol(ModuleHandle, DXGI_SYMBOL_NAME) };
+        if (SymbolResult.IsValid())
+        {
+            using DeclareAdapterRemovalSupportFunction = HRESULT(*)();
+            const HRESULT AdapterRemovalResult{ ((DeclareAdapterRemovalSupportFunction)SymbolResult.ValidValue())() };
+
+            if (FAILED(AdapterRemovalResult))
+            {
+                if (AdapterRemovalResult == DXGI_ERROR_INVALID_CALL)
+                {
+                    // TODO : log "DXGIDeclareAdapterRemovalSupport called after device creation"
+                }
+                else if (AdapterRemovalResult == DXGI_ERROR_ALREADY_EXISTS)
+                {
+                    // TODO : log "DXGIDeclareAdapterRemovalSupport called multiple times"
+                }
+                else
+                {
+                    // TODO : log error from GetLastError
+                }
+            }
+
+            std::ignore = Earendil::Plugin::PlatformFreeLibrary(ModuleHandle);
+        }
+        else
+        {
+            std::ignore = Earendil::Plugin::PlatformFreeLibrary(ModuleHandle);
+            // TODO : log error
+        }
+    }
+    else
+    {
+        // TODO : log error
+    }
+}
+
 void Earendil::App::WindowsApplication::Run()
 {
     if (AllocConsole() == 0)
@@ -109,6 +154,8 @@ void Earendil::App::WindowsApplication::Run()
         this->ExitCode = EXIT_FAILURE;
         return;
     }
+
+    DeclareDeviceRemovalSupport();
 
     AppLoop.OnApplicationLoopInitialize();
 

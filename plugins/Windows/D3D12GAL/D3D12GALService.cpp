@@ -11,21 +11,22 @@ void Earendil::D3D12GAL::D3D12GALService::Initialize(bool DebugEnabled)
 {
 	this->DebugEnabled = DebugEnabled;
 
-#if DXGI_MAX_VERSION >= 6
-	// This must be called before device creation, otherwise it returns DXGI_ERROR_INVALID_CALL
-	// If this function is called several times, it returns DXGI_ERROR_ALREADY_EXISTS
 
+	// DXGI 1.6 added DXGIDeclareAdapterRemovalSupport();
 	// It doesn't matter which graphics API you use later (Vulkan, D3D).
-	// TODO : move this to application code
-	// TODO : check return value
-	DXGIDeclareAdapterRemovalSupport();
-#endif
+	// That's why the call was moved to Application_Windows.cpp.
 
 	// These should only be called once per application
 	InitializeAgilitySDKDeviceFactory();
-	InitializeDebugLayer();
 
-	// This will be called several times
+	if (DebugEnabled)
+	{
+		InitializeDebugLayer();
+		EnableDRED();
+	}
+
+
+	// This will be called several times, on device removed
 	InitializeDXGIFactory();
 
 	// Main logic should follow : https://github.com/microsoft/DirectX-Graphics-Samples/blob/master/Samples/Desktop/D3D12xGPU/src/D3D12xGPU.cpp
@@ -39,37 +40,12 @@ void Earendil::D3D12GAL::D3D12GALService::Initialize(bool DebugEnabled)
 
 	// Unreal Engine builds a list of matching adapters, then select the first one by default
 
-	// See : https://microsoft.github.io/DirectX-Specs/d3d/IndependentDevices.html
-	// Instead of using D3D12EnableExperimentalFeatures and D3D12CreateDevice, favor ID3D12DeviceFactory and ID3D12SDKConfiguration1
-	// It supports Agility SDK (which allows to package and distribute a certain newer D3D version within the program's DLLs ; if the user
-	// has a newer D3D version, it uses the system's one, otherwise it uses the packaged DLLs).
-	// It also supports multiple D3D12 devices created on the same DXGI adapter, and proper management of device removal.
-	// New workflow :
-	// D3D12GetInterface(<CLSID>)
-	// The following CLSIDs are defined :
-
-	// DEFINE_GUID(CLSID_D3D12Debug, 0xf2352aeb, 0xdd84, 0x49fe, 0xb9, 0x7b, 0xa9, 0xdc, 0xfd, 0xcc, 0x1b, 0x4f);
-	// DEFINE_GUID(CLSID_D3D12Tools, 0xe38216b1, 0x3c8c, 0x4833, 0xaa, 0x09, 0x0a, 0x06, 0xb6, 0x5d, 0x96, 0xc8);
-	// DEFINE_GUID(CLSID_D3D12DeviceRemovedExtendedData, 0x4a75bbc4, 0x9ff4, 0x4ad8, 0x9f, 0x18, 0xab, 0xae, 0x84, 0xdc, 0x5f, 0xf2);
-	// DEFINE_GUID(CLSID_D3D12SDKConfiguration, 0x7cda6aca, 0xa03e, 0x49c8, 0x94, 0x58, 0x03, 0x34, 0xd2, 0x0e, 0x07, 0xce);
-	// They correspond, respectively, to the following interfaces.
-
-	// ID3D12Debug interface
-	// ID3D12Tools interface
-	// ID3D12DeviceRemovedExtendedDataSettings interface
-	// ID3D12SDKConfiguration interface
-
-	// Get the ID3D12SDKConfiguration interface
-	// Create a ID3D12DeviceFactory : ID3D12SDKConfiguration1::CreateDeviceFactory
-	// Configure it further with ID3D12DeviceFactory::GetConfigInterface(<CLSID>) and one of the 3 first GUIDs (Debug, Tools, DeviceRemovedExtendedDataSettings)
-	// The settings will only be applied to this specific device factory. To apply to all (current and future) device factories : ApplyToGlobalState.
-	// Call InitializeFromGlobalState to initialize from already set global set (and to use experimental features!!!), by default any ID3D12DeviceFactory will be default-initialized.
-	// Call ID3D12DeviceFactory::CreateDevice
 
 	// Loaded through Agility SDK DLL
 	/*if (DeviceFactory)
 	{
-		DeviceFactory->CreateDevice(...);
+		ComPtr<ID3D12Device> d3d12_device{ nullptr };
+		DeviceFactory->CreateDevice(nullptr, D3D_FEATURE_LEVEL_12_0, IID_PPV_ARGS(d3d12_device.GetAddressOf()));
 	}
 	else
 	{
@@ -85,6 +61,7 @@ void Earendil::D3D12GAL::D3D12GALService::Deinitialize()
 	DeinitializeDXGIFactory();
 	DeinitializeDebugLayer();
 	// TODO : assert Factory == nullptr
+	
 }
 
 std::shared_ptr<Earendil::Graphics::IGraphicsDevice> Earendil::D3D12GAL::D3D12GALService::GetGraphicsDeviceByIndex(std::size_t Index) const
@@ -190,6 +167,7 @@ void Earendil::D3D12GAL::D3D12GALService::InitializeAgilitySDKDeviceFactory()
 	// TODO : assert DeviceFactory == nullptr
 	
 	// See documentation : https://github.com/microsoft/DirectX-Specs/blob/master/d3d/D3D12Redistributable.md
+
 	// Each app can now distribute their own version of D3D12Core.dll with the app files. This way, the program can have a newer, more
 	// up to date D3D than what is installed on the host system.
 	// D3D12.dll is just a light loader, installed on the OS, which tries to load the most recent D3D12Core.dll (either from the program's files or the OS
@@ -218,7 +196,7 @@ void Earendil::D3D12GAL::D3D12GALService::InitializeAgilitySDKDeviceFactory()
 	// DEFINE_GUID(CLSID_D3D12Tools, 0xe38216b1, 0x3c8c, 0x4833, 0xaa, 0x09, 0x0a, 0x06, 0xb6, 0x5d, 0x96, 0xc8);
 	// DEFINE_GUID(CLSID_D3D12DeviceRemovedExtendedData, 0x4a75bbc4, 0x9ff4, 0x4ad8, 0x9f, 0x18, 0xab, 0xae, 0x84, 0xdc, 0x5f, 0xf2);
 	// DEFINE_GUID(CLSID_D3D12SDKConfiguration, 0x7cda6aca, 0xa03e, 0x49c8, 0x94, 0x58, 0x03, 0x34, 0xd2, 0x0e, 0x07, 0xce);
-	// They correspond, respectively, to the following interfaces.
+	// They correspond, respectively, to the following interfaces :
 
 	// ID3D12Debug interface
 	// ID3D12Tools interface
@@ -251,8 +229,8 @@ void Earendil::D3D12GAL::D3D12GALService::InitializeAgilitySDKDeviceFactory()
 	}
 
 	// You have to pass in the desired SDK version and provide a redistribuable search path, relative to the main executable.
-	// These should be the same as the ones exported in the main application.
-	if (FAILED(sdk_config_1->CreateDeviceFactory(4, ".\\D3D12\\", IID_PPV_ARGS(DeviceFactory.GetAddressOf()))))
+	// These should be the same as the ones exported in the main application !
+	if (FAILED(sdk_config_1->CreateDeviceFactory(D3D12_SDK_VERSION, ".\\D3D12\\", IID_PPV_ARGS(DeviceFactory.GetAddressOf()))))
 	{
 		// TODO : log error
 		return;
@@ -295,8 +273,6 @@ void Earendil::D3D12GAL::D3D12GALService::InitializeAgilitySDKDeviceFactory()
 
 	// Now we're ready to create the D3D12 device
 
-	// ComPtr<ID3D12Device> d3d12_device{ nullptr };
-	// DeviceFactory->CreateDevice(nullptr, D3D_FEATURE_LEVEL_12_0, IID_PPV_ARGS(d3d12_device.GetAddressOf()));
 
 	// See : https://github.com/EpicGames/UnrealEngine/blob/1308e62273a620dd4584b830f6b32cd8200c2ad3/Engine/Source/Runtime/D3D12RHI/Private/D3D12Adapter.cpp#L408
 	// See : https://github.com/godotengine/godot/blob/bbc54692c05ff6a85a6aeefbf5b9c87de91983d8/drivers/d3d12/rendering_context_driver_d3d12.cpp#L104
@@ -312,6 +288,10 @@ void Earendil::D3D12GAL::D3D12GALService::InitializeDebugLayer()
 		{
 			// It must be called before the D3D12 device is created, otherwise the D3D12 device will be removed
 			debug_controller->EnableDebugLayer();
+		}
+		else
+		{
+			// TODO : log error from GetLastError
 		}
 
 #if DXGI_MAX_VERSION >= 3
@@ -330,9 +310,13 @@ void Earendil::D3D12GAL::D3D12GALService::InitializeDebugLayer()
 		}
 
 		ComPtr<ID3D12Debug1> debug_controller_1{ nullptr };
-		if (SUCCEEDED(debug_controller->QueryInterface(IID_PPV_ARGS(debug_controller_1.GetAddressOf()))))
+		if (debug_controller && SUCCEEDED(debug_controller->QueryInterface(IID_PPV_ARGS(debug_controller_1.GetAddressOf()))))
 		{
 			debug_controller_1->SetEnableGPUBasedValidation(true);
+		}
+		else
+		{
+			// TODO : log error from GetLastError
 		}
 #endif
 	}
@@ -500,8 +484,8 @@ void Earendil::D3D12GAL::D3D12GALService::DeinitializeDebugLayer()
 void Earendil::D3D12GAL::D3D12GALService::DeinitializeDXGIFactory()
 {
 	// TODO : assert Factory != nullptr
+	// 
 	// Unregister DXGI 1.6 adapters changed event
-
 #if DXGI_MAX_VERSION >= 6
 	ComPtr<IDXGIFactory7> factory_7{ nullptr };
 	if (AdaptersChangedEventToken != 0 && SUCCEEDED(Factory->QueryInterface(IID_PPV_ARGS(factory_7.GetAddressOf()))))
@@ -524,6 +508,34 @@ void Earendil::D3D12GAL::D3D12GALService::DeinitializeDXGIFactory()
 	Factory = nullptr;
 	// Release the ID3D12DeviceFactory instance
 	DeviceFactory = nullptr;
+}
+
+void Earendil::D3D12GAL::D3D12GALService::EnableDRED()
+{
+	// TODO : assert DebugEnabled
+
+
+	// Implement DRED
+	// See : https://microsoft.github.io/DirectX-Specs/d3d/DeviceRemovedExtendedData.html
+	// See : https://learn.microsoft.com/en-us/windows/win32/direct3d12/use-dred
+
+	if (SupportsDRED)
+	{
+		// ID3D12DeviceRemovedExtendedDataSettings1 is part of d3d12.h
+		ComPtr<ID3D12DeviceRemovedExtendedDataSettings1> dred_settings{ nullptr };
+		
+		// Alternative : D3D12GetDebugInterface(IID_PPV_ARGS(dred_settings.GetAddressOf()))
+		if (FAILED(DeviceFactory->GetConfigurationInterface(CLSID_D3D12DeviceRemovedExtendedData, IID_PPV_ARGS(dred_settings.GetAddressOf()))))
+		{
+			// TODO : log error
+			return;
+		}
+
+		dred_settings->SetAutoBreadcrumbsEnablement(D3D12_DRED_ENABLEMENT_FORCED_ON);
+		dred_settings->SetBreadcrumbContextEnablement(D3D12_DRED_ENABLEMENT_FORCED_ON);
+		dred_settings->SetPageFaultEnablement(D3D12_DRED_ENABLEMENT_FORCED_ON);
+		dred_settings->SetWatsonDumpEnablement(D3D12_DRED_ENABLEMENT_FORCED_ON);
+	}
 }
 
 std::shared_ptr<Earendil::Graphics::IGraphicsDevice> Earendil::D3D12GAL::D3D12GALService::GetPreferredGraphicsDeviceOrDefault() const
@@ -559,6 +571,7 @@ bool Earendil::D3D12GAL::D3D12GALService::QueryAdapterChanged()
 		if (event_result == WAIT_OBJECT_0)
 		{
 			// The factory will have to be re-created. First, un-register the event.
+			// This is how you would do it :
 			//ComPtr<IDXGIFactory7> factory_7{ nullptr };
 			//if (SUCCEEDED(Factory->QueryInterface(IID_PPV_ARGS(&factory_7))))
 			//{
@@ -571,12 +584,16 @@ bool Earendil::D3D12GAL::D3D12GALService::QueryAdapterChanged()
 			//	AdaptersChangedEvent = INVALID_HANDLE_VALUE;
 			//
 			//}
-			// This is handled if you call DeinitializeDXGIFactory
-
+			// --> This is handled if you call DeinitializeDXGIFactory in the calling code
 			return true;
+		}
+		else
+		{
+			return false;
 		}
 	}
 #endif
+	// Fallback for pre-DXGI 1.6 or if the event is invalid
 
 	// The old way of signaling an application to re-enumerate adapters is when IsCurrent returns false, the factory should be re-created
 	return !Factory->IsCurrent();
@@ -598,7 +615,7 @@ void Earendil::D3D12GAL::D3D12GALService::BeforeRenderFrame()
 	if (QueryAdapterChanged())
 	{
 		// If any older Factory is still present, and/or registered events, release/close them first.
-		// The factory is then re-created, and the new adapters are enumerated.
+		// The factory is then re-created (first calling DeinitializeDXGIFactory), and the new adapters are enumerated.
 		InitializeDXGIFactory();
 	}
 }

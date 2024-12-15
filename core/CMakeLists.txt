@@ -53,10 +53,13 @@ add_library(Earendil SHARED
     "include/graphics/IGraphicsService.h"
     "include/common/Asserts.h"
     "include/app/ApplicationLoop.h"
-    "include/app/IApplication.h"
+    "include/app/INativeApplication.h"
     "include/app/CommandLine.h"
-    "src/app/IApplication.cpp"
-    "src/app/CommandLine.cpp" "src/app/ApplicationLoop.cpp" "include/common/Logger.h" "src/common/Logger.cpp")
+    "src/app/INativeApplication.cpp"
+    "src/app/CommandLine.cpp"
+    "src/app/ApplicationLoop.cpp"
+    "include/common/Logger.h"
+    "src/common/Logger.cpp")
 
 generate_export_header(Earendil EXPORT_MACRO_NAME "EARENDIL_API" EXPORT_FILE_NAME "${CMAKE_CURRENT_SOURCE_DIR}/include/common/EarendilExport.h")
 

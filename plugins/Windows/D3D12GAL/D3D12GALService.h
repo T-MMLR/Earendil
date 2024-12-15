@@ -49,6 +49,7 @@ namespace Earendil::D3D12GAL
 		void InitializeD3D12Device();
 		void DeinitializeDebugLayer();
 		void DeinitializeDXGIFactory();
+		void EnableDRED();
 		std::shared_ptr<Earendil::Graphics::IGraphicsDevice> GetPreferredGraphicsDeviceOrDefault() const;
 
 		// Call this on each frame, before render, and recreate DXGI factory if the return value is true
@@ -72,6 +73,8 @@ namespace Earendil::D3D12GAL
 
 		// Set during Initialize, can be used to enable API validation and debug layers, and to enable certain API messages
 		bool DebugEnabled{ false };
+		// TODO : check using ID3D12Device::CheckFeatureSupport
+		bool SupportsDRED{ false };
 		// With DXGI 1.6, IDXGIFactory7 has a RegisterAdaptersChangedEvent method
 #if DXGI_MAX_VERSION >= 6
 		HANDLE AdaptersChangedEvent{ INVALID_HANDLE_VALUE };

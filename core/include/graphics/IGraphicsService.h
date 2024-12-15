@@ -5,7 +5,7 @@
 
 #include <service/Service.h>
 #include <graphics/IGraphicsDevice.h> // IGraphicsDevice
-#include <app/IApplication.h> // WindowHandle
+#include <app/INativeApplication.h> // WindowHandle
 
 #include <iostream> // std::cout
 #include <memory> // std::shared_ptr

@@ -18,15 +18,16 @@ namespace Earendil::App
 
 	/**
 	 * @brief Each platform has to provide a definition for this.
+	 * This class handles creating the plugin manager, needed for later uses.
 	 */
-	class IApplication
+	class INativeApplication
 	{
 	public:
-		EARENDIL_API IApplication(const CommandLine& CommandLineArguments);
-		EARENDIL_API IApplication(IApplication&&) = default;
-		EARENDIL_API IApplication(IApplication&) = delete;
+		EARENDIL_API INativeApplication(const CommandLine& CommandLineArguments);
+		EARENDIL_API INativeApplication(INativeApplication&&) = default;
+		EARENDIL_API INativeApplication(INativeApplication&) = delete;
 
-		EARENDIL_API virtual ~IApplication() {};
+		EARENDIL_API virtual ~INativeApplication() {};
 
 		EARENDIL_API virtual void Run() = 0;
 		EARENDIL_API virtual void RequestTermination(int ExitCode, bool Instant = false) = 0;

@@ -11,7 +11,7 @@
 namespace Earendil::App
 {
 	// class IProject;
-	class IApplication;
+	class INativeApplication;
 
 	enum class WindowResizeType
 	{
@@ -23,20 +23,20 @@ namespace Earendil::App
 	class ApplicationLoop final
 	{
 	public:
-		EARENDIL_API ApplicationLoop(IApplication& OwningApplication);
+		EARENDIL_API ApplicationLoop(INativeApplication& OwningApplication);
 		
 		/**
 		 * @brief Called once.
 		 */
 		EARENDIL_API void OnApplicationLoopInitialize();
-		EARENDIL_API void OnBeforeRenderFrame() {};
+		EARENDIL_API void OnBeforeRenderFrame();
 		EARENDIL_API void OnRenderFrame() {};
 		EARENDIL_API void OnPostRenderFrame() {};
 		EARENDIL_API void OnResize(int NewWindowWidth, int NewWindowHeight, WindowResizeType ResizeType) {};
 		EARENDIL_API void OnGraphicsDeviceChanged() {};
 		// TODO : call after message WM_DISPLAYCHANGE on Windows
 		EARENDIL_API void OnDisplayChanged() {};
-		EARENDIL_API void OnApplicationLoopDeinitialize() {};
+		EARENDIL_API void OnApplicationLoopDeinitialize();
 
 	public:
 		static inline const char *const EARENDIL_LOGGER{ "LogEarendil" };
@@ -44,7 +44,7 @@ namespace Earendil::App
 
 	private:
 		// std::unique_ptr<IProject> Project{ nullptr };
-		IApplication& PlatformApp;
+		INativeApplication& PlatformApp;
 		std::shared_ptr<Earendil::Service::Service<Earendil::Graphics::IGraphicsService>> GraphicsService{ nullptr };
 	};
 }
