@@ -1,3 +1,5 @@
+find_package(directx12-agility CONFIG REQUIRED)
+
 add_executable(TestApp WIN32 "src/ApplicationEntryPoint_Windows.cpp")
 add_dependencies(TestApp Earendil)
 target_link_libraries(TestApp Earendil)
@@ -15,3 +17,27 @@ set_target_properties(TestApp PROPERTIES
     INSTALL_RPATH ${CMAKE_INSTALL_PREFIX}/lib
     BUILD_WITH_INSTALL_RPATH ON
 )
+
+if(TARGET Microsoft::DirectX12-Agility)
+    file(MAKE_DIRECTORY "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/D3D12")
+    add_custom_command(TARGET TestApp POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy $<TARGET_PROPERTY:Microsoft::DirectX12-Core,IMPORTED_LOCATION_RELEASE> $<TARGET_FILE_DIR:TestApp>/D3D12
+        COMMAND ${CMAKE_COMMAND} -E copy $<TARGET_PROPERTY:Microsoft::DirectX12-Layers,IMPORTED_LOCATION_DEBUG> $<TARGET_FILE_DIR:TestApp>/D3D12
+       COMMAND_EXPAND_LISTS
+    )
+endif()
+
+
+# Old, manual way :
+# find_file(D3D12_CORE_LIBRARY "D3D12Core.dll")
+# if(D3D12_CORE_LIBRARY)
+#     add_custom_command(TARGET TestApp POST_BUILD
+#         COMMAND ${CMAKE_COMMAND} -E make_directory "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/D3D12/")
+# 
+#     # Copy found D3D12.dll to CMAKE_RUNTIME_OUTPUT_DIRECTORY/D3D12/
+#     add_custom_command(TARGET TestApp POST_BUILD
+#       COMMAND ${CMAKE_COMMAND} -E copy ${D3D12_CORE_LIBRARY} "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/D3D12/"
+#       DEPENDS ${D3D12_CORE_LIBRARY}
+#       COMMAND_EXPAND_LISTS
+#       )
+# endif(D3D12_CORE_LIBRARY)

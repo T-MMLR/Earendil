@@ -1,7 +1,9 @@
 #include "D3D12GALService.h"
 
+#include "D3D12GAL.h" // D3D12GAL_LOGGER
 #include "DXGI/DXGIGraphicsDevice.h" // DXGIGraphicsDevice
-
+#include <common/Logger.h>
+#include <common/Utils_Windows.h> // GetLastErrorCodeString
 #include <d3d12sdklayers.h> // ID3D12Debug
 #include <dxgidebug.h> // IDXGIInfoQueue
 
@@ -11,6 +13,8 @@ void Earendil::D3D12GAL::D3D12GALService::Initialize(bool DebugEnabled)
 {
 	this->DebugEnabled = DebugEnabled;
 
+	// Earendil::Logger::GetLoggerInstance(::D3D12GAL::D3D12GAL_LOGGER)->info("Initializing D3D12. Debug enabled : {}.", this->DebugEnabled);
+	LOG_INFO(::D3D12GAL::D3D12GAL_LOGGER, "Initializing D3D12. Debug enabled : {}.", this->DebugEnabled);
 
 	// DXGI 1.6 added DXGIDeclareAdapterRemovalSupport();
 	// It doesn't matter which graphics API you use later (Vulkan, D3D).
@@ -19,7 +23,7 @@ void Earendil::D3D12GAL::D3D12GALService::Initialize(bool DebugEnabled)
 	// These should only be called once per application
 	InitializeAgilitySDKDeviceFactory();
 
-	if (DebugEnabled)
+	if (this->DebugEnabled)
 	{
 		InitializeDebugLayer();
 		EnableDRED();
@@ -60,8 +64,8 @@ void Earendil::D3D12GAL::D3D12GALService::Deinitialize()
 {
 	DeinitializeDXGIFactory();
 	DeinitializeDebugLayer();
-	// TODO : assert Factory == nullptr
-	
+
+	ASSERT_EQUAL(Factory, nullptr);
 }
 
 std::shared_ptr<Earendil::Graphics::IGraphicsDevice> Earendil::D3D12GAL::D3D12GALService::GetGraphicsDeviceByIndex(std::size_t Index) const
@@ -162,9 +166,12 @@ void Earendil::D3D12GAL::D3D12GALService::InitializeAgilitySDKDeviceFactory()
 	{
 		// TODO : deinitialize
 		DeviceFactory = nullptr;
+		LOG_DEBUG(::D3D12GAL::D3D12GAL_LOGGER, "Initializing DirectX Agility SDK. Previous device factory found, destroying it.");
 	}
 
-	// TODO : assert DeviceFactory == nullptr
+	ASSERT_EQUAL(DeviceFactory, nullptr);
+
+	LOG_INFO(::D3D12GAL::D3D12GAL_LOGGER, "Initializing DirectX Agility SDK (version {}).", D3D12_SDK_VERSION);
 	
 	// See documentation : https://github.com/microsoft/DirectX-Specs/blob/master/d3d/D3D12Redistributable.md
 
@@ -212,7 +219,7 @@ void Earendil::D3D12GAL::D3D12GALService::InitializeAgilitySDKDeviceFactory()
 	ComPtr<ID3D12SDKConfiguration> sdk_config{ nullptr };
 	if (FAILED(D3D12GetInterface(CLSID_D3D12SDKConfiguration, IID_PPV_ARGS(sdk_config.GetAddressOf()))))
 	{
-		// TODO : log error
+		LOG_ERROR_BREAK(::D3D12GAL::D3D12GAL_LOGGER, "Could not get ID3D12SDKConfiguration interface : '{}'.", Earendil::Windows::GetLastErrorCodeString());
 		return;
 	}
 	// ID3D12SDKConfiguration by itself is useless. It only defines one method : SetSDKVersion.
@@ -224,7 +231,7 @@ void Earendil::D3D12GAL::D3D12GALService::InitializeAgilitySDKDeviceFactory()
 	ComPtr<ID3D12SDKConfiguration1> sdk_config_1{ nullptr };
 	if (FAILED(sdk_config->QueryInterface(sdk_config_1.GetAddressOf())))
 	{
-		// TODO : log error
+		LOG_ERROR_BREAK(::D3D12GAL::D3D12GAL_LOGGER, "Could not get ID3D12SDKConfiguration1 from ID3D12SDKConfiguration : '{}'.", Earendil::Windows::GetLastErrorCodeString());
 		return;
 	}
 
@@ -232,11 +239,12 @@ void Earendil::D3D12GAL::D3D12GALService::InitializeAgilitySDKDeviceFactory()
 	// These should be the same as the ones exported in the main application !
 	if (FAILED(sdk_config_1->CreateDeviceFactory(D3D12_SDK_VERSION, ".\\D3D12\\", IID_PPV_ARGS(DeviceFactory.GetAddressOf()))))
 	{
-		// TODO : log error
+		LOG_ERROR_BREAK(::D3D12GAL::D3D12GAL_LOGGER, "Could not create ID3D12DeviceFactory using DirectX Agility SDK (version {}) : '{}'.", D3D12_SDK_VERSION, Earendil::Windows::GetLastErrorCodeString());
 		return;
 	}
 
-	// TODO : assert DeviceFactory != nullptr
+	ASSERT_N_EQUAL(DeviceFactory, nullptr);
+
 
 	// Make all current and future debug interface changes visible to other device factories, by storing them in the global state.
 	if (FAILED(DeviceFactory->ApplyToGlobalState()))
@@ -256,11 +264,12 @@ void Earendil::D3D12GAL::D3D12GALService::InitializeAgilitySDKDeviceFactory()
 	if (hr == D3D12_ERROR_INVALID_REDIST)
 	{
 		// TODO : log specific error but we might want to continue execution and instead apply all settings with debug interfaces manually
+		LOG_ERROR(::D3D12GAL::D3D12GAL_LOGGER, "The Agility SDK redist version ({}) doesn't support InitializeFromGlobalState. Skipping it...", D3D12_SDK_VERSION);
 	}
 	// Other error
 	else if (FAILED(hr))
 	{
-		// TODO : log error
+		LOG_ERROR_BREAK(::D3D12GAL::D3D12GAL_LOGGER, "Could not initialize ID3D12DeviceFactory (DirectX Agility SDK) from global state : '{}'.", Earendil::Windows::GetLastErrorCodeString());
 		DeviceFactory = nullptr;
 		return;
 	}
@@ -283,15 +292,26 @@ void Earendil::D3D12GAL::D3D12GALService::InitializeDebugLayer()
 {
 	if (DebugEnabled)
 	{
+		LOG_DEBUG(::D3D12GAL::D3D12GAL_LOGGER, "Debug is enabled. Initializing D3D12 debug layer.");
 		ComPtr<ID3D12Debug> debug_controller{ nullptr };
 		if (SUCCEEDED(D3D12GetDebugInterface(IID_PPV_ARGS(debug_controller.GetAddressOf()))))
 		{
 			// It must be called before the D3D12 device is created, otherwise the D3D12 device will be removed
 			debug_controller->EnableDebugLayer();
+
+			ComPtr<ID3D12Debug1> debug_controller_1{ nullptr };
+			if (debug_controller && SUCCEEDED(debug_controller->QueryInterface(IID_PPV_ARGS(debug_controller_1.GetAddressOf()))))
+			{
+				debug_controller_1->SetEnableGPUBasedValidation(true);
+			}
+			else
+			{
+				LOG_ERROR_BREAK(::D3D12GAL::D3D12GAL_LOGGER, "Could not get 'ID3D12Debug1' Debug Interface (from 'ID3D12Debug') : '{}'.", Earendil::Windows::GetLastErrorCodeString());
+			}
 		}
 		else
 		{
-			// TODO : log error from GetLastError
+			LOG_ERROR_BREAK(::D3D12GAL::D3D12GAL_LOGGER, "Could not get 'ID3D12Debug' Debug Interface : '{}'.", Earendil::Windows::GetLastErrorCodeString());
 		}
 
 #if DXGI_MAX_VERSION >= 3
@@ -308,15 +328,9 @@ void Earendil::D3D12GAL::D3D12GALService::InitializeDebugLayer()
 			dxgi_info_queue->SetBreakOnSeverity(DXGI_DEBUG_ALL, DXGI_INFO_QUEUE_MESSAGE_SEVERITY_ERROR, true);
 			dxgi_info_queue->SetBreakOnSeverity(DXGI_DEBUG_ALL, DXGI_INFO_QUEUE_MESSAGE_SEVERITY_CORRUPTION, true);
 		}
-
-		ComPtr<ID3D12Debug1> debug_controller_1{ nullptr };
-		if (debug_controller && SUCCEEDED(debug_controller->QueryInterface(IID_PPV_ARGS(debug_controller_1.GetAddressOf()))))
-		{
-			debug_controller_1->SetEnableGPUBasedValidation(true);
-		}
 		else
 		{
-			// TODO : log error from GetLastError
+			LOG_ERROR_BREAK(::D3D12GAL::D3D12GAL_LOGGER, "Could not get D3D12 Debug Info Queue Interface : '{}'.", Earendil::Windows::GetLastErrorCodeString());
 		}
 #endif
 	}
@@ -328,6 +342,7 @@ void Earendil::D3D12GAL::D3D12GALService::InitializeDXGIFactory()
 	// Factory can be non-nullptr, it will be freed
 	if (Factory)
 	{
+		LOG_INFO(::D3D12GAL::D3D12GAL_LOGGER, "DXGI Factory already exists. Deinitializing it before re-initialization.");
 		DeinitializeDXGIFactory();
 	}
 
@@ -363,18 +378,18 @@ void Earendil::D3D12GAL::D3D12GALService::InitializeDXGIFactory()
 		ComPtr<IDXGIFactory7> factory_7 { nullptr };
 		if (SUCCEEDED(Factory->QueryInterface(IID_PPV_ARGS(factory_7.GetAddressOf()))))
 		{
-			// TODO : assert AdaptersChangedEvent == INVALID_HANDLE_VALUE
+			ASSERT_EQUAL(AdaptersChangedEvent, INVALID_HANDLE_VALUE);
 			// CreateEvent returns NULL on failure
 			AdaptersChangedEvent = CreateEvent(nullptr, FALSE, FALSE, nullptr);
 			if (AdaptersChangedEvent == NULL)
 			{
-				// TODO : log error ThrowIfFailed(HRESULT_FROM_WIN32(GetLastError()));
+				LOG_ERROR_BREAK(::D3D12GAL::D3D12GAL_LOGGER, "Could not create win32 Event for 'AdaptersChangedEvent' : '{}'.", Earendil::Windows::GetLastErrorCodeString());
 			}
 			else
 			{
 				if (FAILED(factory_7->RegisterAdaptersChangedEvent(AdaptersChangedEvent, &AdaptersChangedEventToken)))
 				{
-					// TODO : log error
+					LOG_ERROR_BREAK(::D3D12GAL::D3D12GAL_LOGGER, "Could not register 'AdaptersChangedEvent' on IDXGIFactory7 : '{}'.", Earendil::Windows::GetLastErrorCodeString());
 				}
 			}
 		}
@@ -384,7 +399,7 @@ void Earendil::D3D12GAL::D3D12GALService::InitializeDXGIFactory()
 	}
 	else
 	{
-		// TODO : log error
+		LOG_ERROR_BREAK(::D3D12GAL::D3D12GAL_LOGGER, "Could not create DXGI Factory : '{}'.", Earendil::Windows::GetLastErrorCodeString());
 	}
 }
 
@@ -394,9 +409,8 @@ void Earendil::D3D12GAL::D3D12GALService::InitializeAdapters()
 	// It is preferred to used EnumAdapters1, since most of the code is working with DXGI1.1+ interfaces.
 	// By convention, adapter with index 0 is always the one with the output on which the desktop primary is displayed
 
-	// TODO : assert Factory != nullptr
-
-	// TODO : assert Adapters.size() == 0
+	ASSERT_N_EQUAL(Factory, nullptr);
+	ASSERT_EQUAL(Adapters.size(), 0);
 
 	ComPtr<IDXGIAdapter1> adapter{ nullptr };
 #if DXGI_MAX_VERSION >= 6
@@ -436,7 +450,7 @@ void Earendil::D3D12GAL::D3D12GALService::InitializeD3D12Device()
 
 	if (DeviceFactory == nullptr)
 	{
-		// TODO : log error
+		LOG_ERROR_BREAK(::D3D12GAL::D3D12GAL_LOGGER, "Can't initialize D3D12 device : Agility SDK's Device Factory is nullptr.");
 		return;
 	}
 
@@ -445,6 +459,7 @@ void Earendil::D3D12GAL::D3D12GALService::InitializeD3D12Device()
 	if (preferred_graphics_device == nullptr)
 	{
 		D3D12Device = nullptr;
+		LOG_ERROR_BREAK(::D3D12GAL::D3D12GAL_LOGGER, "Could not initialize D3D12 device : the GraphicsService instance returned a nullptr IGraphicsDevice after a call to 'GetPreferredGraphicsDeviceOrDefault'.");
 		return;
 	}
 
@@ -453,7 +468,7 @@ void Earendil::D3D12GAL::D3D12GALService::InitializeD3D12Device()
 	if (dxgi_graphics_device == nullptr)
 	{
 		D3D12Device = nullptr;
-		// TODO : log cast failed, incorrect IGraphicsDevice type
+		LOG_ERROR_BREAK(::D3D12GAL::D3D12GAL_LOGGER, "Could not initialize D3D12 device : the preferred graphics device returned by a call to 'GetPreferredGraphicsDeviceOrDefault' isn't a 'DXGIGraphicsDevice' (cast failed).");
 		return;
 	}
 
@@ -464,7 +479,7 @@ void Earendil::D3D12GAL::D3D12GALService::InitializeD3D12Device()
 	}
 	else
 	{
-		// TODO : log error
+		LOG_ERROR_BREAK(::D3D12GAL::D3D12GAL_LOGGER, "Could not initialize D3D12 device (ID3D12DeviceFactory::CreateDevice failed) : '{}'.", Earendil::Windows::GetLastErrorCodeString());
 	}
 }
 
@@ -506,14 +521,19 @@ void Earendil::D3D12GAL::D3D12GALService::DeinitializeDXGIFactory()
 
 	// Release the IDXGIFactory instance
 	Factory = nullptr;
+
+	// TODO : do this in a specific function
 	// Release the ID3D12DeviceFactory instance
-	DeviceFactory = nullptr;
+	if (DeviceFactory)
+	{
+		// TODO : call FreeUnusedSDKs here
+		DeviceFactory = nullptr;
+	}
 }
 
 void Earendil::D3D12GAL::D3D12GALService::EnableDRED()
 {
-	// TODO : assert DebugEnabled
-
+	ASSERT(this->DebugEnabled);
 
 	// Implement DRED
 	// See : https://microsoft.github.io/DirectX-Specs/d3d/DeviceRemovedExtendedData.html
@@ -527,7 +547,7 @@ void Earendil::D3D12GAL::D3D12GALService::EnableDRED()
 		// Alternative : D3D12GetDebugInterface(IID_PPV_ARGS(dred_settings.GetAddressOf()))
 		if (FAILED(DeviceFactory->GetConfigurationInterface(CLSID_D3D12DeviceRemovedExtendedData, IID_PPV_ARGS(dred_settings.GetAddressOf()))))
 		{
-			// TODO : log error
+			LOG_ERROR_BREAK(::D3D12GAL::D3D12GAL_LOGGER, "Could not get 'ID3D12DeviceRemovedExtendedDataSettings1' Config Interface (from Agility SDK) : '{}'.", Earendil::Windows::GetLastErrorCodeString());
 			return;
 		}
 
@@ -535,6 +555,11 @@ void Earendil::D3D12GAL::D3D12GALService::EnableDRED()
 		dred_settings->SetBreadcrumbContextEnablement(D3D12_DRED_ENABLEMENT_FORCED_ON);
 		dred_settings->SetPageFaultEnablement(D3D12_DRED_ENABLEMENT_FORCED_ON);
 		dred_settings->SetWatsonDumpEnablement(D3D12_DRED_ENABLEMENT_FORCED_ON);
+		LOG_INFO(::D3D12GAL::D3D12GAL_LOGGER, "Debug is enabled and D3D device supports DRED. Enabled DRED.");
+	}
+	else
+	{
+		LOG_WARN(::D3D12GAL::D3D12GAL_LOGGER, "Tried to enable DRED but 'SupportsDRED' is false. Maybe feature detection hasn't been run yet.")
 	}
 }
 
@@ -543,7 +568,7 @@ std::shared_ptr<Earendil::Graphics::IGraphicsDevice> Earendil::D3D12GAL::D3D12GA
 	// Adapters not initialized
 	if (Factory == nullptr)
 	{
-		// TODO : log error
+		LOG_ERROR_BREAK(::D3D12GAL::D3D12GAL_LOGGER, "Could not get preferred or default graphics device as IDXGIFactory1 instance is nullptr.");
 		return nullptr;
 	}
 
@@ -559,7 +584,7 @@ std::shared_ptr<Earendil::Graphics::IGraphicsDevice> Earendil::D3D12GAL::D3D12GA
 
 bool Earendil::D3D12GAL::D3D12GALService::QueryAdapterChanged()
 {
-	// TODO : assert Factory != nullptr
+	ASSERT_N_EQUAL(Factory, nullptr);
 
 #if DXGI_MAX_VERSION >= 6
 	if (AdaptersChangedEvent != INVALID_HANDLE_VALUE)
@@ -614,6 +639,7 @@ void Earendil::D3D12GAL::D3D12GALService::BeforeRenderFrame()
 	// If this returns true, we need to re-create the IDXGIFactory, and re-enumerate the adapters
 	if (QueryAdapterChanged())
 	{
+		LOG_INFO(::D3D12GAL::D3D12GAL_LOGGER, "Graphics device changed, re-creating DXGI Factory and state.");
 		// If any older Factory is still present, and/or registered events, release/close them first.
 		// The factory is then re-created (first calling DeinitializeDXGIFactory), and the new adapters are enumerated.
 		InitializeDXGIFactory();

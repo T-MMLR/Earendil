@@ -99,3 +99,27 @@ EARENDIL_API Earendil::EmptyResult<std::string> Earendil::Windows::BindStdHandle
 
     return Earendil::EmptyResult<std::string>();
 }
+
+EARENDIL_API std::string Earendil::Windows::GetErrorCodeString(DWORD ErrorID)
+{
+    if (ErrorID == static_cast<DWORD>(0))
+    {
+        return std::string();
+    }
+
+    LPSTR message_str_buffer{ nullptr };
+
+    size_t size{ ::FormatMessageA(FORMAT_MESSAGE_ALLOCATE_BUFFER | FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS,
+        NULL, ErrorID, MAKELANGID(LANG_NEUTRAL, SUBLANG_DEFAULT), (LPSTR) &message_str_buffer, 0, NULL) };
+
+    std::string message{ message_str_buffer, size };
+
+    ::LocalFree(message_str_buffer);
+
+    return message;
+}
+
+EARENDIL_API std::string Earendil::Windows::GetLastErrorCodeString()
+{
+    return GetErrorCodeString(::GetLastError());
+}

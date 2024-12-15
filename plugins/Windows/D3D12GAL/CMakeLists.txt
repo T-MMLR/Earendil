@@ -3,7 +3,8 @@ add_dependencies(D3D12GAL Earendil)
 
 # Installed through vcpkg
 find_package(directx-headers CONFIG REQUIRED)
-target_link_libraries(D3D12GAL Earendil d3d12.lib dxgi.lib dxguid.lib Microsoft::DirectX-Headers Microsoft::DirectX-Guids)
+find_package(directx12-agility CONFIG REQUIRED)
+target_link_libraries(D3D12GAL Earendil d3d12.lib dxgi.lib dxguid.lib Microsoft::DirectX-Headers Microsoft::DirectX-Guids Microsoft::DirectX12-Agility)
 
 get_target_property(EARENDIL_INCLUDES_FOR_D3D12GAL Earendil INCLUDE_DIRECTORIES)
 

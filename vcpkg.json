@@ -9,6 +9,11 @@
       "name": "directx-headers",
       "platform": "windows",
       "host": true
+    },
+    {
+      "name": "directx12-agility",
+      "platform": "windows",
+      "host": true
     }
   ]
 }
