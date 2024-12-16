@@ -42,13 +42,15 @@ namespace Earendil::D3D12GAL
 
 
 	private:
-		void InitializeAgilitySDKDeviceFactory();
+		void InitializeAgilitySDK();
 		void InitializeDebugLayer();
 		void InitializeDXGIFactory();
 		void InitializeAdapters();
 		void InitializeD3D12Device();
 		void DeinitializeDebugLayer();
 		void DeinitializeDXGIFactory();
+		void DeinitializeAgilitySDK();
+		void DeinitializeD3D12Device();
 		void EnableDRED();
 		std::shared_ptr<Earendil::Graphics::IGraphicsDevice> GetPreferredGraphicsDeviceOrDefault() const;
 
@@ -63,6 +65,10 @@ namespace Earendil::D3D12GAL
 		// In case we ever need to dynamically load D3D12 library, for now we statically link against it
 		static inline const std::string D3D12_LIBRARY_NAME{ "D3D12.dll" };
 
+		/**
+		 * @brief Microsft DirectX Agility SDK's DeviceFactory. Will be nullptr if Agility SDK could not be properly
+		 * initialized. In that case, the D3D12 device will be created using the global D3D12CreateDevice.
+		 */
 		Microsoft::WRL::ComPtr<ID3D12DeviceFactory> DeviceFactory{ nullptr };
 		// IDXGIFactory and IDXGIFactory1 usages shouldn't be mixed in the same application
 		// Source : https://learn.microsoft.com/fr-fr/windows/win32/api/dxgi/nf-dxgi-createdxgifactory1
@@ -75,7 +81,7 @@ namespace Earendil::D3D12GAL
 		bool DebugEnabled{ false };
 		// TODO : check using ID3D12Device::CheckFeatureSupport
 		bool SupportsDRED{ false };
-		// With DXGI 1.6, IDXGIFactory7 has a RegisterAdaptersChangedEvent method
+		// With DXGI 1.6, IDXGIFactory7 has a RegisterAdaptersChangedEvent method, which is used in QueryAdapterChanged
 #if DXGI_MAX_VERSION >= 6
 		HANDLE AdaptersChangedEvent{ INVALID_HANDLE_VALUE };
 		DWORD AdaptersChangedEventToken{ 0 };
