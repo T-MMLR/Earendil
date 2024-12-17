@@ -28,6 +28,7 @@ int Earendil::App::WindowsApplication::GetExitCode() const
     // We first initialize the user data window pointer when receiving the WM_CREATE message
     if (!app && uMsg != WM_CREATE)
     {
+        LOG_INFO(WINDOWS_LOGGER, "Received message {} while WM_CREATE hasn't been received yet (app is nullptr : {}).", uMsg, app != nullptr);
         return DefWindowProc(hwnd, uMsg, wParam, lParam);
     }
 
@@ -36,18 +37,25 @@ int Earendil::App::WindowsApplication::GetExitCode() const
     switch (uMsg)
     {
     case WM_CLOSE: // Window or application should terminate.
+    {
         DestroyWindow(hwnd); // Sends WM_DESTROY (to this window and then all child windows) and WM_NCDESTROY once afterwards.
+        LOG_INFO(WINDOWS_LOGGER, "Received message WM_CLOSE.");
         return 0;
+    }
     case WM_DESTROY:
+    {
         CloseWindow(hwnd);
         PostQuitMessage(0); // Triggers a WM_QUIT, which won't be received by this window procedure
+        LOG_INFO(WINDOWS_LOGGER, "Received message WM_DESTROY.");
         return 0;
+    }
     // Unused in this application -> case WM_NCDESTROY: // Message sent once before the non-client area is destroyed (title bar, menu bar, window frame)
 
     case WM_CHILDACTIVATE:
         return 0;
     case WM_CREATE: // Called after a CreateWindow/CreateWindowEx call, but before the window is visible.
     {
+        LOG_INFO(WINDOWS_LOGGER, "Received message WM_CREATE.");
         const LPCREATESTRUCT create_struct{ reinterpret_cast<LPCREATESTRUCT>(lParam) };
         // SetWindowLongPtr returns the previous value or 0 in case of an error. A value of 0 can also be returned if it was the previous value.
         // First, clear last error
@@ -55,13 +63,14 @@ int Earendil::App::WindowsApplication::GetExitCode() const
         // Then, call SetWindowLongPtr and if the return type is 0 and GetLastError() returns a non-zero value, then it failed
         if (SetWindowLongPtr(hwnd, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(create_struct->lpCreateParams)) == 0 && GetLastError())
         {
-            // TODO : log error from GetLastError
+			LOG_ERROR_BREAK(WINDOWS_LOGGER, "Function SetWindowLongPtr failed : '{}'.", Earendil::Windows::GetLastErrorCodeString());
             return -1;
         }
         return 0; // Return 0 to continue normally, and -1 to destroy the window (causing CreatWindow/CreateWindowEx to return NULL).
     }
     case WM_PAINT: // Called when UpdateWindow or RedrawWindow is called
     {
+        // Disabled to avoid spam : LOG_INFO(WINDOWS_LOGGER, "Received message WM_PAINT.");
         app->AppLoop.OnBeforeRenderFrame();
         app->AppLoop.OnRenderFrame();
         app->AppLoop.OnPostRenderFrame();
@@ -69,6 +78,7 @@ int Earendil::App::WindowsApplication::GetExitCode() const
     }
     case WM_DISPLAYCHANGE: // Sent to all windows when display resolution has changed
     {
+        LOG_INFO(WINDOWS_LOGGER, "Received message WM_DISPLAYCHANGE.");
         // wParam contains the new bit depth of the display (in bits per pixel)
         // lParam contains the new resolution of the display. In the half low order bits is the horizontal resolution, the vertical resolution being in the high order bits.
         app->AppLoop.OnDisplayChanged();
@@ -76,6 +86,7 @@ int Earendil::App::WindowsApplication::GetExitCode() const
     }
     case WM_SIZE:
     {
+        LOG_INFO(WINDOWS_LOGGER, "Received message WM_SIZE.");
         // wParam is the window resizing type :
         // - SIZE_MAXHIDE : window has been maximized, sent to all popups
         // - SIZE_MAXIMIZED : window has been maximized
