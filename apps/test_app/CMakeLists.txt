@@ -1,4 +1,8 @@
-find_package(directx12-agility CONFIG REQUIRED)
+if(EARENDIL_PLATFORM_WINDOWS)
+
+    find_package(directx12-agility CONFIG REQUIRED)
+
+endif(EARENDIL_PLATFORM_WINDOWS)
 
 add_executable(TestApp WIN32 "src/ApplicationEntryPoint_Windows.cpp")
 add_dependencies(TestApp Earendil)
