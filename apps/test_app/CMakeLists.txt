@@ -18,14 +18,18 @@ set_target_properties(TestApp PROPERTIES
     BUILD_WITH_INSTALL_RPATH ON
 )
 
-if(TARGET Microsoft::DirectX12-Agility)
-    file(MAKE_DIRECTORY "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/D3D12")
-    add_custom_command(TARGET TestApp POST_BUILD
-        COMMAND ${CMAKE_COMMAND} -E copy $<TARGET_PROPERTY:Microsoft::DirectX12-Core,IMPORTED_LOCATION_RELEASE> $<TARGET_FILE_DIR:TestApp>/D3D12
-        COMMAND ${CMAKE_COMMAND} -E copy $<TARGET_PROPERTY:Microsoft::DirectX12-Layers,IMPORTED_LOCATION_DEBUG> $<TARGET_FILE_DIR:TestApp>/D3D12
-       COMMAND_EXPAND_LISTS
-    )
-endif()
+if(EARENDIL_PLATFORM_WINDOWS)
+
+    if(TARGET Microsoft::DirectX12-Agility)
+        file(MAKE_DIRECTORY "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/D3D12")
+        add_custom_command(TARGET TestApp POST_BUILD
+            COMMAND ${CMAKE_COMMAND} -E copy $<TARGET_PROPERTY:Microsoft::DirectX12-Core,IMPORTED_LOCATION_RELEASE> $<TARGET_FILE_DIR:TestApp>/D3D12
+            COMMAND ${CMAKE_COMMAND} -E copy $<TARGET_PROPERTY:Microsoft::DirectX12-Layers,IMPORTED_LOCATION_DEBUG> $<TARGET_FILE_DIR:TestApp>/D3D12
+           COMMAND_EXPAND_LISTS
+        )
+    endif(TARGET Microsoft::DirectX12-Agility)
+
+endif(EARENDIL_PLATFORM_WINDOWS)
 
 
 # Old, manual way :
