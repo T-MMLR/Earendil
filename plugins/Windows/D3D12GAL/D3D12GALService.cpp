@@ -13,7 +13,6 @@ void Earendil::D3D12GAL::D3D12GALService::Initialize(bool DebugEnabled)
 {
 	this->DebugEnabled = DebugEnabled;
 
-	// Earendil::Logger::GetLoggerInstance(::D3D12GAL::D3D12GAL_LOGGER)->info("Initializing D3D12. Debug enabled : {}.", this->DebugEnabled);
 	LOG_INFO(::D3D12GAL::D3D12GAL_LOGGER, "Initializing D3D12. Debug enabled : {}.", this->DebugEnabled);
 
 	// DXGI 1.6 added DXGIDeclareAdapterRemovalSupport();

@@ -33,6 +33,7 @@ namespace Earendil::Graphics
 		[[nodiscard]] virtual std::size_t GetGraphicsOutputDevicesCount() const = 0;
 		[[nodiscard]] virtual GraphicsDeviceType GetDeviceType() const = 0;
 		[[nodiscard]] virtual std::string GetDeviceDescription() const = 0;
+		// [[nodiscard]] virtual DeviceFeatures GetDeviceFeatures() const = 0;
 	};
 }
 
