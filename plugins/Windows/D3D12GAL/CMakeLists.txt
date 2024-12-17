@@ -1,4 +1,14 @@
-add_library(D3D12GAL SHARED "D3D12GAL.cpp" "D3D12GAL.h" "D3D12GALService.h" "D3D12GALService.cpp" "DXGI/DXGIGraphicsDevice.h" "DXGI/DXGIGraphicsDevice.cpp" "DXGI/DXGIVersion.h" "DXGI/DXGIOutputDevice.h" "DXGI/DXGIOutputDevice.cpp")
+add_library(D3D12GAL SHARED 
+	"D3D12GAL.cpp" 
+	"D3D12GAL.h" 
+	"D3D12GALService.h" 
+	"D3D12GALService.cpp" 
+	"DXGI/DXGIGraphicsDevice.h" 
+	"DXGI/DXGIGraphicsDevice.cpp" 
+	"DXGI/DXGIVersion.h" 
+	"DXGI/DXGIOutputDevice.h" 
+	"DXGI/DXGIOutputDevice.cpp")
+
 add_dependencies(D3D12GAL Earendil)
 
 # Installed through vcpkg

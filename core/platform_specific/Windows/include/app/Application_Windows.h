@@ -49,6 +49,8 @@ namespace Earendil::App
 		ApplicationLoop AppLoop;
 		HWND WindowHwnd{ NULL };
 
+		static inline const char *const WINDOWS_LOGGER{ "WindowsLog" };
+
 	};
 }
 

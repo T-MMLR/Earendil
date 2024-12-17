@@ -82,8 +82,8 @@ namespace Earendil
 
 		constexpr inline bool IsValid() const { return !Optional.has_value(); }
 		constexpr inline bool IsError() const { return !IsValid(); }
-		[[nodiscard]] constexpr inline ErrorT ErrorValue() const &{ return Optional.value(); }
-		[[nodiscard]] constexpr inline ErrorT &&ErrorValue() const &&{ return std::move(Optional.value()); }
+		[[nodiscard]] constexpr inline ErrorT ErrorValue() const &{ return Optional.value().Value; }
+		[[nodiscard]] constexpr inline ErrorT&& ErrorValue() const &&{ return std::move(Optional.value().Value); }
 	};
 }
 

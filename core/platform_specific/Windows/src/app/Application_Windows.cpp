@@ -2,6 +2,7 @@
 
 #include <app/CommandLine.h> // CommandLine
 #include <common/Utils_Windows.h> // WCharStrToString
+#include <common/Logger.h> // LOG_ERROR_BREAK
 #include <processenv.h> // GetCommandLineW
 #include <shellapi.h> // CommandLineToArgvW
 #include <vector> // std::vector
@@ -97,30 +98,30 @@ void Earendil::App::WindowsApplication::DeclareDeviceRemovalSupport()
     // It doesn't matter which graphics API you use later (Vulkan, D3D).
     static const std::string DXGI_SYMBOL_NAME{ "DXGIDeclareAdapterRemovalSupport" };
 
-    const Result<Plugin::LibraryHandle, std::string_view> LoadResult{ Earendil::Plugin::PlatformLoadLibrary(DXGI_LIBRARY_NAME) };
+    const Result<Plugin::LibraryHandle, std::string_view> load_result{ Earendil::Plugin::PlatformLoadLibrary(DXGI_LIBRARY_NAME) };
 
-    if (LoadResult.IsValid())
+    if (load_result.IsValid())
     {
-        const Plugin::LibraryHandle ModuleHandle{ LoadResult.ValidValue() };
-        const Result<Plugin::LibrarySymbolHandle, std::string_view> SymbolResult{ Earendil::Plugin::PlatformFindLibrarySymbol(ModuleHandle, DXGI_SYMBOL_NAME) };
-        if (SymbolResult.IsValid())
+        const Plugin::LibraryHandle ModuleHandle{ load_result.ValidValue() };
+        const Result<Plugin::LibrarySymbolHandle, std::string_view> symbol_result{ Earendil::Plugin::PlatformFindLibrarySymbol(ModuleHandle, DXGI_SYMBOL_NAME) };
+        if (symbol_result.IsValid())
         {
             using DeclareAdapterRemovalSupportFunction = HRESULT(*)();
-            const HRESULT AdapterRemovalResult{ ((DeclareAdapterRemovalSupportFunction)SymbolResult.ValidValue())() };
+            const HRESULT adapter_removal_result{ ((DeclareAdapterRemovalSupportFunction) symbol_result.ValidValue())() };
 
-            if (FAILED(AdapterRemovalResult))
+            if (FAILED(adapter_removal_result))
             {
-                if (AdapterRemovalResult == DXGI_ERROR_INVALID_CALL)
+                if (adapter_removal_result == DXGI_ERROR_INVALID_CALL)
                 {
-                    // TODO : log "DXGIDeclareAdapterRemovalSupport called after device creation"
+					LOG_ERROR_BREAK(WINDOWS_LOGGER, "Function '{}' from dynamic library '{}' failed : called after D3D device creation.", DXGI_SYMBOL_NAME, DXGI_LIBRARY_NAME);
                 }
-                else if (AdapterRemovalResult == DXGI_ERROR_ALREADY_EXISTS)
+                else if (adapter_removal_result == DXGI_ERROR_ALREADY_EXISTS)
                 {
-                    // TODO : log "DXGIDeclareAdapterRemovalSupport called multiple times"
+                    LOG_ERROR_BREAK(WINDOWS_LOGGER, "Function '{}' from dynamic library '{}' failed : called multiple time for this process.", DXGI_SYMBOL_NAME, DXGI_LIBRARY_NAME);
                 }
                 else
                 {
-                    // TODO : log error from GetLastError
+					LOG_ERROR_BREAK(WINDOWS_LOGGER, "Function '{}' from dynamic library '{}' failed : '{}'.", DXGI_SYMBOL_NAME, DXGI_LIBRARY_NAME, Earendil::Windows::GetLastErrorCodeString());
                 }
             }
 
@@ -129,12 +130,12 @@ void Earendil::App::WindowsApplication::DeclareDeviceRemovalSupport()
         else
         {
             std::ignore = Earendil::Plugin::PlatformFreeLibrary(ModuleHandle);
-            // TODO : log error
+			LOG_ERROR_BREAK(WINDOWS_LOGGER, "Could not find function '{}' from dynamic library '{}' : '{}'.", DXGI_SYMBOL_NAME, DXGI_LIBRARY_NAME, symbol_result.ErrorValue());
         }
     }
     else
     {
-        // TODO : log error
+		LOG_ERROR_BREAK(WINDOWS_LOGGER, "Could not load dynamic library '{}' : '{}'.", DXGI_SYMBOL_NAME, DXGI_LIBRARY_NAME, load_result.ErrorValue());
     }
 }
 
@@ -142,7 +143,7 @@ void Earendil::App::WindowsApplication::Run()
 {
     if (AllocConsole() == 0)
     {
-        // TODO : log error from GetLastError
+		LOG_ERROR_BREAK(WINDOWS_LOGGER, "AllocConsole failed : '{}'.", Earendil::Windows::GetLastErrorCodeString());
         this->ExitCode = EXIT_FAILURE;
         return;
     }
@@ -150,7 +151,7 @@ void Earendil::App::WindowsApplication::Run()
     const Earendil::EmptyResult<std::string> result{ Earendil::Windows::BindStdHandlesToConsole() };
     if (result.IsError())
     {
-        // TODO : log error from result.ErrorValue()
+		LOG_ERROR_BREAK(WINDOWS_LOGGER, "BindStdHandlesToConsole failed : '{}'.", result.ErrorValue());
         this->ExitCode = EXIT_FAILURE;
         return;
     }
@@ -172,7 +173,7 @@ void Earendil::App::WindowsApplication::Run()
 
     if (class_id == 0)
     {
-        // TODO : log error from GetLastError
+		LOG_ERROR_BREAK(WINDOWS_LOGGER, "RegisterClassEx for window class failed : '{}'.", Earendil::Windows::GetLastErrorCodeString());
         this->ExitCode = EXIT_FAILURE;
         return;
     }
@@ -202,7 +203,7 @@ void Earendil::App::WindowsApplication::Run()
 
     if (window_hwnd == NULL)
     {
-        // TODO : log error from GetLastError
+		LOG_ERROR_BREAK(WINDOWS_LOGGER, "CreateWindow failed : '{}'.", Earendil::Windows::GetLastErrorCodeString());
         this->ExitCode = EXIT_FAILURE;
         return;
     }
@@ -226,7 +227,7 @@ void Earendil::App::WindowsApplication::Run()
     // For WM_QUIT :
     // wParam contains the exit code.
     // lParam contains nothing.
-    // It is a special message, that won't be dispactched to the window procedure.
+    // It is a special message, that won't be dispatched to the window procedure.
 
     this->ExitCode = static_cast<int>(msg.wParam);
 
@@ -259,6 +260,7 @@ EARENDIL_API void Earendil::App::WindowsApplication::RequestTermination(int Exit
     if (argv == NULL)
     {
         // TODO : log error from GetLastError
+		LOG_ERROR_BREAK(WINDOWS_LOGGER, "CommandLineToArgW failed : '{}'.", Earendil::Windows::GetLastErrorCodeString());
         // return Error<std::string>("Error : CommandLineToArgvW failed.");
     }
 
@@ -271,7 +273,7 @@ EARENDIL_API void Earendil::App::WindowsApplication::RequestTermination(int Exit
     // When the function succeeds, the value is NULL
     if (::LocalFree(argv) != NULL)
     {
-        // TODO : log error from GetLastError
+		LOG_ERROR_BREAK(WINDOWS_LOGGER, "LocalFree of argv failed : '{}'.", Earendil::Windows::GetLastErrorCodeString());
         // return Error<std::string>("Error : LocalFree failed.");
     }
 

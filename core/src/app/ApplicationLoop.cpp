@@ -13,7 +13,6 @@ EARENDIL_API void Earendil::App::ApplicationLoop::OnApplicationLoopInitialize()
 {
 	// TODO : find project
 
-	// TODO : assert GraphicsSevice == nullptr
 	ASSERT_EQUAL(GraphicsService, nullptr);
 
 	GraphicsService = std::make_shared<Earendil::Service::Service<Earendil::Graphics::IGraphicsService>>();
@@ -23,8 +22,7 @@ EARENDIL_API void Earendil::App::ApplicationLoop::OnApplicationLoopInitialize()
 
 	if (GraphicsService->GetImplementationsCount() == 0)
 	{
-		// TODO : log error no GAL found
-		Earendil::Logger::GetLoggerInstance(EARENDIL_LOGGER)->error("No IGraphicsService implementation found. Aborting application.");
+		LOG_ERROR_BREAK(EARENDIL_LOGGER, "No IGraphicsService implementation plugin found. Aborting application.");
 		PlatformApp.RequestTermination(EXIT_FAILURE);
 		return;
 	}

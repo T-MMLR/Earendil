@@ -52,7 +52,7 @@ namespace Earendil::D3D12GAL
 		void DeinitializeAgilitySDK();
 		void DeinitializeD3D12Device();
 		void EnableDRED();
-		std::shared_ptr<Earendil::Graphics::IGraphicsDevice> GetPreferredGraphicsDeviceOrDefault() const;
+		[[nodiscard]] std::shared_ptr<Earendil::Graphics::IGraphicsDevice> GetPreferredGraphicsDeviceOrDefault() const;
 
 		// Call this on each frame, before render, and recreate DXGI factory if the return value is true
 		// Source : https://github.com/microsoft/DirectX-Graphics-Samples/blob/master/Samples/Desktop/D3D12xGPU/src/D3D12xGPU.cpp
@@ -66,7 +66,7 @@ namespace Earendil::D3D12GAL
 		static inline const std::string D3D12_LIBRARY_NAME{ "D3D12.dll" };
 
 		/**
-		 * @brief Microsft DirectX Agility SDK's DeviceFactory. Will be nullptr if Agility SDK could not be properly
+		 * @brief Microsoft DirectX Agility SDK's DeviceFactory. Will be nullptr if Agility SDK could not be properly
 		 * initialized. In that case, the D3D12 device will be created using the global D3D12CreateDevice.
 		 */
 		Microsoft::WRL::ComPtr<ID3D12DeviceFactory> DeviceFactory{ nullptr };
@@ -81,6 +81,7 @@ namespace Earendil::D3D12GAL
 		bool DebugEnabled{ false };
 		// TODO : check using ID3D12Device::CheckFeatureSupport
 		bool SupportsDRED{ false };
+
 		// With DXGI 1.6, IDXGIFactory7 has a RegisterAdaptersChangedEvent method, which is used in QueryAdapterChanged
 #if DXGI_MAX_VERSION >= 6
 		HANDLE AdaptersChangedEvent{ INVALID_HANDLE_VALUE };

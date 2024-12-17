@@ -13,42 +13,13 @@
 class D3D12GAL final : public Earendil::Plugin::IPlugin
 {
 public:
-	virtual ~D3D12GAL() override
+	~D3D12GAL() override
 	{
 	}
 
-	virtual void OnLoad() override
-	{
-		Earendil::Service::ServiceRegistry& Registry = Earendil::Service::ServiceRegistry::GetInstance();
-		const std::shared_ptr<Earendil::Service::Service<Earendil::Graphics::IGraphicsService>> Service = Registry.GetService<Earendil::Graphics::IGraphicsService>();
-		if (Service)
-		{
-			ASSERT_EQUAL(ServiceInstance, nullptr);
-			ServiceInstance = new Earendil::D3D12GAL::D3D12GALService;
-			Service->RegisterImplementation(ServiceInstance);
-		}
-		else
-		{
-			// TODO : log errors
-		}
-	}
+	virtual void OnLoad() override;
 
-	virtual void OnUnload() override
-	{
-		Earendil::Service::ServiceRegistry &Registry = Earendil::Service::ServiceRegistry::GetInstance();
-		const std::shared_ptr<Earendil::Service::Service<Earendil::Graphics::IGraphicsService>> Service = Registry.GetService<Earendil::Graphics::IGraphicsService>();
-		if (Service)
-		{
-			ASSERT_N_EQUAL(ServiceInstance, nullptr);
-			Service->UnregisterImplementation(ServiceInstance);
-			delete ServiceInstance;
-			ServiceInstance = nullptr;
-		}
-		else
-		{
-			// TODO : log errors
-		}
-	}
+	virtual void OnUnload() override;
 
 public:
 	static inline const char *const D3D12GAL_LOGGER{ "LogD3D12" };

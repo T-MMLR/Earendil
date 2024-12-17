@@ -2,7 +2,7 @@
 
 #include "D3D12GAL.h" // D3D12GAL_LOGGER
 #include "DXGI/DXGIGraphicsDevice.h" // DXGIGraphicsDevice
-#include <common/Logger.h>
+#include <common/Logger.h> // LOG_DEBUG, LOG_INFO, LOG_ERROR_BREAK, LOG_WARN
 #include <common/Utils_Windows.h> // GetLastErrorCodeString
 #include <d3d12sdklayers.h> // ID3D12Debug
 #include <dxgidebug.h> // IDXGIInfoQueue
@@ -51,12 +51,17 @@ void Earendil::D3D12GAL::D3D12GALService::Initialize(bool DebugEnabled)
 
 void Earendil::D3D12GAL::D3D12GALService::Deinitialize()
 {
+	// Deinitialization is performed in reverse order 
 	DeinitializeD3D12Device();
 	DeinitializeDXGIFactory();
 	DeinitializeDebugLayer();
 	DeinitializeAgilitySDK();
 
+	ASSERT_EQUAL(DeviceFactory, nullptr);
 	ASSERT_EQUAL(Factory, nullptr);
+	ASSERT_EQUAL(PreferredAdapter, nullptr);
+	ASSERT_EQUAL(D3D12Device, nullptr);
+	ASSERT(Adapters.empty());
 }
 
 std::shared_ptr<Earendil::Graphics::IGraphicsDevice> Earendil::D3D12GAL::D3D12GALService::GetGraphicsDeviceByIndex(std::size_t Index) const
@@ -677,6 +682,7 @@ void Earendil::D3D12GAL::D3D12GALService::BeforeRenderFrame()
 		LOG_INFO(::D3D12GAL::D3D12GAL_LOGGER, "Graphics device changed, re-creating DXGI Factory and state.");
 		// If any older Factory is still present, and/or registered events, release/close them first.
 		// The factory is then re-created (first calling DeinitializeDXGIFactory), and the new adapters are enumerated.
+		// All the previous adapters (including PreferredAdapter) are freed.
 		InitializeDXGIFactory();
 	}
 }
