@@ -10,9 +10,9 @@
 
 namespace Earendil::App
 {
-	// class IProject;
-	class INativeApplication;
+	class IPlatformApplication;
 
+	// TODO : move this to a window-handling specific header
 	enum class WindowResizeType
 	{
 		UNKNOWN,
@@ -20,13 +20,29 @@ namespace Earendil::App
 		MINIMIZED
 	};
 
+	/**
+	 * @brief This class is the high-level common application loop.
+	 * It handles service creation, frame updates and proper deinitialization.
+	 * 
+	 * The ApplicationLoop is created and owned by a platform application (an instance
+	 * of a class that derives from the IPlatformApplication abstract class),
+	 * representing the platform-specific program low-level implementation.
+	 * 
+	 * You can't provide your own application loop by deriving from this class.
+	 * You could, however, implement your own logic completely separately.
+	 */
 	class ApplicationLoop final
 	{
 	public:
-		EARENDIL_API ApplicationLoop(INativeApplication& OwningApplication);
+
+		/**
+		 * @brief The constructor for creating an ApplicationLoop instance.
+		 * @param OwningApplication The low-level platform-specific application implementation, that owns this ApplicationLoop instance.
+		 */
+		EARENDIL_API ApplicationLoop(IPlatformApplication& OwningApplication);
 		
 		/**
-		 * @brief Called once.
+		 * @brief This method should be called once in the lifetime of the program.
 		 */
 		EARENDIL_API void OnApplicationLoopInitialize();
 		EARENDIL_API void OnBeforeRenderFrame();
@@ -39,12 +55,15 @@ namespace Earendil::App
 		EARENDIL_API void OnApplicationLoopDeinitialize();
 
 	public:
+		/**
+		 * @brief The logger name of the application loop. By convention, all logger names start with the prefix "Log".
+		 */
 		static inline const char *const EARENDIL_LOGGER{ "LogEarendil" };
 
 
 	private:
 		// std::unique_ptr<IProject> Project{ nullptr };
-		INativeApplication& PlatformApp;
+		IPlatformApplication& PlatformApp;
 		std::shared_ptr<Earendil::Service::Service<Earendil::Graphics::IGraphicsService>> GraphicsService{ nullptr };
 	};
 }

@@ -3,7 +3,7 @@
 #ifndef EARENDIL_APP_APPLICATION_WINDOWS_H
 #define EARENDIL_APP_APPLICATION_WINDOWS_H
 
-#include <app/INativeApplication.h>
+#include <app/IPlatformApplication.h> // IPlatformApplication
 #include <common/Result.h> // Result
 #include <app/ApplicationLoop.h> // ApplicationLoop
 
@@ -12,15 +12,18 @@
 #define WIN32_LEAN_AND_MEAN
 #endif // WIN32_LEAN_AND_MEAN
 
-#include <windows.h> // HINSTANCE
+#include <windows.h> // HINSTANCE, WPARAM, LPARAM, LRESULT, HWND
 
 #include <cstdlib> // EXIT_SUCCESS
 #include <string> // std::string
 
 namespace Earendil::App
 {
-
-	class WindowsApplication final : public Earendil::App::INativeApplication
+	/**
+	 * @brief WindowsApplication is a platform-specific (Windows) implementation of IPlatformApplication.
+	 * It handles low-level initialization, and creating the ApplicationLoop.
+	 */
+	class WindowsApplication final : public Earendil::App::IPlatformApplication
 	{
 	public:
 		EARENDIL_API WindowsApplication(const CommandLine &CommandLineArguments, HINSTANCE AppHandle);

@@ -21,11 +21,11 @@ namespace Earendil::Plugin
 	};
 
 	/**
-	 * \brief Opaque type for a platform-specific handle to a loaded plugin (DLL on windows, DSO on Linux, etc.)
+	 * @brief Opaque type for a platform-specific handle to a loaded plugin (DLL on windows, DSO on Linux, etc.)
 	 */
 	using LibraryHandle = void *;
 	/**
-	 * \brief Opaque type for a platform-specific handle to a plugin symbol.
+	 * @brief Opaque type for a platform-specific handle to a plugin symbol.
 	 */
 	using LibrarySymbolHandle = const void *;
 	/**
@@ -45,7 +45,7 @@ namespace Earendil::Plugin
 	using PluginInstanceFactoryFunction = IPlugin*(*)();
 
 	/**
-	 * @brief Each platform has to define this function to implement plugin loading for the specific OS and CPU architecture.
+	 * @brief Each platform has to define this free-standing function to implement plugin loading for the specific OS and CPU architecture.
 	 * It doesn't initialize the plugin.
 	 * On Windows, it would boil down to a call to ::LoadLibraryEx, while on Linux it would be dlopen.
 	 * @param PluginPath File path of the plugin, without file extensions.
@@ -56,12 +56,13 @@ namespace Earendil::Plugin
 	[[nodiscard]] EARENDIL_API extern EmptyResult<std::string_view> PlatformFreeLibrary(const Plugin::LibraryHandle LibraryHandle);
 	/**
 	 * @brief 
-	 * @return The file extension used for libraries on this platform, with the dot.
+	 * @return The file extension used for libraries on this platform, with the dot (".dll" on windows, ".so" on Linux, for example).
 	 */
 	[[nodiscard]] EARENDIL_API extern std::string PlatformGetLibraryExtension();
 
 }
 
+// TODO : make this multi-platform !
 #define DLLEXPORT __declspec(dllexport)
 #define DLLIMPORT __declspec(dllimport)
 
@@ -79,7 +80,6 @@ namespace Earendil::Plugin
 #define EARENDIL_PLUGIN_SYMBOL_GET_VERSION_STR STRINGIFY(EARENDIL_PLUGIN_SYMBOL_GET_VERSION)
 #define EARENDIL_PLUGIN_SYMBOL_PLUGIN_INSTANCE_FACTORY_STR STRINGIFY(EARENDIL_PLUGIN_SYMBOL_PLUGIN_INSTANCE_FACTORY)
 
-// TODO : ensure that they all have the correct dll export function
 #define EARENDIL_PLUGIN(PluginClass) \
 	static_assert(std::is_base_of_v<Earendil::Plugin::IPlugin, PluginClass>, #PluginClass" doesn't derive from IPlugin."); \
 	extern "C" DLLEXPORT const char* EARENDIL_PLUGIN_SYMBOL_GET_NAME() \

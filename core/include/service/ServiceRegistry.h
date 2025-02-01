@@ -5,17 +5,25 @@
 
 #include <common/EarendilExport.h> // EARENDIL_API
 #include <service/Service.h> // Service
+#include <common/Asserts.h> // ASSERT_N_EQUAL
+#include <common/Logger.h> // LOG_INFO, LOG_ERROR_BREAK
 
 #include <memory> // std::unique_ptr, std::shared_ptr
 #include <unordered_map> // std::unordered_map
+#include <vector> // std::vector
 #include <string> // std::string
 #include <type_traits> // std::is_base_of_v
 #include <any> // std::any
 #include <functional> // std::function
+#include <algorithm> // std::find
+#include <optional> // std::optional, std::nullopt
 
 namespace Earendil::Service
 {
-	// TODO : rename to service registry
+	/**
+	 * @brief This class is a singleton that holds all services types and their implementations, registered at runtime.
+	 * Access the unique service registry with ServiceRegistry::GetInstance (static method).
+	 */
 	class ServiceRegistry final
 	{
 		// Allows GetInstance to use std::make_unique to create a ServiceRegistry instance, although ServiceRegistry's default constructor is private
@@ -23,74 +31,248 @@ namespace Earendil::Service
 		friend std::unique_ptr<ServiceRegistry> std::make_unique<ServiceRegistry>();
 
 	public:
+		/**
+		 * @brief Singleton getter.
+		 * @return The singleton instance.
+		 */
 		[[nodiscard]] EARENDIL_API static ServiceRegistry& GetInstance();
 
-		// TODO : make a parameterless version, that directly uses make_shared to create the service
-		template<typename ImplInterface>
-		void RegisterService(std::shared_ptr<Service<ImplInterface>> ServiceInstance)
-		{
-			if (ServiceInstance)
-			{
-				const std::string_view serviceName = Service<ImplInterface>::GetServiceUniqueName();
-				// TODO : check if already present
-				Services[serviceName] = ServiceInstance;
-			}
-			// TODO : log error
-		}
+		template<ServiceInterface T>
+		std::shared_ptr<Service<T>> GetOrCreateService();
 
-		template<typename ImplInterface>
-		bool UnregisterService()
-		{
-			const std::string_view serviceName = Service<ImplInterface>::GetServiceUniqueName();
-			return Services.erase(serviceName) != 0;
-		}
+		template<ServiceInterface T>
+		std::shared_ptr<Service<T>> GetService() const;
 
-		template<typename ImplInterface>
-		std::shared_ptr<Service<ImplInterface>> GetService() const
-		{
-			const std::string_view serviceName = Service<ImplInterface>::GetServiceUniqueName();
-			auto it = Services.find(serviceName);
-			if (it != Services.end())
-			{
-				return std::static_pointer_cast<Service<ImplInterface>>(it->second);
-			}
-			else
-			{
-				return nullptr;
-			}
-		}
+		/**
+		 * @brief This template function unregisters a specific service and all its associated implementations.
+		 * Ideally, you want to use the service's interface class as the template type parameter "ServiceInterface".
+		 * You could also pass in any implementation class.
+		 * 
+		 * @tparam ServiceInterface The service's interface class. It needs to define a static GetServiceUniqueName method.
+		 * @return true if the service was correctly unregistered, false if it wasn't found.
+		 */
+		template<ServiceInterface T>
+		bool UnregisterService();
 
-		template<typename ImplInterface>
-		bool ForEachImplementation(std::function<void(ImplInterface*)> UnaryFunc)
-		{
-			// TODO : if ImplInterface not found, return false
-			const std::string_view serviceName = Service<ImplInterface>::GetServiceUniqueName();
-			auto it = Services.find(serviceName);
-			if (it != Services.end())
-			{
-				std::shared_ptr<Service<ImplInterface>> service = std::static_pointer_cast<Service<ImplInterface>>>(it->second);
-				for (ImplInterface *Impl : service->Implementations)
-				{
-					UnaryFunc(Impl);
-				}
+		template<ServiceInterface T, typename ServiceInterfaceImpl>
+		void RegisterImplementation(ServiceInterfaceImpl *NewImplementation);
 
-				return true;
-			}
-			else
-			{
-				return false;
-			}
+		template<ServiceInterface T, typename ServiceInterfaceImpl>
+		void UnregisterImplementation(ServiceInterfaceImpl *Implementation);
 
-		}
+
+		template<ServiceInterface T>
+		T& GetImplementationByIndex(std::size_t Index) const;
+
+		template<ServiceInterface T>
+		std::size_t GetImplementationsCount() const;
+
+		template<ServiceInterface T>
+		T* GetPreferredImplementation() const;
+
+		template<ServiceInterface T>
+		[[nodiscard]] bool HasService() const;
+
+		template<ServiceInterface T>
+		bool ForEachImplementation(std::function<void(T*)> UnaryFunc);
 
 	private:
+		/**
+		 * @brief The service registry's constructor is not available except to the class's internals.
+		 * As ServiceRegistry is a singleton type, access the unique instance through ServiceRegistry::GetInstance.
+		 */
 		ServiceRegistry() = default;
 
+	public:
+		/**
+		 * @brief The logger name of the service registry. By convention, all logger names start with the prefix "Log".
+		 */
+		static inline const char *const SERVICE_LOGGER{ "LogService" };
+
 	private:
+		/**
+		 * @brief The unique singleton instance. Access (or create) it through ServiceRegistry::GetInstance.
+		 */
 		static inline std::unique_ptr<ServiceRegistry> Instance{ nullptr };
 
+		/**
+		 * @brief This is the actual storage that associates :
+		 * - A service unique ID (in the future, it would be a wrapper type instead of an std::string)
+		 * - A list of implementations, all deriving from the same base interface for the same service ID, wrapped in a IService class instance
+		 */
 		std::unordered_map<std::string_view, std::shared_ptr<IService>> Services;
 	};
+
+	template<ServiceInterface T>
+	inline std::shared_ptr<Service<T>> ServiceRegistry::GetOrCreateService()
+	{
+		const std::string_view service_name{ T::GetServiceUniqueName() };
+
+		std::shared_ptr<Service<T>> found_service{ GetService<T>() };
+		if (found_service)
+		{
+			return found_service;
+		}
+
+		// Create the service
+		auto [service_it, emplaced] = Services.emplace(service_name, std::make_shared<Service<T>>());
+		ASSERT(emplaced);
+		LOG_DEBUG(SERVICE_LOGGER, "Service of type '{}' has been created.", service_name);
+		// service_it->second is a std::shared_ptr<IService>
+		return std::static_pointer_cast<Service<T>>(service_it->second);
+	}
+
+	template<ServiceInterface T>
+	inline std::shared_ptr<Service<T>> ServiceRegistry::GetService() const
+	{
+		const std::string_view service_name{ T::GetServiceUniqueName() };
+		auto it{ Services.find(service_name) };
+		if (it != Services.end())
+		{
+			return std::static_pointer_cast<Service<T>>(it->second);
+		}
+		return nullptr;
+	}
+
+	/**
+	* @brief This template function unregisters a specific service and all its associated implementations.
+	* Ideally, you want to use the service's interface class as the template type parameter "ServiceInterface".
+	* You could also pass in any implementation class.
+	*
+	* @tparam ServiceInterface The service's interface class. It needs to define a static GetServiceUniqueName method.
+	* @return true if the service was correctly unregistered, false if it wasn't found.
+	*/
+
+	template<ServiceInterface T>
+	inline bool ServiceRegistry::UnregisterService()
+	{
+		const std::string_view service_name{ T::GetServiceUniqueName() };
+		const bool unregistered{ Services.erase(service_name) != 0 };
+		if (unregistered)
+		{
+			LOG_INFO(SERVICE_LOGGER, "Unregistered service '{}' and all its implementations.", service_name);
+		}
+		// Once the Service<T> instance will be destroyed the OnImplementationUnregistered callback
+		// will be called in the destructor.
+		return unregistered;
+	}
+
+	template<ServiceInterface T, typename ServiceInterfaceImpl>
+	inline void ServiceRegistry::RegisterImplementation(ServiceInterfaceImpl *NewImplementation)
+	{
+		static_assert(std::is_base_of_v<T, ServiceInterfaceImpl>, "The provided implementation type doesn't derive from the type of service interface.");
+		ASSERT_N_EQUAL(NewImplementation, nullptr);
+		// If the service data doesn't exist yet, it will be created
+		const std::shared_ptr<Service<T>> &service{ GetOrCreateService<T>() };
+		ASSERT_N_EQUAL(service, nullptr);
+		Earendil::EmptyResult<std::string_view> res{ service->RegisterImplementation(NewImplementation) };
+		if (res.IsError())
+		{
+			LOG_ERROR_BREAK(SERVICE_LOGGER, "Could not register implementation for service '{}' : '{}'.", T::GetServiceUniqueName(), res.ErrorValue());
+		}
+	}
+
+	template<ServiceInterface T, typename ServiceInterfaceImpl>
+	inline void ServiceRegistry::UnregisterImplementation(ServiceInterfaceImpl *Implementation)
+	{
+		static_assert(std::is_base_of_v<T, ServiceInterfaceImpl>, "The provided implementation type doesn't derive from the type of service interface.");
+		ASSERT_N_EQUAL(Implementation, nullptr);
+		const std::shared_ptr<Service<T>> service{ GetService<T>() };
+		// GetService will not create a service if it doesn't exist. It will return nullptr.
+		// In that case, the caller shouldn't have called UnregisterImplementation in the first place.
+		ASSERT_N_EQUAL(service, nullptr);
+
+		Earendil::EmptyResult<std::string_view> res{ service->UnregisterImplementation(Implementation) };
+		if (res.IsError())
+		{
+			LOG_ERROR_BREAK(SERVICE_LOGGER, "Could not unregister implementation for service '{}' : '{}'.", T::GetServiceUniqueName(), res.ErrorValue());
+		}
+	}
+
+	template<ServiceInterface T>
+	inline T& ServiceRegistry::GetImplementationByIndex(std::size_t Index) const
+	{
+		const std::shared_ptr<Service<T>> service{ GetService<T>() };
+		// GetService will not create service data if it doesn't already exist.
+		// You should first query if the service exists, and then access this method.
+		ASSERT_N_EQUAL(service, nullptr);
+
+		const std::size_t implementations_count{ GetImplementationsCount() };
+		if (Index < 0 || Index >= implementations_count)
+		{
+			LOG_ERROR_BREAK(SERVICE_LOGGER, "Tried to access implementation at index {} for service '{}' (implementations count : {}).", Index, T::GetServiceUniqueName(), implementations_count);
+		}
+
+		T *const implementation{ service->Implementations[Index] };
+		if (implementation)
+		{
+			return *implementation;
+		}
+		else
+		{
+			LOG_ERROR_BREAK(SERVICE_LOGGER, "Implementation at index {} for service '{}' wasn't valid (nullptr).", Index, T::GetServiceUniqueName());
+			return *implementation;
+		}
+	}
+
+	template<ServiceInterface T>
+	inline std::size_t ServiceRegistry::GetImplementationsCount() const
+	{
+		const std::shared_ptr<Service<T>> service{ GetService<T>() };
+		ASSERT_N_EQUAL(service, nullptr);
+		return service->Implementations.size();
+	}
+
+	template<ServiceInterface T>
+	inline T *ServiceRegistry::GetPreferredImplementation() const
+	{
+		const std::shared_ptr<Service<T>> service{ GetService<T>() };
+		if (service && service->Implementations.size() > 0)
+		{
+			if (service->GetPreferredImplementation)
+			{
+				return service->GetPreferredImplementation(service->Implementations);
+			}
+			else
+			{
+				return service->Implementations[0];
+			}
+		}
+		else
+		{
+			// If service doesn't exist or there are no implementations available
+			return nullptr;
+		}
+	}
+
+	template<ServiceInterface T>
+	[[nodiscard]]
+	inline bool ServiceRegistry::HasService() const
+	{
+		// This tries to find a service without creating it if it doesn't exist
+		return GetService<T>() != nullptr;
+	}
+
+	template<ServiceInterface T>
+	inline bool ServiceRegistry::ForEachImplementation(std::function<void(T *)> UnaryFunc)
+	{
+		const std::string_view service_name{ T::GetServiceUniqueName() };
+		std::shared_ptr<Service<T>> service{ GetService<T>() };
+		if (service)
+		{
+			for (T *Impl : service->Implementations)
+			{
+				UnaryFunc(Impl);
+			}
+
+			return true;
+		}
+		else
+		{
+			return false;
+		}
+
+	}
 
 }
 

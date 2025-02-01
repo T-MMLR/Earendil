@@ -9,8 +9,8 @@
 int main(int argc, const char **argv)
 {
 	std::cout << "App Test started.\n";
-	std::shared_ptr<Earendil::Service::Service<Earendil::Graphics::IGraphicsService>> GraphicsService = std::make_shared<Earendil::Service::Service<Earendil::Graphics::IGraphicsService>>();
-	Earendil::Service::ServiceRegistry::GetInstance().RegisterService<Earendil::Graphics::IGraphicsService>(GraphicsService);
+	// std::shared_ptr<Earendil::Service::Service<Earendil::Graphics::IGraphicsService>> GraphicsService = std::make_shared<Earendil::Service::Service<Earendil::Graphics::IGraphicsService>>();
+	// Earendil::Service::ServiceRegistry::GetInstance().RegisterService<Earendil::Graphics::IGraphicsService>(GraphicsService);
 	Earendil::Plugin::PluginManager PluginManager;
 	std::ignore = PluginManager.RegisterPluginByPath(".\\D3D12GAL");
 

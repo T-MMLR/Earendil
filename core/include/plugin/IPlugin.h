@@ -8,7 +8,13 @@
 
 namespace Earendil::Plugin
 {
-	// EARENDIL_API is applied to all member functions and static data
+	/**
+	 * @brief Lifetime of a plugins :
+	 * - Platform Loaded : the module has been loaded by the platform OS (example : for a DLL on Windows, loading the library)
+	 * - Discovered : registered in the PluginManager, plugin is identified by its name (string) and associated with a PluginDescriptor instance
+	 * - Loaded : IPlugin class instance created (calling PluginDescriptor::PluginCreateFunction) and then calling the IPlugin::OnLoad virtual method
+	 * - Unloaded : IPlugin::OnUnload virtual method called, IPlugin class instance destroyed and module unloaded by the platform OS
+	 */
 	class EARENDIL_API IPlugin
 	{
 	public:

@@ -33,6 +33,8 @@ if(EARENDIL_PLATFORM_WINDOWS)
         )
     endif(TARGET Microsoft::DirectX12-Agility)
 
+    add_dependencies(TestApp D3D12GAL)
+
 endif(EARENDIL_PLATFORM_WINDOWS)
 
 

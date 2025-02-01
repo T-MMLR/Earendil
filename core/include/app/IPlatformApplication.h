@@ -10,6 +10,8 @@ namespace Earendil::App
 {
 	class CommandLine;
 
+	// TODO : move this to a window-handling header
+
 	/**
 	 * \brief Opaque type for a platform-specific handle to a window.
 	 * On windows this is a HWND.
@@ -17,17 +19,28 @@ namespace Earendil::App
 	using WindowHandle = void *;
 
 	/**
-	 * @brief Each platform has to provide a definition for this.
+	 * @brief Each platform has to provide a definition for this. It defines the low-level parts of the
+	 * application, and has the responsability of creating the ApplicationLoop instance.
 	 * This class handles creating the plugin manager, needed for later uses.
 	 */
-	class INativeApplication
+	class IPlatformApplication
 	{
 	public:
-		EARENDIL_API INativeApplication(const CommandLine& CommandLineArguments);
-		EARENDIL_API INativeApplication(INativeApplication&&) = default;
-		EARENDIL_API INativeApplication(INativeApplication&) = delete;
+		EARENDIL_API IPlatformApplication(const CommandLine& CommandLineArguments);
+		/**
+		 * @brief Move constructor is not allowed.
+		 */
+		EARENDIL_API IPlatformApplication(IPlatformApplication&&) = default;
+		/**
+		 * @brief Copy constructor is not allowed.
+		 */
+		EARENDIL_API IPlatformApplication(IPlatformApplication&) = delete;
 
-		EARENDIL_API virtual ~INativeApplication() {};
+		/**
+		 * @brief You can override the destructor to provide custom deinitialization code for your
+		 * implementation-specific application.
+		 */
+		EARENDIL_API virtual ~IPlatformApplication() {};
 
 		EARENDIL_API virtual void Run() = 0;
 		EARENDIL_API virtual void RequestTermination(int ExitCode, bool Instant = false) = 0;

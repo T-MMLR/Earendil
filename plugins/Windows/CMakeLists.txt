@@ -1,3 +1,1 @@
-if (EARENDIL_PLATFORM_WINDOWS)
-	add_subdirectory("D3D12GAL")
-endif(EARENDIL_PLATFORM_WINDOWS)
+add_subdirectory("D3D12GAL")

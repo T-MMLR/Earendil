@@ -5,7 +5,7 @@
 
 #include <service/Service.h>
 #include <graphics/IGraphicsDevice.h> // IGraphicsDevice
-#include <app/INativeApplication.h> // WindowHandle
+#include <app/IPlatformApplication.h> // WindowHandle
 
 #include <iostream> // std::cout
 #include <memory> // std::shared_ptr
@@ -41,33 +41,12 @@ namespace Earendil::Graphics
 		[[nodiscard]] virtual bool SetWindow(Earendil::App::WindowHandle Window) = 0;
 		[[nodiscard]] virtual bool IsDebugEnabled() const = 0;
 		[[nodiscard]] virtual bool SupportsRuntimeDeviceRemoval() const = 0;
+
+		[[nodiscard]] static inline std::string_view GetServiceUniqueName()
+		{
+			return "GRAPHICS_SERVICE";
+		}
 	};
-
-	constexpr static inline const char *const GRAPHICS_SERVICE_NAME{"GRAPHICS_SERVICE"};
-}
-
-template<>
-inline Earendil::Graphics::IGraphicsService& Earendil::Service::Service<Earendil::Graphics::IGraphicsService>::GetImplementation()
-{
-	return this->GetImplementationByIndex(0);
-}
-
-template<>
-inline const std::string_view Earendil::Service::Service<Earendil::Graphics::IGraphicsService>::GetServiceUniqueName()
-{
-	return Earendil::Graphics::GRAPHICS_SERVICE_NAME;
-}
-
-template<>
-inline void Earendil::Service::Service<Earendil::Graphics::IGraphicsService>::OnImplementationRegistered(Earendil::Graphics::IGraphicsService *NewImplementation) const
-{
-	std::cout << "Registered new graphics implementation : " << NewImplementation->GetAPIName() << "\n";
-}
-
-template<>
-inline void Earendil::Service::Service<Earendil::Graphics::IGraphicsService>::OnImplementationUnregistered(Earendil::Graphics::IGraphicsService *Implementation) const
-{
-	std::cout << "Unregistered graphics implementation : " << Implementation->GetAPIName() << "\n";
 }
 
 #endif // EARENDIL_CORE_GRAPHICS_GRAPHICS_SERVICE_H

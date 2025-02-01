@@ -26,7 +26,7 @@ namespace Earendil::Graphics
 	class GraphicsDeviceCapability
 	{
 	private:
-		GraphicsDeviceFeature<T> FeatureType;
+		const GraphicsDeviceFeature<T>& FeatureType;
 		T Value;
 	};
 }

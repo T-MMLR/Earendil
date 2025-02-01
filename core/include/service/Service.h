@@ -4,22 +4,37 @@
 #define EARENDIL_CORE_SERVICE_SERVICE_H
 
 #include <common/EarendilExport.h> // EARENDIL_API
+#include <common/Asserts.h> // ASSERT_N_EQUAL
+#include <common/Result.h> // EmptyResult
 
 #include <vector> // std::vector
 #include <cstdint> // size_t
-#include <string> // std::string
 #include <string_view> // std::string_view
 #include <algorithm> // std::find
+#include <concepts> // std::same_as
+#include <functional> // std::function
 
 namespace Earendil::Service
 {
+	template<typename T>
+	concept ServiceInterface = requires
+	{
+		{ T::GetServiceUniqueName() } -> std::same_as<std::string_view>;
+		std::is_abstract_v<T>;
+	};
+
+	template<ServiceInterface T>
+	using GetPreferredImplementationCallback = std::function<T*(const std::vector<T*>&)>;
+	template<ServiceInterface T>
+	using ImplementationRegistryOperationCallback = std::function<void(T&)>;
+
 	class IService
 	{
 	public:
 		virtual ~IService() = default;
 	};
 
-	template<typename ImplInterface>
+	template<ServiceInterface T>
 	class Service final : public IService
 	{
 		friend class ServiceRegistry;
@@ -27,98 +42,64 @@ namespace Earendil::Service
 	public:
 		virtual ~Service() override;
 
-		[[nodiscard]] static const std::string_view GetServiceUniqueName();
+		[[nodiscard]] Earendil::EmptyResult<std::string_view> RegisterImplementation(T *NewImplementation);
+		[[nodiscard]] Earendil::EmptyResult<std::string_view> UnregisterImplementation(T *Implementation);
 
-		[[nodiscard]] ImplInterface& GetImplementation();
-		
-		void RegisterImplementation(ImplInterface *NewImplementation);
-		void UnregisterImplementation(const ImplInterface *Implementation);
-
-		[[nodiscard]] ImplInterface& GetImplementationByIndex(std::size_t Index) const;
-		[[nodiscard]] std::size_t GetImplementationsCount() const;
-	private:
-		void OnImplementationRegistered(ImplInterface *NewImplementation) const;
-		void OnImplementationUnregistered(ImplInterface *Implementation) const;
+	public:
+		GetPreferredImplementationCallback<T> GetPreferredImplementation{ nullptr };
+		ImplementationRegistryOperationCallback<T> OnImplementationRegistered{ nullptr };
+		ImplementationRegistryOperationCallback<T> OnImplementationUnregistered{ nullptr };
 
 	private:
-		std::vector<ImplInterface*> Implementations;
+		std::vector<T*> Implementations;
 	};
-	template<typename ImplInterface>
-	inline Service<ImplInterface>::~Service()
+
+	template<ServiceInterface T>
+	inline Service<T>::~Service()
 	{
-		for (ImplInterface *Impl : Implementations)
+		if (OnImplementationUnregistered)
 		{
-			OnImplementationUnregistered(Impl);
+			for (T *Impl : Implementations)
+			{
+				ASSERT_N_EQUAL(Impl, nullptr);
+				OnImplementationUnregistered(*Impl);
+			}
 		}
 	}
 
-	template<typename ImplInterface>
-	inline const std::string_view Service<ImplInterface>::GetServiceUniqueName()
+	template<ServiceInterface T>
+	inline Earendil::EmptyResult<std::string_view> Service<T>::RegisterImplementation(T *NewImplementation)
 	{
-		static_assert(sizeof(ImplInterface) != sizeof(ImplInterface), "GetServiceUniqueName must be specialized.");
-		return "";
-	}
-
-	template<typename ImplInterface>
-	inline ImplInterface& Service<ImplInterface>::GetImplementation()
-	{
-		static_assert(sizeof(ImplInterface) != sizeof(ImplInterface), "GetImplementation must be specialized.");
-		return std::declval<ImplInterface>();
-	}
-
-	template<typename ImplInterface>
-	inline void Service<ImplInterface>::OnImplementationRegistered(ImplInterface *NewImplementation) const
-	{
-		// Default implementation, does nothing, can be specialized
-	}
-
-	template<typename ImplInterface>
-	inline void Service<ImplInterface>::OnImplementationUnregistered(ImplInterface *Implementation) const
-	{
-		// Default implementation, does nothing, can be specialized
-	}
-
-	template<typename ImplInterface>
-	inline void Service<ImplInterface>::RegisterImplementation(ImplInterface *NewImplementation)
-	{
+		ASSERT_N_EQUAL(NewImplementation, nullptr);
 		if (std::find(Implementations.begin(), Implementations.end(), NewImplementation) == Implementations.end())
 		{
 			Implementations.push_back(NewImplementation);
-			OnImplementationRegistered(NewImplementation);
+
+			if (OnImplementationRegistered)
+			{
+				OnImplementationRegistered(*NewImplementation);
+			}
+			return Earendil::EmptyResult<std::string_view>{};
 		}
-		// TODO : log error
+		return Earendil::Error<std::string_view>("Implementation wasn't registered, because it already is.");
 	}
 
-	template<typename ImplInterface>
-	inline void Service<ImplInterface>::UnregisterImplementation(const ImplInterface *Implementation)
+	template<ServiceInterface T>
+	inline Earendil::EmptyResult<std::string_view> Service<T>::UnregisterImplementation(T *Implementation)
 	{
 		if (auto it = std::find(Implementations.cbegin(), Implementations.cend(), Implementation); it != Implementations.cend())
 		{
 			Implementations.erase(it);
-		}
-		// TODO : log error
-	}
-
-	template<typename ImplInterface>
-	inline ImplInterface &Service<ImplInterface>::GetImplementationByIndex(std::size_t Index) const
-	{
-		// TODO : check if index is valid
-		ImplInterface *Implementation = Implementations[Index];
-		if (Implementation)
-		{
-			return *Implementation;
+			if (OnImplementationUnregistered)
+			{
+				OnImplementationUnregistered(*Implementation);
+			}
+			return Earendil::EmptyResult<std::string_view>{};
 		}
 		else
 		{
-			// TODO : log error
-			return *Implementation;
+			return Earendil::Error<std::string_view>("Implementation wasn't registered, can not unregister it.");
 		}
-	}
-
-	template<typename ImplInterface>
-	inline std::size_t Service<ImplInterface>::GetImplementationsCount() const
-	{
-		return Implementations.size();
 	}
 }
 

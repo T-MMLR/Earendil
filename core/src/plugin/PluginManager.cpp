@@ -58,7 +58,7 @@ namespace Earendil
 				return Earendil::Error("Could not find GetName symbol."sv);
 			}
 
-			// Call the EARENDIL_PLUGIN_SYMBOL_GET_VERSION function and get the plugin's version
+			// Call the EARENDIL_PLUGIN_SYMBOL_GET_NAME function and get the plugin's version
 			const char* pluginUniqueName = ((PluginGetNameFunction) getNameSymbolResult.ValidValue())();
 
 			const Result<Plugin::LibrarySymbolHandle, std::string_view> getVersionSymbolResult = PlatformFindLibrarySymbol(loadedPluginHandle, EARENDIL_PLUGIN_SYMBOL_GET_VERSION_STR);

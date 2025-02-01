@@ -8,19 +8,24 @@ endif(CMAKE_PROJECT_VERSION)
 
 
 if(CMAKE_SYSTEM MATCHES Windows)
-   set(EARENDIL_PLATFORM_NAME "Windows")
-   set(EARENDIL_PLATFORM_WINDOWS ON)
+   set(EARENDIL_PLATFORM_NAME "Windows" PARENT_SCOPE)
+   set(EARENDIL_PLATFORM_WINDOWS ON PARENT_SCOPE)
+   message("Detected platform Windows")
 elseif(CMAKE_HOST_SYSTEM MATCHES Linux)
-   set(EARENDIL_PLATFORM_NAME "Linux")
-   set(EARENDIL_PLATFORM_LINUX ON)
+   set(EARENDIL_PLATFORM_NAME "Linux" PARENT_SCOPE)
+   set(EARENDIL_PLATFORM_LINUX ON PARENT_SCOPE)
+   message("Detected platform Linux")
 elseif(CMAKE_HOST_SYSTEM MATCHES Darwin)
-   set(EARENDIL_PLATFORM_NAME "MacOS")
-   set(EARENDIL_PLATFORM_MAC_OS ON)
+   set(EARENDIL_PLATFORM_NAME "MacOS" PARENT_SCOPE)
+   set(EARENDIL_PLATFORM_MAC_OS ON PARENT_SCOPE)
+   message("Detected platform MacOS")
 elseif(CMAKE_HOST_SYSTEM MATCHES Android)
-   set(EARENDIL_PLATFORM_NAME "Android")
-   set(EARENDIL_PLATFORM_ANDROID ON)
+   set(EARENDIL_PLATFORM_NAME "Android" PARENT_SCOPE)
+   set(EARENDIL_PLATFORM_ANDROID ON PARENT_SCOPE)
+   message("Detected platform Android")
 else(CMAKE_SYSTEM MATCHES Windows)
-   set(EARENDIL_PLATFORM_NAME "Unknown")
+   set(EARENDIL_PLATFORM_NAME "Unknown" PARENT_SCOPE)
+   message("Unknown platform")
 endif(CMAKE_SYSTEM MATCHES Windows)
 
 if(CMAKE_BUILD_TYPE STREQUAL "Debug")
@@ -51,15 +56,17 @@ add_library(Earendil SHARED
     "src/service/ServiceRegistry.cpp"
     "include/service/Service.h"
     "include/graphics/IGraphicsService.h"
+    
     "include/common/Asserts.h"
     "include/app/ApplicationLoop.h"
-    "include/app/INativeApplication.h"
+    "include/app/IPlatformApplication.h"
     "include/app/CommandLine.h"
-    "src/app/INativeApplication.cpp"
+    "src/app/IPlatformApplication.cpp"
     "src/app/CommandLine.cpp"
     "src/app/ApplicationLoop.cpp"
     "include/common/Logger.h"
-    "src/common/Logger.cpp" "include/graphics/GraphicsDeviceFeature.h")
+    "src/common/Logger.cpp"
+    "include/graphics/GraphicsDeviceFeature.h")
 
 generate_export_header(Earendil EXPORT_MACRO_NAME "EARENDIL_API" EXPORT_FILE_NAME "${CMAKE_CURRENT_SOURCE_DIR}/include/common/EarendilExport.h")
 
