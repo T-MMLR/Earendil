@@ -16,3 +16,22 @@ Ideas for math library :
 - Swizzle (with OpenGL style 0 swizzle)
 - Builder pattern for transform matrices .translate(<...>).rotate(<...>)
 - Literal operators for radians
+
+---
+
+# Plugins
+
+## Windows
+
+### D3D12 GAL (Graphics Abstraction Layer)
+*Source code in plugins/Windows/D3D12GAL/*
+
+The main plugin class is `D3D12GAL` (D3D12GAL.h and D3D12.cpp).
+It is responsible for registering a new `IGraphicsService` implementation for D3D12, and correctly unloading it.
+
+
+
+
+## Linux
+
+### Vulkan GAL (Graphics Abstraction Layer)

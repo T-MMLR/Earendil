@@ -42,38 +42,48 @@
 /**
  * All build types
  */
-#define ASSERT(x) { \
+#define ASSERT(x) do { \
 	if (!(x)) \
 	{ \
 		BREAK_DEBUG(); \
 		Earendil::Logger::GetLoggerInstance(EARENDIL_ASSERT_LOGGER)->critical("Assert failed at file {}:{} : '{}'", __FILE__, __LINE__, #x); \
 		PANIC(); \
 	} \
-} \
+} while(0) \
 
 /**
  * All build types
  */
-#define ASSERT_EQUAL(x, y) { \
+#define ASSERT_EQUAL(x, y) do { \
 	if ((x) != (y)) \
 	{ \
 		BREAK_DEBUG(); \
 		Earendil::Logger::GetLoggerInstance(EARENDIL_ASSERT_LOGGER)->critical("Assert failed at file {}:{} : {} == {}", __FILE__, __LINE__, #x, #y); \
 		PANIC(); \
 	} \
-} \
+} while(0) \
 
  /**
   * All build types
   */
-#define ASSERT_N_EQUAL(x, y) { \
+#define ASSERT_N_EQUAL(x, y) do { \
 	if ((x) == (y)) \
 	{ \
 		BREAK_DEBUG(); \
 		Earendil::Logger::GetLoggerInstance(EARENDIL_ASSERT_LOGGER)->critical("Assert failed at file {}:{} : {} != {}", __FILE__, __LINE__, #x, #y); \
 		PANIC(); \
 	} \
-} \
+} while(0) \
+
+/**
+ * All build types 
+ */
+#define ASSERT_CALLED_ONCE() do { \
+	static bool EARENDIL_executed{false}; \
+	ASSERT_EQUAL(EARENDIL_executed, false); \
+	EARENDIL_executed = true; \
+} while(0)
+
 
 /**
  * Debug only. 

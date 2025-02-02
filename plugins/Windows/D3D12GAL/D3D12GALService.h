@@ -20,10 +20,7 @@ namespace Earendil::D3D12GAL
 	class D3D12GALService final : public Earendil::Graphics::IGraphicsService
 	{
 	public:
-		[[nodiscard]] virtual const std::string_view GetAPIName() const override
-		{
-			return D3D12GALService::API_NAME;
-		}
+		[[nodiscard]] const std::string_view GetAPIName() const override;
 
 		// Inherited via IGraphicsService
 		void Initialize(bool DebugEnabled) override;
@@ -42,23 +39,32 @@ namespace Earendil::D3D12GAL
 
 
 	private:
+		// Initialization methods
 		void InitializeAgilitySDK();
 		void InitializeDebugLayer();
 		void InitializeDXGIFactory();
 		void InitializeAdapters();
 		void InitializeD3D12Device();
+		// Corresponding deinitialization methods
 		void DeinitializeDebugLayer();
+		// Reciprocal of InitializeDXGIFactory, but also deinitializes Adapters array and PreferredAdapter
 		void DeinitializeDXGIFactory();
 		void DeinitializeAgilitySDK();
 		void DeinitializeD3D12Device();
 		void EnableDRED();
-		[[nodiscard]] std::shared_ptr<Earendil::Graphics::IGraphicsDevice> GetPreferredGraphicsDeviceOrDefault() const;
+		// TODO : call this everytime an adapter is removed
+		void LogDREDOutput();
+		[[nodiscard]] std::shared_ptr<DXGIGraphicsDevice> GetPreferredGraphicsDeviceOrDefault() const;
 
 		// Call this on each frame, before render, and recreate DXGI factory if the return value is true
 		// Source : https://github.com/microsoft/DirectX-Graphics-Samples/blob/master/Samples/Desktop/D3D12xGPU/src/D3D12xGPU.cpp
 		bool QueryAdapterChanged();
 
 	public:
+		/**
+		 * @brief The name of the underlying API implemented.
+		 * Used in D3D12GALService::GetAPIName.
+		 */
 		static constexpr inline const char *const API_NAME{ "D3D12" };
 
 	private:
@@ -70,11 +76,28 @@ namespace Earendil::D3D12GAL
 		 * initialized. In that case, the D3D12 device will be created using the global D3D12CreateDevice.
 		 */
 		Microsoft::WRL::ComPtr<ID3D12DeviceFactory> DeviceFactory{ nullptr };
-		// IDXGIFactory and IDXGIFactory1 usages shouldn't be mixed in the same application
-		// Source : https://learn.microsoft.com/fr-fr/windows/win32/api/dxgi/nf-dxgi-createdxgifactory1
+
+		/**
+		 * @brief IDXGIFactory and IDXGIFactory1 usages shouldn't be mixed in the same application.
+		 * Source : https://learn.microsoft.com/fr-fr/windows/win32/api/dxgi/nf-dxgi-createdxgifactory1
+		 * IDXGIFactory1 support is assumed.
+		 */
 		Microsoft::WRL::ComPtr<IDXGIFactory1> Factory{ nullptr };
 		std::vector<std::shared_ptr<DXGIGraphicsDevice>> Adapters{};
+
+		/**
+		 * @brief This is the application-specified preferred adapter to use when creating the D3D12 device.
+		 * See D3D12GALService::SetPreferredGraphicsDevice overridden method. If it is not set (nullptr),
+		 * the first hardware adapter (from the Adapters vector) will be chosen, or the WARP (software) adapter
+		 * as a last resort.
+		 * You can see this logic in D3D12GALService::GetPreferredGraphicsDeviceOrDefault.
+		 */
 		std::shared_ptr<DXGIGraphicsDevice> PreferredAdapter{ nullptr };
+		/**
+		 * @brief This is the adapter that was actually used to create the D3D12Device.
+		 * If D3D12Device is valid, then this must be valid too.
+		 */
+		std::shared_ptr<DXGIGraphicsDevice> UsedAdapter{ nullptr };
 		Microsoft::WRL::ComPtr<ID3D12Device> D3D12Device{ nullptr };
 
 		// Set during Initialize, can be used to enable API validation and debug layers, and to enable certain API messages

@@ -19,7 +19,7 @@ namespace Earendil::Service
 	template<typename T>
 	concept ServiceInterface = requires
 	{
-		{ T::GetServiceUniqueName() } -> std::same_as<std::string_view>;
+		{ T::GetServiceUniqueName() } -> std::same_as<const std::string_view>;
 		std::is_abstract_v<T>;
 	};
 

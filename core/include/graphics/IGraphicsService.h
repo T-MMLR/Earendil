@@ -42,7 +42,7 @@ namespace Earendil::Graphics
 		[[nodiscard]] virtual bool IsDebugEnabled() const = 0;
 		[[nodiscard]] virtual bool SupportsRuntimeDeviceRemoval() const = 0;
 
-		[[nodiscard]] static inline std::string_view GetServiceUniqueName()
+		[[nodiscard]] static inline const std::string_view GetServiceUniqueName()
 		{
 			return "GRAPHICS_SERVICE";
 		}

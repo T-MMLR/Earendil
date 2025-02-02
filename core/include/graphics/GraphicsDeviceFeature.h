@@ -7,27 +7,34 @@
 #include <memory> // std::shared_ptr
 #include <string> // std::string
 #include <cstddef> // std::size_t
+#include <optional> // std::optional, std::nullopt
 
 namespace Earendil::Graphics
 {
 	template<typename T>
-	class GraphicsDeviceFeature final
+	struct GraphicsFeature final
 	{
 	public:
 		using Type = T;
 
+		explicit GraphicsFeature(const std::string& FeatureName) : FeatureName{FeatureName}, Value{ std::nullopt }
+		{}
+
+		GraphicsFeature(const GraphicsFeature&) = delete;
+		GraphicsFeature(GraphicsFeature&&) = delete;
+
+		GraphicsFeature& operator=(const GraphicsFeature&) = delete;
+		GraphicsFeature& operator=(GraphicsFeature&&) = delete;
 
 	private:
-		std::string FeatureName;
-
+		const std::string FeatureName;
+		std::optional<Type> Value;
 	};
 
-	template<typename T>
-	class GraphicsDeviceCapability
+	class GraphicsDeviceFeature final
 	{
-	private:
-		const GraphicsDeviceFeature<T>& FeatureType;
-		T Value;
+	public:
+		GraphicsFeature<std::size_t> ShaderModel{ "dzdz" };
 	};
 }
 

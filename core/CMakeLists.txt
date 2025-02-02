@@ -56,7 +56,6 @@ add_library(Earendil SHARED
     "src/service/ServiceRegistry.cpp"
     "include/service/Service.h"
     "include/graphics/IGraphicsService.h"
-    
     "include/common/Asserts.h"
     "include/app/ApplicationLoop.h"
     "include/app/IPlatformApplication.h"
