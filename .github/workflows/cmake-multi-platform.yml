@@ -65,8 +65,8 @@ jobs:
     - name: Print Folder Tree
       uses: jaywcjlove/github-action-folder-tree@main
       with:
-        path: C:/
-        depth: 10
+        path: C:/Program Files (x86)/Windows Kits/10
+        depth: 2
     - name: Configure CMake
       # Configure CMake in a 'build' subdirectory. `CMAKE_BUILD_TYPE` is only required if you are using a single-configuration generator such as make.
       # See https://cmake.org/cmake/help/latest/variable/CMAKE_BUILD_TYPE.html?highlight=cmake_build_type
