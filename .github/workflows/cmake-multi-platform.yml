@@ -71,7 +71,7 @@ jobs:
         -DCMAKE_C_COMPILER=${{ matrix.c_compiler }}
         -DCMAKE_BUILD_TYPE=${{ matrix.build_type }}
         -DCMAKE_TOOLCHAIN_FILE=${{ github.workspace }}/vcpkg/scripts/buildsystems/vcpkg.cmake
-        -DCMAKE_LIBRARY_PATH="$ENV{WindowsSdkDir}/Lib/$ENV{WindowsSDKVersion}/um/x64"
+        -DCMAKE_LIBRARY_PATH="C:/Program Files (x86)/Windows Kits/10/Lib/10.0.20348.0/um/x64/"
         -S ${{ github.workspace }}
 
     - name: Build
