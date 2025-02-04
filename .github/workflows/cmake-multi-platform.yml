@@ -64,10 +64,10 @@ jobs:
       if: contains(matrix.os, 'windows')
     - name: Windows SDK to CMake env
       run: |
-        echo "CMAKE_LIBRARY_PATH=C:/Program Files (x86)/Windows Kits/10/Lib/10.0.20348.0/um/x64/" >> "$GITHUB_ENV"
+        echo "CMAKE_LIBRARY_PATH='C:/Program Files (x86)/Windows Kits/10/Lib/10.0.20348.0/um/x64/'" >> "$GITHUB_ENV"
     - name: Debug print Windows SDK path
       run: |
-        echo "CMAKE_LIBRARY_PATH=$CMAKE_LIBRARY_PATH"
+        echo "CMAKE_LIBRARY_PATH=${{ env.CMAKE_LIBRARY_PATH }}"
       if: contains(matrix.os, 'windows')
     - name: Configure CMake
       # Configure CMake in a 'build' subdirectory. `CMAKE_BUILD_TYPE` is only required if you are using a single-configuration generator such as make.
@@ -78,7 +78,7 @@ jobs:
         -DCMAKE_C_COMPILER=${{ matrix.c_compiler }}
         -DCMAKE_BUILD_TYPE=${{ matrix.build_type }}
         -DCMAKE_TOOLCHAIN_FILE=${{ github.workspace }}/vcpkg/scripts/buildsystems/vcpkg.cmake
-        -DCMAKE_LIBRARY_PATH=$CMAKE_LIBRARY_PATH
+        -DCMAKE_LIBRARY_PATH=${{ env.CMAKE_LIBRARY_PATH }}
         -S ${{ github.workspace }}
 
     - name: Build
