@@ -64,7 +64,7 @@ jobs:
       if: contains(matrix.os, 'windows')
     - name: Windows SDK to CMake env
       run: |
-        echo "CMAKE_LIBRARY_PATH=C:/Program Files (x86)/Windows Kits/10/Lib/10.0.20348.0/um/x64/" >> $GITHUB_ENV
+        echo "CMAKE_LIBRARY_PATH=C:/Program Files (x86)/Windows Kits/10/Lib/10.0.20348.0/um/x64/" >> "$GITHUB_ENV"
     - name: Debug print Windows SDK path
       run: |
         echo "CMAKE_LIBRARY_PATH=$CMAKE_LIBRARY_PATH"
