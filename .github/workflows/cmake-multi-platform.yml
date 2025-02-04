@@ -61,11 +61,9 @@ jobs:
         echo "build-output-dir=${{ github.workspace }}/build" >> "$GITHUB_OUTPUT"
     - name: Install Windows SDK
       uses: GuillaumeFalourd/setup-windows10-sdk-action@v2.4
+      with:
+        sdk-version: 26100
       if: contains(matrix.os, 'windows')
-    - name: Check Windows SDK Installation
-      run: |
-        echo "WindowsSdkDir $WindowsSdkDir"
-        echo "WindowsSDKVersion $WindowsSDKVersion"
     - name: Windows SDK to CMake env
       run: |
         echo "CMAKE_LIBRARY_PATH=$CMAKE_LIBRARY_PATH;C:/Program Files (x86)/Windows Kits/10/Lib/10.0.20348.0/um/x64/" >> $GITHUB_ENV
@@ -78,6 +76,7 @@ jobs:
         -DCMAKE_C_COMPILER=${{ matrix.c_compiler }}
         -DCMAKE_BUILD_TYPE=${{ matrix.build_type }}
         -DCMAKE_TOOLCHAIN_FILE=${{ github.workspace }}/vcpkg/scripts/buildsystems/vcpkg.cmake
+        -DCMAKE_SYSTEM_VERSION=10.0.26100.0
         -S ${{ github.workspace }}
 
     - name: Build
