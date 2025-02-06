@@ -726,7 +726,7 @@ bool Earendil::D3D12GAL::D3D12GALService::QueryAdapterChanged()
 			//{
 			//	if (FAILED(factory_7->UnregisterAdaptersChangedEvent(AdaptersChangedEventToken)))
 			//	{
-			//		// TODO : log error
+			//		// Log error
 			//	}
 			//	AdaptersChangedEventToken = 0;
 			//	CloseHandle(AdaptersChangedEvent);

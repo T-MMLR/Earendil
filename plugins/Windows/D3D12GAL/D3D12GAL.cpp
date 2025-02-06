@@ -1,5 +1,8 @@
 #include "D3D12GAL.h"
 
+#include <service/ServiceRegistry.h> // ServiceRegistry
+#include <graphics/IGraphicsService.h> // IGraphicsService
+#include <common/Asserts.h> // ASSERT_EQUAL, ASSERT_N_EQUAL
 #include <common/Logger.h> // LOG_DEBUG
 
 EARENDIL_PLUGIN(D3D12GAL)

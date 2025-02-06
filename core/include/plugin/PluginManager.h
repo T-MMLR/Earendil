@@ -8,7 +8,7 @@
 #include <plugin/CommonPlugin.h>
 #include <plugin/PluginDescriptor.h> // PluginDescriptor
 
-#include <unordered_map> // std::unoredered_map
+#include <unordered_map> // std::unordered_map
 #include <set> // std::set
 #include <string> // std::string
 #include <string_view> // std::string_view
@@ -16,7 +16,6 @@
 
 namespace Earendil::Plugin
 {
-
 	enum class EARENDIL_API PluginState : int8_t
 	{
 		/**
@@ -33,7 +32,7 @@ namespace Earendil::Plugin
 		LOADED,
 	};
 
-	// We can't use EARENDIL_API on the whole class, as it would also expose the std::unoredered_map, which is not supported
+	// We can't use EARENDIL_API on the whole class, as it would also expose the std::unordered_map, which is not supported
 	// @see https://learn.microsoft.com/en-us/cpp/error-messages/compiler-warnings/compiler-warning-level-1-c4251?view=msvc-170
 	class PluginManager final
 	{

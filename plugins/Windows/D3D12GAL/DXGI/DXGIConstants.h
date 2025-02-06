@@ -1,0 +1,11 @@
+#pragma once
+
+#ifndef EARENDIL_PLUGINS_D3D12_GAL_DXGI_DXGI_CONSTANTS_H
+#define EARENDIL_PLUGINS_D3D12_GAL_DXGI_DXGI_CONSTANTS_H
+
+namespace Earendil::D3D12GAL::DXGIConstants
+{
+	constexpr const char *const DXGI_LOGGER{ "LogDXGI" };
+}
+
+#endif // EARENDIL_PLUGINS_D3D12_GAL_DXGI_DXGI_CONSTANTS_H

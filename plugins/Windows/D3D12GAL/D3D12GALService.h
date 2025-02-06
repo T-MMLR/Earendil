@@ -53,6 +53,7 @@ namespace Earendil::D3D12GAL
 		void DeinitializeD3D12Device();
 		void EnableDRED();
 		// TODO : call this everytime an adapter is removed
+		// See : https://learn.microsoft.com/en-us/windows/win32/api/d3d12/nf-d3d12-id3d12device-getdeviceremovedreason
 		void LogDREDOutput();
 		[[nodiscard]] std::shared_ptr<DXGIGraphicsDevice> GetPreferredGraphicsDeviceOrDefault() const;
 

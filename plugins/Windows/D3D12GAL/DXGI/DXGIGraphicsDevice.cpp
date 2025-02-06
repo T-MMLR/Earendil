@@ -1,11 +1,17 @@
 #include "DXGIGraphicsDevice.h"
 #include "DXGIOutputDevice.h" // DXGIOutputDevice
 #include "DXGIVersion.h" // DXGI_MAX_VERSION
+#include "DXGIConstants.h" // Earendil::D3D12GAL::DXGIConstants namespace
 #include <common/Utils_Windows.h> // WCharStrToString
 #include <common/Asserts.h> // ASSERT_N_EQUAL
+#include <common/Logger.h> // LOG_DEBUG
 #include <stringapiset.h> // WideCharToMultiByte
+#include <d3d12.h> // D3D12CreateDevice
+#include <array> // std::array
+#include <optional> // std::optional
 
 using Microsoft::WRL::ComPtr;
+using namespace Earendil::D3D12GAL::DXGIConstants;
 
 Earendil::D3D12GAL::DXGIGraphicsDevice::DXGIGraphicsDevice(Microsoft::WRL::ComPtr<IDXGIAdapter1> Adapter) : Adapter{ Adapter }
 {
@@ -17,6 +23,7 @@ Earendil::D3D12GAL::DXGIGraphicsDevice::DXGIGraphicsDevice(Microsoft::WRL::ComPt
 		// 2. GetDesc (or GetDesc1, GetDesc2, GetDesc3) and check if VendorId == 0x1414 and DeviceId == 0x8c (magic constants by Microsoft)
 
 		// Magic constants for Microsoft's "Basic Render Driver"
+		// TODO : move to a DXGI constants header
 		constexpr UINT SOFTWARE_VENDOR_ID{ 0x1414 };
 		constexpr UINT SOFTWARE_DEVICE_ID{ 0x8C };
 
@@ -38,6 +45,7 @@ Earendil::D3D12GAL::DXGIGraphicsDevice::DXGIGraphicsDevice(Microsoft::WRL::ComPt
 		}
 
 		InitializeDeviceDescription();
+		InitializeDeviceFeatures();
 		InitializeOutputDevices();
 	}
 }
@@ -65,6 +73,41 @@ std::string Earendil::D3D12GAL::DXGIGraphicsDevice::GetDeviceDescription() const
 Microsoft::WRL::ComPtr<IDXGIAdapter1> Earendil::D3D12GAL::DXGIGraphicsDevice::GetDXGIAdapter() const
 {
 	return Adapter;
+}
+
+void Earendil::D3D12GAL::DXGIGraphicsDevice::InitializeDeviceFeatures()
+{
+	ASSERT_N_EQUAL(Adapter, nullptr);
+
+	CachedDeviceFeatures.Reset();
+
+	// Start from the highest feature level
+	constexpr std::array<const D3D_FEATURE_LEVEL, 3> D3D12FeatureLevels{ D3D_FEATURE_LEVEL_12_2, D3D_FEATURE_LEVEL_12_1, D3D_FEATURE_LEVEL_12_0 };
+
+	std::optional<D3D_FEATURE_LEVEL> HighestSupportedD3D12FeatureLevel;
+
+	for (const D3D_FEATURE_LEVEL D3D12FeatureLevel : D3D12FeatureLevels)
+	{
+		ComPtr<ID3D12Device> Device{ nullptr };
+		if (SUCCEEDED(D3D12CreateDevice(Adapter.Get(), D3D12FeatureLevel, IID_PPV_ARGS(Device.GetAddressOf()))))
+		{
+			// Since feature levels are from the highest to the lowest, only assign the first one that matches
+			HighestSupportedD3D12FeatureLevel = D3D12FeatureLevel;
+
+			// TODO : use Device->CheckFeatureSupport()
+
+			return;
+		}
+		else
+		{
+			// Don't log error, if D3D12CreateDevice fails
+			// TODO : map D3D_FEATURE_LEVEL to string
+			LOG_DEBUG(DXGIConstants::DXGI_LOGGER, "Could not create D3D12 device using D3D12CreateDevice (feature level {}) on adapter '{}' : '{}'.", static_cast<int>(D3D12FeatureLevel), GetDeviceDescription(), Earendil::Windows::GetLastErrorCodeString());
+			continue;
+		}
+	}
+
+	
 }
 
 void Earendil::D3D12GAL::DXGIGraphicsDevice::InitializeDeviceDescription()
