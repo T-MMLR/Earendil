@@ -11,6 +11,8 @@
 
 namespace Earendil::Graphics
 {
+	class GraphicsDeviceFeatures;
+
 	/**
 	 * @brief Represents the type of graphics device, either software or hardware.
 	 */
@@ -33,7 +35,7 @@ namespace Earendil::Graphics
 		[[nodiscard]] virtual std::size_t GetGraphicsOutputDevicesCount() const = 0;
 		[[nodiscard]] virtual GraphicsDeviceType GetDeviceType() const = 0;
 		[[nodiscard]] virtual std::string GetDeviceDescription() const = 0;
-		// [[nodiscard]] virtual DeviceFeatures GetDeviceFeatures() const = 0;
+		[[nodiscard]] virtual const Earendil::Graphics::GraphicsDeviceFeatures& GetDeviceFeatures() const = 0;
 	};
 }
 

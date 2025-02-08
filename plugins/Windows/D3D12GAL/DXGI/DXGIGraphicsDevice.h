@@ -8,6 +8,7 @@
 #include <vector> // std::vector
 #include <dxgi.h> // IDXGIAdapter
 #include <wrl/client.h> // ComPtr
+#include <d3d12.h> // D3D_FEATURE_LEVEL
 
 namespace Earendil::D3D12GAL
 {
@@ -26,8 +27,10 @@ namespace Earendil::D3D12GAL
 		std::size_t GetGraphicsOutputDevicesCount() const override;
 		Earendil::Graphics::GraphicsDeviceType GetDeviceType() const override;
 		std::string GetDeviceDescription() const override;
+		[[nodiscard]] const Earendil::Graphics::GraphicsDeviceFeatures& GetDeviceFeatures() const override;
 
-		Microsoft::WRL::ComPtr<IDXGIAdapter1> GetDXGIAdapter() const;
+		[[nodiscard]] Microsoft::WRL::ComPtr<IDXGIAdapter1> GetDXGIAdapter() const;
+		[[nodiscard]] std::optional<D3D_FEATURE_LEVEL> GetHighestSupportedD3DFeatureLevel() const;
 	private:
 		/**
 		 * @brief This should be called during initialization (the constructor), juste once.
@@ -50,7 +53,9 @@ namespace Earendil::D3D12GAL
 		std::vector<std::shared_ptr<DXGIOutputDevice>> OutputDevices;
 		Earendil::Graphics::GraphicsDeviceType DeviceType{Earendil::Graphics::GraphicsDeviceType::UNKNOWN};
 		std::string CachedDescription{};
+		// Runtime detected features support
 		Earendil::Graphics::GraphicsDeviceFeatures CachedDeviceFeatures{};
+		std::optional<D3D_FEATURE_LEVEL> HighestSupportedD3D12FeatureLevel{};
 	};
 }
 

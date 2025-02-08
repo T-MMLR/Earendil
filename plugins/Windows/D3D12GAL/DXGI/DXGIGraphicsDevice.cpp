@@ -4,9 +4,14 @@
 #include "DXGIConstants.h" // Earendil::D3D12GAL::DXGIConstants namespace
 #include <common/Utils_Windows.h> // WCharStrToString
 #include <common/Asserts.h> // ASSERT_N_EQUAL
-#include <common/Logger.h> // LOG_DEBUG
+#include <common/Logger.h> // LOG_DEBUG, LOG_ERROR_BREAK
 #include <stringapiset.h> // WideCharToMultiByte
-#include <d3d12.h> // D3D12CreateDevice
+
+// d3d12.h is Windows SDK's header. directx/d3d12.h is vcpkg's DirectX-Headers port.
+#include <directx/d3d12.h> // D3D12CreateDevice
+
+// This comes from the DirectX-Headers package
+#include <directx/d3dx12.h> // CD3DX12FeatureSupport. This class requires the stdlib. If this is not wanted, disable its definition by defining D3DX12_NO_CHECK_FEATURE_SUPPORT_CLASS
 #include <array> // std::array
 #include <optional> // std::optional
 
@@ -70,9 +75,19 @@ std::string Earendil::D3D12GAL::DXGIGraphicsDevice::GetDeviceDescription() const
 	return CachedDescription;
 }
 
+const Earendil::Graphics::GraphicsDeviceFeatures& Earendil::D3D12GAL::DXGIGraphicsDevice::GetDeviceFeatures() const
+{
+	return CachedDeviceFeatures;
+}
+
 Microsoft::WRL::ComPtr<IDXGIAdapter1> Earendil::D3D12GAL::DXGIGraphicsDevice::GetDXGIAdapter() const
 {
 	return Adapter;
+}
+
+std::optional<D3D_FEATURE_LEVEL> Earendil::D3D12GAL::DXGIGraphicsDevice::GetHighestSupportedD3DFeatureLevel() const
+{
+	return HighestSupportedD3D12FeatureLevel;
 }
 
 void Earendil::D3D12GAL::DXGIGraphicsDevice::InitializeDeviceFeatures()
@@ -84,7 +99,8 @@ void Earendil::D3D12GAL::DXGIGraphicsDevice::InitializeDeviceFeatures()
 	// Start from the highest feature level
 	constexpr std::array<const D3D_FEATURE_LEVEL, 3> D3D12FeatureLevels{ D3D_FEATURE_LEVEL_12_2, D3D_FEATURE_LEVEL_12_1, D3D_FEATURE_LEVEL_12_0 };
 
-	std::optional<D3D_FEATURE_LEVEL> HighestSupportedD3D12FeatureLevel;
+	// Reset
+	HighestSupportedD3D12FeatureLevel = std::nullopt;
 
 	for (const D3D_FEATURE_LEVEL D3D12FeatureLevel : D3D12FeatureLevels)
 	{
@@ -94,20 +110,59 @@ void Earendil::D3D12GAL::DXGIGraphicsDevice::InitializeDeviceFeatures()
 			// Since feature levels are from the highest to the lowest, only assign the first one that matches
 			HighestSupportedD3D12FeatureLevel = D3D12FeatureLevel;
 
-			// TODO : use Device->CheckFeatureSupport()
+			// Old D3D API : Device->CheckFeatureSupport()
+			// Long, cumbersome, need to do some verbose error checking
+			// See : https://learn.microsoft.com/en-us/windows/win32/api/d3d12/ne-d3d12-d3d12_feature
+
+
+			// I chose to use D3DX12 utility features, from d3dx12.h
+
+			// This class uses the stdlib internally. If this isn't supported, define D3DX12_NO_CHECK_FEATURE_SUPPORT_CLASS
+			// before including d3dx12.h, and this class won't be defined.
+#ifndef D3DX12_NO_CHECK_FEATURE_SUPPORT_CLASS
+			CD3DX12FeatureSupport FeatureSupport;
+			if (FAILED(FeatureSupport.Init(Device.Get())))
+			{
+				LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "Initialize CD3DX12FeatureSupport from D3D12 temporary device to check support for device '{}' : '{}'.", GetDeviceDescription(), Earendil::Windows::GetLastErrorCodeString());
+			}
+
+			// See how it is used in DirectX-Headers test code : https://github.com/microsoft/DirectX-Headers/blob/main/test/feature_check_test.cpp
+
+			CachedDeviceFeatures.SupportsDoubleFloat.Set(FeatureSupport.DoublePrecisionFloatShaderOps());
+			CachedDeviceFeatures.SupportsOutputMergerLogicOp.Set(FeatureSupport.OutputMergerLogicOp());
+			switch (FeatureSupport.MinPrecisionSupport())
+			{
+			case D3D12_SHADER_MIN_PRECISION_SUPPORT_16_BIT:
+				CachedDeviceFeatures.MinimumSupportedShaderPrecision.Set(Earendil::Graphics::FloatingPointPrecision::FP_HALF_16_BITS);
+				break;
+			case D3D12_SHADER_MIN_PRECISION_SUPPORT_10_BIT:
+				CachedDeviceFeatures.MinimumSupportedShaderPrecision.Set(Earendil::Graphics::FloatingPointPrecision::FP_10_BITS);
+				break;
+			default:
+				CachedDeviceFeatures.MinimumSupportedShaderPrecision.Set(Earendil::Graphics::FloatingPointPrecision::FP_SINGLE_32_BITS);
+			}
+
+			CachedDeviceFeatures.SupportsShaderStencilRefAccess.Set(FeatureSupport.PSSpecifiedStencilRefSupported());
+			CachedDeviceFeatures.SupportsShaderTypedUAVLoad.Set(FeatureSupport.TypedUAVLoadAdditionalFormats());
+
+			// TODO : use FeatureSupport.MaxSupportedFeatureLevel()
+#endif
+			// TODO : maybe fallback to the old D3D-style CheckFeatureSupport
+
+			CachedDeviceFeatures.HardwareNodeCount.Set(Device->GetNodeCount());
 
 			return;
 		}
 		else
 		{
-			// Don't log error, if D3D12CreateDevice fails
+			// Don't log error, if D3D12CreateDevice fails, just a debug message
 			// TODO : map D3D_FEATURE_LEVEL to string
 			LOG_DEBUG(DXGIConstants::DXGI_LOGGER, "Could not create D3D12 device using D3D12CreateDevice (feature level {}) on adapter '{}' : '{}'.", static_cast<int>(D3D12FeatureLevel), GetDeviceDescription(), Earendil::Windows::GetLastErrorCodeString());
 			continue;
 		}
 	}
 
-	
+	// If we reach this, it means that no supported D3D12 feature level was found
 }
 
 void Earendil::D3D12GAL::DXGIGraphicsDevice::InitializeDeviceDescription()

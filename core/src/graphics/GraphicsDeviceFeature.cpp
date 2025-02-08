@@ -2,5 +2,10 @@
 
 void Earendil::Graphics::GraphicsDeviceFeatures::Reset()
 {
-	ShaderModel.Reset();
+	HardwareNodeCount.Reset();
+	SupportsDoubleFloat.Reset();
+	SupportsOutputMergerLogicOp.Reset();
+	MinimumSupportedShaderPrecision.Reset();
+	SupportsShaderStencilRefAccess.Reset();
+	SupportsShaderTypedUAVLoad.Reset();
 }
