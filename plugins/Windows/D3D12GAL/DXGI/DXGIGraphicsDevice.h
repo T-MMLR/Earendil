@@ -8,7 +8,7 @@
 #include <vector> // std::vector
 #include <dxgi.h> // IDXGIAdapter
 #include <wrl/client.h> // ComPtr
-#include <d3d12.h> // D3D_FEATURE_LEVEL
+#include <directx/d3d12.h> // D3D_FEATURE_LEVEL
 
 namespace Earendil::D3D12GAL
 {

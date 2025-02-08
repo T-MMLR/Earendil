@@ -200,7 +200,7 @@ void Earendil::D3D12GAL::D3D12GALService::InitializeAgilitySDK()
 	// extern "C" { _declspec(dllexport) extern const char *D3D12SDKPath = u8".\\D3D12\\"; }
 	// ^ UTF-8 string path specifying which directory, within the application files, relative to the main executable, contains D3D12Core.dll, D3D12SDKLayers.dll...
 	
-	// Instead of defining the version using a magic constant, use D3D12_SDK_VERSION, provided in "d3d12.h"
+	// Instead of defining the version using a magic constant, use D3D12_SDK_VERSION, provided in "directx/d3d12.h"
 
 	// This is unfortunate, but we'll have define and export in the main Windows entry point definition file.
 	
@@ -208,7 +208,7 @@ void Earendil::D3D12GAL::D3D12GALService::InitializeAgilitySDK()
 
 
 	// Instead of statically linking agains D3D12.dll, we can also load it dynamically, and get the symbol "D3D12GetInterface"
-	// and store it using the function pointer type PFN_D3D12_GET_INTERFACE defined in "d3d12.h"
+	// and store it using the function pointer type PFN_D3D12_GET_INTERFACE defined in "directx/d3d12.h"
 	// This is what godot does. It avoids having to statically link against D3D12, which will crash if the DLL is not found in the host
 	// system. Here, since we have our own separate module, this is fine.
 	
@@ -601,7 +601,7 @@ void Earendil::D3D12GAL::D3D12GALService::EnableDRED()
 
 	if (SupportsDRED)
 	{
-		// ID3D12DeviceRemovedExtendedDataSettings1 is part of d3d12.h
+		// ID3D12DeviceRemovedExtendedDataSettings1 is part of directx/d3d12.h
 		ComPtr<ID3D12DeviceRemovedExtendedDataSettings1> dred_settings{ nullptr };
 
 

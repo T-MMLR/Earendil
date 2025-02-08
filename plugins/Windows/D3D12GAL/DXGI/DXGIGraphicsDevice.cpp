@@ -10,6 +10,8 @@
 // d3d12.h is Windows SDK's header. directx/d3d12.h is vcpkg's DirectX-Headers port.
 #include <directx/d3d12.h> // D3D12CreateDevice
 
+#include <directx/dxcore.h>
+
 // This comes from the DirectX-Headers package
 #include <directx/d3dx12.h> // CD3DX12FeatureSupport. This class requires the stdlib. If this is not wanted, disable its definition by defining D3DX12_NO_CHECK_FEATURE_SUPPORT_CLASS
 #include <array> // std::array

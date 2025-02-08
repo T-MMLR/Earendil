@@ -8,7 +8,7 @@
 
 #include <windows.h> // HINSTANCE, LPSTR
 
-#include <d3d12.h> // D3D12_SDK_VERSION
+#include <directx/d3d12.h> // D3D12_SDK_VERSION
 
 #include <cstdlib> // EXIT_SUCCESS, EXIT_FAILURE
 
