@@ -15,5 +15,11 @@
       "platform": "windows",
       "host": true
     }
+  ],
+  "overrides": [
+    {
+      "name": "directx-headers",
+      "version": "1.606.3"
+    }
   ]
 }
