@@ -7,13 +7,11 @@
     },
     {
       "name": "directx-headers",
-      "platform": "windows",
-      "host": true
+      "platform": "windows"
     },
     {
       "name": "directx12-agility",
-      "platform": "windows",
-      "host": true
+      "platform": "windows"
     }
   ],
   "overrides": [
