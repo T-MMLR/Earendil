@@ -13,11 +13,5 @@
       "name": "directx12-agility",
       "platform": "windows"
     }
-  ],
-  "overrides": [
-    {
-      "name": "directx-headers",
-      "version": "1.606.3"
-    }
   ]
 }
