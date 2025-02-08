@@ -38,7 +38,7 @@ configure_file("${CMAKE_CURRENT_SOURCE_DIR}/CommonDefines.h.in" "${CMAKE_CURRENT
 
 add_library(Earendil SHARED 
     $<$<PLATFORM_ID:Windows>:platform_specific/Windows/src/plugin/PluginManager_Windows.cpp platform_specific/Windows/src/app/Application_Windows.cpp platform_specific/Windows/src/common/Utils_Windows.cpp>
-    $<$<PLATFORM_ID:Linux>:platform_specific/Linux/src/plugin/PluginManager_Linux.cpp> 
+    $<$<PLATFORM_ID:Linux>:platform_specific/Linux/src/plugin/PluginManager_Linux.cpp platform_specific/Linux/src/app/Application_Linux.cpp> 
     "include/common/CommonDefines.h"
     "include/plugin/CommonPlugin.h"
     "include/plugin/IPlugin.h"
@@ -65,23 +65,28 @@ add_library(Earendil SHARED
     "src/app/ApplicationLoop.cpp"
     "include/common/Logger.h"
     "src/common/Logger.cpp"
-    "include/graphics/GraphicsDeviceFeature.h" "src/graphics/GraphicsDeviceFeature.cpp")
+    "include/graphics/GraphicsDeviceFeature.h"
+    "src/graphics/GraphicsDeviceFeature.cpp")
 
 generate_export_header(Earendil EXPORT_MACRO_NAME "EARENDIL_API" EXPORT_FILE_NAME "${CMAKE_CURRENT_SOURCE_DIR}/include/common/EarendilExport.h")
 
 target_link_libraries(Earendil PUBLIC spdlog::spdlog)
 
 include_directories(Earendil PRIVATE
-    $<BUILD_INTERFACE:${CMAKE_SOURCE_DIR}/core/include $<$<PLATFORM_ID:Windows>:${CMAKE_SOURCE_DIR}/core/platform_specific/Windows/include>>
+    $<BUILD_INTERFACE:${CMAKE_SOURCE_DIR}/core/include
+        $<$<PLATFORM_ID:Windows>:${CMAKE_SOURCE_DIR}/core/platform_specific/Windows/include>
+        $<$<PLATFORM_ID:Linux>:${CMAKE_SOURCE_DIR}/core/platform_specific/Linux/include>
+    >
     $<INSTALL_INTERFACE:/include/${LIBRARY_NAME}>
 )
 include_directories(Earendil PUBLIC
-    $<BUILD_INTERFACE:${CMAKE_SOURCE_DIR}/core/include $<$<PLATFORM_ID:Windows>:${CMAKE_SOURCE_DIR}/core/platform_specific/Windows/include>>
+    $<BUILD_INTERFACE:${CMAKE_SOURCE_DIR}/core/include
+        $<$<PLATFORM_ID:Windows>:${CMAKE_SOURCE_DIR}/core/platform_specific/Windows/include>
+        $<$<PLATFORM_ID:Linux>:${CMAKE_SOURCE_DIR}/core/platform_specific/Linux/include>
+    >
     $<INSTALL_INTERFACE:include>
 )
 
-# Redundant ?
-# target_include_directories(Earendil PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")
 
 install(TARGETS Earendil
     RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}

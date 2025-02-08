@@ -4,7 +4,12 @@ if(EARENDIL_PLATFORM_WINDOWS)
 
 endif(EARENDIL_PLATFORM_WINDOWS)
 
-add_executable(TestApp WIN32 "src/ApplicationEntryPoint_Windows.cpp")
+if(${EARENDIL_PLATFORM_WINDOWS})
+   add_executable(TestApp WIN32 "src/ApplicationEntryPoint_Windows.cpp")
+elseif(${EARENDIL_PLATFORM_LINUX})
+   add_executable(TestApp "src/ApplicationEntryPoint_Linux.cpp")
+endif(${EARENDIL_PLATFORM_WINDOWS})
+
 add_dependencies(TestApp Earendil)
 target_link_libraries(TestApp Earendil)
 

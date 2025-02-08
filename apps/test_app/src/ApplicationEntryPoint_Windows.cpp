@@ -10,8 +10,6 @@
 
 #include <directx/d3d12.h> // D3D12_SDK_VERSION
 
-#include <cstdlib> // EXIT_SUCCESS, EXIT_FAILURE
-
 extern "C" { _declspec(dllexport) extern const UINT D3D12SDKVersion = D3D12_SDK_VERSION; }
 extern "C" { _declspec(dllexport) extern const char *D3D12SDKPath = ".\\D3D12\\"; }
 
