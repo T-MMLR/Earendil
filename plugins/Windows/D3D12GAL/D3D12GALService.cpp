@@ -442,7 +442,7 @@ void Earendil::D3D12GAL::D3D12GALService::InitializeDXGIFactory()
 		}
 #endif
 
-		InitializeAdapters();
+		EnumerateAdapters();
 	}
 	else
 	{
@@ -450,7 +450,7 @@ void Earendil::D3D12GAL::D3D12GALService::InitializeDXGIFactory()
 	}
 }
 
-void Earendil::D3D12GAL::D3D12GALService::InitializeAdapters()
+void Earendil::D3D12GAL::D3D12GALService::EnumerateAdapters()
 {
 	// There is no difference in functionality between EnumAdapters and EnumAdapters1.
 	// It is preferred to used EnumAdapters1, since most of the code is working with DXGI1.1+ interfaces.
