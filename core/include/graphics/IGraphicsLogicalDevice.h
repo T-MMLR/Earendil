@@ -1,0 +1,33 @@
+#pragma once
+
+#ifndef EARENDIL_CORE_GRAPHICS_IGRAPHICS_LOGICAL_DEVICE_H
+#define EARENDIL_CORE_GRAPHICS_IGRAPHICS_LOGICAL_DEVICE_H
+
+#include <common/EarendilExport.h> // EARENDIL_API
+
+#include <memory> // std::weak_ptr
+
+namespace Earendil::Graphics
+{
+	class IGraphicsDevice;
+
+	/**
+	 * @brief Represents a logical device : an object that provides low-level graphics API features.
+	 * DXGI : ID3D12DeviceX
+	 * Vulkan : vk::Device
+	 */
+	class EARENDIL_API IGraphicsLogicalDevice
+	{
+	public:
+		IGraphicsLogicalDevice() = default;
+		virtual ~IGraphicsLogicalDevice() = default;
+
+		/**
+		 * @brief Getter to the IGraphicsDevice that created this.
+		 * @return The IGraphicsDevice instance that was used to create this logical device. 
+		 */
+		[[nodiscard]] virtual IGraphicsDevice& GetUnderlyingGraphicsDevice() const = 0;
+	};
+}
+
+#endif // EARENDIL_CORE_GRAPHICS_IGRAPHICS_LOGICAL_DEVICE_H

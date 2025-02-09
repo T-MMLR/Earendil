@@ -50,7 +50,7 @@ namespace Earendil::App
 		EARENDIL_API void OnPostRenderFrame() {};
 		EARENDIL_API void OnResize(int NewWindowWidth, int NewWindowHeight, WindowResizeType ResizeType) {};
 		EARENDIL_API void OnGraphicsDeviceChanged() {};
-		// TODO : call after message WM_DISPLAYCHANGE on Windows
+		// Call after message WM_DISPLAYCHANGE on Windows
 		EARENDIL_API void OnDisplayChanged() {};
 		EARENDIL_API void OnApplicationLoopDeinitialize();
 

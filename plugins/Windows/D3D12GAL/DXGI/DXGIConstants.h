@@ -6,6 +6,9 @@
 namespace Earendil::D3D12GAL::DXGIConstants
 {
 	constexpr const char *const DXGI_LOGGER{ "LogDXGI" };
+
+	constexpr UINT VENDOR_ID_MICROSOFT_CORPORATION{ 0x1414 };
+	constexpr UINT DEVICE_ID_MICROSOFT_BASIC_RENDER_DRIVER{ 0x8C };
 }
 
 #endif // EARENDIL_PLUGINS_D3D12_GAL_DXGI_DXGI_CONSTANTS_H

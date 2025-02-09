@@ -50,7 +50,7 @@ namespace Earendil
 		else
 		{
 			Plugin::LibraryHandle loadedPluginHandle = pluginResult.ValidValue();
-			// TODO : add assert(loadedPluginHandle != nullptr)
+			ASSERT_N_EQUAL(loadedPluginHandle, nullptr);
 			const Result<Plugin::LibrarySymbolHandle, std::string_view> getNameSymbolResult = PlatformFindLibrarySymbol(loadedPluginHandle, EARENDIL_PLUGIN_SYMBOL_GET_NAME_STR);
 			if (getNameSymbolResult.IsError())
 			{

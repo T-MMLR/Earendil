@@ -11,7 +11,8 @@ Earendil::App::ApplicationLoop::ApplicationLoop(IPlatformApplication &OwningAppl
 
 EARENDIL_API void Earendil::App::ApplicationLoop::OnApplicationLoopInitialize()
 {
-	// TODO : since this should only be called once, maybe add a DEBUG only check, with a local static variable, to ensure that the method is not executed several times
+	// This should only be called once
+	ASSERT_CALLED_ONCE();
 
 	// TODO : find project
 
@@ -36,7 +37,8 @@ EARENDIL_API void Earendil::App::ApplicationLoop::OnApplicationLoopInitialize()
 	{
 		Earendil::Logger::GetLoggerInstance(EARENDIL_LOGGER)->info("Chosen graphics API : {}.", GAL->GetAPIName());
 
-		GAL->Initialize(true);
+		GAL->Setup(true);
+		GAL->Initialize();
 	}
 	// TODO : log error
 }
@@ -51,7 +53,6 @@ EARENDIL_API void Earendil::App::ApplicationLoop::OnBeforeRenderFrame()
 	{
 		GAL->BeforeRenderFrame();
 	}
-	
 }
 
 EARENDIL_API void Earendil::App::ApplicationLoop::OnApplicationLoopDeinitialize()

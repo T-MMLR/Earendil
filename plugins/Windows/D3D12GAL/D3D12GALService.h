@@ -16,6 +16,7 @@
 namespace Earendil::D3D12GAL
 {
 	class DXGIGraphicsDevice;
+	class D3D12GraphicsLogicalDevice;
 
 	class D3D12GALService final : public Earendil::Graphics::IGraphicsService
 	{
@@ -23,38 +24,61 @@ namespace Earendil::D3D12GAL
 		[[nodiscard]] const std::string_view GetAPIName() const override;
 
 		// Inherited via IGraphicsService
-		void Initialize(bool DebugEnabled) override;
+		void Setup(bool DebugEnabled) override;
+		void Initialize() override;
 		void Deinitialize() override;
 		void BeforeRenderFrame() override;
 		std::shared_ptr<Earendil::Graphics::IGraphicsDevice> GetGraphicsDeviceByIndex(std::size_t Index) const override;
 		std::shared_ptr<Earendil::Graphics::IGraphicsDevice> GetSoftwareGraphicsDevice() const override;
 		std::size_t GetGraphicsDevicesCount() const override;
 		void SetPreferredGraphicsDevice(std::shared_ptr<Earendil::Graphics::IGraphicsDevice> GraphicsDevice) override;
-
 		Earendil::App::WindowHandle GetWindow() const override;
 		bool SetWindow(Earendil::App::WindowHandle Window) override;
 		bool IsDebugEnabled() const override;
 		// TODO : test with DXGIAdapterRemovalSupportTest (https://github.com/microsoft/DirectX-Graphics-Samples/tree/master/Tools/DXGIAdapterRemovalSupportTest)
 		bool SupportsRuntimeDeviceRemoval() const override;
-
-
 	private:
-		// Initialization methods
-		void InitializeAgilitySDK();
-		void InitializeDebugLayer();
+		// Application Initialization methods
+		void InitializeAgilitySDK(); // Called once per application
+		void InitializeDebugLayer(); // Called once per application
+
+		// D3D State Initialization methods
+		/**
+		 * @brief This will be called several times, on device removed, or on preferred device change.
+		 *
+		 * Calls (in this order) :
+		 * - DeinitializeD3DState
+		 * - InitializeDXGIFactory
+		 * - InitializeD3D12Device
+		 */
+		void InitializeD3DState();
 		void InitializeDXGIFactory();
-		void InitializeAdapters();
+		void EnumerateAdapters();
 		void InitializeD3D12Device();
-		// Corresponding deinitialization methods
-		void DeinitializeDebugLayer();
-		// Reciprocal of InitializeDXGIFactory, but also deinitializes Adapters array and PreferredAdapter
-		void DeinitializeDXGIFactory();
-		void DeinitializeAgilitySDK();
+
+		// Corresponding Application deinitialization methods
+		void DeinitializeDebugLayer(); // Called once per application
+		void DeinitializeAgilitySDK(); // Called once per application
+
+		/**
+		 * @brief This will be called several times, on device removed, or on preferred device change.
+		 *
+		 * Calls (in this order) :
+		 * - DeinitializeD3D12Device
+		 * - DeinitializeD3D12Device
+		 */
+		void DeinitializeD3DState();
 		void DeinitializeD3D12Device();
-		void EnableDRED();
+		// Reciprocal of InitializeDXGIFactory, but also deinitializes Adapters array, UsedAdapter and PreferredAdapter
+		void DeinitializeDXGIFactory();
+
+		// DRED-specific methods
+		void EnableDRED(); // Called once per application
 		// TODO : call this everytime an adapter is removed
 		// See : https://learn.microsoft.com/en-us/windows/win32/api/d3d12/nf-d3d12-id3d12device-getdeviceremovedreason
 		void LogDREDOutput();
+
+
 		[[nodiscard]] std::shared_ptr<DXGIGraphicsDevice> GetPreferredGraphicsDeviceOrDefault() const;
 
 		// Call this on each frame, before render, and recreate DXGI factory if the return value is true
@@ -99,7 +123,8 @@ namespace Earendil::D3D12GAL
 		 * If D3D12Device is valid, then this must be valid too.
 		 */
 		std::shared_ptr<DXGIGraphicsDevice> UsedAdapter{ nullptr };
-		Microsoft::WRL::ComPtr<ID3D12Device> D3D12Device{ nullptr };
+
+		std::shared_ptr<D3D12GraphicsLogicalDevice> D3D12Device{ nullptr };
 
 		// Set during Initialize, can be used to enable API validation and debug layers, and to enable certain API messages
 		bool DebugEnabled{ false };

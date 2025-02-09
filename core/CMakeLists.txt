@@ -66,7 +66,7 @@ add_library(Earendil SHARED
     "include/common/Logger.h"
     "src/common/Logger.cpp"
     "include/graphics/GraphicsDeviceFeature.h"
-    "src/graphics/GraphicsDeviceFeature.cpp")
+    "src/graphics/GraphicsDeviceFeature.cpp" "include/graphics/IGraphicsLogicalDevice.h" "src/graphics/IGraphicsLogicalDevice.cpp")
 
 generate_export_header(Earendil EXPORT_MACRO_NAME "EARENDIL_API" EXPORT_FILE_NAME "${CMAKE_CURRENT_SOURCE_DIR}/include/common/EarendilExport.h")
 

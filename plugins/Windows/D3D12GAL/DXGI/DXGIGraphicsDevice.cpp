@@ -29,15 +29,10 @@ Earendil::D3D12GAL::DXGIGraphicsDevice::DXGIGraphicsDevice(Microsoft::WRL::ComPt
 		// 1. GetDesc1 (or GetDesc2, GetDesc3) and check if Flags & DXGI_ADAPTER_FLAG_SOFTWARE
 		// 2. GetDesc (or GetDesc1, GetDesc2, GetDesc3) and check if VendorId == 0x1414 and DeviceId == 0x8c (magic constants by Microsoft)
 
-		// Magic constants for Microsoft's "Basic Render Driver"
-		// TODO : move to a DXGI constants header
-		constexpr UINT SOFTWARE_VENDOR_ID{ 0x1414 };
-		constexpr UINT SOFTWARE_DEVICE_ID{ 0x8C };
-
 		DXGI_ADAPTER_DESC1 adapter_desc;
 		if (SUCCEEDED(Adapter->GetDesc1(&adapter_desc)))
 		{
-			if (adapter_desc.Flags & DXGI_ADAPTER_FLAG_SOFTWARE || (adapter_desc.VendorId == SOFTWARE_VENDOR_ID && adapter_desc.DeviceId == SOFTWARE_DEVICE_ID))
+			if (adapter_desc.Flags & DXGI_ADAPTER_FLAG_SOFTWARE || (adapter_desc.VendorId == DXGIConstants::VENDOR_ID_MICROSOFT_CORPORATION && adapter_desc.DeviceId == DXGIConstants::DEVICE_ID_MICROSOFT_BASIC_RENDER_DRIVER))
 			{
 				DeviceType = Earendil::Graphics::GraphicsDeviceType::SOFTWARE;
 			}
@@ -146,7 +141,7 @@ void Earendil::D3D12GAL::DXGIGraphicsDevice::InitializeDeviceFeatures()
 
 			CachedDeviceFeatures.SupportsShaderStencilRefAccess.Set(FeatureSupport.PSSpecifiedStencilRefSupported());
 			CachedDeviceFeatures.SupportsShaderTypedUAVLoad.Set(FeatureSupport.TypedUAVLoadAdditionalFormats());
-
+			
 			// TODO : use FeatureSupport.MaxSupportedFeatureLevel()
 #endif
 			// TODO : maybe fallback to the old D3D-style CheckFeatureSupport

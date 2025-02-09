@@ -24,7 +24,18 @@ namespace Earendil::Graphics
 		 */
 		[[nodiscard]] virtual const std::string_view GetAPIName() const = 0;
 
-		virtual void Initialize(bool DebugEnabled) = 0;
+		/**
+		 * @brief This is run once by the application loop to set some common settings variables.
+		 * This should be a lightweight method, and avoid to create heavy state (this should be done in Initialize).
+		 * @param DebugEnabled Whether to enable debug features.
+		 */
+		virtual void Setup(bool DebugEnabled) = 0;
+		/**
+		 * @brief This is called by the application loop after the call to Setup.
+		 * It can be called more times, if the window changes, if an graphics device changes
+		 * or if the user code requests to use a new graphics device using SetPreferredGraphicsDevice.
+		 */
+		virtual void Initialize() = 0;
 		virtual void Deinitialize() = 0;
 		virtual void BeforeRenderFrame() = 0;
 		

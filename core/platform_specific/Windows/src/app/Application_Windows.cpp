@@ -258,7 +258,7 @@ EARENDIL_API void Earendil::App::WindowsApplication::RequestTermination(int Exit
     }
 }
 
-/*Earendil::Result<*/Earendil::App::WindowsApplication/*, std::string>*/ Earendil::App::WindowsApplication::CreateWindowsApplications(HINSTANCE AppHandle)
+Earendil::App::WindowsApplication Earendil::App::WindowsApplication::CreateWindowsApplications(HINSTANCE AppHandle)
 {
     LPWSTR *argv{ nullptr };
     int argc{ 0 };
@@ -270,9 +270,7 @@ EARENDIL_API void Earendil::App::WindowsApplication::RequestTermination(int Exit
     argv = ::CommandLineToArgvW(::GetCommandLineW(), &argc);
     if (argv == NULL)
     {
-        // TODO : log error from GetLastError
 		LOG_ERROR_BREAK(WINDOWS_LOGGER, "CommandLineToArgW failed : '{}'.", Earendil::Windows::GetLastErrorCodeString());
-        // return Error<std::string>("Error : CommandLineToArgvW failed.");
     }
 
     std::vector<std::string> args_list(argc);
