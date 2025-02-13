@@ -4,7 +4,7 @@
 #include "D3D12GraphicsLogicalDevice.h" // D3D12GraphicsLogicalDevice
 #include "DXGI/DXGIGraphicsDevice.h" // DXGIGraphicsDevice
 #include <common/Logger.h> // LOG_DEBUG, LOG_INFO, LOG_ERROR_BREAK, LOG_WARN
-#include <common/Asserts.h> // ASSERT_CALLED_ONCE
+#include <common/Asserts.h> // ASSERT_CALLED_ONCE, ASSERT_N_EQUAL, ASSERT_EQUAL
 #include <common/Utils_Windows.h> // GetLastErrorCodeString
 #include <d3d12sdklayers.h> // ID3D12Debug, ID3D12Debug1
 #include <dxgidebug.h> // IDXGIInfoQueue

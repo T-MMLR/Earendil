@@ -1,5 +1,6 @@
 #include "D3D12GAL.h"
 
+#include "D3D12GALService.h" // D3D12GALService
 #include <service/ServiceRegistry.h> // ServiceRegistry
 #include <graphics/IGraphicsService.h> // IGraphicsService
 #include <common/Asserts.h> // ASSERT_EQUAL, ASSERT_N_EQUAL

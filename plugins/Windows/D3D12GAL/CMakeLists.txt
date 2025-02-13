@@ -9,7 +9,10 @@ add_library(D3D12GAL SHARED
 	"DXGI/DXGIOutputDevice.h" 
 	"DXGI/DXGIOutputDevice.cpp"
 	"DXGI/DXGIConstants.h"
-	"D3D12GraphicsLogicalDevice.h" "D3D12GraphicsLogicalDevice.cpp")
+	"D3D12GraphicsLogicalDevice.h"
+	"D3D12GraphicsLogicalDevice.cpp"
+	"D3D12Queue.h"
+	"D3D12Queue.cpp")
 
 add_dependencies(D3D12GAL Earendil)
 

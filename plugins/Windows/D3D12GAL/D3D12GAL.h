@@ -5,9 +5,10 @@
 
 #include <plugin/IPlugin.h>
 
-#include "D3D12GALService.h" // D3D12GALService
-
-class Earendil::D3D12GAL::D3D12GALService;
+namespace Earendil::D3D12GAL
+{
+	class D3D12GALService;
+}
 
 class D3D12GAL final : public Earendil::Plugin::IPlugin
 {

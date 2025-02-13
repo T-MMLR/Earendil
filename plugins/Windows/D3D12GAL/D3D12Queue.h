@@ -1,0 +1,52 @@
+#pragma once
+
+#ifndef EARENDIL_PLUGINS_D3D12_GAL_QUEUE_H
+#define EARENDIL_PLUGINS_D3D12_GAL_QUEUE_H
+
+#include <directx/d3d12.h> // D3D12_COMMAND_LIST_TYPE, ID3D12Queue
+#include <wrl.h> // ComPtr
+#include <cstdint> // std::uint8_t
+#include <optional> // std::optional, std::nullopt
+#include <string> // std::string
+#include <string_view> // std::string_view
+
+
+namespace Earendil::D3D12GAL
+{
+	class D3D12GraphicsLogicalDevice;
+
+	enum class D3D12QueueType : std::uint8_t
+	{
+		DIRECT,
+		COMPUTE,
+		COPY
+	};
+
+	class D3D12Queue final
+	{
+	public:
+		explicit D3D12Queue(D3D12QueueType Type, D3D12GraphicsLogicalDevice& Device, std::optional<std::string> DebugName = std::nullopt, bool AllowGPUTimeout = true);
+
+	private:
+		/**
+		 * @brief Utility function to test if a command list type is supported for creating a command queue.
+		 * See Microsoft documentation on ID3D12Device::CreateCommandQueue and ID3D12Device9::CreateCommandQueue1.
+		 * Supported command list types :
+		 * - Direct (Graphics)
+		 * - Compute
+		 * - Copy
+		 * @param CommandListType A command list type for command queue creation.
+		 * @return true if a command queue can be created with that command list type, false otherwise.
+		 */
+		[[nodiscard]] static constexpr bool IsSupportedCommandListType(D3D12_COMMAND_LIST_TYPE CommandListType);
+		[[nodiscard]] static constexpr D3D12_COMMAND_LIST_TYPE EarendilToD3D12CommandListType(D3D12QueueType Type);
+		[[nodiscard]] static constexpr std::string_view GetCommandListTypeString(D3D12QueueType Type);
+	
+	private:
+		Microsoft::WRL::ComPtr<ID3D12CommandQueue> Queue{ nullptr };
+		D3D12QueueType QueueType;
+		D3D12GraphicsLogicalDevice& Device;
+	};
+}
+
+#endif // EARENDIL_PLUGINS_D3D12_GAL_QUEUE_H

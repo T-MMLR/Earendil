@@ -180,7 +180,7 @@ void Earendil::App::WindowsApplication::Run()
     window_class.hInstance = this->CurrentApplicationHandle;
     window_class.hCursor = LoadCursor(NULL, IDC_ARROW);
     window_class.lpszClassName = "Earendil";
-    const ATOM class_id{ RegisterClassEx(&window_class) };
+    const ATOM class_id{ ::RegisterClassEx(&window_class) };
 
     if (class_id == 0)
     {
@@ -199,7 +199,7 @@ void Earendil::App::WindowsApplication::Run()
     // - WS_EX_COMPOSITED : all descendants of a window get painted in a bottom-to-top order (with double buffering)
     constexpr DWORD window_style{ WS_OVERLAPPEDWINDOW };
 
-    const HWND window_hwnd{ CreateWindow(
+    const HWND window_hwnd{ ::CreateWindow(
         window_class.lpszClassName,
         "Test window ",
         window_style,
@@ -288,7 +288,7 @@ Earendil::App::WindowsApplication Earendil::App::WindowsApplication::CreateWindo
 
     Earendil::App::CommandLine command_line{ args_list };
 
-    return /*Valid<WindowsApplication>(*/Earendil::App::WindowsApplication{ command_line, AppHandle }; // );
+    return Earendil::App::WindowsApplication{ command_line, AppHandle };
 }
 
 EARENDIL_API Earendil::App::WindowResizeType Earendil::App::WindowsApplication::Win32ResizingParamToResizeType(WPARAM wParam)
