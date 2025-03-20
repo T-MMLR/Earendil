@@ -44,10 +44,16 @@ void Earendil::D3D12GAL::D3D12GALService::Initialize()
 	if (this->DebugEnabled)
 	{
 		InitializeDebugLayer();
-		EnableDRED();
+		// Initializes this->SupportsDRED
+		TestDREDSupport();
+		if (this->SupportsDRED)
+		{
+			EnableDRED();
+		}
 	}
 #endif
 
+	// Initialize all devices, and create D3D12 logical devices
 	InitializeD3DState();
 }
 
@@ -639,6 +645,30 @@ void Earendil::D3D12GAL::D3D12GALService::DeinitializeDXGIFactory()
 	ASSERT_EQUAL(AdaptersChangedEventToken, 0);
 	ASSERT_EQUAL(AdaptersChangedEvent, INVALID_HANDLE_VALUE);
 #endif
+}
+
+void Earendil::D3D12GAL::D3D12GALService::TestDREDSupport()
+{
+	// Dummy
+	ComPtr<ID3D12DeviceRemovedExtendedDataSettings1> dred_settings{ nullptr };
+
+	// Try to test DRED support for Agility SDK Device Factory
+	if (DeviceFactory)
+	{
+		this->SupportsDRED = SUCCEEDED(DeviceFactory->GetConfigurationInterface(CLSID_D3D12DeviceRemovedExtendedData, IID_PPV_ARGS(dred_settings.GetAddressOf())));
+	}
+	// If Agility SDK Device Factory is nullptr (for instance if Agility SDK isn't present), try it from DXGI Factory
+	else if (Factory)
+	{
+		this->SupportsDRED = SUCCEEDED(D3D12GetDebugInterface(IID_PPV_ARGS(dred_settings.GetAddressOf())));
+	}
+	else
+	{
+		LOG_WARN(::D3D12GAL::D3D12GAL_LOGGER, "Could not test DRED support because neither Agility SDK's device factory nor DXGI device were initialized.");
+		this->SupportsDRED = false;
+	}
+
+	LOG_INFO(::D3D12GAL::D3D12GAL_LOGGER, "DRED is supported : {}", this->SupportsDRED);
 }
 
 void Earendil::D3D12GAL::D3D12GALService::EnableDRED()

@@ -24,7 +24,7 @@ namespace Earendil::D3D12GAL
 		[[nodiscard]] Microsoft::WRL::ComPtr<ID3D12Device> GetD3D12Device() const;
 	private:
 		Microsoft::WRL::ComPtr<ID3D12Device> D3D12Device{ nullptr };
-		DXGIGraphicsDevice &GraphicsDevice;
+		DXGIGraphicsDevice& GraphicsDevice;
 	};
 }
 

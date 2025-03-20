@@ -21,9 +21,8 @@ namespace Earendil::D3D12GAL
 	class D3D12GALService final : public Earendil::Graphics::IGraphicsService
 	{
 	public:
-		[[nodiscard]] const std::string_view GetAPIName() const override;
-
 		// Inherited via IGraphicsService
+		[[nodiscard]] const std::string_view GetAPIName() const override;
 		void Setup(bool DebugEnabled) override;
 		void Initialize() override;
 		void Deinitialize() override;
@@ -37,6 +36,7 @@ namespace Earendil::D3D12GAL
 		bool IsDebugEnabled() const override;
 		// TODO : test with DXGIAdapterRemovalSupportTest (https://github.com/microsoft/DirectX-Graphics-Samples/tree/master/Tools/DXGIAdapterRemovalSupportTest)
 		bool SupportsRuntimeDeviceRemoval() const override;
+
 	private:
 		// Application Initialization methods
 		void InitializeAgilitySDK(); // Called once per application
@@ -72,6 +72,7 @@ namespace Earendil::D3D12GAL
 		// Reciprocal of InitializeDXGIFactory, but also deinitializes Adapters array, UsedAdapter and PreferredAdapter
 		void DeinitializeDXGIFactory();
 
+		void TestDREDSupport();
 		// DRED-specific methods
 		void EnableDRED(); // Called once per application
 		// TODO : call this everytime an adapter is removed

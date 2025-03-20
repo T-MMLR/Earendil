@@ -15,6 +15,12 @@ namespace Earendil::D3D12GAL
 {
 	class D3D12GraphicsLogicalDevice;
 
+	/**
+	 * @brief Enum representing the type of command queues that can be created.
+	 * COPY : CPU <-> GPU data transfer
+	 * COMPUTE : COPY and compute capabilities
+	 * DIRECT : COPY, COMPUTE and rendering
+	 */
 	enum class D3D12QueueType : std::uint8_t
 	{
 		DIRECT,
@@ -25,8 +31,16 @@ namespace Earendil::D3D12GAL
 	class D3D12Queue final
 	{
 	public:
+		/**
+		 * @brief Creates a D3D12 command queue on the D3D12 device. 
+		 * @param Type The type of queue to create.
+		 * @param Device The underlying D3D12 device.
+		 * @param DebugName An optional debug name given to the queue. Will be ignored in non EARENDIL_DEBUG builds.
+		 * @param AllowGPUTimeout Whether to allow GPU timeout detection for this queue (default : true). If false, the queue might hang indefinitely.
+		 */
 		explicit D3D12Queue(D3D12QueueType Type, D3D12GraphicsLogicalDevice& Device, std::optional<std::string> DebugName = std::nullopt, bool AllowGPUTimeout = true);
 
+		[[nodiscard]] D3D12QueueType GetQueueType() const;
 	private:
 		/**
 		 * @brief Utility function to test if a command list type is supported for creating a command queue.
@@ -39,6 +53,12 @@ namespace Earendil::D3D12GAL
 		 * @return true if a command queue can be created with that command list type, false otherwise.
 		 */
 		[[nodiscard]] static constexpr bool IsSupportedCommandListType(D3D12_COMMAND_LIST_TYPE CommandListType);
+		/**
+		 * @brief Utility function to convert between an Earendil D3D12QueueType to the corresponding D3D D3D12_COMMAND_LIST_TYPE
+		 * enum value for creating a queue.
+		 * @param Type The Earendil queue type.
+		 * @return The corresponding D3D enum value.
+		 */
 		[[nodiscard]] static constexpr D3D12_COMMAND_LIST_TYPE EarendilToD3D12CommandListType(D3D12QueueType Type);
 		[[nodiscard]] static constexpr std::string_view GetCommandListTypeString(D3D12QueueType Type);
 	
@@ -46,6 +66,8 @@ namespace Earendil::D3D12GAL
 		Microsoft::WRL::ComPtr<ID3D12CommandQueue> Queue{ nullptr };
 		D3D12QueueType QueueType;
 		D3D12GraphicsLogicalDevice& Device;
+
+		static constexpr UINT NODE_MASK_DEFAULT{ 1 };
 	};
 }
 

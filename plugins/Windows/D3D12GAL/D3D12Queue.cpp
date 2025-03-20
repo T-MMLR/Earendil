@@ -14,7 +14,7 @@ Earendil::D3D12GAL::D3D12Queue::D3D12Queue(Earendil::D3D12GAL::D3D12QueueType Ty
 		.Type = EarendilToD3D12CommandListType(Type),
 		.Priority = D3D12_COMMAND_QUEUE_PRIORITY_NORMAL,
 		.Flags = AllowGPUTimeout ? D3D12_COMMAND_QUEUE_FLAG_NONE : D3D12_COMMAND_QUEUE_FLAG_DISABLE_GPU_TIMEOUT,
-		.NodeMask = 1
+		.NodeMask = NODE_MASK_DEFAULT
 	};
 
 	if (FAILED(Device.GetD3D12Device()->CreateCommandQueue(&desc, IID_PPV_ARGS(Queue.GetAddressOf()))))
@@ -24,17 +24,21 @@ Earendil::D3D12GAL::D3D12Queue::D3D12Queue(Earendil::D3D12GAL::D3D12QueueType Ty
 	}
 
 #if EARENDIL_DEBUG
-
 	if (DebugName.has_value())
 	{
 		std::wstring wide_string{ DebugName.value().begin(), DebugName.value().end() };
 		if (FAILED(Queue->SetName(wide_string.c_str())))
 		{
-			LOG_ERROR_BREAK(::D3D12GAL::D3D12GAL_LOGGER, "Could not set debug name of D3D12 command queue for {} : '{}'.", GetCommandListTypeString(Type), Earendil::Windows::GetLastErrorCodeString());
+			LOG_ERROR_BREAK(::D3D12GAL::D3D12GAL_LOGGER, "Could not set debug name ('{}') of D3D12 command queue for {} : '{}'.", DebugName.value(), GetCommandListTypeString(Type), Earendil::Windows::GetLastErrorCodeString());
 			return;
 		}
 	}
 #endif
+}
+
+Earendil::D3D12GAL::D3D12QueueType Earendil::D3D12GAL::D3D12Queue::GetQueueType() const
+{
+	return QueueType;
 }
 
 constexpr bool Earendil::D3D12GAL::D3D12Queue::IsSupportedCommandListType(D3D12_COMMAND_LIST_TYPE CommandListType)
@@ -62,7 +66,7 @@ constexpr D3D12_COMMAND_LIST_TYPE Earendil::D3D12GAL::D3D12Queue::EarendilToD3D1
 		return D3D12_COMMAND_LIST_TYPE_COPY;
 	default:
 		// Unknown enum value
-		ASSERT(false);
+		UNREACHEABLE();
 		return D3D12_COMMAND_LIST_TYPE_NONE;
 	}
 }
@@ -81,7 +85,7 @@ constexpr std::string_view Earendil::D3D12GAL::D3D12Queue::GetCommandListTypeStr
 		return "Copy"sv;
 	default:
 		// Unknown enum value
-		ASSERT(false);
+		UNREACHEABLE();
 		return "None";
 	}
 }
