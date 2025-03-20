@@ -7,6 +7,9 @@
 
 #include <wrl.h> // ComPtr
 #include <directx/d3dx12.h> // ID3D12Device
+#include <memory> // std::unique_ptr
+
+#include "D3D12Queue.h" // D3D12Queue
 
 
 namespace Earendil::D3D12GAL
@@ -22,9 +25,19 @@ namespace Earendil::D3D12GAL
 		Earendil::Graphics::IGraphicsDevice& GetUnderlyingGraphicsDevice() const override;
 
 		[[nodiscard]] Microsoft::WRL::ComPtr<ID3D12Device> GetD3D12Device() const;
+		[[nodiscard]] Earendil::D3D12GAL::D3D12Queue& GetCopyQueue() const;
+		[[nodiscard]] Earendil::D3D12GAL::D3D12Queue& GetComputeQueue() const;
+		[[nodiscard]] Earendil::D3D12GAL::D3D12Queue& GetDirectQueue() const;
+		[[nodiscard]] Earendil::D3D12GAL::D3D12Queue& GetQueue(Earendil::D3D12GAL::D3D12QueueType Type) const;
 	private:
 		Microsoft::WRL::ComPtr<ID3D12Device> D3D12Device{ nullptr };
 		DXGIGraphicsDevice& GraphicsDevice;
+
+		// Each logical device should own its set of queue of each type
+		std::unique_ptr<Earendil::D3D12GAL::D3D12Queue> CopyQueue{ nullptr };
+		std::unique_ptr<Earendil::D3D12GAL::D3D12Queue> ComputeQueue{ nullptr };
+		std::unique_ptr<Earendil::D3D12GAL::D3D12Queue> DirectQueue{ nullptr };
+
 	};
 }
 
