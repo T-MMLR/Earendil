@@ -6,6 +6,7 @@
 #include <common/EarendilExport.h> // EARENDIL_API
 #include <common/Asserts.h> // ASSERT_N_EQUAL
 #include <common/Result.h> // EmptyResult
+#include <plugin/IPlugin.h> // IPlugin
 
 #include <vector> // std::vector
 #include <cstdint> // size_t
@@ -42,7 +43,7 @@ namespace Earendil::Service
 	public:
 		virtual ~Service() override;
 
-		[[nodiscard]] Earendil::EmptyResult<std::string_view> RegisterImplementation(T *NewImplementation);
+		[[nodiscard]] Earendil::EmptyResult<std::string_view> RegisterImplementation(T *NewImplementation, Earendil::Plugin::IPlugin *Owner = nullptr);
 		[[nodiscard]] Earendil::EmptyResult<std::string_view> UnregisterImplementation(T *Implementation);
 
 	public:
@@ -68,8 +69,9 @@ namespace Earendil::Service
 	}
 
 	template<ServiceInterface T>
-	inline Earendil::EmptyResult<std::string_view> Service<T>::RegisterImplementation(T *NewImplementation)
+	inline Earendil::EmptyResult<std::string_view> Service<T>::RegisterImplementation(T *NewImplementation, Earendil::Plugin::IPlugin *Owner /* = nullptr */)
 	{
+		// TODO : store owner plugin and allow lazy creation of service instance (through factory)
 		ASSERT_N_EQUAL(NewImplementation, nullptr);
 		if (std::find(Implementations.begin(), Implementations.end(), NewImplementation) == Implementations.end())
 		{

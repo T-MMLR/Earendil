@@ -3,19 +3,24 @@
 #ifndef EARENDIL_CORE_GRAPHICS_GRAPHICS_SERVICE_H
 #define EARENDIL_CORE_GRAPHICS_GRAPHICS_SERVICE_H
 
+#include <common/EarendilExport.h> // EARENDIL_API
 #include <service/Service.h>
 #include <graphics/IGraphicsDevice.h> // IGraphicsDevice
+#include <graphics/ResourceFormat.h> // ResourceFormatInfo, ResourceFormat
 #include <app/IPlatformApplication.h> // WindowHandle
+#include <common/Utils.h> // STRINGIFY
 
 #include <iostream> // std::cout
 #include <memory> // std::shared_ptr
 #include <cstddef> // std::size_t
+#include <array> // std::array
 
 namespace Earendil::Graphics
 {
 	class IGraphicsService
 	{
 	public:
+		EARENDIL_API IGraphicsService();
 		virtual ~IGraphicsService() = default;
 
 		/**
@@ -31,9 +36,7 @@ namespace Earendil::Graphics
 		 */
 		virtual void Setup(bool DebugEnabled) = 0;
 		/**
-		 * @brief This is called by the application loop after the call to Setup.
-		 * It can be called more times, if the window changes, if an graphics device changes
-		 * or if the user code requests to use a new graphics device using SetPreferredGraphicsDevice.
+		 * @brief This is called by the application loop after the call to Setup, once per application.
 		 */
 		virtual void Initialize() = 0;
 		virtual void Deinitialize() = 0;
@@ -52,11 +55,24 @@ namespace Earendil::Graphics
 		[[nodiscard]] virtual bool SetWindow(Earendil::App::WindowHandle Window) = 0;
 		[[nodiscard]] virtual bool IsDebugEnabled() const = 0;
 		[[nodiscard]] virtual bool SupportsRuntimeDeviceRemoval() const = 0;
+		/**
+		 * @brief Whether the graphics service supports displays with VRR (VSync off) and tearing.
+		 * @return Tearing/VRR support.
+		 */
+		[[nodiscard]] virtual bool SupportsVariableRefreshRateTearingDisplay() const = 0;
+		[[nodiscard]] EARENDIL_API const Earendil::Graphics::ResourceFormatInfo& GetFormatInfo(Earendil::Graphics::ResourceFormat Format) const;
 
-		[[nodiscard]] static inline const std::string_view GetServiceUniqueName()
+
+		[[nodiscard]] static inline constexpr const std::string_view GetServiceUniqueName()
 		{
 			return "GRAPHICS_SERVICE";
 		}
+
+	protected:
+		EARENDIL_API void SetFormatSupport(Earendil::Graphics::ResourceFormat Format, Earendil::Graphics::ResourceFormatInfo::SupportInfo SupportInfo);
+
+	private:
+		std::array<ResourceFormatInfo, static_cast<std::size_t>(ResourceFormat::NUM)> ResourceFormats;
 	};
 }
 

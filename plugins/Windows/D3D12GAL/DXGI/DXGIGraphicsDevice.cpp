@@ -141,12 +141,12 @@ void Earendil::D3D12GAL::DXGIGraphicsDevice::InitializeDeviceFeatures()
 
 			CachedDeviceFeatures.SupportsShaderStencilRefAccess.Set(FeatureSupport.PSSpecifiedStencilRefSupported());
 			CachedDeviceFeatures.SupportsShaderTypedUAVLoad.Set(FeatureSupport.TypedUAVLoadAdditionalFormats());
-			
 			// TODO : use FeatureSupport.MaxSupportedFeatureLevel()
 #endif
 			// TODO : maybe fallback to the old D3D-style CheckFeatureSupport
 
 			CachedDeviceFeatures.HardwareNodeCount.Set(Device->GetNodeCount());
+			
 
 			return;
 		}

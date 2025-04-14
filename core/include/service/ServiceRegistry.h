@@ -7,6 +7,7 @@
 #include <service/Service.h> // Service
 #include <common/Asserts.h> // ASSERT_N_EQUAL
 #include <common/Logger.h> // LOG_INFO, LOG_ERROR_BREAK
+#include <plugin/CommonPlugin.h> // IPlugin
 
 #include <memory> // std::unique_ptr, std::shared_ptr
 #include <unordered_map> // std::unordered_map
@@ -17,6 +18,7 @@
 #include <functional> // std::function
 #include <algorithm> // std::find
 #include <optional> // std::optional, std::nullopt
+
 
 namespace Earendil::Service
 {
@@ -55,7 +57,7 @@ namespace Earendil::Service
 		bool UnregisterService();
 
 		template<ServiceInterface T, typename ServiceInterfaceImpl>
-		void RegisterImplementation(ServiceInterfaceImpl *NewImplementation);
+		void RegisterImplementation(ServiceInterfaceImpl *NewImplementation, Earendil::Plugin::IPlugin *Owner = nullptr);
 
 		template<ServiceInterface T, typename ServiceInterfaceImpl>
 		void UnregisterImplementation(ServiceInterfaceImpl *Implementation);
@@ -158,14 +160,14 @@ namespace Earendil::Service
 	}
 
 	template<ServiceInterface T, typename ServiceInterfaceImpl>
-	inline void ServiceRegistry::RegisterImplementation(ServiceInterfaceImpl *NewImplementation)
+	inline void ServiceRegistry::RegisterImplementation(ServiceInterfaceImpl *NewImplementation, Earendil::Plugin::IPlugin *Owner /* = nullptr */)
 	{
 		static_assert(std::is_base_of_v<T, ServiceInterfaceImpl>, "The provided implementation type doesn't derive from the type of service interface.");
 		ASSERT_N_EQUAL(NewImplementation, nullptr);
 		// If the service data doesn't exist yet, it will be created
-		const std::shared_ptr<Service<T>> &service{ GetOrCreateService<T>() };
+		const std::shared_ptr<Service<T>>& service{ GetOrCreateService<T>() };
 		ASSERT_N_EQUAL(service, nullptr);
-		Earendil::EmptyResult<std::string_view> res{ service->RegisterImplementation(NewImplementation) };
+		Earendil::EmptyResult<std::string_view> res{ service->RegisterImplementation(NewImplementation, Owner) };
 		if (res.IsError())
 		{
 			LOG_ERROR_BREAK(SERVICE_LOGGER, "Could not register implementation for service '{}' : '{}'.", T::GetServiceUniqueName(), res.ErrorValue());

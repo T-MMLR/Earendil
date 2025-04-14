@@ -22,12 +22,6 @@ void Earendil::D3D12GAL::D3D12GALService::Setup(bool DebugEnabled)
 	this->DebugEnabled = DebugEnabled;
 
 	LOG_INFO(::D3D12GAL::D3D12GAL_LOGGER, "Setting up D3D12 service. Debug enabled : {}.", this->DebugEnabled);
-}
-
-void Earendil::D3D12GAL::D3D12GALService::Initialize()
-{
-	ASSERT_CALLED_ONCE();
-	LOG_INFO(::D3D12GAL::D3D12GAL_LOGGER, "Initializing D3D12 service. Debug enabled : {}.", this->DebugEnabled);
 
 	// --- Agility SDK and debug feature initialization
 
@@ -44,6 +38,7 @@ void Earendil::D3D12GAL::D3D12GALService::Initialize()
 	if (this->DebugEnabled)
 	{
 		InitializeDebugLayer();
+
 		// Initializes this->SupportsDRED
 		TestDREDSupport();
 		if (this->SupportsDRED)
@@ -52,6 +47,14 @@ void Earendil::D3D12GAL::D3D12GALService::Initialize()
 		}
 	}
 #endif
+}
+
+void Earendil::D3D12GAL::D3D12GALService::Initialize()
+{
+	ASSERT_CALLED_ONCE();
+	LOG_INFO(::D3D12GAL::D3D12GAL_LOGGER, "Initializing D3D12 service. Debug enabled : {}.", this->DebugEnabled);
+
+	// --- Full D3D state initialization
 
 	// Initialize all devices, and create D3D12 logical devices
 	InitializeD3DState();
@@ -391,13 +394,13 @@ void Earendil::D3D12GAL::D3D12GALService::InitializeDXGIFactory()
 {
 	ASSERT_EQUAL(Factory, nullptr);
 
-	// TODO : this is not needed anymore
+	// TODO : this is not needed anymore, as it is already done in the calling code
 	// Factory can be non-nullptr, it will be freed
-	if (Factory)
-	{
-		LOG_INFO(::D3D12GAL::D3D12GAL_LOGGER, "DXGI Factory already exists. Deinitializing it before re-initialization.");
-		DeinitializeDXGIFactory();
-	}
+	//if (Factory)
+	//{
+	//	LOG_INFO(::D3D12GAL::D3D12GAL_LOGGER, "DXGI Factory already exists. Deinitializing it before re-initialization.");
+	//	DeinitializeDXGIFactory();
+	//}
 
 #if DXGI_MAX_VERSION >= 3
 	IDXGIFactory2 *factory{ nullptr };
@@ -447,6 +450,26 @@ void Earendil::D3D12GAL::D3D12GALService::InitializeDXGIFactory()
 			}
 		}
 #endif
+
+#if DXGI_MAX_VERSION >= 5
+		ComPtr<IDXGIFactory5> factory_5{ nullptr };
+		if (SUCCEEDED(Factory->QueryInterface(IID_PPV_ARGS(factory_5.GetAddressOf()))))
+		{
+			if (FAILED(factory_5->CheckFeatureSupport(DXGI_FEATURE_PRESENT_ALLOW_TEARING, &DXGISupportsTearing, sizeof(DXGISupportsTearing))))
+			{
+				// Do not log failure here, this happens normally
+				DXGISupportsTearing = false;
+			}
+		}
+		else
+		{
+			DXGISupportsTearing = false;
+		}
+#else
+		DXGISupportsTearing = false;
+#endif
+
+		LOG_INFO(::D3D12GAL::D3D12GAL_LOGGER, "Display tearing is supported : {}.", DXGISupportsTearing);
 
 		EnumerateAdapters();
 	}
@@ -615,6 +638,7 @@ void Earendil::D3D12GAL::D3D12GALService::DeinitializeDXGIFactory()
 	Adapters.clear();
 	PreferredAdapter = nullptr;
 	UsedAdapter = nullptr;
+	DXGISupportsTearing = false;
 
 	if (Factory)
 	{
@@ -828,6 +852,24 @@ bool Earendil::D3D12GAL::D3D12GALService::QueryAdapterChanged()
 
 	// The old way of signaling an application to re-enumerate adapters is when IsCurrent returns false, the factory should be re-created
 	return !Factory->IsCurrent();
+}
+
+bool Earendil::D3D12GAL::D3D12GALService::SupportsVariableRefreshRateTearingDisplay() const
+{
+	// This shouldn't be called while the factory isn't created yet
+	ASSERT_N_EQUAL(Factory, nullptr);
+	return DXGISupportsTearing;
+}
+
+void Earendil::D3D12GAL::D3D12GALService::InitializeResourceFormats()
+{
+	using namespace Earendil::Graphics;
+
+#define D3D12GAL_DEFINE_SUPPORT(EnumValue, BytesPerBlock, BlockX, BlockY, BlockZ, sRGB, TypeCompat, Usages) SetFormatSupport((EnumValue), Earendil::Graphics::ResourceFormatInfo::SupportInfo{ (BytesPerBlock), (BlockX), (BlockY), (BlockZ), (sRGB), (TypeCompat), (Usages) })
+
+	D3D12GAL_DEFINE_SUPPORT(ResourceFormat::R8, 1, 1, 1, 1, false, ValueTypeFlags::ALL_INT, ResourceFormatUsageFlags::TEXTURE_ALL);
+
+#undef D3D12GAL_DEFINE_SUPPORT
 }
 
 bool Earendil::D3D12GAL::D3D12GALService::SupportsRuntimeDeviceRemoval() const

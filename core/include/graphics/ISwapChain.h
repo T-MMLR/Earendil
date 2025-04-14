@@ -1,0 +1,271 @@
+#pragma once
+
+#ifndef EARENDIL_CORE_GRAPHICS_IGRAPHICS_SWAP_CHAIN_H
+#define EARENDIL_CORE_GRAPHICS_IGRAPHICS_SWAP_CHAIN_H
+
+#include <common/EarendilExport.h> // EARENDIL_API
+#include <graphics/DisplayMode.h> // ScreenMode
+
+#include <memory> // std::shared_ptr, std::weak_ptr
+#include <cstddef> // std::size_t
+#include <optional> // std::optional
+
+#include <app/IPlatformApplication.h> // Earendil::App::WindowHandle
+
+
+namespace Earendil::Graphics
+{
+	class IGraphicsOutputDevice;
+
+	enum class SwapChainPresentType
+	{
+		/**
+		 * @brief Bit-block transfer, discard backbuffer content after Present (even if multiple backbuffers).
+		 * This should be the most efficient bit-block transfer on most platforms.
+		 * HDR content will be clipped to [0 ; 1] SDR.
+		 */
+		SWAP_BITBLT_DISCARD_BACK,
+		/**
+		 * @brief Bit-block transfer, keep backbuffer content after Present.
+		 * This may not be the most efficient bit-block transfer on most platforms.
+		 * This will ensure that all backbuffers will be presented in order.
+		 * HDR content will be clipped to [0 ; 1] SDR.
+		 */
+		SWAP_BITBLT_PERSIST_BACK,
+		/**
+		 * @brief Flip models are not compatible with multisampled backbuffers, and are generally more
+		 * efficient to Present than bit-block equivalents.
+		 * Flip models will correctly display HDR if posible.
+		 * Displays first and discard all backbuffer content after Present (even if multiple backbuffers).
+		 *
+		 * D3D12 : equivalent to DXGI_SWAP_EFFECT_FLIP_DISCARD
+		 * Vulkan : equivalent to VK_PRESENT_MODE_IMMEDIATE_KHR (doesn't wait for vblank, may introduce tearing)
+		 */
+		SWAP_FLIP_DISCARD_BACK,
+		/**
+		 * @brief Flip models are not compatible with multisampled backbuffers, and are generally more
+		 * efficient to Present than bit-block equivalents.
+		 * Flip models will correctly display HDR if posible.
+		 * 
+		 * Displays backbuffers in order.
+		 * 
+		 * 
+		 * D3D12 : equivalent to DXGI_SWAP_EFFECT_FLIP_SEQUENTIAL
+		 * Vulkan : equivalent to VK_PRESENT_MODE_FIFO_KHR (waits for vblank, draws backbuffer in order)
+		 * VK_PRESENT_MODE_MAILBOX_KHR (waits for vblank, may drop frames to draw the latest backbuffer entry)
+		 */
+		SWAP_FLIP_PERSIST_BACK
+	};
+
+	/**
+	 * @brief Equivalent of DXGI_SCALING in D3D and VkPresentScalingFlagBitsEXT in Vulkan.
+	 */
+	enum class SwapChainScalingMode
+	{
+		/**
+		 * @brief Try to display the backbuffer's content without any scaling (one to one).
+		 * By default, the backbuffer should be displayed, aligned with the top left corner of the output.
+		 * The rest of the non-covered presentation area will be filled the swapchain's background color.
+		 * D3D : DXGI_SCALING_NONE
+		 * Vulkan : VK_PRESENT_SCALING_ONE_TO_ONE_BIT_EXT
+		 */
+		NO_STRETCH,
+		/**
+		 * @brief Stretch the backbuffer's content to fit the output size.
+		 * If the aspect ratios don't match, the image might appear stretched non-uniformly.
+		 * D3D : DXGI_SCALING_STRETCH
+		 * Vulkan : VK_PRESENT_SCALING_STRETCH_BIT_EXT
+		 */
+		STRETCH_TO_FIT,
+		/**
+		 * @brief Try to scale the backbuffer's content to fit the output size, while maintaining
+		 * aspect ratio, placing the image at the center of the screen.
+		 * Can insert black bars to fill the rest of the output.
+		 * D3D : DXGI_SCALING_ASPECT_RATIO_STRETCH
+		 * Vulkan : VK_PRESENT_SCALING_ASPECT_RATIO_STRETCH_BIT_EXT
+		 */
+		STRETCH_MAINTAIN_ASPECT_RATIO,
+	};
+
+	enum class SwapChainAlphaMode
+	{
+		/**
+		 * @brief The color components are expected to be pre-multiplied by the alpha component.
+		 * 
+		 * D3D (see DXGI_SWAP_CHAIN_DESC1) : DXGI_ALPHA_MODE::DXGI_ALPHA_MODE_PREMULTIPLIED
+		 * Vulkan : VkCompositeAlphaFlagBitsKHR::VK_COMPOSITE_ALPHA_PRE_MULTIPLIED_BIT_KHR
+		 */
+		PREMULTIPLED,
+		/**
+		 * @brief Regular alpha blending. The color components will be multiplied by the alpha component
+		 * by the system compositor.
+		 *
+		 * D3D (see DXGI_SWAP_CHAIN_DESC1) : DXGI_ALPHA_MODE::DXGI_ALPHA_MODE_STRAIGHT
+		 * Vulkan : VkCompositeAlphaFlagBitsKHR::VK_COMPOSITE_ALPHA_POST_MULTIPLIED_BIT_KHR
+		 */
+		ALPHA_BLENDING,
+		/**
+		 * @brief Ignores the alpha value and treats the backbuffer as opaque (alpha = 1.0) during Present.
+		 *
+		 * D3D (see DXGI_SWAP_CHAIN_DESC1) : DXGI_ALPHA_MODE::DXGI_ALPHA_MODE_IGNORE
+		 * Vulkan : VkCompositeAlphaFlagBitsKHR::VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR
+		 */
+		IGNORE_ALPHA
+	};
+
+	/**
+	 * @brief A struct that holds all the settings required to set up the buffers of a swap chain.
+	 * Can be used during swap chain creation or buffer resizing.
+	 */
+	struct SwapChainBufferSettings
+	{
+	public:
+		/**
+		 * @brief The width of all the buffers in the swap chain, in pixels.
+		 * Some platforms may allow this value to be 0, to indicate that the buffer width
+		 * should match that of the window.
+		 */
+		std::size_t Width;
+		/**
+		 * @brief The height of all the buffers in the swap chain, in pixels.
+		 * Some platforms may allow this value to be 0, to indicate that the buffer height
+		 * should match that of the window.
+		 */
+		std::size_t Height;
+		/**
+		 * @brief Numbers of buffer in the swap chain. Must be at least 1.
+		 */
+		std::size_t BufferCount;
+	};
+
+	enum class SwapChainCreationFlags : std::uint8_t
+	{
+		NONE = 0,
+		/**
+		 * @brief Prevents the system from applying a rotation to the fullscreen backbuffer when presenting to
+		 * a rotated output. This only applies to fullscreen and implies that rotation is handled on the application
+		 * side (pre-rotation, the backbuffer can be displayed "as is").
+		 */
+		NO_FULLSCREEN_ROTATION = 1,
+		/**
+		 * @brief Allow the swap chain to change the fullscreen state after creation.
+		 */
+		ALLOW_CHANGE_FULLSCREEN_STATE = 1 << 1,
+		/**
+		 * @brief
+		 * 
+		 * D3D : DXGI_SWAP_CHAIN_FLAG_RESTRICTED_CONTENT, DXGI_SWAP_CHAIN_FLAG_HW_PROTECTED
+		 * Forces SWAP_FLIP_PERSIST_BACK.
+		 * Vulkan : VkSwapchainCreateFlagBitsKHR::VK_SWAPCHAIN_CREATE_PROTECTED_BIT_KHR 
+		 */
+		USE_HARDWARE_PROTECTION = 1 << 2,
+		/**
+		 * @brief Makes the presented content unavailable to duplicated displays, recording softwares and remote connections.
+		 * 
+		 * D3D : DXGI_SWAP_CHAIN_FLAG_DISPLAY_ONLY (and SetWindowDisplayAffinity with WDA_MONITOR if windowed)
+		 */
+		DISALLOW_DUPLICATION = 1 << 3,
+		/**
+		 * @brief Forces the swap chain to wait for Present to finish before queueing new frame in the backbuffer.
+		 * Sets up an event that can be used to notify to start rendering once it's ready.
+		 * 
+		 * Avoids the typical latency between rendering a frame and actually displaying it.
+		 * 
+		 * D3D : DXGI_SWAP_CHAIN_FLAG_FRAME_LATENCY_WAITABLE_OBJECT, with IDXGISwapChain2::SetMaximumFrameLatency and IDXGISwapChain2::GetFrameLatencyWaitableObject
+		 */
+		WAIT_FOR_PRESENT = 1 << 4,
+		/**
+		 * @brief Create an overlay swap chain (in case of multi-plane rendering).
+		 * See IGraphicsOutputDevice::SupportsHardwareMultiplaneOverlayComposition
+		 * 
+		 * D3D : DXGI_SWAP_CHAIN_FLAG_FOREGROUND_LAYER, with CoreWindow, check support with IDXGIOutput2::SupportsOverlays
+		 */
+		OVERLAY = 1 << 5,
+	};
+
+	/**
+	 * @brief 
+	 * 
+	 * D3D : DXGI_USAGE
+	 * Vulkan : VkImageUsageFlagBits
+	 */
+	enum class ResourceUsageFlags
+	{
+		BACK_BUFFER,
+		RENDER_TARGET_ATTACHMENT,
+		UAV,
+		SHADER_INPUT
+		// D3D : DXGI_USAGE_SHARED
+		// SHARED,
+	};
+
+	/**
+	 * @brief Equivalent of DXGI_SWAP_CHAIN_DESC/DXGI_SWAP_CHAIN_DESC1 in D3D.
+	 * 
+	 * Stereo is not supported.
+	 */
+	struct SwapChainCreationSettings
+	{
+	public:
+		SwapChainBufferSettings BufferSettings;
+		// TODO : image format
+		// TODO : multisample settings (for bitblt only)
+		// TODO : backbuffer(s) usage flags
+		SwapChainScalingMode Scaling;
+		SwapChainPresentType PresentType;
+		std::optional<SwapChainAlphaMode> Alpha;
+		SwapChainCreationFlags CreationFlags;
+		bool AllowTearingIfSupported;
+	};
+
+	class EARENDIL_API ISwapChain
+	{
+	public:
+		virtual ~ISwapChain() = default;
+		/**
+		 * @brief Sets a specific screen mode (such as fullscreen or windowed) on TargetDevice or the current output device (if TargetDevice is nullptr).
+		 * The swap chain must have been created with SwapChainCreationFlags::ALLOW_CHANGE_FULLSCREEN_STATE.
+		 * @param FullScreenMode The new screen mode.
+		 * @param TargetDevice The target output device. If nullptr (default), it should use the current output device.
+		 */
+		virtual void SetFullScreenState(ScreenMode FullScreenMode, std::shared_ptr<IGraphicsOutputDevice> TargetDevice = nullptr) = 0;
+		virtual ScreenMode GetFullScreenState() const = 0;
+		/**
+		 * @brief Gets the output device that contains the majority of the window (if the window covers several outputs).
+		 * @return The output device, or nullptr if the currently rendering to an offscreen composition surface.
+		 */
+		virtual std::weak_ptr<IGraphicsOutputDevice> GetCurrentMajorOutputDevice() const = 0;
+
+		/**
+		 * @return The number of times Present has been called.
+		 */
+		virtual std::size_t GetPresentCount() const = 0;
+
+		virtual void SetMonitorRotation(MonitorRotation NewRotation) = 0;
+
+		virtual MonitorRotation GetMonitorRotation() = 0;
+
+		virtual std::size_t GetBackbufferIndex() const = 0;
+
+		/**
+		 * @return The window being rendered to or nullptr if rendering to an offscreen composition surface.
+		 */
+		virtual Earendil::App::WindowHandle GetAssociatedWindow() const = 0;
+
+		/**
+		 * @return true if rendering to a valid output (screen), false if rendering to an offscreen composition surface.
+		 */
+		virtual bool IsRenderingDirectlyToOutput() const
+		{
+			return !GetCurrentMajorOutputDevice().expired() || GetAssociatedWindow() == nullptr;
+		}
+
+		virtual void ResizeSwapChain(const SwapChainBufferSettings& NewSettings) = 0;
+
+		// TODO : add a getter for the nth buffer
+		// TODO : add a setter and getter for background color
+		// TODO : add a getter SupportsTearing() or at least pass it from logical device
+	};
+}
+
+#endif // EARENDIL_CORE_GRAPHICS_IGRAPHICS_SWAP_CHAIN_H

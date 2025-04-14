@@ -28,6 +28,9 @@ namespace Earendil::D3D12GAL
 		COPY
 	};
 
+	/**
+	 * @brief A utility wrapper class to simplify the use of D3D12 command queues.
+	 */
 	class D3D12Queue final
 	{
 	public:
@@ -63,6 +66,9 @@ namespace Earendil::D3D12GAL
 		[[nodiscard]] static constexpr std::string_view GetCommandListTypeString(D3D12QueueType Type);
 	
 	private:
+		/**
+		 * @brief The underlying D3D12 command queue.
+		 */
 		Microsoft::WRL::ComPtr<ID3D12CommandQueue> Queue{ nullptr };
 		D3D12QueueType QueueType;
 		D3D12GraphicsLogicalDevice& Device;

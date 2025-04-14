@@ -4,6 +4,7 @@
 #define EARENDIL_PLUGINS_D3D12_GAL_SERVICE_H
 
 #include <graphics/IGraphicsService.h>
+#include <graphics/ResourceFormat.h> // ResourceFormatInfo, ResourceFormat
 #include <vector> // std::vector
 #include <memory> // std::shared_ptr
 #include <wrl.h> // ComPtr
@@ -27,17 +28,20 @@ namespace Earendil::D3D12GAL
 		void Initialize() override;
 		void Deinitialize() override;
 		void BeforeRenderFrame() override;
-		std::shared_ptr<Earendil::Graphics::IGraphicsDevice> GetGraphicsDeviceByIndex(std::size_t Index) const override;
-		std::shared_ptr<Earendil::Graphics::IGraphicsDevice> GetSoftwareGraphicsDevice() const override;
-		std::size_t GetGraphicsDevicesCount() const override;
+		[[nodiscard]] std::shared_ptr<Earendil::Graphics::IGraphicsDevice> GetGraphicsDeviceByIndex(std::size_t Index) const override;
+		[[nodiscard]] std::shared_ptr<Earendil::Graphics::IGraphicsDevice> GetSoftwareGraphicsDevice() const override;
+		[[nodiscard]] std::size_t GetGraphicsDevicesCount() const override;
 		void SetPreferredGraphicsDevice(std::shared_ptr<Earendil::Graphics::IGraphicsDevice> GraphicsDevice) override;
-		Earendil::App::WindowHandle GetWindow() const override;
-		bool SetWindow(Earendil::App::WindowHandle Window) override;
-		bool IsDebugEnabled() const override;
+		[[nodiscard]] Earendil::App::WindowHandle GetWindow() const override;
+		[[nodiscard]] bool SetWindow(Earendil::App::WindowHandle Window) override;
+		[[nodiscard]] bool IsDebugEnabled() const override;
 		// TODO : test with DXGIAdapterRemovalSupportTest (https://github.com/microsoft/DirectX-Graphics-Samples/tree/master/Tools/DXGIAdapterRemovalSupportTest)
-		bool SupportsRuntimeDeviceRemoval() const override;
+		[[nodiscard]] bool SupportsRuntimeDeviceRemoval() const override;
+		[[nodiscard]] bool SupportsVariableRefreshRateTearingDisplay() const override;
 
 	private:
+		void InitializeResourceFormats();
+
 		// Application Initialization methods
 		void InitializeAgilitySDK(); // Called once per application
 		void InitializeDebugLayer(); // Called once per application
@@ -109,6 +113,12 @@ namespace Earendil::D3D12GAL
 		 * IDXGIFactory1 support is assumed.
 		 */
 		Microsoft::WRL::ComPtr<IDXGIFactory1> Factory{ nullptr };
+		/**
+		 * @brief Whether the display supports tearing.
+		 * It is required for variable refresh rate displays (VSync off).
+		 * DXGI 1.5+.
+		 */
+		bool DXGISupportsTearing{ false };
 		std::vector<std::shared_ptr<DXGIGraphicsDevice>> Adapters{};
 
 		/**
@@ -137,7 +147,7 @@ namespace Earendil::D3D12GAL
 		HANDLE AdaptersChangedEvent{ INVALID_HANDLE_VALUE };
 		DWORD AdaptersChangedEventToken{ 0 };
 #endif
-	};
+};
 }
 
 #endif // EARENDIL_PLUGINS_D3D12_GAL_SERVICE_H

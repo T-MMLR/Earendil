@@ -1,0 +1,11 @@
+#pragma once
+
+#ifndef EARENDIl_CORE_COMMON_UTILS_H
+#define EARENDIl_CORE_COMMON_UTILS_H
+
+#define STRINGIFY_(S) #S
+#define STRINGIFY(S) STRINGIFY_(S)
+#define CONCAT_(L, R) L##R
+#define CONCAT(L, R) CONCAT_(L, R)
+
+#endif // EARENDIl_CORE_COMMON_UTILS_H

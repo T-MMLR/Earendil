@@ -23,6 +23,52 @@ namespace Earendil::Graphics
 		INTERLACED_LOWER_FIRST,
 	};
 
+	enum class ScreenMode
+	{
+		FULLSCREEN,
+		WINDOWED
+	};
+
+	/**
+	 * @brief Clockwise image rotation on monitor.
+	 * Maps to DXGI_MODE_ROTATION for DirectX and VkSurfaceTransformFlagBitsKHR for Vulkan for example.
+	 */
+	enum class MonitorRotation
+	{
+		ROTATION_IDENTITY,
+		ROTATION_90_DEG_CLOCKWISE,
+		ROTATION_180_DEG_CLOCKWISE,
+		ROTATION_270_DEG_CLOCKWISE
+	};
+
+	/**
+	 * @brief In platform-specific units, which might depend on DPI.
+	 */
+	struct DesktopRect
+	{
+	public:
+		std::int32_t MinCornerX, MinCornerY, MaxCornerX, MaxCornerY;
+
+		[[nodiscard]] constexpr std::int32_t GetWidth() const
+		{
+			ASSERT(MaxCornerX >= MinCornerX);
+			return MaxCornerX - MinCornerX;
+		}
+
+		[[nodiscard]] constexpr std::int32_t GetHeight() const
+		{
+			ASSERT(MaxCornerY >= MinCornerY);
+			return MaxCornerY - MinCornerY;
+		}
+
+		[[nodiscard]] constexpr std::int32_t GetArea() const
+		{
+			return GetWidth() * GetHeight();
+		}
+	};
+
+	using MonitorHandle = void *;
+
 	/**
 	 * @brief POD representing an IGraphicsOutputDevice supported display mode.
 	 * Corresponding DXGI struct : DXGI_MODE_DESC.

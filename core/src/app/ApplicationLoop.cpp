@@ -18,6 +18,8 @@ EARENDIL_API void Earendil::App::ApplicationLoop::OnApplicationLoopInitialize()
 
 	ASSERT_EQUAL(GraphicsService, nullptr);
 
+	LOG_INFO(EARENDIL_LOGGER, "Application loop initialization.");
+
 	GraphicsService = Earendil::Service::ServiceRegistry::GetInstance().GetOrCreateService<Earendil::Graphics::IGraphicsService>();
 
 	ASSERT_N_EQUAL(GraphicsService, nullptr);
@@ -35,12 +37,17 @@ EARENDIL_API void Earendil::App::ApplicationLoop::OnApplicationLoopInitialize()
 
 	if (GAL)
 	{
-		Earendil::Logger::GetLoggerInstance(EARENDIL_LOGGER)->info("Chosen graphics API : {}.", GAL->GetAPIName());
+		LOG_INFO(EARENDIL_LOGGER, "Chosen graphics API : {}.", GAL->GetAPIName());
 
 		GAL->Setup(true);
 		GAL->Initialize();
 	}
-	// TODO : log error
+	else
+	{
+		LOG_ERROR_BREAK(EARENDIL_LOGGER, "No valid IGraphicsService implementation plugin found. Aborting application.");
+		PlatformApp.RequestTermination(EXIT_FAILURE);
+		return;
+	}
 }
 
 EARENDIL_API void Earendil::App::ApplicationLoop::OnBeforeRenderFrame()

@@ -25,19 +25,24 @@ namespace Earendil::D3D12GAL
 		explicit DXGIOutputDevice(Microsoft::WRL::ComPtr<IDXGIOutput> Output);
 
 		// Inherited via IGraphicsOutputDevice
-		std::string GetName() const override;
-		Earendil::Graphics::MonitorHandle GetConnectedMonitor() const override;
-		Earendil::Graphics::MonitorRotation GetMonitorRotation() const override;
+		[[nodiscard]] std::string GetName() const override;
+		[[nodiscard]] Earendil::Graphics::MonitorHandle GetConnectedMonitor() const override;
+		[[nodiscard]] Earendil::Graphics::MonitorRotation GetMonitorRotation() const override;
 		void WaitForVBlank() const override;
-
+		[[nodiscard]] bool SupportsHardwareMultiplaneOverlayComposition() const override;
+		[[nodiscard]] Earendil::Graphics::DesktopRect GetDesktopRect() const override;
+		[[nordiscard]] bool IsCurrentlyActive() const override;
 	private:
 		void InitializeOutputProperties();
 
 	private:
 		Microsoft::WRL::ComPtr<IDXGIOutput> Output{ nullptr };
 		std::string OutputName{};
+		Earendil::Graphics::DesktopRect DesktopRect;
+		bool Active{ false };
 		Earendil::Graphics::MonitorHandle OutputMonitor{ nullptr };
 		Earendil::Graphics::MonitorRotation OutputDisplayRotation{ Earendil::Graphics::MonitorRotation::ROTATION_IDENTITY };
+		bool SupportsMPOHardwareComposition{ false };
 	};
 }
 

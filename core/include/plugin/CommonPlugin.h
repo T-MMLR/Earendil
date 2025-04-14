@@ -6,6 +6,8 @@
 #include <common/CommonDefines.h>
 #include <common/Result.h> // Result
 
+#include <common/Utils.h> // STRINGIFY, CONCAT
+
 #include <stdint.h> // int32_t
 #include <string> // std::string
 #include <string_view> // std::string_view
@@ -65,11 +67,6 @@ namespace Earendil::Plugin
 // TODO : make this multi-platform !
 #define DLLEXPORT __declspec(dllexport)
 #define DLLIMPORT __declspec(dllimport)
-
-#define STRINGIFY_(S) #S
-#define STRINGIFY(S) STRINGIFY_(S)
-#define CONCAT_(L, R) L##R
-#define CONCAT(L, R) CONCAT_(L, R)
 
 #define EARENDIL_PLUGIN_SYMBOL_PREFIX EARENDIL_GENERATED_
 #define EARENDIL_PLUGIN_SYMBOL_GET_NAME CONCAT(EARENDIL_PLUGIN_SYMBOL_PREFIX, GetPluginName)
