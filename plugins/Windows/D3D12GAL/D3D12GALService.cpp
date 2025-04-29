@@ -867,7 +867,7 @@ void Earendil::D3D12GAL::D3D12GALService::InitializeResourceFormats()
 
 #define D3D12GAL_DEFINE_SUPPORT(EnumValue, BytesPerBlock, BlockX, BlockY, BlockZ, sRGB, TypeCompat, Usages) SetFormatSupport((EnumValue), Earendil::Graphics::ResourceFormatInfo::SupportInfo{ (BytesPerBlock), (BlockX), (BlockY), (BlockZ), (sRGB), (TypeCompat), (Usages) })
 
-	D3D12GAL_DEFINE_SUPPORT(ResourceFormat::R8, 1, 1, 1, 1, false, ValueTypeFlags::ALL_INT, ResourceFormatUsageFlags::TEXTURE_ALL);
+	D3D12GAL_DEFINE_SUPPORT(ResourceFormat::R8, 1, 1, 1, 1, false, ValueTypeFlags::INT_ALL, ResourceFormatUsageFlags::TEXTURE_ALL);
 
 #undef D3D12GAL_DEFINE_SUPPORT
 }

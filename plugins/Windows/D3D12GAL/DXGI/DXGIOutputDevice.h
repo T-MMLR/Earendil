@@ -31,7 +31,7 @@ namespace Earendil::D3D12GAL
 		void WaitForVBlank() const override;
 		[[nodiscard]] bool SupportsHardwareMultiplaneOverlayComposition() const override;
 		[[nodiscard]] Earendil::Graphics::DesktopRect GetDesktopRect() const override;
-		[[nordiscard]] bool IsCurrentlyActive() const override;
+		[[nodiscard]] bool IsCurrentlyActive() const override;
 	private:
 		void InitializeOutputProperties();
 

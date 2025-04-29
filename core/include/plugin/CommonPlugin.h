@@ -3,7 +3,7 @@
 #ifndef EARENDIL_CORE_PLUGIN_COMMON_PLUGIN_H
 #define EARENDIL_CORE_PLUGIN_COMMON_PLUGIN_H
 
-#include <common/CommonDefines.h>
+#include <common/CommonDefines.h> // EARENDIL_PLATFORM_WINDOWS
 #include <common/Result.h> // Result
 
 #include <common/Utils.h> // STRINGIFY, CONCAT
@@ -65,8 +65,32 @@ namespace Earendil::Plugin
 }
 
 // TODO : make this multi-platform !
-#define DLLEXPORT __declspec(dllexport)
-#define DLLIMPORT __declspec(dllimport)
+// Inspiration : https://atomheartother.github.io/c++/2018/07/12/CPPDynLib.html
+
+#if defined(EARENDIL_PLATFORM_WINDOWS)
+	#if defined(_MSC_VER)
+		#define PLUGIN_EXPORT __declspec(dllexport)
+	#elif defined(__GNUC__)
+		// See : https://gcc.gnu.org/onlinedocs/gcc/Microsoft-Windows-Function-Attributes.html
+		// This should be equivalent to __declspec(dllexport), both imply visibility "default"
+		#define PLUGIN_EXPORT __attribute__((dllexport))
+	#else
+		#define PLUGIN_EXPORT /* none */
+	#endif
+
+	#if defined(_MSC_VER)
+		#define PLUGIN_IMPORT __declspec(dllimport)
+	#elif defined(__GNUC__)
+		// See : https://gcc.gnu.org/onlinedocs/gcc/Microsoft-Windows-Function-Attributes.html
+		// This should be equivalent to __declspec(dllimport), both imply visibility "default"
+		#define PLUGIN_IMPORT __attribute__((dllimport))
+	#else
+		#define PLUGIN_IMPORT /* none */
+	#endif
+#else
+	#define PLUGIN_EXPORT __attribute__((visibility("default")))
+	#define PLUGIN_IMPORT
+#endif
 
 #define EARENDIL_PLUGIN_SYMBOL_PREFIX EARENDIL_GENERATED_
 #define EARENDIL_PLUGIN_SYMBOL_GET_NAME CONCAT(EARENDIL_PLUGIN_SYMBOL_PREFIX, GetPluginName)
@@ -79,19 +103,19 @@ namespace Earendil::Plugin
 
 #define EARENDIL_PLUGIN(PluginClass) \
 	static_assert(std::is_base_of_v<Earendil::Plugin::IPlugin, PluginClass>, #PluginClass" doesn't derive from IPlugin."); \
-	extern "C" DLLEXPORT const char* EARENDIL_PLUGIN_SYMBOL_GET_NAME() \
+	extern "C" PLUGIN_EXPORT const char* EARENDIL_PLUGIN_SYMBOL_GET_NAME() \
 	{ \
 		return #PluginClass; \
 	} \
 	\
 	static_assert(std::is_same_v<decltype(&EARENDIL_PLUGIN_SYMBOL_GET_NAME), Earendil::Plugin::PluginGetNameFunction>); \
-	extern "C" DLLEXPORT int32_t EARENDIL_PLUGIN_SYMBOL_GET_VERSION() \
+	extern "C" PLUGIN_EXPORT int32_t EARENDIL_PLUGIN_SYMBOL_GET_VERSION() \
 	{ \
 		return EARENDIL_VERSION; \
 	} \
 	\
 	static_assert(std::is_same_v<decltype(&EARENDIL_PLUGIN_SYMBOL_GET_VERSION), Earendil::Plugin::PluginGetVersionFunction>); \
-	extern "C" DLLEXPORT Earendil::Plugin::IPlugin* EARENDIL_PLUGIN_SYMBOL_PLUGIN_INSTANCE_FACTORY() \
+	extern "C" PLUGIN_EXPORT Earendil::Plugin::IPlugin* EARENDIL_PLUGIN_SYMBOL_PLUGIN_INSTANCE_FACTORY() \
 	{ \
 		return new PluginClass(); \
 	} \

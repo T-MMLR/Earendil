@@ -57,6 +57,17 @@ namespace Earendil::Graphics
 		NUM
 	};
 
+	/**
+	 * @brief Flags that represent different value types supported by a specific format.
+	 * INT = integer
+	 * FLOAT = floating-point
+	 * NORM = normalized integer (fixed-point [-1.0 ; 1.0])
+	 * 
+	 * S/U prefixes : Signed or Unsigned (mutually exclusive)
+	 * 
+	 * 
+	 * See : https://learn.microsoft.com/en-us/windows/win32/direct3d10/d3d10-graphics-programming-guide-resources-data-conversion
+	 */
 	enum class ValueTypeFlags : std::uint8_t
 	{
 		UINT = 1,
@@ -67,9 +78,9 @@ namespace Earendil::Graphics
 		DEPTH = 1 << 5,
 		STENCIL = 1 << 6,
 
-		ALL_INT = UINT | SINT,
-		ALL_NORM = UNORM | SNORM,
-		ALL_NUMERIC = ALL_INT | ALL_NORM | FLOAT,
+		INT_ALL = UINT | SINT,
+		NORM_ALL = UNORM | SNORM,
+		NUMERIC_ALL = INT_ALL | NORM_ALL | FLOAT,
 		DEPTH_STENCIL = DEPTH | STENCIL,
 
 		MAX,
