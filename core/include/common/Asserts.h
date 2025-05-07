@@ -40,7 +40,7 @@
 #define PANIC() std::terminate()
 
 #if defined(__GNUC__) || defined(__GNUG__) || defined(__clang__)
-	#define BREAK_DEBUG() __builtin_unreachable()
+	#define UNREACHEABLE() __builtin_unreachable()
 #elif defined(_MSC_VER)
 	#define UNREACHEABLE() __assume(0) // MSCVC unreacheable compiler hint
 #else

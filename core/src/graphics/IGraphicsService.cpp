@@ -42,3 +42,12 @@ EARENDIL_API void Earendil::Graphics::IGraphicsService::SetFormatSupport(Earendi
 	ASSERT(!Info.IsSupported());
 	Info.SetSupportInfo(SupportInfo);
 }
+
+EARENDIL_API void Earendil::Graphics::IGraphicsService::ResetAllFormatSupports()
+{
+	for (ResourceFormatInfo& info : ResourceFormats)
+	{
+		info.ResetSupportInfo();
+	}
+	return ;
+}

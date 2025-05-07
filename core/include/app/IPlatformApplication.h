@@ -46,8 +46,8 @@ namespace Earendil::App
 		EARENDIL_API virtual void RequestTermination(int ExitCode, bool Instant = false) = 0;
 		[[nodiscard]] EARENDIL_API virtual WindowHandle GetWindowHandle() const = 0;
 
-		[[nodiscard]] EARENDIL_API virtual Earendil::Plugin::PluginManager &GetPluginManager() { return PluginManager; };
-		[[nodiscard]] EARENDIL_API virtual const Earendil::Plugin::PluginManager &GetPluginManager() const { return PluginManager; };
+		[[nodiscard]] EARENDIL_API virtual Earendil::Plugin::PluginManager& GetPluginManager() { return PluginManager; };
+		[[nodiscard]] EARENDIL_API virtual const Earendil::Plugin::PluginManager& GetPluginManager() const { return PluginManager; };
 	private:
 		const CommandLine& CommandLineArguments;
 		Earendil::Plugin::PluginManager PluginManager;

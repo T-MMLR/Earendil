@@ -17,13 +17,14 @@ namespace Earendil::Plugin
 {
 	class IPlugin;
 
+	// In the future, this would allow auto discovery of plugins of specific known types
 	enum class PluginUsageFlags : int32_t
 	{
-		
+		// GraphicsService
 	};
 
 	/**
-	 * @brief Opaque type for a platform-specific handle to a loaded plugin (DLL on windows, DSO on Linux, etc.)
+	 * @brief Opaque type for a platform-specific handle to a loaded plugin (DLL on windows, DSO on Linux, etc.).
 	 */
 	using LibraryHandle = void *;
 	/**
@@ -64,13 +65,10 @@ namespace Earendil::Plugin
 
 }
 
-// TODO : make this multi-platform !
-// Inspiration : https://atomheartother.github.io/c++/2018/07/12/CPPDynLib.html
-
 #if defined(EARENDIL_PLATFORM_WINDOWS)
 	#if defined(_MSC_VER)
 		#define PLUGIN_EXPORT __declspec(dllexport)
-	#elif defined(__GNUC__)
+	#elif defined(__GNUC__) || defined(__GNUG__)
 		// See : https://gcc.gnu.org/onlinedocs/gcc/Microsoft-Windows-Function-Attributes.html
 		// This should be equivalent to __declspec(dllexport), both imply visibility "default"
 		#define PLUGIN_EXPORT __attribute__((dllexport))
@@ -80,7 +78,7 @@ namespace Earendil::Plugin
 
 	#if defined(_MSC_VER)
 		#define PLUGIN_IMPORT __declspec(dllimport)
-	#elif defined(__GNUC__)
+	#elif defined(__GNUC__) || defined(__GNUG__)
 		// See : https://gcc.gnu.org/onlinedocs/gcc/Microsoft-Windows-Function-Attributes.html
 		// This should be equivalent to __declspec(dllimport), both imply visibility "default"
 		#define PLUGIN_IMPORT __attribute__((dllimport))

@@ -40,6 +40,9 @@ namespace Earendil::D3D12GAL
 		[[nodiscard]] bool SupportsVariableRefreshRateTearingDisplay() const override;
 
 	private:
+		/**
+		 * @brief Fills the support info for all needed resource formats.
+		 */
 		void InitializeResourceFormats();
 
 		// Application Initialization methods

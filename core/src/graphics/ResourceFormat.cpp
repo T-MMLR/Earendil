@@ -47,3 +47,8 @@ void Earendil::Graphics::ResourceFormatInfo::SetSupportInfo(const SupportInfo& S
 	ASSERT(!IsSupported());
 	RuntimeAPIInfo = SupportInfo;
 }
+
+void Earendil::Graphics::ResourceFormatInfo::ResetSupportInfo()
+{
+	RuntimeAPIInfo.reset();
+}

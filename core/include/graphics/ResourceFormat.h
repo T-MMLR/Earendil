@@ -17,6 +17,9 @@ namespace Earendil::Graphics
 	 *
 	 * D3D : DXGI_FORMAT
 	 * Vulkan : VkFormat
+	 * Metal : MTLPixelFormat
+	 * OpenGL : GLenum like GL_RED, GL_RGBA with GL_INT/GL_FLOAT...
+	 * AGC : Agc::Core::TypedFormat
 	 */
 	enum class ResourceFormat
 	{
@@ -78,9 +81,21 @@ namespace Earendil::Graphics
 		DEPTH = 1 << 5,
 		STENCIL = 1 << 6,
 
+		/**
+		 * @brief All integer values (signed and unsigned).
+		 */
 		INT_ALL = UINT | SINT,
+		/**
+		 * @brief All normalized integer values (signed and unsigned).
+		 */
 		NORM_ALL = UNORM | SNORM,
+		/**
+		 * @brief All numeric values (integers, normalized integers and float).
+		 */
 		NUMERIC_ALL = INT_ALL | NORM_ALL | FLOAT,
+		/**
+		 * @brief Depth+stencil.
+		 */
 		DEPTH_STENCIL = DEPTH | STENCIL,
 
 		MAX,
@@ -111,6 +126,17 @@ namespace Earendil::Graphics
 		TEXTURE_OP_SAMPLE = 1 << 10,
 		TEXTURE_OP_SAMPLE_CMP = 1 << 11,
 		TEXTURE_OP_GATHER = 1 << 12,
+		/*
+		
+		TODO : add
+	Buffer
+	VertexBuffer
+	IndexBuffer
+	BufferLoad
+	BufferStore
+	BufferAtomics
+		
+		*/
 		/**
 		 * @brief
 		 * D3D : D3D12_FORMAT_SUPPORT1_TYPED_UNORDERED_ACCESS_VIEW and D3D12_FORMAT_SUPPORT2_UAV_ATOMIC_ADD, D3D12_FORMAT_SUPPORT2_UAV_ATOMIC_BITWISE_OPS, D3D12_FORMAT_SUPPORT2_UAV_ATOMIC_COMPARE_STORE_OR_COMPARE_EXCHANGE, D3D12_FORMAT_SUPPORT2_UAV_ATOMIC_EXCHANGE, D3D12_FORMAT_SUPPORT2_UAV_ATOMIC_SIGNED_MIN_OR_MAX, D3D12_FORMAT_SUPPORT2_UAV_ATOMIC_UNSIGNED_MIN_OR_MAX
@@ -130,6 +156,9 @@ namespace Earendil::Graphics
 	struct EARENDIL_API ResourceFormatInfo
 	{
 	public:
+		/**
+		 * @brief This struct stores platform and API-specific data for a single resource format.
+		 */
 		struct SupportInfo
 		{
 		public:
@@ -141,6 +170,7 @@ namespace Earendil::Graphics
 			bool IsForcedSRGB;
 			ValueTypeFlags TypeCompatibility;
 			ResourceFormatUsageFlags SupportedUsages;
+			// std::uint32_t APIFormat;
 		};
 	public:
 
@@ -157,20 +187,30 @@ namespace Earendil::Graphics
 		[[nodiscard]] const std::string_view GetName() const;
 		/**
 		 * @brief Getter for the number of components of the format. RGBA = 4 components.
+		 * This is not in SupportInfo as it shouldn't change per platform or per-API.
 		 * @return The number of components/channels.
 		 */
 		[[nodiscard]] std::uint8_t GetNumComponents() const;
 
 		[[nodiscard]] const std::optional<const SupportInfo>& GetSupportInfo() const;
 		void SetSupportInfo(const SupportInfo& SupportInfo);
-
+		/**
+		 * @brief Use this to set the format as unsupported or unknown support.
+		 */
+		void ResetSupportInfo();
+		
 	private:
-			// Common fields, that do not change based on the actual IGraphicsService implementation
+			// Common fields, that do not change based on the actual IGraphicsService implementation. Initialized in IGraphicsDevice constructor.
 			ResourceFormat FormatEnum;
+			// TODO : maybe don't include this in release builds
 			std::string_view Name;
+			
+			/**
+			 * @brief The number of components per pixel/element.
+			 */
 			std::uint8_t NumComponents;
 
-			// Runtime per-API fields
+			// Runtime per-API fields, can be set using SetSupportInfo and reset with ResetSupportInfo to indicate lack of support in a specific IGraphicsService implementation.
 			std::optional<SupportInfo> RuntimeAPIInfo;
 	};
 }
