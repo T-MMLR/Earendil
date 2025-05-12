@@ -83,6 +83,11 @@ Earendil::Graphics::GraphicsDeviceVendor Earendil::D3D12GAL::DXGIGraphicsDevice:
 	return KnownVendorId;
 }
 
+Earendil::Graphics::DeviceLUID Earendil::D3D12GAL::DXGIGraphicsDevice::GetLUID() const
+{
+	return Earendil::Graphics::DeviceLUID();
+}
+
 
 Microsoft::WRL::ComPtr<IDXGIAdapter1> Earendil::D3D12GAL::DXGIGraphicsDevice::GetDXGIAdapter() const
 {
@@ -270,6 +275,8 @@ void Earendil::D3D12GAL::DXGIGraphicsDevice::InitializeVendor()
 	DXGI_ADAPTER_DESC desc{};
 	if (SUCCEEDED(Adapter->GetDesc(&desc)))
 	{
+		static constexpr DWORD DWORD_MAX{ 0xFFFFFFFF };
+		LUID = (static_cast<DeviceLUID>(desc.AdapterLuid.LowPart) & DWORD_MAX) | (static_cast<DeviceLUID>(desc.AdapterLuid.HighPart) << (sizeof(desc.AdapterLuid.HighPart) * 8));
 		switch (static_cast<KnownDXGIVendorId>(desc.VendorId))
 		{
 		case KnownDXGIVendorId::AMD:
@@ -303,6 +310,7 @@ void Earendil::D3D12GAL::DXGIGraphicsDevice::InitializeVendor()
 	}
 	else
 	{
+		LUID = INVALID_LUID;
 		// TODO : log error and return error
 		KnownVendorId = GraphicsDeviceVendor::UNKNOWN;
 	}

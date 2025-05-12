@@ -8,6 +8,7 @@
 #include <memory> // std::shared_ptr
 #include <string> // std::string
 #include <cstddef> // std::size_t
+#include <cstdint> // std::uint64_t
 
 namespace Earendil::Graphics
 {
@@ -42,6 +43,10 @@ namespace Earendil::Graphics
 		APPLE
 	};
 
+	using DeviceLUID = std::uint64_t;
+
+	constexpr inline DeviceLUID INVALID_LUID{ static_cast<DeviceLUID>(0) };
+
 	/**
 	 * @brief Represents a device : a physical hardware video card/GPU or a virtual device capable of rendering and outputing images.
 	 * DXGI : IDXGIAdapterX
@@ -62,6 +67,7 @@ namespace Earendil::Graphics
 		 * @return The vendor enum value, or GraphicsDeviceVendor::UNKNOWN.
 		 */
 		[[nodiscard]] virtual GraphicsDeviceVendor GetKnownVendor() const = 0;
+		[[nodiscard]] virtual DeviceLUID GetLUID() const = 0;
 	};
 }
 

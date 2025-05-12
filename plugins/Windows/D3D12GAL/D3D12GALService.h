@@ -132,8 +132,10 @@ namespace Earendil::D3D12GAL
 		 * You can see this logic in D3D12GALService::GetPreferredGraphicsDeviceOrDefault.
 		 */
 		std::shared_ptr<DXGIGraphicsDevice> PreferredAdapter{ nullptr };
+		Earendil::Graphics::GraphicsDeviceFilter AdapterFilter;
+
 		/**
-		 * @brief This is the adapter that was actually used to create the D3D12Device.
+		 * @brief This is the adapter that was actually used and chosen to create the D3D12Device.
 		 * If D3D12Device is valid, then this must be valid too.
 		 */
 		std::shared_ptr<DXGIGraphicsDevice> UsedAdapter{ nullptr };

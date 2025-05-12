@@ -517,6 +517,8 @@ void Earendil::D3D12GAL::D3D12GALService::EnumerateAdapters()
 
 void Earendil::D3D12GAL::D3D12GALService::InitializeD3D12Device()
 {
+	ASSERT_EQUAL(UsedAdapter, nullptr);
+
 	if (D3D12Device != nullptr)
 	{
 		// Deinitialize previous D3D12Device

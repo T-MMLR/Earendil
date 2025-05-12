@@ -5,7 +5,7 @@
 
 #include <common/EarendilExport.h> // EARENDIL_API
 #include <service/Service.h>
-#include <graphics/IGraphicsDevice.h> // IGraphicsDevice
+#include <graphics/IGraphicsDevice.h> // IGraphicsDevice, Earendil::Graphics::DeviceLUID, Earendil::Graphics::INVALID_LUID
 #include <graphics/ResourceFormat.h> // ResourceFormatInfo, ResourceFormat
 #include <app/IPlatformApplication.h> // WindowHandle
 #include <common/Utils.h> // STRINGIFY
@@ -14,9 +14,23 @@
 #include <memory> // std::shared_ptr
 #include <cstddef> // std::size_t
 #include <array> // std::array
+#include <optional> // std::optional
 
 namespace Earendil::Graphics
 {
+	struct GraphicsDeviceFilter
+	{
+	public:
+		// 1st : LUID
+		std::optional<DeviceLUID> LUID{};
+		// 2nd : Description/Name
+		std::optional<std::string> Description{};
+		// 3rd : Known VendorId
+		std::optional<GraphicsDeviceVendor> Vendor{};
+		// 4th : performance/energy saving
+		// 5th : HW/SW
+	};
+
 	class IGraphicsService
 	{
 	public:
@@ -45,6 +59,8 @@ namespace Earendil::Graphics
 		[[nodiscard]] virtual std::shared_ptr<IGraphicsDevice> GetGraphicsDeviceByIndex(std::size_t Index) const = 0;
 		[[nodiscard]] virtual std::shared_ptr<IGraphicsDevice> GetSoftwareGraphicsDevice() const = 0;
 		[[nodiscard]] virtual std::size_t GetGraphicsDevicesCount() const = 0;
+		
+		// TODO : remove this, as a full graphics device refresh will invalidate the pointer
 		/**
 		 * @brief nullptr is allowed, in which case the implementation is free to select any IGraphicsDevice instance 
 		 * exposed in GetGraphicsDeviceByIndex.
