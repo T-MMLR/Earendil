@@ -15,6 +15,23 @@ namespace Earendil::D3D12GAL
 	class DXGIOutputDevice;
 
 	/**
+	 * @brief An enum of known VendorId (for DXGI). These are actually common to many other graphics APIs
+	 * but we have no guarantee.
+	 * Derives from ::UINT beause it is the type used in DXGI_ADAPTER_DESC.
+	 */
+	enum class KnownDXGIVendorId : ::UINT
+	{
+		AMD = 0x1002,
+		NVIDIA = 0x10DE,
+		INTEL = 0x8086,
+		MICROSOFT = 0x1414,
+		ARM = 0x13B5,
+		BROADCOM = 0x14E4,
+		QUALCOMM = 0x5143,
+		APPLE = 0x106B
+	};
+
+	/**
 	 * @brief Wrapper over a IDXGIAdapter1.
 	 */
 	class DXGIGraphicsDevice final : public Earendil::Graphics::IGraphicsDevice
@@ -23,11 +40,12 @@ namespace Earendil::D3D12GAL
 		explicit DXGIGraphicsDevice(Microsoft::WRL::ComPtr<IDXGIAdapter1> Adapter);
 
 		// Inherited via IGraphicsDevice
-		std::shared_ptr<Earendil::Graphics::IGraphicsOutputDevice> GetGraphicsOutputDeviceByIndex(std::size_t Index) const override;
-		std::size_t GetGraphicsOutputDevicesCount() const override;
-		Earendil::Graphics::GraphicsDeviceType GetDeviceType() const override;
-		std::string GetDeviceDescription() const override;
+		[[nodiscard]] std::shared_ptr<Earendil::Graphics::IGraphicsOutputDevice> GetGraphicsOutputDeviceByIndex(std::size_t Index) const override;
+		[[nodiscard]] std::size_t GetGraphicsOutputDevicesCount() const override;
+		[[nodiscard]] Earendil::Graphics::GraphicsDeviceType GetDeviceType() const override;
+		[[nodiscard]] std::string GetDeviceDescription() const override;
 		[[nodiscard]] const Earendil::Graphics::GraphicsDeviceFeatures& GetDeviceFeatures() const override;
+		[[nodiscard]] Earendil::Graphics::GraphicsDeviceVendor GetKnownVendor() const override;
 
 		[[nodiscard]] Microsoft::WRL::ComPtr<IDXGIAdapter1> GetDXGIAdapter() const;
 		[[nodiscard]] std::optional<D3D_FEATURE_LEVEL> GetHighestSupportedD3DFeatureLevel() const;
@@ -47,6 +65,10 @@ namespace Earendil::D3D12GAL
 		 * @brief This should be called during initialization (the constructor) and everytime a WM_DISPLAYCHANGE message is received.
 		 */
 		void InitializeOutputDevices();
+		/**
+		 * @brief This should be called during initialization (the constructor), just once.
+		 */
+		void InitializeVendor();
 
 	private:
 		Microsoft::WRL::ComPtr<IDXGIAdapter1> Adapter{ nullptr };
@@ -56,6 +78,7 @@ namespace Earendil::D3D12GAL
 		// Runtime detected features support
 		Earendil::Graphics::GraphicsDeviceFeatures CachedDeviceFeatures{};
 		std::optional<D3D_FEATURE_LEVEL> HighestSupportedD3D12FeatureLevel{};
+		Earendil::Graphics::GraphicsDeviceVendor KnownVendorId{ Earendil::Graphics::GraphicsDeviceVendor::UNKNOWN };
 	};
 }
 

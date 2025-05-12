@@ -49,6 +49,7 @@ Earendil::D3D12GAL::DXGIGraphicsDevice::DXGIGraphicsDevice(Microsoft::WRL::ComPt
 		InitializeDeviceDescription();
 		InitializeDeviceFeatures();
 		InitializeOutputDevices();
+		InitializeVendor();
 	}
 }
 
@@ -76,6 +77,12 @@ const Earendil::Graphics::GraphicsDeviceFeatures& Earendil::D3D12GAL::DXGIGraphi
 {
 	return CachedDeviceFeatures;
 }
+
+Earendil::Graphics::GraphicsDeviceVendor Earendil::D3D12GAL::DXGIGraphicsDevice::GetKnownVendor() const
+{
+	return KnownVendorId;
+}
+
 
 Microsoft::WRL::ComPtr<IDXGIAdapter1> Earendil::D3D12GAL::DXGIGraphicsDevice::GetDXGIAdapter() const
 {
@@ -251,5 +258,52 @@ void Earendil::D3D12GAL::DXGIGraphicsDevice::InitializeOutputDevices()
 	for (UINT i{ 0 }; Adapter->EnumOutputs(i, output.GetAddressOf()) != DXGI_ERROR_NOT_FOUND; i++)
 	{
 		OutputDevices.emplace_back(std::make_shared<DXGIOutputDevice>(output));
+	}
+}
+
+void Earendil::D3D12GAL::DXGIGraphicsDevice::InitializeVendor()
+{
+	ASSERT_N_EQUAL(Adapter, nullptr);
+
+	using namespace Earendil::Graphics;
+
+	DXGI_ADAPTER_DESC desc{};
+	if (SUCCEEDED(Adapter->GetDesc(&desc)))
+	{
+		switch (static_cast<KnownDXGIVendorId>(desc.VendorId))
+		{
+		case KnownDXGIVendorId::AMD:
+			KnownVendorId = Graphics::GraphicsDeviceVendor::AMD;
+			break;
+		case KnownDXGIVendorId::NVIDIA:
+			KnownVendorId = Graphics::GraphicsDeviceVendor::NVIDIA;
+			break;
+		case KnownDXGIVendorId::INTEL:
+			KnownVendorId = Graphics::GraphicsDeviceVendor::INTEL;
+			break;
+		case KnownDXGIVendorId::MICROSOFT:
+			KnownVendorId = Graphics::GraphicsDeviceVendor::MICROSOFT;
+			break;
+		case KnownDXGIVendorId::ARM:
+			KnownVendorId = Graphics::GraphicsDeviceVendor::ARM;
+			break;
+		case KnownDXGIVendorId::BROADCOM:
+			KnownVendorId = Graphics::GraphicsDeviceVendor::BROADCOM;
+			break;
+		case KnownDXGIVendorId::QUALCOMM:
+			KnownVendorId = Graphics::GraphicsDeviceVendor::QUALCOMM;
+			break;
+		case KnownDXGIVendorId::APPLE:
+			KnownVendorId = Graphics::GraphicsDeviceVendor::APPLE;
+			break;
+		default:
+			KnownVendorId = GraphicsDeviceVendor::UNKNOWN;
+			break;
+		}
+	}
+	else
+	{
+		// TODO : log error and return error
+		KnownVendorId = GraphicsDeviceVendor::UNKNOWN;
 	}
 }

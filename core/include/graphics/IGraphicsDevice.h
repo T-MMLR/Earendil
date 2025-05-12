@@ -24,6 +24,25 @@ namespace Earendil::Graphics
 	};
 
 	/**
+	 * @brief Some known common device vendors. If the IGraphicsDevice instance doesn't have a known vendor,
+	 * use GraphicsDeviceVendor::UNKNOWN. Platform agnostic, the integer values do  not correspond to actual VendorId
+	 * values (such as in DXGI_ADAPTER_DESC). Each IGraphicsService implementation should translate their own VendorId values
+	 * to this enum.
+	 */
+	enum class GraphicsDeviceVendor
+	{
+		UNKNOWN,
+		AMD,
+		NVIDIA,
+		INTEL,
+		MICROSOFT,
+		ARM,
+		BROADCOM,
+		QUALCOMM,
+		APPLE
+	};
+
+	/**
 	 * @brief Represents a device : a physical hardware video card/GPU or a virtual device capable of rendering and outputing images.
 	 * DXGI : IDXGIAdapterX
 	 * Vulkan : vk::PhysicalDevice
@@ -38,6 +57,11 @@ namespace Earendil::Graphics
 		[[nodiscard]] virtual GraphicsDeviceType GetDeviceType() const = 0;
 		[[nodiscard]] virtual std::string GetDeviceDescription() const = 0;
 		[[nodiscard]] virtual const Earendil::Graphics::GraphicsDeviceFeatures& GetDeviceFeatures() const = 0;
+		/**
+		 * @brief Getter for the vendor ID, if it is among the known vendor enum.
+		 * @return The vendor enum value, or GraphicsDeviceVendor::UNKNOWN.
+		 */
+		[[nodiscard]] virtual GraphicsDeviceVendor GetKnownVendor() const = 0;
 	};
 }
 

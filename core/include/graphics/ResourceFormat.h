@@ -80,6 +80,8 @@ namespace Earendil::Graphics
 		FLOAT = 1 << 4,
 		DEPTH = 1 << 5,
 		STENCIL = 1 << 6,
+		// Specific flag for typeless variants
+		TYPELESS = 1 << 7,
 
 		/**
 		 * @brief All integer values (signed and unsigned).
@@ -168,14 +170,13 @@ namespace Earendil::Graphics
 			std::uint8_t BlockSizeY;
 			std::uint8_t BlockSizeZ;
 			bool IsForcedSRGB;
-			ValueTypeFlags TypeCompatibility;
 			ResourceFormatUsageFlags SupportedUsages;
 			// std::uint32_t APIFormat;
 		};
 	public:
 
 		constexpr ResourceFormatInfo() = default;
-		constexpr ResourceFormatInfo(ResourceFormat CorrespondingEnum, std::string_view Name, std::uint8_t NumComponents);
+		constexpr ResourceFormatInfo(ResourceFormat CorrespondingEnum, std::string_view Name, std::uint8_t NumComponents, ValueTypeFlags TypeCompatibility);
 
 		/**
 		 * @brief This function allows to test if the resource format is supported on this platform, with this Graphics Abstraction Layer.
@@ -183,14 +184,15 @@ namespace Earendil::Graphics
 		 */
 		[[nodiscard]] bool IsSupported() const;
 
-		[[nodiscard]] ResourceFormat GetResourceFormat() const;
-		[[nodiscard]] const std::string_view GetName() const;
+		[[nodiscard]] constexpr ResourceFormat GetResourceFormat() const;
+		[[nodiscard]] constexpr const std::string_view GetName() const;
 		/**
 		 * @brief Getter for the number of components of the format. RGBA = 4 components.
 		 * This is not in SupportInfo as it shouldn't change per platform or per-API.
 		 * @return The number of components/channels.
 		 */
-		[[nodiscard]] std::uint8_t GetNumComponents() const;
+		[[nodiscard]] constexpr std::uint8_t GetNumComponents() const;
+		[[nodiscard]] constexpr ValueTypeFlags GetValueType() const;
 
 		[[nodiscard]] const std::optional<const SupportInfo>& GetSupportInfo() const;
 		void SetSupportInfo(const SupportInfo& SupportInfo);
@@ -201,14 +203,27 @@ namespace Earendil::Graphics
 		
 	private:
 			// Common fields, that do not change based on the actual IGraphicsService implementation. Initialized in IGraphicsDevice constructor.
+			
+			/**
+			 * @brief The format enum key, associated with this format info.
+			 */
 			ResourceFormat FormatEnum;
-			// TODO : maybe don't include this in release builds
+			/**
+			 * @brief String representation of the format's name.
+			 * 
+			 * TODO : maybe don't include this in release builds
+			 */
 			std::string_view Name;
 			
 			/**
 			 * @brief The number of components per pixel/element.
 			 */
 			std::uint8_t NumComponents;
+
+			/**
+			 * The type of values stored by this format (floats/integers/normalized/depth+stencil/typeless).
+			 */
+			ValueTypeFlags TypeCompatibility;
 
 			// Runtime per-API fields, can be set using SetSupportInfo and reset with ResetSupportInfo to indicate lack of support in a specific IGraphicsService implementation.
 			std::optional<SupportInfo> RuntimeAPIInfo;
