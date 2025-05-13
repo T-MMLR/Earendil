@@ -32,7 +32,7 @@ Earendil::D3D12GAL::DXGIGraphicsDevice::DXGIGraphicsDevice(Microsoft::WRL::ComPt
 		DXGI_ADAPTER_DESC1 adapter_desc;
 		if (SUCCEEDED(Adapter->GetDesc1(&adapter_desc)))
 		{
-			if (adapter_desc.Flags & DXGI_ADAPTER_FLAG_SOFTWARE || (adapter_desc.VendorId == DXGIConstants::VENDOR_ID_MICROSOFT_CORPORATION && adapter_desc.DeviceId == DXGIConstants::DEVICE_ID_MICROSOFT_BASIC_RENDER_DRIVER))
+			if (adapter_desc.Flags & DXGI_ADAPTER_FLAG_SOFTWARE || (adapter_desc.VendorId == static_cast<UINT>(DXGIConstants::KnownDXGIVendorId::MICROSOFT) && adapter_desc.DeviceId == DXGIConstants::DEVICE_ID_MICROSOFT_BASIC_RENDER_DRIVER))
 			{
 				DeviceType = Earendil::Graphics::GraphicsDeviceType::SOFTWARE;
 			}
@@ -271,6 +271,7 @@ void Earendil::D3D12GAL::DXGIGraphicsDevice::InitializeVendor()
 	ASSERT_N_EQUAL(Adapter, nullptr);
 
 	using namespace Earendil::Graphics;
+	using namespace Earendil::D3D12GAL::DXGIConstants;
 
 	DXGI_ADAPTER_DESC desc{};
 	if (SUCCEEDED(Adapter->GetDesc(&desc)))

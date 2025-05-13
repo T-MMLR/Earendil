@@ -10,28 +10,14 @@
 #include <wrl/client.h> // ComPtr
 #include <directx/d3d12.h> // D3D_FEATURE_LEVEL
 
+#include "DXGIConstants.h" // KnownDXGIVendorId
+
 namespace Earendil::D3D12GAL
 {
 	class DXGIOutputDevice;
 
 	static_assert(sizeof(Earendil::Graphics::DeviceLUID) == sizeof(::LUID), "D3D12 LUID size doesn't match Earendil's LUID type");
 
-	/**
-	 * @brief An enum of known VendorId values (for DXGI). These are actually common to many other graphics APIs
-	 * but we have no guarantee.
-	 * Derives from ::UINT beause it is the type used in DXGI_ADAPTER_DESC.
-	 */
-	enum class KnownDXGIVendorId : ::UINT
-	{
-		AMD = 0x1002,
-		NVIDIA = 0x10DE,
-		INTEL = 0x8086,
-		MICROSOFT = 0x1414,
-		ARM = 0x13B5,
-		BROADCOM = 0x14E4,
-		QUALCOMM = 0x5143,
-		APPLE = 0x106B
-	};
 
 	/**
 	 * @brief Wrapper over a IDXGIAdapter1.
@@ -65,14 +51,14 @@ namespace Earendil::D3D12GAL
 		 */
 		void InitializeDeviceDescription();
 		/**
-		 * @brief This should be called during initialization (the constructor) and everytime a WM_DISPLAYCHANGE message is received.
+		 * @brief This should be called during initialization (the constructor) and every time a WM_DISPLAYCHANGE message is received.
 		 */
 		void InitializeOutputDevices();
 		/**
 		 * @brief This should be called during initialization (the constructor), just once.
 		 * Initializes KnownVendorId and LUID.
 		 */
-		void InitializeVendor();
+		void InitializeVendorAndLUID();
 
 	private:
 		/**

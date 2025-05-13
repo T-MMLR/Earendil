@@ -64,7 +64,7 @@ void Earendil::D3D12GAL::D3D12GALService::Deinitialize()
 {
 	LOG_INFO(::D3D12GAL::D3D12GAL_LOGGER, "Deinitializing D3D12 service. Debug enabled : {}.", this->DebugEnabled);
 
-	// Deinitialization is performed in reverse order 
+	// Deinitialization is performed in reverse order
 	DeinitializeD3DState();
 	DeinitializeDebugLayer(); // Called once per application
 	DeinitializeAgilitySDK(); // Called once per application
