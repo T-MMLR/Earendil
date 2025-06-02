@@ -1,15 +1,31 @@
 #pragma once
 
-#ifndef EARENDIL_CORE_ASSERTS_H
-#define EARENDIL_CORE_ASSERTS_H
+#ifndef EARENDIL_CORE_COMMON_ASSERTS_H
+#define EARENDIL_CORE_COMMON_ASSERTS_H
 
-#include <common/CommonDefines.h> // EARENDIL_PLATFORM_<...>, EARENDIL_DEBUG
+#include <common/GeneratedPlatformDefines.h> // EARENDIL_PLATFORM_<...>, EARENDIL_DEBUG
 #include <common/Logger.h>
 
 #include <exception> // std::terminate
 
-#define NO_OP ((void) 0)
+#if defined(_MSC_VER)
+#define NO_OP __noop
+#else
+#define NO_OP (static_cast<void>(0))
+#endif
 
+/**
+ * @brief When possible, use C++17's [[maybe_unused]] attribute.
+ */
+#if defined(_MSC_VER)
+#define EARENDIL_REMOVE_UNUSED(X) (__noop(X))
+#else
+#define EARENDIL_REMOVE_UNUSED(X) (static_cast<void>(X))
+#endif
+
+/**
+ * @brief Assertion logger name.
+ */
 #define EARENDIL_ASSERT_LOGGER "EarendilAssert"
 
 /**
@@ -111,4 +127,4 @@
 #define ASSERT_EQUAL_DEBUG(x, y) NO_OP
 #endif
 
-#endif // EARENDIL_CORE_ASSERTS_H
+#endif // EARENDIL_CORE_COMMON_ASSERTS_H

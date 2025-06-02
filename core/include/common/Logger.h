@@ -4,7 +4,7 @@
 #define EARENDIL_CORE_COMMON_LOGGER_H
 
 #include <common/EarendilExport.h> // EARENDIL_API
-#include <common/CommonDefines.h> // EARENDIL_DEBUG
+#include <common/GeneratedPlatformDefines.h> // EARENDIL_DEBUG
 #include <common/Asserts.h> // NO_OP
 
 #include <memory> // std::shared_ptr

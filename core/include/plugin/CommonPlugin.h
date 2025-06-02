@@ -3,7 +3,7 @@
 #ifndef EARENDIL_CORE_PLUGIN_COMMON_PLUGIN_H
 #define EARENDIL_CORE_PLUGIN_COMMON_PLUGIN_H
 
-#include <common/CommonDefines.h> // EARENDIL_PLATFORM_WINDOWS
+#include <common/GeneratedPlatformDefines.h> // EARENDIL_PLATFORM_WINDOWS
 #include <common/Result.h> // Result
 
 #include <common/Utils.h> // STRINGIFY, CONCAT

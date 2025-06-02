@@ -49,7 +49,7 @@ Earendil::D3D12GAL::DXGIGraphicsDevice::DXGIGraphicsDevice(Microsoft::WRL::ComPt
 		InitializeDeviceDescription();
 		InitializeDeviceFeatures();
 		InitializeOutputDevices();
-		InitializeVendor();
+		InitializeVendorAndLUID();
 	}
 }
 
@@ -266,7 +266,7 @@ void Earendil::D3D12GAL::DXGIGraphicsDevice::InitializeOutputDevices()
 	}
 }
 
-void Earendil::D3D12GAL::DXGIGraphicsDevice::InitializeVendor()
+void Earendil::D3D12GAL::DXGIGraphicsDevice::InitializeVendorAndLUID()
 {
 	ASSERT_N_EQUAL(Adapter, nullptr);
 

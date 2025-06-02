@@ -44,12 +44,12 @@ endif(CMAKE_BUILD_TYPE STREQUAL "Debug")
 
 
 # @ONLY restricts variable replacement to variables with the format @VAR@ and not ${VAR}
-configure_file("${CMAKE_CURRENT_SOURCE_DIR}/CommonDefines.h.in" "${CMAKE_CURRENT_SOURCE_DIR}/include/common/CommonDefines.h" @ONLY)
+configure_file("${CMAKE_CURRENT_SOURCE_DIR}/GeneratedPlatformDefines.h.in" "${CMAKE_CURRENT_SOURCE_DIR}/include/common/GeneratedPlatformDefines.h" @ONLY)
 
 add_library(Earendil SHARED 
     $<$<PLATFORM_ID:Windows>:platform_specific/Windows/src/plugin/PluginManager_Windows.cpp platform_specific/Windows/src/app/Application_Windows.cpp platform_specific/Windows/src/common/Utils_Windows.cpp>
     $<$<PLATFORM_ID:Linux>:platform_specific/Linux/src/plugin/PluginManager_Linux.cpp platform_specific/Linux/src/app/Application_Linux.cpp> 
-    "include/common/CommonDefines.h"
+    
     "include/plugin/CommonPlugin.h"
     "include/plugin/IPlugin.h"
     "include/plugin/PluginManager.h"
@@ -76,7 +76,7 @@ add_library(Earendil SHARED
     "include/common/Logger.h"
     "src/common/Logger.cpp"
     "include/graphics/GraphicsDeviceFeature.h"
-    "src/graphics/GraphicsDeviceFeature.cpp" "include/graphics/IGraphicsLogicalDevice.h" "src/graphics/IGraphicsLogicalDevice.cpp"  "include/graphics/ISwapChain.h" "include/graphics/ResourceFormat.h" "src/graphics/ResourceFormat.cpp" "src/graphics/IGraphicsService.cpp" "include/common/Utils.h")
+    "src/graphics/GraphicsDeviceFeature.cpp" "include/graphics/IGraphicsLogicalDevice.h" "src/graphics/IGraphicsLogicalDevice.cpp"  "include/graphics/ISwapChain.h" "include/graphics/ResourceFormat.h" "src/graphics/ResourceFormat.cpp" "src/graphics/IGraphicsService.cpp" "include/common/Utils.h" "include/common/CommonMacros.h")
 
 generate_export_header(Earendil EXPORT_MACRO_NAME "EARENDIL_API" EXPORT_FILE_NAME "${CMAKE_CURRENT_SOURCE_DIR}/include/common/EarendilExport.h")
 
