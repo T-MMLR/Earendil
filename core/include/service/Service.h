@@ -29,12 +29,20 @@ namespace Earendil::Service
 	template<ServiceInterface T>
 	using ImplementationRegistryOperationCallback = std::function<void(T&)>;
 
+	/**
+	 * @brief Non-template base class for a service.
+	 * This type will be used for storing instances of different template types in a container.
+	 */
 	class IService
 	{
 	public:
 		virtual ~IService() = default;
 	};
 
+	/**
+	 * @brief 
+	 * @tparam T 
+	 */
 	template<ServiceInterface T>
 	class Service final : public IService
 	{
