@@ -40,6 +40,12 @@ EARENDIL_API void Earendil::App::ApplicationLoop::OnApplicationLoopInitialize()
 		LOG_INFO(EARENDIL_LOGGER, "Chosen graphics API : {}.", GAL->GetAPIName());
 
 		GAL->Setup(true);
+		for (std::size_t i{ 0 }; i < GAL->GetGraphicsDevicesCount(); ++i)
+		{
+			std::shared_ptr<Earendil::Graphics::IGraphicsDevice> device{ GAL->GetGraphicsDeviceByIndex(i) };
+			ASSERT_N_EQUAL(device, nullptr);
+			LOG_INFO(EARENDIL_LOGGER, "\tGraphics device [{}] : '{}'", i, device->GetDeviceDescription());
+		}
 		GAL->Initialize();
 	}
 	else

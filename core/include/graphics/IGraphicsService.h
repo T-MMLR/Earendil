@@ -28,7 +28,8 @@ namespace Earendil::Graphics
 		// 3rd : Known VendorId
 		std::optional<GraphicsDeviceVendor> Vendor{};
 		// 4th : performance/energy saving
-		// 5th : HW/SW
+		// 5th : HW/SW or keep to default (UNKNOWN) if you want to ignore
+		GraphicsDeviceType DeviceType{ GraphicsDeviceType::UNKNOWN };
 	};
 
 	class IGraphicsService

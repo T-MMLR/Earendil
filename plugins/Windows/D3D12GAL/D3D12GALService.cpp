@@ -47,6 +47,14 @@ void Earendil::D3D12GAL::D3D12GALService::Setup(bool DebugEnabled)
 		}
 	}
 #endif
+
+	// This is almost the same as InitializeD3DState, except we don't create the D3D device
+
+	DeinitializeD3DState();
+	InitializeDXGIFactory();
+	// And enumerates adapters
+
+	LOG_INFO(::D3D12GAL::D3D12GAL_LOGGER, "D3D12 service set up ({} graphics devices found).", GetGraphicsDevicesCount());
 }
 
 void Earendil::D3D12GAL::D3D12GALService::Initialize()
@@ -56,8 +64,19 @@ void Earendil::D3D12GAL::D3D12GALService::Initialize()
 
 	// --- Full D3D state initialization
 
-	// Initialize all devices, and create D3D12 logical devices
-	InitializeD3DState();
+	// After a call to setup, there is no need to call the full InitializeD3DState (does a lot of redundant work)
+	if (DeviceFactory && Factory)
+	{
+		InitializeD3D12Device();
+	}
+	else
+	{
+		LOG_WARN(::D3D12GAL::D3D12GAL_LOGGER, "Full D3D state initialization required (device factory and DXGI factory are bothg invalid). Was Setup called ?");
+		// Initialize all devices, and create D3D12 logical devices
+		InitializeD3DState();
+	}
+
+	LOG_INFO(::D3D12GAL::D3D12GAL_LOGGER, "D3D12 service initialized.");
 }
 
 void Earendil::D3D12GAL::D3D12GALService::Deinitialize()
@@ -152,9 +171,31 @@ std::shared_ptr<Earendil::Graphics::IGraphicsDevice> Earendil::D3D12GAL::D3D12GA
 		return nullptr;
 	}
 
+	// If a device type (hardware or software) is set
+	if (Filter.DeviceType != Earendil::Graphics::GraphicsDeviceType::UNKNOWN)
+	{
+		for (std::size_t i{ 0 }; i < GetGraphicsDevicesCount(); ++i)
+		{
+			std::shared_ptr<Earendil::Graphics::IGraphicsDevice> device{ GetGraphicsDeviceByIndex(i) };
+			ASSERT_N_EQUAL(device, nullptr);
+			if (device->GetDeviceType() == Filter.DeviceType)
+			{
+				return device;
+			}
+		}
+	}
+
 	// In the future, allow to search for other criteria without the constraint of strict matching
 
-	return nullptr;
+	// If none found, return the first one or nullptr if no devices found
+	if (GetGraphicsDevicesCount() > 0)
+	{
+		return GetGraphicsDeviceByIndex(0);
+	}
+	else
+	{
+		return nullptr;
+	}
 }
 
 
@@ -573,7 +614,7 @@ void Earendil::D3D12GAL::D3D12GALService::EnumerateAdapters()
 
 	// TODO : make sure that each adapter enumerated supports D3D12, follow Unreal Engine's logic (SafeTestD3D12CreateDevice)
 	// Call D3D12CreateDevice with feature level 12, check SUCCEEDED
-	// Make a bunch of check (shader model, resource tiers, wave ops, atomtics)
+	// Make a bunch of check (shader model, resource tiers, wave ops, atomics)
 
 
 	for (UINT adapter_index{ 0u }; Factory->EnumAdapters1(adapter_index, adapter.GetAddressOf()) != DXGI_ERROR_NOT_FOUND; adapter_index++)
