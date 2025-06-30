@@ -17,6 +17,11 @@
 
 namespace Earendil::Service
 {
+	/**
+	 * @brief The concept that every service base class must respect :
+	 * - Being an abstract type
+	 * - Having a static GetServiceUniqueName function (returning an std::string_view)
+	 */
 	template<typename T>
 	concept ServiceInterface = requires
 	{

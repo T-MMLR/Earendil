@@ -96,7 +96,7 @@ namespace Earendil
 	EmptyResult<std::string_view> Plugin::PluginManager::RegisterPluginByName(const std::string &PluginName)
 	{
 		// TODO : search for plugin in specific directories and call RegisterPluginByPath
-		return Earendil::Error("Could not find GetName symbol."sv);
+		return Earendil::Error("Not implemented."sv);
 	}
 
 	Plugin::PluginState Plugin::PluginManager::GetPluginState(const std::string &PluginName) const
@@ -143,7 +143,7 @@ namespace Earendil
 		if (!pluginDescriptor)
 		{
 			// TODO : maybe try to discover the plugin
-			return Earendil::Error("Plugin not found."sv);
+			return RegisterPluginByName(PluginName);
 		}
 
 		return LoadPlugin(*pluginDescriptor);

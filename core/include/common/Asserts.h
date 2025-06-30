@@ -58,7 +58,7 @@
 #if defined(__GNUC__) || defined(__GNUG__) || defined(__clang__)
 	#define UNREACHEABLE() __builtin_unreachable()
 #elif defined(_MSC_VER)
-	#define UNREACHEABLE() __assume(0) // MSCVC unreacheable compiler hint
+	#define UNREACHEABLE() __assume(0) // MSCVC unreachable compiler hint
 #else
 	#define UNREACHEABLE() PANIC()
 #endif
@@ -122,7 +122,7 @@
  * Debug only.
  */
 #if defined(EARENDIL_DEBUG)
-#define ASSERT_EQUAL_DEBUG(x, y) ASSERT_EQUAL(x, y)
+#define ASSERT_EQUAL_DEBUG(x, y) ASSERT_EQUAL((x), (y))
 #else
 #define ASSERT_EQUAL_DEBUG(x, y) NO_OP
 #endif
