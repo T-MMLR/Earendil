@@ -40,10 +40,10 @@ namespace Earendil::Service
 		[[nodiscard]] EARENDIL_API static ServiceRegistry& GetInstance();
 
 		template<ServiceInterface T>
-		std::shared_ptr<Service<T>> GetOrCreateService();
+		std::shared_ptr<ServiceData<T>> GetOrCreateService();
 
 		template<ServiceInterface T>
-		std::shared_ptr<Service<T>> GetService() const;
+		std::shared_ptr<ServiceData<T>> GetService() const;
 
 		/**
 		 * @brief This template function unregisters a specific service and all its associated implementations.
@@ -102,36 +102,36 @@ namespace Earendil::Service
 		 * - A service unique ID (in the future, it would be a wrapper type instead of an std::string)
 		 * - A list of implementations, all deriving from the same base interface for the same service ID, wrapped in a IService class instance
 		 */
-		std::unordered_map<std::string_view, std::shared_ptr<IService>> Services;
+		std::unordered_map<std::string_view, std::shared_ptr<IServiceData>> Services;
 	};
 
 	template<ServiceInterface T>
-	inline std::shared_ptr<Service<T>> ServiceRegistry::GetOrCreateService()
+	inline std::shared_ptr<ServiceData<T>> ServiceRegistry::GetOrCreateService()
 	{
 		const std::string_view service_name{ T::GetServiceUniqueName() };
 
-		std::shared_ptr<Service<T>> found_service{ GetService<T>() };
+		std::shared_ptr<ServiceData<T>> found_service{ GetService<T>() };
 		if (found_service)
 		{
 			return found_service;
 		}
 
 		// Create the service
-		auto [service_it, emplaced] = Services.emplace(service_name, std::make_shared<Service<T>>());
+		auto [service_it, emplaced] = Services.emplace(service_name, std::make_shared<ServiceData<T>>());
 		ASSERT(emplaced);
 		LOG_DEBUG(SERVICE_LOGGER, "Service of type '{}' has been created.", service_name);
 		// service_it->second is a std::shared_ptr<IService>
-		return std::static_pointer_cast<Service<T>>(service_it->second);
+		return std::static_pointer_cast<ServiceData<T>>(service_it->second);
 	}
 
 	template<ServiceInterface T>
-	inline std::shared_ptr<Service<T>> ServiceRegistry::GetService() const
+	inline std::shared_ptr<ServiceData<T>> ServiceRegistry::GetService() const
 	{
 		const std::string_view service_name{ T::GetServiceUniqueName() };
 		auto it{ Services.find(service_name) };
 		if (it != Services.end())
 		{
-			return std::static_pointer_cast<Service<T>>(it->second);
+			return std::static_pointer_cast<ServiceData<T>>(it->second);
 		}
 		return nullptr;
 	}
@@ -165,7 +165,7 @@ namespace Earendil::Service
 		static_assert(std::is_base_of_v<T, ServiceInterfaceImpl>, "The provided implementation type doesn't derive from the type of service interface.");
 		ASSERT_N_EQUAL(NewImplementation, nullptr);
 		// If the service data doesn't exist yet, it will be created
-		const std::shared_ptr<Service<T>>& service{ GetOrCreateService<T>() };
+		const std::shared_ptr<ServiceData<T>>& service{ GetOrCreateService<T>() };
 		ASSERT_N_EQUAL(service, nullptr);
 		Earendil::EmptyResult<std::string_view> res{ service->RegisterImplementation(NewImplementation, Owner) };
 		if (res.IsError())
@@ -179,7 +179,7 @@ namespace Earendil::Service
 	{
 		static_assert(std::is_base_of_v<T, ServiceInterfaceImpl>, "The provided implementation type doesn't derive from the type of service interface.");
 		ASSERT_N_EQUAL(Implementation, nullptr);
-		const std::shared_ptr<Service<T>> service{ GetService<T>() };
+		const std::shared_ptr<ServiceData<T>> service{ GetService<T>() };
 		// GetService will not create a service if it doesn't exist. It will return nullptr.
 		// In that case, the caller shouldn't have called UnregisterImplementation in the first place.
 		ASSERT_N_EQUAL(service, nullptr);
@@ -194,7 +194,7 @@ namespace Earendil::Service
 	template<ServiceInterface T>
 	inline T& ServiceRegistry::GetImplementationByIndex(std::size_t Index) const
 	{
-		const std::shared_ptr<Service<T>> service{ GetService<T>() };
+		const std::shared_ptr<ServiceData<T>> service{ GetService<T>() };
 		// GetService will not create service data if it doesn't already exist.
 		// You should first query if the service exists, and then access this method.
 		ASSERT_N_EQUAL(service, nullptr);
@@ -220,7 +220,7 @@ namespace Earendil::Service
 	template<ServiceInterface T>
 	inline std::size_t ServiceRegistry::GetImplementationsCount() const
 	{
-		const std::shared_ptr<Service<T>> service{ GetService<T>() };
+		const std::shared_ptr<ServiceData<T>> service{ GetService<T>() };
 		ASSERT_N_EQUAL(service, nullptr);
 		return service->Implementations.size();
 	}
@@ -228,7 +228,7 @@ namespace Earendil::Service
 	template<ServiceInterface T>
 	inline T *ServiceRegistry::GetPreferredImplementation() const
 	{
-		const std::shared_ptr<Service<T>> service{ GetService<T>() };
+		const std::shared_ptr<ServiceData<T>> service{ GetService<T>() };
 		if (service && service->Implementations.size() > 0)
 		{
 			if (service->GetPreferredImplementation)
@@ -259,7 +259,7 @@ namespace Earendil::Service
 	inline bool ServiceRegistry::ForEachImplementation(std::function<void(T *)> UnaryFunc)
 	{
 		const std::string_view service_name{ T::GetServiceUniqueName() };
-		std::shared_ptr<Service<T>> service{ GetService<T>() };
+		std::shared_ptr<ServiceData<T>> service{ GetService<T>() };
 		if (service)
 		{
 			for (T *Impl : service->Implementations)

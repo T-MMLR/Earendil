@@ -35,26 +35,27 @@ namespace Earendil::Service
 	using ImplementationRegistryOperationCallback = std::function<void(T&)>;
 
 	/**
-	 * @brief Non-template base class for a service.
+	 * @brief Non-template base class for a service's data.
 	 * This type will be used for storing instances of different template types in a container.
 	 */
-	class IService
+	class IServiceData
 	{
 	public:
-		virtual ~IService() = default;
+		virtual ~IServiceData() = default;
 	};
 
+
 	/**
-	 * @brief 
-	 * @tparam T 
+	 * @brief Templated base class for storing a service (type T)'s data and implementations.
+	 * @tparam T The actual service implementation base class.
 	 */
 	template<ServiceInterface T>
-	class Service final : public IService
+	class ServiceData final : public IServiceData
 	{
 		friend class ServiceRegistry;
 
 	public:
-		virtual ~Service() override;
+		virtual ~ServiceData() override;
 
 		[[nodiscard]] Earendil::EmptyResult<std::string_view> RegisterImplementation(T *NewImplementation, Earendil::Plugin::IPlugin *Owner = nullptr);
 		[[nodiscard]] Earendil::EmptyResult<std::string_view> UnregisterImplementation(T *Implementation);
@@ -69,7 +70,7 @@ namespace Earendil::Service
 	};
 
 	template<ServiceInterface T>
-	inline Service<T>::~Service()
+	inline ServiceData<T>::~ServiceData()
 	{
 		if (OnImplementationUnregistered)
 		{
@@ -82,7 +83,7 @@ namespace Earendil::Service
 	}
 
 	template<ServiceInterface T>
-	inline Earendil::EmptyResult<std::string_view> Service<T>::RegisterImplementation(T *NewImplementation, Earendil::Plugin::IPlugin *Owner /* = nullptr */)
+	inline Earendil::EmptyResult<std::string_view> ServiceData<T>::RegisterImplementation(T *NewImplementation, Earendil::Plugin::IPlugin *Owner /* = nullptr */)
 	{
 		// TODO : store owner plugin and allow lazy creation of service instance (through factory)
 		ASSERT_N_EQUAL(NewImplementation, nullptr);
@@ -100,7 +101,7 @@ namespace Earendil::Service
 	}
 
 	template<ServiceInterface T>
-	inline Earendil::EmptyResult<std::string_view> Service<T>::UnregisterImplementation(T *Implementation)
+	inline Earendil::EmptyResult<std::string_view> ServiceData<T>::UnregisterImplementation(T *Implementation)
 	{
 		if (auto it = std::find(Implementations.cbegin(), Implementations.cend(), Implementation); it != Implementations.cend())
 		{

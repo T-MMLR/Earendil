@@ -71,7 +71,7 @@ void Earendil::D3D12GAL::D3D12GALService::Deinitialize()
 
 	ASSERT_EQUAL(DeviceFactory, nullptr);
 	ASSERT_EQUAL(Factory, nullptr);
-	ASSERT_EQUAL(PreferredAdapter, nullptr);
+	ASSERT_EQUAL(PreferredAdapter.index(), 2);
 	ASSERT_EQUAL(UsedAdapter, nullptr);
 	ASSERT_EQUAL(D3D12Device, nullptr);
 	ASSERT(Adapters.empty());
@@ -93,6 +93,7 @@ std::shared_ptr<Earendil::Graphics::IGraphicsDevice> Earendil::D3D12GAL::D3D12GA
 
 std::shared_ptr<Earendil::Graphics::IGraphicsDevice> Earendil::D3D12GAL::D3D12GALService::GetSoftwareGraphicsDevice() const
 {
+	LOG_ERROR_BREAK(::D3D12GAL::D3D12GAL_LOGGER, "Not implemenred.");
 	// TODO : lazily create WARP device (if (SoftwareDevice == nullptr) Adapter->EnumWARPAdapter(...))
 	return std::shared_ptr<Earendil::Graphics::IGraphicsDevice>();
 }
@@ -102,12 +103,67 @@ std::size_t Earendil::D3D12GAL::D3D12GALService::GetGraphicsDevicesCount() const
 	return Adapters.size();
 }
 
+std::shared_ptr<Earendil::Graphics::IGraphicsDevice> Earendil::D3D12GAL::D3D12GALService::FindBestMatchingDevice(const Earendil::Graphics::GraphicsDeviceFilter& Filter) const
+{
+	// If a device LUID is provided, the function must return a matching device or nullptr
+	if (Filter.LUID.has_value())
+	{
+		const Earendil::Graphics::DeviceLUID& searched_LUID{ Filter.LUID.value() };
+		for (std::size_t i{ 0 }; i < GetGraphicsDevicesCount(); ++i)
+		{
+			std::shared_ptr<Earendil::Graphics::IGraphicsDevice> device{ GetGraphicsDeviceByIndex(i) };
+			ASSERT_N_EQUAL(device, nullptr);
+			if (device->GetLUID() == searched_LUID)
+			{
+				return device;
+			}
+
+		}
+		return nullptr;
+	}
+
+	if (Filter.Description.has_value())
+	{
+		for (std::size_t i{ 0 }; i < GetGraphicsDevicesCount(); ++i)
+		{
+			const std::string& searched_description{ Filter.Description.value() };
+			std::shared_ptr<Earendil::Graphics::IGraphicsDevice> device{ GetGraphicsDeviceByIndex(i) };
+			ASSERT_N_EQUAL(device, nullptr);
+			if (device->GetDeviceDescription() == searched_description)
+			{
+				return device;
+			}
+		}
+		return nullptr;
+	}
+
+	if (Filter.Vendor)
+	{
+		for (std::size_t i{ 0 }; i < GetGraphicsDevicesCount(); ++i)
+		{
+			const Earendil::Graphics::GraphicsDeviceVendor searched_vendor{ Filter.Vendor.value() };
+			std::shared_ptr<Earendil::Graphics::IGraphicsDevice> device{ GetGraphicsDeviceByIndex(i) };
+			ASSERT_N_EQUAL(device, nullptr);
+			if (device->GetKnownVendor() == searched_vendor)
+			{
+				return device;
+			}
+		}
+		return nullptr;
+	}
+
+	// In the future, allow to search for other criteria without the constraint of strict matching
+
+	return nullptr;
+}
+
+
 void Earendil::D3D12GAL::D3D12GALService::SetPreferredGraphicsDevice(std::shared_ptr<Earendil::Graphics::IGraphicsDevice> GraphicsDevice)
 {
 	// Reset of the preferred graphics is requested
 	if (GraphicsDevice == nullptr)
 	{
-		PreferredAdapter = nullptr;
+		ResetPreferredGraphicsDevice();
 		return;
 	}
 
@@ -115,7 +171,7 @@ void Earendil::D3D12GAL::D3D12GALService::SetPreferredGraphicsDevice(std::shared
 #if defined(EARENDIL_DEBUG)
 	if (auto it = std::find(Adapters.begin(), Adapters.end(), GraphicsDevice); it == Adapters.end())
 	{
-		PreferredAdapter = nullptr;
+		PreferredAdapter = std::monostate{};
 		LOG_ERROR_BREAK(::D3D12GAL::D3D12GAL_LOGGER, "The provided graphics device isn't part of the known graphics devices list : '{}'.", GraphicsDevice->GetDeviceDescription());
 		return;
 	}
@@ -124,10 +180,20 @@ void Earendil::D3D12GAL::D3D12GALService::SetPreferredGraphicsDevice(std::shared
 	PreferredAdapter = std::dynamic_pointer_cast<DXGIGraphicsDevice>(GraphicsDevice);
 	
 	// Detect incorrect class passed to this method
-	ASSERT_N_EQUAL(PreferredAdapter, nullptr);
+	ASSERT(std::holds_alternative<std::shared_ptr<DXGIGraphicsDevice>>(PreferredAdapter));
 
 	// Force D3D12 state re-creation
 	InitializeD3DState();
+}
+
+void Earendil::D3D12GAL::D3D12GALService::SetPreferredGraphicsDevice(const Earendil::Graphics::GraphicsDeviceFilter& GraphicsDevice)
+{
+	PreferredAdapter = GraphicsDevice;
+}
+
+void Earendil::D3D12GAL::D3D12GALService::ResetPreferredGraphicsDevice()
+{
+	PreferredAdapter = std::monostate{};
 }
 
 Earendil::App::WindowHandle Earendil::D3D12GAL::D3D12GALService::GetWindow() const
@@ -371,6 +437,7 @@ void Earendil::D3D12GAL::D3D12GALService::InitializeD3DState()
 
 	// --- DXGI factory initialization, from agility SDK if correctly initialized, if possible
 	InitializeDXGIFactory();
+	// And enumerates adapters
 
 	// Main logic should follow : https://github.com/microsoft/DirectX-Graphics-Samples/blob/master/Samples/Desktop/D3D12xGPU/src/D3D12xGPU.cpp
 
@@ -638,7 +705,7 @@ void Earendil::D3D12GAL::D3D12GALService::DeinitializeD3D12Device()
 void Earendil::D3D12GAL::D3D12GALService::DeinitializeDXGIFactory()
 {
 	Adapters.clear();
-	PreferredAdapter = nullptr;
+	PreferredAdapter = std::monostate{};
 	UsedAdapter = nullptr;
 	DXGISupportsTearing = false;
 
@@ -799,18 +866,27 @@ std::shared_ptr<Earendil::D3D12GAL::DXGIGraphicsDevice> Earendil::D3D12GAL::D3D1
 		return nullptr;
 	}
 
-	if (PreferredAdapter)
+	// If preferred adapter is directly set to a device
+	if (std::holds_alternative<std::shared_ptr<Earendil::D3D12GAL::DXGIGraphicsDevice>>(PreferredAdapter))
 	{
-		return PreferredAdapter;
+		return std::get<std::shared_ptr<Earendil::D3D12GAL::DXGIGraphicsDevice>>(PreferredAdapter);
 	}
-
-	if (!Adapters.empty())
+	else if (std::holds_alternative<Earendil::Graphics::GraphicsDeviceFilter>(PreferredAdapter))
 	{
-		return std::dynamic_pointer_cast<Earendil::D3D12GAL::DXGIGraphicsDevice>(GetGraphicsDeviceByIndex(0));
+		return std::dynamic_pointer_cast<Earendil::D3D12GAL::DXGIGraphicsDevice>(FindBestMatchingDevice(std::get<Earendil::Graphics::GraphicsDeviceFilter>(PreferredAdapter)));
 	}
 	else
 	{
-		return std::dynamic_pointer_cast<Earendil::D3D12GAL::DXGIGraphicsDevice>(GetSoftwareGraphicsDevice());
+		ASSERT(std::holds_alternative<std::monostate>(PreferredAdapter));
+
+		if (!Adapters.empty())
+		{
+			return std::dynamic_pointer_cast<Earendil::D3D12GAL::DXGIGraphicsDevice>(GetGraphicsDeviceByIndex(0));
+		}
+		else
+		{
+			return std::dynamic_pointer_cast<Earendil::D3D12GAL::DXGIGraphicsDevice>(GetSoftwareGraphicsDevice());
+		}
 	}
 }
 

@@ -59,6 +59,13 @@ namespace Earendil::Graphics
 		[[nodiscard]] virtual std::shared_ptr<IGraphicsDevice> GetGraphicsDeviceByIndex(std::size_t Index) const = 0;
 		[[nodiscard]] virtual std::shared_ptr<IGraphicsDevice> GetSoftwareGraphicsDevice() const = 0;
 		[[nodiscard]] virtual std::size_t GetGraphicsDevicesCount() const = 0;
+		/**
+		 * @brief Searches through the known graphics device for the first one that matches the search criteria.
+		 * The priority of the filter arguments are detailed in the GraphicsDeviceFilter documentation.
+		 * @param Filter The filter criteria.
+		 * @return The first matching device or nullptr if no matching device or if no known devices.
+		 */
+		[[nodiscard]] virtual std::shared_ptr<IGraphicsDevice> FindBestMatchingDevice(const Earendil::Graphics::GraphicsDeviceFilter& Filter) const = 0;
 		
 		// TODO : remove this, as a full graphics device refresh will invalidate the pointer
 		/**
@@ -67,6 +74,8 @@ namespace Earendil::Graphics
 		 * @param GraphicsDevice 
 		 */
 		virtual void SetPreferredGraphicsDevice(std::shared_ptr<Earendil::Graphics::IGraphicsDevice> GraphicsDevice) = 0;
+		virtual void SetPreferredGraphicsDevice(const Earendil::Graphics::GraphicsDeviceFilter& GraphicsDevice) = 0;
+		virtual void ResetPreferredGraphicsDevice() = 0;
 		[[nodiscard]] virtual Earendil::App::WindowHandle GetWindow() const = 0;
 		[[nodiscard]] virtual bool SetWindow(Earendil::App::WindowHandle Window) = 0;
 		[[nodiscard]] virtual bool IsDebugEnabled() const = 0;

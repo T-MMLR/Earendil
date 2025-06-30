@@ -8,6 +8,7 @@
 #include <vector> // std::vector
 #include <memory> // std::shared_ptr
 #include <wrl.h> // ComPtr
+#include <utility> // std::variant
 
 // Has to be installed either from https://github.com/microsoft/DirectX-Headers/blob/main/include/directx/, or using vcpkg (port : directx-headers)
 #include <directx/d3dx12.h> // ID3D12DeviceFactory, ID3D12Device
@@ -31,7 +32,10 @@ namespace Earendil::D3D12GAL
 		[[nodiscard]] std::shared_ptr<Earendil::Graphics::IGraphicsDevice> GetGraphicsDeviceByIndex(std::size_t Index) const override;
 		[[nodiscard]] std::shared_ptr<Earendil::Graphics::IGraphicsDevice> GetSoftwareGraphicsDevice() const override;
 		[[nodiscard]] std::size_t GetGraphicsDevicesCount() const override;
+		[[nodiscard]] std::shared_ptr<Earendil::Graphics::IGraphicsDevice> FindBestMatchingDevice(const Earendil::Graphics::GraphicsDeviceFilter& Filter) const override;
 		void SetPreferredGraphicsDevice(std::shared_ptr<Earendil::Graphics::IGraphicsDevice> GraphicsDevice) override;
+		void SetPreferredGraphicsDevice(const Earendil::Graphics::GraphicsDeviceFilter& GraphicsDevice) override;
+		void ResetPreferredGraphicsDevice() override;
 		[[nodiscard]] Earendil::App::WindowHandle GetWindow() const override;
 		[[nodiscard]] bool SetWindow(Earendil::App::WindowHandle Window) override;
 		[[nodiscard]] bool IsDebugEnabled() const override;
@@ -131,7 +135,7 @@ namespace Earendil::D3D12GAL
 		 * as a last resort.
 		 * You can see this logic in D3D12GALService::GetPreferredGraphicsDeviceOrDefault.
 		 */
-		std::shared_ptr<DXGIGraphicsDevice> PreferredAdapter{ nullptr };
+		std::variant<std::shared_ptr<DXGIGraphicsDevice>, Earendil::Graphics::GraphicsDeviceFilter, std::monostate> PreferredAdapter{ std::monostate{} };
 		Earendil::Graphics::GraphicsDeviceFilter AdapterFilter;
 
 		/**
