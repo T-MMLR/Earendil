@@ -141,6 +141,21 @@ std::shared_ptr<Earendil::Graphics::IGraphicsDevice> Earendil::D3D12GAL::D3D12GA
 		return nullptr;
 	}
 
+	if (Filter.DeviceIndex.has_value())
+	{
+		const std::size_t device_index{ Filter.DeviceIndex.value() };
+		if (device_index < GetGraphicsDevicesCount())
+		{
+			return GetGraphicsDeviceByIndex(device_index);
+		}
+		else
+		{
+			LOG_ERROR_BREAK(::D3D12GAL::D3D12GAL_LOGGER, "Requested graphics device index {} out of bounds ({} devices).", device_index, GetGraphicsDevicesCount());
+			return nullptr;
+		}
+		return nullptr;
+	}
+
 	if (Filter.Description.has_value())
 	{
 		for (std::size_t i{ 0 }; i < GetGraphicsDevicesCount(); ++i)

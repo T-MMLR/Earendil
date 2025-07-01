@@ -22,13 +22,15 @@ namespace Earendil::Graphics
 	{
 	public:
 		// 1st : LUID
-		std::optional<DeviceLUID> LUID{};
-		// 2nd : Description/Name
-		std::optional<std::string> Description{};
-		// 3rd : Known VendorId
-		std::optional<GraphicsDeviceVendor> Vendor{};
-		// 4th : performance/energy saving
-		// 5th : HW/SW or keep to default (UNKNOWN) if you want to ignore
+		std::optional<DeviceLUID> LUID;
+		// 2nd : Graphics device index (between 0 and GetGraphicsDevicesCount excluded)
+		std::optional<std::size_t> DeviceIndex;
+		// 3rd : Description/Name
+		std::optional<std::string> Description;
+		// 4th : Known VendorId
+		std::optional<GraphicsDeviceVendor> Vendor;
+		// 5th : performance/energy saving
+		// 6th : HW/SW or keep to default (UNKNOWN) if you want to ignore
 		GraphicsDeviceType DeviceType{ GraphicsDeviceType::UNKNOWN };
 	};
 
