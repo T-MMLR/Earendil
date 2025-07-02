@@ -3,6 +3,8 @@
 #include "D3D12GAL.h" // D3D12GAL_LOGGER
 #include "D3D12GraphicsLogicalDevice.h" // D3D12GraphicsLogicalDevice
 #include "DXGI/DXGIGraphicsDevice.h" // DXGIGraphicsDevice
+#include "DXGI/DXGIUtils.h" // SwapChainCreationSettingsToDXGI
+#include "DXGI/DXGIOutputDevice.h" // DXGIOutputDevice
 #include <common/Logger.h> // LOG_DEBUG, LOG_INFO, LOG_ERROR_BREAK, LOG_WARN
 #include <common/Asserts.h> // ASSERT_CALLED_ONCE, ASSERT_N_EQUAL, ASSERT_EQUAL
 #include <common/Utils_Windows.h> // GetLastErrorCodeString
@@ -10,6 +12,20 @@
 #include <dxgidebug.h> // IDXGIInfoQueue
 
 using namespace Microsoft::WRL;
+
+// Static variable
+Earendil::D3D12GAL::D3D12GALService *Earendil::D3D12GAL::D3D12GALService::Instance{ nullptr };
+
+Earendil::D3D12GAL::D3D12GALService::D3D12GALService()
+{
+	ASSERT_EQUAL(Instance, nullptr);
+	Instance = this;
+}
+
+Earendil::D3D12GAL::D3D12GALService::~D3D12GALService()
+{
+	Instance = nullptr;
+}
 
 const std::string_view Earendil::D3D12GAL::D3D12GALService::GetAPIName() const
 {
@@ -113,7 +129,7 @@ std::shared_ptr<Earendil::Graphics::IGraphicsDevice> Earendil::D3D12GAL::D3D12GA
 std::shared_ptr<Earendil::Graphics::IGraphicsDevice> Earendil::D3D12GAL::D3D12GALService::GetSoftwareGraphicsDevice() const
 {
 	LOG_ERROR_BREAK(::D3D12GAL::D3D12GAL_LOGGER, "Not implemenred.");
-	// TODO : lazily create WARP device (if (SoftwareDevice == nullptr) Adapter->EnumWARPAdapter(...))
+	// TODO : lazily create WARP device (if (SoftwareDevice == nullptr) Adapter->EnumWARPAdapter(...)) or Factory->CreateSoftwareAdapter
 	return std::shared_ptr<Earendil::Graphics::IGraphicsDevice>();
 }
 
@@ -213,6 +229,11 @@ std::shared_ptr<Earendil::Graphics::IGraphicsDevice> Earendil::D3D12GAL::D3D12GA
 	}
 }
 
+std::weak_ptr<Earendil::Graphics::IGraphicsLogicalDevice> Earendil::D3D12GAL::D3D12GALService::GetGraphicsLogicalDevice() const
+{
+	return D3D12Device;
+}
+
 
 void Earendil::D3D12GAL::D3D12GALService::SetPreferredGraphicsDevice(std::shared_ptr<Earendil::Graphics::IGraphicsDevice> GraphicsDevice)
 {
@@ -279,8 +300,9 @@ bool Earendil::D3D12GAL::D3D12GALService::SetWindow(Earendil::App::WindowHandle 
 	// - DXGI_MWA_NO_WINDOW_CHANGES : DXGI won't be aware of mode changes
 	// - DXGI_MWA_NO_ALT_ENTER : DXGI won't respond to a ALT+ENTER sequence
 	// - DXGI_MWA_NO_PRINT_SCREEN : DXGI won't respond to PRINT SCREEN key
-	// This is useful for applications that don't wan't the default DXGI behaviour when going into fullscreen, and prefer to handle it themselves.
+	// This is useful for applications that don't want the default DXGI behavior when going into fullscreen, and prefer to handle it themselves.
 
+	// TODO : also update swap chain
 	if (Window)
 	{
 		if (FAILED(Factory->MakeWindowAssociation(static_cast<HWND>(Window), 0)))
@@ -302,6 +324,81 @@ bool Earendil::D3D12GAL::D3D12GALService::SetWindow(Earendil::App::WindowHandle 
 	}
 	return false;
 }
+
+std::shared_ptr<Earendil::Graphics::ISwapChain> Earendil::D3D12GAL::D3D12GALService::CreateSwapChain(const Earendil::Graphics::SwapChainCreationSettings& Settings)
+{
+	using Earendil::Graphics::SwapChainCreationFlags;
+
+	ASSERT_N_EQUAL(Factory, nullptr);
+	ASSERT_N_EQUAL(D3D12Device, nullptr);
+
+#if DXGI_MAX_VERSION >= 3
+	Microsoft::WRL::ComPtr<IDXGIFactory2> factory_2{ nullptr };
+	Microsoft::WRL::ComPtr<IDXGISwapChain1> swap_chain1{ nullptr };
+
+	if (Settings.CreationFlags & static_cast<std::underlying_type_t<SwapChainCreationFlags>>(SwapChainCreationFlags::OVERLAY))
+	{
+		const Earendil::Graphics::IGraphicsDevice& logical_device{ D3D12Device->GetUnderlyingGraphicsDevice() };
+		bool all_support_overlay{ false };
+		for (std::size_t output_index{ 0 }; output_index < logical_device.GetGraphicsOutputDevicesCount(); ++output_index)
+		{
+			std::shared_ptr<Earendil::D3D12GAL::DXGIOutputDevice> dxgi_output{ std::dynamic_pointer_cast<Earendil::D3D12GAL::DXGIOutputDevice>(logical_device.GetGraphicsOutputDeviceByIndex(output_index)) };
+			ASSERT_N_EQUAL(dxgi_output, nullptr);
+
+			
+			if (!dxgi_output->SupportsHardwareMultiplaneOverlayComposition())
+			{
+				all_support_overlay = false;
+				break;
+			}
+			else if (!all_support_overlay)
+			{
+				all_support_overlay = true;
+			}
+		}
+
+		if (all_support_overlay)
+		{
+			// TODO : create swap chain with CreateSwapChainForCoreWindow
+		}
+	}
+
+	if (SUCCEEDED(Factory->QueryInterface(IID_PPV_ARGS(factory_2.GetAddressOf()))))
+	{
+		DXGI_SWAP_CHAIN_DESC1 desc1{ Earendil::D3D12GAL::SwapChainCreationSettingsToDXGI1(Settings) };
+		DXGI_SWAP_CHAIN_FULLSCREEN_DESC fullscreen_desc{ Earendil::D3D12GAL::SwapChainCreationSettingsToDXGI_SWAP_CHAIN_FULLSCREEN_DESC(Settings) };
+		if (FAILED(factory_2->CreateSwapChainForHwnd(D3D12Device->GetD3D12Device().Get(), static_cast<HWND>(GetWindow()), &desc1, &fullscreen_desc, nullptr, swap_chain1.GetAddressOf())))
+		{
+			LOG_ERROR_BREAK(::D3D12GAL::D3D12GAL_LOGGER, "Could not create DXGI2.0 swap chain : '{}'.", Earendil::Windows::GetLastErrorCodeString());
+			return nullptr;
+		}
+	
+		if (Settings.CreationFlags & static_cast<std::underlying_type_t<SwapChainCreationFlags>>(SwapChainCreationFlags::WAIT_FOR_PRESENT))
+		{
+			// TODO : IDXGISwapChain2::SetMaximumFrameLatency and IDXGISwapChain2::GetFrameLatencyWaitableObject
+		}
+	}
+#endif
+	// Fallback method :
+
+	// Since D3D 11.3 DXGIFactory::CreateSwapChain is not recommended anymore
+	Microsoft::WRL::ComPtr<IDXGISwapChain> swap_chain{ nullptr };
+	DXGI_SWAP_CHAIN_DESC desc{ Earendil::D3D12GAL::SwapChainCreationSettingsToDXGI(Settings, GetWindow()) };
+
+	if (FAILED(Factory->CreateSwapChain(D3D12Device->GetD3D12Device().Get(), &desc, swap_chain.GetAddressOf())))
+	{
+		LOG_ERROR_BREAK(::D3D12GAL::D3D12GAL_LOGGER, "Could not create DXGI1.0 swap chain : '{}'.", Earendil::Windows::GetLastErrorCodeString());
+		return nullptr;
+	}
+	return nullptr; // TODO : create DXGI swap chain wrapper
+}
+
+bool Earendil::D3D12GAL::D3D12GALService::IsDebugEnabled() const
+{
+	return DebugEnabled;
+}
+
+
 
 void Earendil::D3D12GAL::D3D12GALService::InitializeAgilitySDK()
 {
@@ -533,7 +630,7 @@ void Earendil::D3D12GAL::D3D12GALService::InitializeDXGIFactory()
 	// - 0 : no flag set
 	// - DXGI_CREATE_FACTORY_DEBUG (0x01) : enable debug
 	// Source : https://learn.microsoft.com/en-us/windows/win32/api/dxgi1_3/nf-dxgi1_3-createdxgifactory2
-	// The debug flag is automatically set if a factory is implicitely created or by a call to D3D12CreateDevice with D3D12_CREATE_DEVICE_DEBUG
+	// The debug flag is automatically set if a factory is implicitly created or by a call to D3D12CreateDevice with D3D12_CREATE_DEVICE_DEBUG
 	const UINT DXGI_FACTORY_CREATE_FLAGS{DebugEnabled ? DXGI_CREATE_FACTORY_DEBUG : 0u};
 
 
@@ -995,15 +1092,20 @@ bool Earendil::D3D12GAL::D3D12GALService::SupportsVariableRefreshRateTearingDisp
 	return DXGISupportsTearing;
 }
 
+Earendil::D3D12GAL::D3D12GALService* Earendil::D3D12GAL::D3D12GALService::GetInstance()
+{
+	return Instance;
+}
+
 void Earendil::D3D12GAL::D3D12GALService::InitializeResourceFormats()
 {
 	using namespace Earendil::Graphics;
 
 	ResetAllFormatSupports();
 
-#define D3D12GAL_DEFINE_SUPPORT(EnumValue, BytesPerBlock, BlockX, BlockY, BlockZ, sRGB, Usages) SetFormatSupport((EnumValue), Earendil::Graphics::ResourceFormatInfo::SupportInfo{ (BytesPerBlock), (BlockX), (BlockY), (BlockZ), (sRGB), (Usages) })
+#define D3D12GAL_DEFINE_SUPPORT(EnumValue, BytesPerBlock, BlockX, BlockY, BlockZ, sRGB, Usages, DXGIEnum) SetFormatSupport((EnumValue), Earendil::Graphics::ResourceFormatInfo::SupportInfo{ (BytesPerBlock), (BlockX), (BlockY), (BlockZ), (sRGB), (Usages), static_cast<std::uint32_t>(DXGIEnum) })
 
-	D3D12GAL_DEFINE_SUPPORT(ResourceFormat::R8, 1, 1, 1, 1, false, ResourceFormatUsageFlags::TEXTURE_ALL);
+	D3D12GAL_DEFINE_SUPPORT(ResourceFormat::R8, 1, 1, 1, 1, false, ResourceFormatUsageFlags::TEXTURE_ALL, DXGI_FORMAT_R8_TYPELESS);
 
 #undef D3D12GAL_DEFINE_SUPPORT
 }
@@ -1029,9 +1131,4 @@ void Earendil::D3D12GAL::D3D12GALService::BeforeRenderFrame()
 		// All the previous adapters (including PreferredAdapter) are freed.
 		InitializeD3DState();
 	}
-}
-
-bool Earendil::D3D12GAL::D3D12GALService::IsDebugEnabled() const
-{
-	return DebugEnabled;
 }

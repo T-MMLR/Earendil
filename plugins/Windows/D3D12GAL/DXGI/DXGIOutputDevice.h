@@ -32,6 +32,8 @@ namespace Earendil::D3D12GAL
 		[[nodiscard]] bool SupportsHardwareMultiplaneOverlayComposition() const override;
 		[[nodiscard]] Earendil::Graphics::DesktopRect GetDesktopRect() const override;
 		[[nodiscard]] bool IsCurrentlyActive() const override;
+
+		[[nodiscard]] Microsoft::WRL::ComPtr<IDXGIOutput> GetDXGIOutput() const;
 	private:
 		void InitializeOutputProperties();
 

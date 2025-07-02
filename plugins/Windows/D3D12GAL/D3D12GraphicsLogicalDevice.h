@@ -14,6 +14,7 @@
 
 namespace Earendil::D3D12GAL
 {
+	// Forward declaration
 	class DXGIGraphicsDevice;
 
 	class D3D12GraphicsLogicalDevice final : public Earendil::Graphics::IGraphicsLogicalDevice
@@ -22,7 +23,7 @@ namespace Earendil::D3D12GAL
 		explicit D3D12GraphicsLogicalDevice(Microsoft::WRL::ComPtr<ID3D12Device> D3D12Device, DXGIGraphicsDevice &GraphicsDevice);
 
 		// Inherited via IGraphicsLogicalDevice
-		Earendil::Graphics::IGraphicsDevice& GetUnderlyingGraphicsDevice() const override;
+		[[nodiscard]] Earendil::Graphics::IGraphicsDevice& GetUnderlyingGraphicsDevice() const override;
 
 		[[nodiscard]] Microsoft::WRL::ComPtr<ID3D12Device> GetD3D12Device() const;
 		[[nodiscard]] Earendil::D3D12GAL::D3D12Queue& GetCopyQueue() const;

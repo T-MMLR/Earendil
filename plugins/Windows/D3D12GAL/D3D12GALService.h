@@ -13,7 +13,7 @@
 // Has to be installed either from https://github.com/microsoft/DirectX-Headers/blob/main/include/directx/, or using vcpkg (port : directx-headers)
 #include <directx/d3dx12.h> // ID3D12DeviceFactory, ID3D12Device
 
-#include "DXGI/DXGIVersion.h" // DXGI_MAX_VERSION, IDXGIFactory1
+#include "DXGI/DXGIVersion.h" // DXGI_MAX_VERSION, IDXGIFactory1, IDXGISwapChain
 
 namespace Earendil::D3D12GAL
 {
@@ -23,6 +23,9 @@ namespace Earendil::D3D12GAL
 	class D3D12GALService final : public Earendil::Graphics::IGraphicsService
 	{
 	public:
+		D3D12GALService();
+		~D3D12GALService() override;
+
 		// Inherited via IGraphicsService
 		[[nodiscard]] const std::string_view GetAPIName() const override;
 		void Setup(bool DebugEnabled) override;
@@ -33,15 +36,20 @@ namespace Earendil::D3D12GAL
 		[[nodiscard]] std::shared_ptr<Earendil::Graphics::IGraphicsDevice> GetSoftwareGraphicsDevice() const override;
 		[[nodiscard]] std::size_t GetGraphicsDevicesCount() const override;
 		[[nodiscard]] std::shared_ptr<Earendil::Graphics::IGraphicsDevice> FindBestMatchingDevice(const Earendil::Graphics::GraphicsDeviceFilter& Filter) const override;
+		std::weak_ptr<Earendil::Graphics::IGraphicsLogicalDevice> GetGraphicsLogicalDevice() const override;
 		void SetPreferredGraphicsDevice(std::shared_ptr<Earendil::Graphics::IGraphicsDevice> GraphicsDevice) override;
 		void SetPreferredGraphicsDevice(const Earendil::Graphics::GraphicsDeviceFilter& GraphicsDevice) override;
 		void ResetPreferredGraphicsDevice() override;
 		[[nodiscard]] Earendil::App::WindowHandle GetWindow() const override;
 		[[nodiscard]] bool SetWindow(Earendil::App::WindowHandle Window) override;
+		[[nodiscard]] std::shared_ptr<Earendil::Graphics::ISwapChain> CreateSwapChain(const Earendil::Graphics::SwapChainCreationSettings& Settings) override;
 		[[nodiscard]] bool IsDebugEnabled() const override;
+
 		// TODO : test with DXGIAdapterRemovalSupportTest (https://github.com/microsoft/DirectX-Graphics-Samples/tree/master/Tools/DXGIAdapterRemovalSupportTest)
 		[[nodiscard]] bool SupportsRuntimeDeviceRemoval() const override;
 		[[nodiscard]] bool SupportsVariableRefreshRateTearingDisplay() const override;
+
+		static D3D12GALService* GetInstance();
 
 	private:
 		/**
@@ -156,6 +164,8 @@ namespace Earendil::D3D12GAL
 		HANDLE AdaptersChangedEvent{ INVALID_HANDLE_VALUE };
 		DWORD AdaptersChangedEventToken{ 0 };
 #endif
+
+		static D3D12GALService* Instance;
 };
 }
 

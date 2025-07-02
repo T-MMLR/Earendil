@@ -72,6 +72,11 @@ bool Earendil::D3D12GAL::DXGIOutputDevice::IsCurrentlyActive() const
 	return Active;
 }
 
+Microsoft::WRL::ComPtr<IDXGIOutput> Earendil::D3D12GAL::DXGIOutputDevice::GetDXGIOutput() const
+{
+	return Output;
+}
+
 Earendil::Graphics::DesktopRect Earendil::D3D12GAL::DXGIOutputDevice::GetDesktopRect() const
 {
 	return DesktopRect;

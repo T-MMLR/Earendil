@@ -2,7 +2,7 @@
 
 #include <app/IPlatformApplication.h> // IPlatformApplication
 #include <service/ServiceRegistry.h> // ServiceRegistry
-#include <common/Asserts.h> // ASSERT_EQUAL, ASSERT_N_EQUAL
+#include <common/Asserts.h> // ASSERT, ASSERT_EQUAL, ASSERT_N_EQUAL
 #include<common/Logger.h>
 
 Earendil::App::ApplicationLoop::ApplicationLoop(IPlatformApplication &OwningApplication) : PlatformApp{OwningApplication}, GraphicsService{ nullptr }

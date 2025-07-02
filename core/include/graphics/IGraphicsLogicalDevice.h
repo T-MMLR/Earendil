@@ -9,6 +9,7 @@
 
 namespace Earendil::Graphics
 {
+	// Forward declarations
 	class IGraphicsDevice;
 
 	/**

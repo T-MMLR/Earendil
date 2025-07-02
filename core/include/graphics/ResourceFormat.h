@@ -171,7 +171,10 @@ namespace Earendil::Graphics
 			std::uint8_t BlockSizeZ;
 			bool IsForcedSRGB;
 			ResourceFormatUsageFlags SupportedUsages;
-			// std::uint32_t APIFormat;
+			/**
+			 * This is the value of the API-specific enum, to be cast to the appropriate type
+			 */
+			std::uint32_t PlatformAPIFormat;
 		};
 	public:
 
@@ -207,7 +210,7 @@ namespace Earendil::Graphics
 			/**
 			 * @brief The format enum key, associated with this format info.
 			 */
-			ResourceFormat FormatEnum;
+			ResourceFormat FormatEnum{ ResourceFormat::NUM };
 			/**
 			 * @brief String representation of the format's name.
 			 * 
@@ -218,12 +221,12 @@ namespace Earendil::Graphics
 			/**
 			 * @brief The number of components per pixel/element.
 			 */
-			std::uint8_t NumComponents;
+			std::uint8_t NumComponents{ 0 };
 
 			/**
 			 * The type of values stored by this format (floats/integers/normalized/depth+stencil/typeless).
 			 */
-			ValueTypeFlags TypeCompatibility;
+			ValueTypeFlags TypeCompatibility{ ValueTypeFlags::MAX };
 
 			// Runtime per-API fields, can be set using SetSupportInfo and reset with ResetSupportInfo to indicate lack of support in a specific IGraphicsService implementation.
 			std::optional<SupportInfo> RuntimeAPIInfo;

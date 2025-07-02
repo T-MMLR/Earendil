@@ -7,6 +7,7 @@
 #include <service/Service.h>
 #include <graphics/IGraphicsDevice.h> // IGraphicsDevice, Earendil::Graphics::DeviceLUID, Earendil::Graphics::INVALID_LUID
 #include <graphics/ResourceFormat.h> // ResourceFormatInfo, ResourceFormat
+#include <graphics/ISwapChain.h> // SwapChainCreationSettings, ISwapChain
 #include <app/IPlatformApplication.h> // WindowHandle
 #include <common/Utils.h> // STRINGIFY
 
@@ -18,6 +19,9 @@
 
 namespace Earendil::Graphics
 {
+	// Forward declaration
+	class IGraphicsLogicalDevice;
+
 	struct GraphicsDeviceFilter
 	{
 	public:
@@ -30,6 +34,7 @@ namespace Earendil::Graphics
 		// 4th : Known VendorId
 		std::optional<GraphicsDeviceVendor> Vendor;
 		// 5th : performance/energy saving
+		// NOT IMPLEMENTED
 		// 6th : HW/SW or keep to default (UNKNOWN) if you want to ignore
 		GraphicsDeviceType DeviceType{ GraphicsDeviceType::UNKNOWN };
 	};
@@ -49,6 +54,7 @@ namespace Earendil::Graphics
 		/**
 		 * @brief This is run once by the application loop to set some common settings variables.
 		 * This should be a lightweight method, and avoid to create heavy state (this should be done in Initialize).
+		 * After calling Setup, graphics devices should have been detected and available for selection.
 		 * @param DebugEnabled Whether to enable debug features.
 		 */
 		virtual void Setup(bool DebugEnabled) = 0;
@@ -62,6 +68,7 @@ namespace Earendil::Graphics
 		[[nodiscard]] virtual std::shared_ptr<IGraphicsDevice> GetGraphicsDeviceByIndex(std::size_t Index) const = 0;
 		[[nodiscard]] virtual std::shared_ptr<IGraphicsDevice> GetSoftwareGraphicsDevice() const = 0;
 		[[nodiscard]] virtual std::size_t GetGraphicsDevicesCount() const = 0;
+
 		/**
 		 * @brief Searches through the known graphics device for the first one that matches the search criteria.
 		 * The priority of the filter arguments are detailed in the GraphicsDeviceFilter documentation.
@@ -69,7 +76,8 @@ namespace Earendil::Graphics
 		 * @return The first matching device or nullptr if no matching device or if no known devices.
 		 */
 		[[nodiscard]] virtual std::shared_ptr<IGraphicsDevice> FindBestMatchingDevice(const Earendil::Graphics::GraphicsDeviceFilter& Filter) const = 0;
-		
+		[[nodiscard]] virtual std::weak_ptr<IGraphicsLogicalDevice> GetGraphicsLogicalDevice() const = 0;
+
 		// TODO : remove this, as a full graphics device refresh will invalidate the pointer
 		/**
 		 * @brief nullptr is allowed, in which case the implementation is free to select any IGraphicsDevice instance 
@@ -81,6 +89,7 @@ namespace Earendil::Graphics
 		virtual void ResetPreferredGraphicsDevice() = 0;
 		[[nodiscard]] virtual Earendil::App::WindowHandle GetWindow() const = 0;
 		[[nodiscard]] virtual bool SetWindow(Earendil::App::WindowHandle Window) = 0;
+		[[nodiscard]] virtual std::shared_ptr<ISwapChain> CreateSwapChain(const SwapChainCreationSettings& Settings) = 0;
 		[[nodiscard]] virtual bool IsDebugEnabled() const = 0;
 		[[nodiscard]] virtual bool SupportsRuntimeDeviceRemoval() const = 0;
 		/**

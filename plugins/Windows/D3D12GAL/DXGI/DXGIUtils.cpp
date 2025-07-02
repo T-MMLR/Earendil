@@ -1,0 +1,193 @@
+#include "DXGIUtils.h"
+
+#include <common/Asserts.h> // ASSERT_N_EQUAL, UNREACHEABLE
+#include <common/Logger.h> // LOG_ERROR_BREAK, LOG_WARN
+
+#include "../D3D12GAL.h"
+#include "../D3D12GALService.h"
+
+#include <utility> // std::to_underlying
+
+DXGI_SWAP_CHAIN_DESC Earendil::D3D12GAL::SwapChainCreationSettingsToDXGI(const Earendil::Graphics::SwapChainCreationSettings& Settings, Earendil::App::WindowHandle Window)
+{
+	DXGI_MODE_DESC mode_desc{ SwapChainCreationSettingsToDXGI_MODE_DESC(Settings) };
+
+	DXGI_SWAP_CHAIN_DESC desc;
+	desc.BufferDesc = mode_desc;
+	desc.SampleDesc = DXGI_SAMPLE_DESC(1u, 1u);
+	// DXGI_USAGE_BACK_BUFFER is implicit and not mandatory when creating a swap chain
+	desc.BufferUsage = DXGI_USAGE_RENDER_TARGET_OUTPUT;
+	desc.BufferCount = static_cast<UINT>(Settings.BufferSettings.BufferCount);
+	ASSERT(Window);
+	desc.OutputWindow = static_cast<HWND>(Window);
+	desc.Windowed = true;
+	return desc;
+}
+
+DXGI_SWAP_CHAIN_DESC1 Earendil::D3D12GAL::SwapChainCreationSettingsToDXGI1(const Earendil::Graphics::SwapChainCreationSettings& Settings)
+{
+	D3D12GAL::D3D12GALService* instance{ D3D12GAL::D3D12GALService::GetInstance() };
+	ASSERT_N_EQUAL(instance, nullptr);
+
+	const Earendil::Graphics::ResourceFormatInfo& info{ instance->GetFormatInfo(Settings.BufferSettings.Format) };
+	if (!info.IsSupported())
+	{
+		LOG_ERROR_BREAK(::D3D12GAL::D3D12GAL_LOGGER, "Resource format {} not supported for swapchain creation.", info.GetName());
+		return {};
+	}
+
+	DXGI_SWAP_CHAIN_DESC1 desc;
+	desc.Width = static_cast<UINT>(Settings.BufferSettings.Width);
+	desc.Height = static_cast<UINT>(Settings.BufferSettings.Height);
+	desc.Format = static_cast<DXGI_FORMAT>(info.GetSupportInfo().value().PlatformAPIFormat);
+	desc.Stereo = false;
+	desc.SampleDesc = DXGI_SAMPLE_DESC(1u, 1u);
+	desc.BufferCount = static_cast<UINT>(Settings.BufferSettings.BufferCount);
+	desc.Scaling = SwapChainScalingModeToDXGI_SCALING(Settings.Scaling);
+	desc.SwapEffect = SwapChainPresentTypeToDXGI_SWAP_EFFECT(Settings.PresentType);
+	// Source : https://learn.microsoft.com/en-us/windows/win32/api/dxgi/ne-dxgi-dxgi_swap_effect
+	if (desc.BufferCount <= 1 && desc.SwapEffect == DXGI_SWAP_EFFECT_FLIP_DISCARD)
+	{
+		LOG_ERROR_BREAK(::D3D12GAL::D3D12GAL_LOGGER, "Can not use swap effect DXGI_SWAP_EFFECT_FLIP_DISCARD with less than 2 buffers.");
+		return {};
+	}
+	desc.Flags = 0;
+	if (desc.Flags & DXGI_SWAP_CHAIN_FLAG_HW_PROTECTED && desc.SwapEffect != DXGI_SWAP_EFFECT_FLIP_SEQUENTIAL)
+	{
+		// Force swap effect, as it is the only one compatible
+		desc.SwapEffect = DXGI_SWAP_EFFECT_FLIP_SEQUENTIAL;
+		LOG_WARN(::D3D12GAL::D3D12GAL_LOGGER, "Hardware proctection was requested for swap chain with incompatible swap effect, forcing DXGI_SWAP_EFFECT_FLIP_SEQUENTIAL.");
+	}
+	return desc;
+}
+
+DXGI_SWAP_CHAIN_FULLSCREEN_DESC Earendil::D3D12GAL::SwapChainCreationSettingsToDXGI_SWAP_CHAIN_FULLSCREEN_DESC(const Earendil::Graphics::SwapChainCreationSettings& Settings)
+{
+	DXGI_SWAP_CHAIN_FULLSCREEN_DESC fullscreen_desc;
+	ASSERT(Settings.RefreshRateRational.second > 0);
+	fullscreen_desc.RefreshRate = DXGI_RATIONAL(Settings.RefreshRateRational.first, Settings.RefreshRateRational.second);
+	fullscreen_desc.ScanlineOrdering = DXGI_MODE_SCANLINE_ORDER_UNSPECIFIED;
+	fullscreen_desc.Scaling = SwapChainScalingModeToDXGI_MODE_SCALING(Settings.Scaling);
+	fullscreen_desc.Windowed = true;
+	return fullscreen_desc;
+}
+
+DXGI_MODE_DESC Earendil::D3D12GAL::SwapChainCreationSettingsToDXGI_MODE_DESC(const Earendil::Graphics::SwapChainCreationSettings& Settings)
+{
+	D3D12GAL::D3D12GALService* instance{ D3D12GAL::D3D12GALService::GetInstance() };
+	ASSERT_N_EQUAL(instance, nullptr);
+
+	const Earendil::Graphics::ResourceFormatInfo& info{ instance->GetFormatInfo(Settings.BufferSettings.Format) };
+	if (!info.IsSupported())
+	{
+		LOG_ERROR_BREAK(::D3D12GAL::D3D12GAL_LOGGER, "Resource format {} not supported for swapchain creation.", info.GetName());
+		return {};
+	}
+	DXGI_MODE_DESC mode_desc;
+	mode_desc.Width = static_cast<UINT>(Settings.BufferSettings.Width);
+	mode_desc.Height = static_cast<UINT>(Settings.BufferSettings.Height);
+	ASSERT(Settings.RefreshRateRational.second > 0);
+	mode_desc.RefreshRate = DXGI_RATIONAL(Settings.RefreshRateRational.first, Settings.RefreshRateRational.second);
+	mode_desc.Format = static_cast<DXGI_FORMAT>(info.GetSupportInfo().value().PlatformAPIFormat);
+	mode_desc.ScanlineOrdering = DXGI_MODE_SCANLINE_ORDER_UNSPECIFIED;
+	mode_desc.Scaling = SwapChainScalingModeToDXGI_MODE_SCALING(Settings.Scaling);
+	return mode_desc;
+}
+
+constexpr DXGI_MODE_SCALING Earendil::D3D12GAL::SwapChainScalingModeToDXGI_MODE_SCALING(Earendil::Graphics::SwapChainScalingMode Mode)
+{
+	using Earendil::Graphics::SwapChainScalingMode;
+
+	switch (Mode)
+	{
+	case SwapChainScalingMode::NO_STRETCH:
+		return DXGI_MODE_SCALING_CENTERED;
+	case SwapChainScalingMode::STRETCH_TO_FIT:
+		return DXGI_MODE_SCALING_STRETCHED;
+	case SwapChainScalingMode::STRETCH_MAINTAIN_ASPECT_RATIO:
+		return DXGI_MODE_SCALING_STRETCHED;
+	default:
+		UNREACHEABLE();
+		return DXGI_MODE_SCALING_UNSPECIFIED;
+	}
+}
+
+constexpr DXGI_SWAP_EFFECT Earendil::D3D12GAL::SwapChainPresentTypeToDXGI_SWAP_EFFECT(Earendil::Graphics::SwapChainPresentType PresentType)
+{
+	using Earendil::Graphics::SwapChainPresentType;
+	switch (PresentType)
+	{
+	case SwapChainPresentType::SWAP_BITBLT_DISCARD_BACK:
+		return DXGI_SWAP_EFFECT_DISCARD;
+	case SwapChainPresentType::SWAP_BITBLT_PERSIST_BACK:
+		return DXGI_SWAP_EFFECT_SEQUENTIAL;
+	case SwapChainPresentType::SWAP_FLIP_DISCARD_BACK:
+		return DXGI_SWAP_EFFECT_FLIP_DISCARD;
+	case SwapChainPresentType::SWAP_FLIP_PERSIST_BACK:
+		return DXGI_SWAP_EFFECT_FLIP_SEQUENTIAL;
+	default:
+		UNREACHEABLE();
+		return DXGI_SWAP_EFFECT_FLIP_DISCARD;
+	}
+}
+
+constexpr ::UINT Earendil::D3D12GAL::SwapChainCreationFlagsToDXGI_SWAP_CHAIN_FLAG(std::underlying_type_t<Earendil::Graphics::SwapChainCreationFlags> Flags)
+{
+	using Earendil::Graphics::SwapChainCreationFlags;
+	::UINT dxgi_flags{ DXGI_SWAP_CHAIN_FLAG_ALLOW_TEARING };
+
+	if (Flags & static_cast<std::underlying_type_t<SwapChainCreationFlags>>(SwapChainCreationFlags::NO_FULLSCREEN_ROTATION))
+	{
+		dxgi_flags |= DXGI_SWAP_CHAIN_FLAG_NONPREROTATED;
+	}
+
+	if (Flags & static_cast<std::underlying_type_t<SwapChainCreationFlags>>(SwapChainCreationFlags::ALLOW_CHANGE_FULLSCREEN_STATE))
+	{
+		dxgi_flags |= DXGI_SWAP_CHAIN_FLAG_ALLOW_MODE_SWITCH;
+	}
+
+	if (Flags & static_cast<std::underlying_type_t<SwapChainCreationFlags>>(SwapChainCreationFlags::USE_HARDWARE_PROTECTION))
+	{
+		// DXGI_SWAP_CHAIN_FLAG_HW_PROTECTED can only be used with DXGI_SWAP_EFFECT_FLIP_SEQUENTIAL
+		dxgi_flags |= DXGI_SWAP_CHAIN_FLAG_RESTRICTED_CONTENT | DXGI_SWAP_CHAIN_FLAG_HW_PROTECTED;
+	}
+
+	if (Flags & static_cast<std::underlying_type_t<SwapChainCreationFlags>>(SwapChainCreationFlags::DISALLOW_DUPLICATION))
+	{
+		dxgi_flags |= DXGI_SWAP_CHAIN_FLAG_DISPLAY_ONLY;
+	}
+
+	if (Flags & static_cast<std::underlying_type_t<SwapChainCreationFlags>>(SwapChainCreationFlags::WAIT_FOR_PRESENT))
+	{
+		dxgi_flags |= DXGI_SWAP_CHAIN_FLAG_FRAME_LATENCY_WAITABLE_OBJECT;
+	}
+
+	if (Flags & static_cast<std::underlying_type_t<SwapChainCreationFlags>>(SwapChainCreationFlags::OVERLAY))
+	{
+		dxgi_flags |= DXGI_SWAP_CHAIN_FLAG_FOREGROUND_LAYER;
+	}
+
+	return dxgi_flags;
+}
+
+#if DXGI_MAX_VERSION >= 2
+
+constexpr DXGI_SCALING Earendil::D3D12GAL::SwapChainScalingModeToDXGI_SCALING(Earendil::Graphics::SwapChainScalingMode Mode)
+{
+	using Earendil::Graphics::SwapChainScalingMode;
+
+	switch (Mode)
+	{
+	case SwapChainScalingMode::NO_STRETCH:
+		return DXGI_SCALING_NONE;
+	case SwapChainScalingMode::STRETCH_TO_FIT:
+		return DXGI_SCALING_STRETCH;
+	case SwapChainScalingMode::STRETCH_MAINTAIN_ASPECT_RATIO:
+		return DXGI_SCALING_ASPECT_RATIO_STRETCH;
+	default:
+		UNREACHEABLE();
+		return DXGI_SCALING_NONE;
+	}
+}
+
+#endif

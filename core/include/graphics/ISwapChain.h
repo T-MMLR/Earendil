@@ -5,10 +5,14 @@
 
 #include <common/EarendilExport.h> // EARENDIL_API
 #include <graphics/DisplayMode.h> // ScreenMode
+#include <graphics/ResourceFormat.h>
 
 #include <memory> // std::shared_ptr, std::weak_ptr
 #include <cstddef> // std::size_t
 #include <optional> // std::optional
+#include <cstdint> // std::uint32_t
+#include <utility> // std::pair
+#include <type_traits> // std::underlying_type_t
 
 #include <app/IPlatformApplication.h> // Earendil::App::WindowHandle
 
@@ -59,6 +63,7 @@ namespace Earendil::Graphics
 
 	/**
 	 * @brief Equivalent of DXGI_SCALING in D3D and VkPresentScalingFlagBitsEXT in Vulkan.
+	 * For older DXGI : DXGI_MODE_SCALING.
 	 */
 	enum class SwapChainScalingMode
 	{
@@ -66,14 +71,16 @@ namespace Earendil::Graphics
 		 * @brief Try to display the backbuffer's content without any scaling (one to one).
 		 * By default, the backbuffer should be displayed, aligned with the top left corner of the output.
 		 * The rest of the non-covered presentation area will be filled the swapchain's background color.
-		 * D3D : DXGI_SCALING_NONE
+		 * D3D DXGI_SCALING : DXGI_SCALING_NONE
+		 * D3D DXGI_MODE_SCALING : DXGI_MODE_SCALING_CENTERED
 		 * Vulkan : VK_PRESENT_SCALING_ONE_TO_ONE_BIT_EXT
 		 */
 		NO_STRETCH,
 		/**
 		 * @brief Stretch the backbuffer's content to fit the output size.
 		 * If the aspect ratios don't match, the image might appear stretched non-uniformly.
-		 * D3D : DXGI_SCALING_STRETCH
+		 * D3D DXGI_SCALING : DXGI_SCALING_STRETCH
+		 * D3D DXGI_MODE_SCALING : DXGI_MODE_SCALING_STRETCHED
 		 * Vulkan : VK_PRESENT_SCALING_STRETCH_BIT_EXT
 		 */
 		STRETCH_TO_FIT,
@@ -81,7 +88,8 @@ namespace Earendil::Graphics
 		 * @brief Try to scale the backbuffer's content to fit the output size, while maintaining
 		 * aspect ratio, placing the image at the center of the screen.
 		 * Can insert black bars to fill the rest of the output.
-		 * D3D : DXGI_SCALING_ASPECT_RATIO_STRETCH
+		 * D3D DXGI_SCALING : DXGI_SCALING_ASPECT_RATIO_STRETCH
+		 * D3D DXGI_MODE_SCALING : DXGI_MODE_SCALING_STRETCHED, doesn't respect aspect ratio
 		 * Vulkan : VK_PRESENT_SCALING_ASPECT_RATIO_STRETCH_BIT_EXT
 		 */
 		STRETCH_MAINTAIN_ASPECT_RATIO,
@@ -133,9 +141,17 @@ namespace Earendil::Graphics
 		 */
 		std::size_t Height;
 		/**
-		 * @brief Numbers of buffer in the swap chain. Must be at least 1.
+		 * @brief Numbers of buffer in the swap chain, including front buffer. Must be at least 1.
 		 */
 		std::size_t BufferCount;
+
+		ResourceFormat Format;
+
+	public:
+		constexpr bool IsValid() const
+		{
+			return Width > 0 && Height > 0 && BufferCount > 0;
+		}
 	};
 
 	enum class SwapChainCreationFlags : std::uint8_t
@@ -145,6 +161,8 @@ namespace Earendil::Graphics
 		 * @brief Prevents the system from applying a rotation to the fullscreen backbuffer when presenting to
 		 * a rotated output. This only applies to fullscreen and implies that rotation is handled on the application
 		 * side (pre-rotation, the backbuffer can be displayed "as is").
+		 * 
+		 * D3D : DXGI_SWAP_CHAIN_FLAG_NONPREROTATED
 		 */
 		NO_FULLSCREEN_ROTATION = 1,
 		/**
@@ -166,7 +184,7 @@ namespace Earendil::Graphics
 		 */
 		DISALLOW_DUPLICATION = 1 << 3,
 		/**
-		 * @brief Forces the swap chain to wait for Present to finish before queueing new frame in the backbuffer.
+		 * @brief Forces the swap chain to wait for Present to finish before queueing a new frame in the backbuffer.
 		 * Sets up an event that can be used to notify to start rendering once it's ready.
 		 * 
 		 * Avoids the typical latency between rendering a frame and actually displaying it.
@@ -208,13 +226,13 @@ namespace Earendil::Graphics
 	{
 	public:
 		SwapChainBufferSettings BufferSettings;
-		// TODO : image format
 		// TODO : multisample settings (for bitblt only)
 		// TODO : backbuffer(s) usage flags
+		std::pair<std::uint32_t, std::uint32_t> RefreshRateRational{ 60u, 1u };
 		SwapChainScalingMode Scaling;
 		SwapChainPresentType PresentType;
 		std::optional<SwapChainAlphaMode> Alpha;
-		SwapChainCreationFlags CreationFlags;
+		std::underlying_type_t<SwapChainCreationFlags> CreationFlags;
 		bool AllowTearingIfSupported;
 	};
 
