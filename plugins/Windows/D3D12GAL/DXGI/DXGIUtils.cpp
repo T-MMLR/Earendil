@@ -20,7 +20,7 @@ DXGI_SWAP_CHAIN_DESC Earendil::D3D12GAL::SwapChainCreationSettingsToDXGI(const E
 	desc.BufferCount = static_cast<UINT>(Settings.BufferSettings.BufferCount);
 	ASSERT(Window);
 	desc.OutputWindow = static_cast<HWND>(Window);
-	desc.Windowed = true;
+	desc.Windowed = Settings.Windowed;
 	return desc;
 }
 
@@ -68,7 +68,7 @@ DXGI_SWAP_CHAIN_FULLSCREEN_DESC Earendil::D3D12GAL::SwapChainCreationSettingsToD
 	fullscreen_desc.RefreshRate = DXGI_RATIONAL(Settings.RefreshRateRational.first, Settings.RefreshRateRational.second);
 	fullscreen_desc.ScanlineOrdering = DXGI_MODE_SCANLINE_ORDER_UNSPECIFIED;
 	fullscreen_desc.Scaling = SwapChainScalingModeToDXGI_MODE_SCALING(Settings.Scaling);
-	fullscreen_desc.Windowed = true;
+	fullscreen_desc.Windowed = Settings.Windowed;
 	return fullscreen_desc;
 }
 

@@ -44,6 +44,8 @@ namespace Earendil::D3D12GAL
 		explicit D3D12Queue(D3D12QueueType Type, D3D12GraphicsLogicalDevice& Device, std::optional<std::string> DebugName = std::nullopt, bool AllowGPUTimeout = true);
 
 		[[nodiscard]] D3D12QueueType GetQueueType() const;
+
+		[[nodiscard]] Microsoft::WRL::ComPtr<ID3D12CommandQueue> GetD3D12CommandQueue() const;
 	private:
 		/**
 		 * @brief Utility function to test if a command list type is supported for creating a command queue.

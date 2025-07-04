@@ -41,6 +41,11 @@ Earendil::D3D12GAL::D3D12QueueType Earendil::D3D12GAL::D3D12Queue::GetQueueType(
 	return QueueType;
 }
 
+Microsoft::WRL::ComPtr<ID3D12CommandQueue> Earendil::D3D12GAL::D3D12Queue::GetD3D12CommandQueue() const
+{
+	return Queue;
+}
+
 constexpr bool Earendil::D3D12GAL::D3D12Queue::IsSupportedCommandListType(D3D12_COMMAND_LIST_TYPE CommandListType)
 {
 	switch (CommandListType)

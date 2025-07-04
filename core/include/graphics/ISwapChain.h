@@ -229,11 +229,13 @@ namespace Earendil::Graphics
 		// TODO : multisample settings (for bitblt only)
 		// TODO : backbuffer(s) usage flags
 		std::pair<std::uint32_t, std::uint32_t> RefreshRateRational{ 60u, 1u };
+		bool Windowed;
 		SwapChainScalingMode Scaling;
 		SwapChainPresentType PresentType;
 		std::optional<SwapChainAlphaMode> Alpha;
 		std::underlying_type_t<SwapChainCreationFlags> CreationFlags;
 		bool AllowTearingIfSupported;
+		std::weak_ptr<IGraphicsOutputDevice> RestrictedOutput;
 	};
 
 	class EARENDIL_API ISwapChain

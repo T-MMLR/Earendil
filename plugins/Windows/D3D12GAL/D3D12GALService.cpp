@@ -332,10 +332,11 @@ std::shared_ptr<Earendil::Graphics::ISwapChain> Earendil::D3D12GAL::D3D12GALServ
 	ASSERT_N_EQUAL(Factory, nullptr);
 	ASSERT_N_EQUAL(D3D12Device, nullptr);
 
-#if DXGI_MAX_VERSION >= 3
+#if DXGI_MAX_VERSION >= 2
 	Microsoft::WRL::ComPtr<IDXGIFactory2> factory_2{ nullptr };
 	Microsoft::WRL::ComPtr<IDXGISwapChain1> swap_chain1{ nullptr };
 
+	// Support for MPO/Overlay
 	if (Settings.CreationFlags & static_cast<std::underlying_type_t<SwapChainCreationFlags>>(SwapChainCreationFlags::OVERLAY))
 	{
 		const Earendil::Graphics::IGraphicsDevice& logical_device{ D3D12Device->GetUnderlyingGraphicsDevice() };
@@ -367,7 +368,10 @@ std::shared_ptr<Earendil::Graphics::ISwapChain> Earendil::D3D12GAL::D3D12GALServ
 	{
 		DXGI_SWAP_CHAIN_DESC1 desc1{ Earendil::D3D12GAL::SwapChainCreationSettingsToDXGI1(Settings) };
 		DXGI_SWAP_CHAIN_FULLSCREEN_DESC fullscreen_desc{ Earendil::D3D12GAL::SwapChainCreationSettingsToDXGI_SWAP_CHAIN_FULLSCREEN_DESC(Settings) };
-		if (FAILED(factory_2->CreateSwapChainForHwnd(D3D12Device->GetD3D12Device().Get(), static_cast<HWND>(GetWindow()), &desc1, &fullscreen_desc, nullptr, swap_chain1.GetAddressOf())))
+
+		std::shared_ptr<DXGIOutputDevice> restricted_output{ std::dynamic_pointer_cast<DXGIOutputDevice>(Settings.RestrictedOutput.lock()) };
+		// D3D11 and previous would take the ID3D12Device as the 1st parameter. For D3D12, it is the direct command queue.
+		if (FAILED(factory_2->CreateSwapChainForHwnd(D3D12Device->GetDirectQueue().GetD3D12CommandQueue().Get(), static_cast<HWND>(GetWindow()), &desc1, &fullscreen_desc, restricted_output ? restricted_output->GetDXGIOutput().Get() : nullptr, swap_chain1.GetAddressOf())))
 		{
 			LOG_ERROR_BREAK(::D3D12GAL::D3D12GAL_LOGGER, "Could not create DXGI2.0 swap chain : '{}'.", Earendil::Windows::GetLastErrorCodeString());
 			return nullptr;
@@ -385,11 +389,19 @@ std::shared_ptr<Earendil::Graphics::ISwapChain> Earendil::D3D12GAL::D3D12GALServ
 	Microsoft::WRL::ComPtr<IDXGISwapChain> swap_chain{ nullptr };
 	DXGI_SWAP_CHAIN_DESC desc{ Earendil::D3D12GAL::SwapChainCreationSettingsToDXGI(Settings, GetWindow()) };
 
-	if (FAILED(Factory->CreateSwapChain(D3D12Device->GetD3D12Device().Get(), &desc, swap_chain.GetAddressOf())))
+	// D3D11 and previous would take the ID3D12Device as the 1st parameter. For D3D12, it is the direct command queue.
+	if (FAILED(Factory->CreateSwapChain(D3D12Device->GetDirectQueue().GetD3D12CommandQueue().Get(), &desc, swap_chain.GetAddressOf())))
 	{
 		LOG_ERROR_BREAK(::D3D12GAL::D3D12GAL_LOGGER, "Could not create DXGI1.0 swap chain : '{}'.", Earendil::Windows::GetLastErrorCodeString());
 		return nullptr;
 	}
+
+	if (!Settings.RestrictedOutput.expired())
+	{
+		LOG_WARN(::D3D12GAL::D3D12GAL_LOGGER, "Fallback to D3D11.1 CreateSwapChain. The provided output ({}) to restrict content to could not be used.", Settings.RestrictedOutput.lock()->GetName());
+	}
+
+
 	return nullptr; // TODO : create DXGI swap chain wrapper
 }
 
