@@ -75,6 +75,17 @@
 	} \
 } while(0) \
 
+#define ASSERT_COMPILE_TIME(x) do { \
+	if (std::is_constant_evaluated()) \
+	{ \
+		if (!(x)) \
+		{ \
+			static_assert(false); \
+		} \
+	} \
+} while(0) \
+
+
 /**
  * All build types
  */

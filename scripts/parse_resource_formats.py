@@ -623,12 +623,12 @@ def parse_vk_member(vk_member: str) -> tuple[str, SupportInfo]:
     VULKAN_PREFIX = "VK_FORMAT_"
     # Ignore _USCALED and _SSCALED
     VULKAN_SUFFIXES = {"_SRGB": ValueTypes.SRGB,"_UINT": ValueTypes.UINT, "_SINT": ValueTypes.SINT, "_UNORM": ValueTypes.UNORM, "_SNORM": ValueTypes.SNORM, "_SFLOAT": ValueTypes.SFLOAT, "_UFLOAT": ValueTypes.UFLOAT }
-    VULAKN_FORBIDDEN_SUFFIXES = [ "_SSCALED", "_USCALED" ]
+    VULKAN_FORBIDDEN_SUFFIXES = [ "_SSCALED", "_USCALED", "_KHR", "_ARM", "_EXT", "UNDEFINED" ]
 
     BLOCK_SUFFIX = "_BLOCK"
     PACK_INT_REGEX = r"_\d?PACK\d{1,2}"
 
-    for forbidden_suffix in VULAKN_FORBIDDEN_SUFFIXES:
+    for forbidden_suffix in VULKAN_FORBIDDEN_SUFFIXES:
         if forbidden_suffix in vk_member:
             return None
 
@@ -662,6 +662,11 @@ def parse_vk_member(vk_member: str) -> tuple[str, SupportInfo]:
 def parse_dxgi_member(dxgi_member: str) -> tuple[str, SupportInfo]:
     DXGI_PREFIX = "DXGI_FORMAT_"
     DXGI_SUFFIXES = {"_SRGB": ValueTypes.SRGB,"_UINT": ValueTypes.UINT, "_SINT": ValueTypes.SINT, "_UNORM": ValueTypes.UNORM, "_SNORM": ValueTypes.SNORM, "_FLOAT": ValueTypes.SFLOAT, "_TYPELESS": ValueTypes.TYPELESS }
+    DXGI_FORBIDDEN_SUFFIXES = [ "UNKNOWN" ]
+
+    for forbidden_suffix in DXGI_FORBIDDEN_SUFFIXES:
+        if forbidden_suffix in dxgi_member:
+            return None
 
     index_equal_sign = dxgi_member.index(" =")
     if index_equal_sign != -1:
@@ -688,6 +693,15 @@ RESOURCE_TYPES = {
     API.DXGI: (DXGI_FORMAT_MEMBERS, parse_dxgi_member)
 }
 
+def fixup_enum_name(name: str) -> str:
+    if not name:
+        # Will not compile in C++
+        return "!INVALID!"
+    valid_start_of_identifier = name[0].isalpha() or name[0] == "_"
+    if not valid_start_of_identifier:
+        name = "FORMAT_" + name
+    return name
+
 def run_parse() -> str:
     parsed: dict[str, dict[API, SupportInfo]] = {}
 
@@ -701,6 +715,9 @@ def run_parse() -> str:
                 parsed_member = parse_func(member)
                 if parsed_member is not None and parsed_member[0]:
                     name, support_info = parsed_member
+
+                    name = fixup_enum_name(name)
+
                     if name not in parsed:
                         parsed[name] = {api: support_info}
                     elif api in parsed[name]:
@@ -777,6 +794,8 @@ def generate_format_enum(parsed_data: dict[str, dict[API, SupportInfo]], enum_na
                 generated += "\t *\t Compressed format (packed)\n"
         generated += "\t */\n"
         generated += f"\t{name},\n"
+    
+    generated += f"\tNUM/* = {len(parsed_data)}*/\n"
     generated += "};\n\n"
 
     return generated
@@ -788,7 +807,24 @@ def generate_format_enum_foreach_macro(parsed_data: dict[str, dict[API, SupportI
     generated += "\n"
     return generated
 
+def find_number_of_components(name: str) -> int:
+    COMPONENT_REGEX = r"([RGBADXSE]\d{1,2})"
+
+    return len(re.findall(COMPONENT_REGEX, name))
+
 def generate_format_info(parsed_data: dict[str, dict[API, SupportInfo]], enum_name: str = "ResourceFormat") -> str:
+    VALUE_TYPE_NAMES = {
+        ValueTypes.UINT: "ValueTypeFlags::UINT",
+        ValueTypes.SINT: "ValueTypeFlags::SINT",
+        ValueTypes.UNORM: "ValueTypeFlags::UNORM",
+        ValueTypes.SNORM: "ValueTypeFlags::SNORM",
+        ValueTypes.UFLOAT: "ValueTypeFlags::FLOAT",
+        ValueTypes.SFLOAT: "ValueTypeFlags::FLOAT",
+        ValueTypes.DEPTH: "ValueTypeFlags::DEPTH",
+        ValueTypes.STENCIL: "ValueTypeFlags::STENCIL",
+        ValueTypes.SRGB: "ValueTypeFlags::SRGB",
+    }
+
     generated = ""
     for name, api_support in parsed_data.items():  
         reference_value_types_set = api_support[next(iter(api_support))].value_types
@@ -801,7 +837,7 @@ def generate_format_info(parsed_data: dict[str, dict[API, SupportInfo]], enum_na
                 # Intersection of all supported value sets : minimal common support
                 reference_value_types_set = set.intersection(*(support_info.value_types for support_info in api_support.values()))
                 print(f"\tAfter intersection fixup : {reference_value_types_set}")
-        generated += f"DEFINE_FORMAT_INFO({enum_name}::{name}, 0, {' | '.join(['ValueTypeFlags::' + value_type.name for value_type in reference_value_types_set]) if reference_value_types_set else 'ValueTypeFlags::UNKNOWN'});\n"
+        generated += f"DEFINE_FORMAT_INFO({enum_name}::{name}, {find_number_of_components(name)}, {' | '.join([VALUE_TYPE_NAMES[value_type] for value_type in reference_value_types_set]) if reference_value_types_set else 'ValueTypeFlags::UNKNOWN'});\n"
     
     return generated
     

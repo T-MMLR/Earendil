@@ -4,1020 +4,1186 @@
 #define EARENDIL_CORE_GRAPHICS_RESOURCE_FORMAT_H
 
 #include <common/EarendilExport.h> // EARENDIL_API
+#include <common/Bitflag.h> // ENUM_BITFLAG_OPERATORS_TYPED
 
 #include <string_view> // std::string_view
-#include <cstddef> // std::int8_t
+#include <cstddef> // std::int8_t, std::uint8_t, std::uint16_t
 #include <optional> // std::optional
+#include <type_traits> // std::underlying_type_t
 
 namespace Earendil::Graphics
 {
-	enum class Generated_ResourceFormat
-	{
+    /**
+	 * @brief A lightweight enum that represent a resource format (for a texture, render target, SRV or buffer).
+	 * Acts as a key in the resource format map of the IGraphicsService instance.
+	 *
+	 * D3D : DXGI_FORMAT
+	 * Vulkan : VkFormat
+	 * Metal : MTLPixelFormat
+	 * OpenGL : GLenum like GL_RED, GL_RGBA with GL_INT/GL_FLOAT...
+	 * AGC : Agc::Core::TypedFormat
+	 */
+    enum class ResourceFormat : std::uint8_t
+    {
         /**
-         * VULKAN : VK_FORMAT_R4G4_UNORM_PACK8
-         */
+ * VULKAN :
+ *       VK_FORMAT_R4G4_UNORM_PACK8 : UNORM
+ */
         R4G4,
         /**
-         * VULKAN : VK_FORMAT_R4G4B4A4_UNORM_PACK16
+         * VULKAN :
+         *       VK_FORMAT_R4G4B4A4_UNORM_PACK16 : UNORM
          */
         R4G4B4A4,
         /**
-         * VULKAN : VK_FORMAT_B4G4R4A4_UNORM_PACK16
-         * DXGI : DXGI_FORMAT_B4G4R4A4_UNORM
+         * VULKAN :
+         *       VK_FORMAT_B4G4R4A4_UNORM_PACK16 : UNORM
+         * DXGI :
+         *       DXGI_FORMAT_B4G4R4A4_UNORM : UNORM
          */
         B4G4R4A4,
         /**
-         * VULKAN : VK_FORMAT_R5G6B5_UNORM_PACK16
+         * VULKAN :
+         *       VK_FORMAT_R5G6B5_UNORM_PACK16 : UNORM
          */
         R5G6B5,
         /**
-         * VULKAN : VK_FORMAT_B5G6R5_UNORM_PACK16
-         * DXGI : DXGI_FORMAT_B5G6R5_UNORM
+         * VULKAN :
+         *       VK_FORMAT_B5G6R5_UNORM_PACK16 : UNORM
+         * DXGI :
+         *       DXGI_FORMAT_B5G6R5_UNORM : UNORM
          */
         B5G6R5,
         /**
-         * VULKAN : VK_FORMAT_R5G5B5A1_UNORM_PACK16
+         * VULKAN :
+         *       VK_FORMAT_R5G5B5A1_UNORM_PACK16 : UNORM
          */
         R5G5B5A1,
         /**
-         * VULKAN : VK_FORMAT_B5G5R5A1_UNORM_PACK16
-         * DXGI : DXGI_FORMAT_B5G5R5A1_UNORM
+         * VULKAN :
+         *       VK_FORMAT_B5G5R5A1_UNORM_PACK16 : UNORM
+         * DXGI :
+         *       DXGI_FORMAT_B5G5R5A1_UNORM : UNORM
          */
         B5G5R5A1,
         /**
-         * VULKAN : VK_FORMAT_A1R5G5B5_UNORM_PACK16
+         * VULKAN :
+         *       VK_FORMAT_A1R5G5B5_UNORM_PACK16 : UNORM
          */
         A1R5G5B5,
         /**
-         * VULKAN : VK_FORMAT_R8_UNORM
-         * DXGI : DXGI_FORMAT_R8_TYPELESS
+         * VULKAN :
+         *       VK_FORMAT_R8_UNORM : SNORM, SRGB, UNORM, UINT, SINT
+         *       VK_FORMAT_R8_SNORM : SNORM
+         *       VK_FORMAT_R8_UINT : UINT
+         *       VK_FORMAT_R8_SINT : SINT
+         *       VK_FORMAT_R8_SRGB : SRGB
+         * DXGI :
+         *       DXGI_FORMAT_R8_TYPELESS : UNORM, SNORM, UINT, SINT
+         *       DXGI_FORMAT_R8_UNORM : UNORM
+         *       DXGI_FORMAT_R8_UINT : UINT
+         *       DXGI_FORMAT_R8_SNORM : SNORM
+         *       DXGI_FORMAT_R8_SINT : SINT
          */
         R8,
         /**
-         * VULKAN : VK_FORMAT_R8G8_UNORM
-         * DXGI : DXGI_FORMAT_R8G8_TYPELESS
+         * VULKAN :
+         *       VK_FORMAT_R8G8_UNORM : SNORM, SRGB, UNORM, UINT, SINT
+         *       VK_FORMAT_R8G8_SNORM : SNORM
+         *       VK_FORMAT_R8G8_UINT : UINT
+         *       VK_FORMAT_R8G8_SINT : SINT
+         *       VK_FORMAT_R8G8_SRGB : SRGB
+         * DXGI :
+         *       DXGI_FORMAT_R8G8_TYPELESS : UNORM, SNORM, UINT, SINT
+         *       DXGI_FORMAT_R8G8_UNORM : UNORM
+         *       DXGI_FORMAT_R8G8_UINT : UINT
+         *       DXGI_FORMAT_R8G8_SNORM : SNORM
+         *       DXGI_FORMAT_R8G8_SINT : SINT
          */
         R8G8,
         /**
-         * VULKAN : VK_FORMAT_R8G8_USCALED
-         */
-        R8G8_USCALED,
-        /**
-         * VULKAN : VK_FORMAT_R8G8_SSCALED
-         */
-        R8G8_SSCALED,
-        /**
-         * VULKAN : VK_FORMAT_R8G8B8_UNORM
+         * VULKAN :
+         *       VK_FORMAT_R8G8B8_UNORM : SNORM, SRGB, UNORM, UINT, SINT
+         *       VK_FORMAT_R8G8B8_SNORM : SNORM
+         *       VK_FORMAT_R8G8B8_UINT : UINT
+         *       VK_FORMAT_R8G8B8_SINT : SINT
+         *       VK_FORMAT_R8G8B8_SRGB : SRGB
          */
         R8G8B8,
         /**
-         * VULKAN : VK_FORMAT_R8G8B8_USCALED
-         */
-        R8G8B8_USCALED,
-        /**
-         * VULKAN : VK_FORMAT_R8G8B8_SSCALED
-         */
-        R8G8B8_SSCALED,
-        /**
-         * VULKAN : VK_FORMAT_B8G8R8_UNORM
+         * VULKAN :
+         *       VK_FORMAT_B8G8R8_UNORM : SNORM, SRGB, UNORM, UINT, SINT
+         *       VK_FORMAT_B8G8R8_SNORM : SNORM
+         *       VK_FORMAT_B8G8R8_UINT : UINT
+         *       VK_FORMAT_B8G8R8_SINT : SINT
+         *       VK_FORMAT_B8G8R8_SRGB : SRGB
          */
         B8G8R8,
         /**
-         * VULKAN : VK_FORMAT_B8G8R8_USCALED
-         */
-        B8G8R8_USCALED,
-        /**
-         * VULKAN : VK_FORMAT_B8G8R8_SSCALED
-         */
-        B8G8R8_SSCALED,
-        /**
-         * VULKAN : VK_FORMAT_R8G8B8A8_UNORM
-         * DXGI : DXGI_FORMAT_R8G8B8A8_TYPELESS
+         * VULKAN :
+         *       VK_FORMAT_R8G8B8A8_UNORM : SNORM, SRGB, UNORM, UINT, SINT
+         *       VK_FORMAT_R8G8B8A8_SNORM : SNORM
+         *       VK_FORMAT_R8G8B8A8_UINT : UINT
+         *       VK_FORMAT_R8G8B8A8_SINT : SINT
+         *       VK_FORMAT_R8G8B8A8_SRGB : SRGB
+         * DXGI :
+         *       DXGI_FORMAT_R8G8B8A8_TYPELESS : SNORM, SRGB, UNORM, UINT, SINT
+         *       DXGI_FORMAT_R8G8B8A8_UNORM : UNORM
+         *       DXGI_FORMAT_R8G8B8A8_UNORM_SRGB : UNORM, SRGB
+         *       DXGI_FORMAT_R8G8B8A8_UINT : UINT
+         *       DXGI_FORMAT_R8G8B8A8_SNORM : SNORM
+         *       DXGI_FORMAT_R8G8B8A8_SINT : SINT
          */
         R8G8B8A8,
         /**
-         * VULKAN : VK_FORMAT_R8G8B8A8_USCALED
-         */
-        R8G8B8A8_USCALED,
-        /**
-         * VULKAN : VK_FORMAT_R8G8B8A8_SSCALED
-         */
-        R8G8B8A8_SSCALED,
-        /**
-         * VULKAN : VK_FORMAT_B8G8R8A8_UNORM
-         * DXGI : DXGI_FORMAT_B8G8R8A8_UNORM
+         * VULKAN :
+         *       VK_FORMAT_B8G8R8A8_UNORM : SNORM, SRGB, UNORM, UINT, SINT
+         *       VK_FORMAT_B8G8R8A8_SNORM : SNORM
+         *       VK_FORMAT_B8G8R8A8_UINT : UINT
+         *       VK_FORMAT_B8G8R8A8_SINT : SINT
+         *       VK_FORMAT_B8G8R8A8_SRGB : SRGB
+         * DXGI :
+         *       DXGI_FORMAT_B8G8R8A8_UNORM : UNORM, SRGB
+         *       DXGI_FORMAT_B8G8R8A8_TYPELESS : UNKNOWN
+         *       DXGI_FORMAT_B8G8R8A8_UNORM_SRGB : UNORM, SRGB
          */
         B8G8R8A8,
         /**
-         * VULKAN : VK_FORMAT_B8G8R8A8_USCALED
-         */
-        B8G8R8A8_USCALED,
-        /**
-         * VULKAN : VK_FORMAT_B8G8R8A8_SSCALED
-         */
-        B8G8R8A8_SSCALED,
-        /**
-         * VULKAN : VK_FORMAT_A8B8G8R8_UNORM_PACK32
+         * VULKAN :
+         *       VK_FORMAT_A8B8G8R8_UNORM_PACK32 : SNORM, SRGB, UNORM, UINT, SINT
+         *       VK_FORMAT_A8B8G8R8_SNORM_PACK32 : SNORM
+         *       VK_FORMAT_A8B8G8R8_UINT_PACK32 : UINT
+         *       VK_FORMAT_A8B8G8R8_SINT_PACK32 : SINT
+         *       VK_FORMAT_A8B8G8R8_SRGB_PACK32 : SRGB
          */
         A8B8G8R8,
         /**
-         * VULKAN : VK_FORMAT_A8B8G8R8_USCALED_PACK32
-         */
-        A8B8G8R8_USCALED,
-        /**
-         * VULKAN : VK_FORMAT_A8B8G8R8_SSCALED_PACK32
-         */
-        A8B8G8R8_SSCALED,
-        /**
-         * VULKAN : VK_FORMAT_A2R10G10B10_UNORM_PACK32
+         * VULKAN :
+         *       VK_FORMAT_A2R10G10B10_UNORM_PACK32 : UNORM, SNORM, UINT, SINT
+         *       VK_FORMAT_A2R10G10B10_SNORM_PACK32 : SNORM
+         *       VK_FORMAT_A2R10G10B10_UINT_PACK32 : UINT
+         *       VK_FORMAT_A2R10G10B10_SINT_PACK32 : SINT
          */
         A2R10G10B10,
         /**
-         * VULKAN : VK_FORMAT_A2R10G10B10_USCALED_PACK32
-         */
-        A2R10G10B10_USCALED,
-        /**
-         * VULKAN : VK_FORMAT_A2R10G10B10_SSCALED_PACK32
-         */
-        A2R10G10B10_SSCALED,
-        /**
-         * VULKAN : VK_FORMAT_A2B10G10R10_UNORM_PACK32
+         * VULKAN :
+         *       VK_FORMAT_A2B10G10R10_UNORM_PACK32 : UNORM, SNORM, UINT, SINT
+         *       VK_FORMAT_A2B10G10R10_SNORM_PACK32 : SNORM
+         *       VK_FORMAT_A2B10G10R10_UINT_PACK32 : UINT
+         *       VK_FORMAT_A2B10G10R10_SINT_PACK32 : SINT
          */
         A2B10G10R10,
         /**
-         * VULKAN : VK_FORMAT_A2B10G10R10_USCALED_PACK32
-         */
-        A2B10G10R10_USCALED,
-        /**
-         * VULKAN : VK_FORMAT_A2B10G10R10_SSCALED_PACK32
-         */
-        A2B10G10R10_SSCALED,
-        /**
-         * VULKAN : VK_FORMAT_R16_UNORM
-         * DXGI : DXGI_FORMAT_R16_TYPELESS
+         * VULKAN :
+         *       VK_FORMAT_R16_UNORM : SNORM, UNORM, SFLOAT, UINT, SINT
+         *       VK_FORMAT_R16_SNORM : SNORM
+         *       VK_FORMAT_R16_UINT : UINT
+         *       VK_FORMAT_R16_SINT : SINT
+         *       VK_FORMAT_R16_SFLOAT : SFLOAT
+         * DXGI :
+         *       DXGI_FORMAT_R16_TYPELESS : SNORM, UNORM, SFLOAT, UINT, SINT
+         *       DXGI_FORMAT_R16_FLOAT : SFLOAT
+         *       DXGI_FORMAT_R16_UNORM : UNORM
+         *       DXGI_FORMAT_R16_UINT : UINT
+         *       DXGI_FORMAT_R16_SNORM : SNORM
+         *       DXGI_FORMAT_R16_SINT : SINT
          */
         R16,
         /**
-         * VULKAN : VK_FORMAT_R16_USCALED
-         */
-        R16_USCALED,
-        /**
-         * VULKAN : VK_FORMAT_R16_SSCALED
-         */
-        R16_SSCALED,
-        /**
-         * VULKAN : VK_FORMAT_R16G16_UNORM
-         * DXGI : DXGI_FORMAT_R16G16_TYPELESS
+         * VULKAN :
+         *       VK_FORMAT_R16G16_UNORM : SNORM, UNORM, SFLOAT, UINT, SINT
+         *       VK_FORMAT_R16G16_SNORM : SNORM
+         *       VK_FORMAT_R16G16_UINT : UINT
+         *       VK_FORMAT_R16G16_SINT : SINT
+         *       VK_FORMAT_R16G16_SFLOAT : SFLOAT
+         * DXGI :
+         *       DXGI_FORMAT_R16G16_TYPELESS : SNORM, UNORM, SFLOAT, UINT, SINT
+         *       DXGI_FORMAT_R16G16_FLOAT : SFLOAT
+         *       DXGI_FORMAT_R16G16_UNORM : UNORM
+         *       DXGI_FORMAT_R16G16_UINT : UINT
+         *       DXGI_FORMAT_R16G16_SNORM : SNORM
+         *       DXGI_FORMAT_R16G16_SINT : SINT
          */
         R16G16,
         /**
-         * VULKAN : VK_FORMAT_R16G16_USCALED
-         */
-        R16G16_USCALED,
-        /**
-         * VULKAN : VK_FORMAT_R16G16_SSCALED
-         */
-        R16G16_SSCALED,
-        /**
-         * VULKAN : VK_FORMAT_R16G16B16_UNORM
+         * VULKAN :
+         *       VK_FORMAT_R16G16B16_UNORM : SNORM, UNORM, SFLOAT, UINT, SINT
+         *       VK_FORMAT_R16G16B16_SNORM : SNORM
+         *       VK_FORMAT_R16G16B16_UINT : UINT
+         *       VK_FORMAT_R16G16B16_SINT : SINT
+         *       VK_FORMAT_R16G16B16_SFLOAT : SFLOAT
          */
         R16G16B16,
         /**
-         * VULKAN : VK_FORMAT_R16G16B16_USCALED
-         */
-        R16G16B16_USCALED,
-        /**
-         * VULKAN : VK_FORMAT_R16G16B16_SSCALED
-         */
-        R16G16B16_SSCALED,
-        /**
-         * VULKAN : VK_FORMAT_R16G16B16A16_UNORM
-         * DXGI : DXGI_FORMAT_R16G16B16A16_TYPELESS
+         * VULKAN :
+         *       VK_FORMAT_R16G16B16A16_UNORM : SNORM, UNORM, SFLOAT, UINT, SINT
+         *       VK_FORMAT_R16G16B16A16_SNORM : SNORM
+         *       VK_FORMAT_R16G16B16A16_UINT : UINT
+         *       VK_FORMAT_R16G16B16A16_SINT : SINT
+         *       VK_FORMAT_R16G16B16A16_SFLOAT : SFLOAT
+         * DXGI :
+         *       DXGI_FORMAT_R16G16B16A16_TYPELESS : SNORM, UNORM, SFLOAT, UINT, SINT
+         *       DXGI_FORMAT_R16G16B16A16_FLOAT : SFLOAT
+         *       DXGI_FORMAT_R16G16B16A16_UNORM : UNORM
+         *       DXGI_FORMAT_R16G16B16A16_UINT : UINT
+         *       DXGI_FORMAT_R16G16B16A16_SNORM : SNORM
+         *       DXGI_FORMAT_R16G16B16A16_SINT : SINT
          */
         R16G16B16A16,
         /**
-         * VULKAN : VK_FORMAT_R16G16B16A16_USCALED
-         */
-        R16G16B16A16_USCALED,
-        /**
-         * VULKAN : VK_FORMAT_R16G16B16A16_SSCALED
-         */
-        R16G16B16A16_SSCALED,
-        /**
-         * VULKAN : VK_FORMAT_R32_UINT
-         * DXGI : DXGI_FORMAT_R32_TYPELESS
+         * VULKAN :
+         *       VK_FORMAT_R32_UINT : SFLOAT, UINT, SINT
+         *       VK_FORMAT_R32_SINT : SINT
+         *       VK_FORMAT_R32_SFLOAT : SFLOAT
+         * DXGI :
+         *       DXGI_FORMAT_R32_TYPELESS : SFLOAT, UINT, SINT
+         *       DXGI_FORMAT_R32_FLOAT : SFLOAT
+         *       DXGI_FORMAT_R32_UINT : UINT
+         *       DXGI_FORMAT_R32_SINT : SINT
          */
         R32,
         /**
-         * VULKAN : VK_FORMAT_R32G32_UINT
-         * DXGI : DXGI_FORMAT_R32G32_TYPELESS
+         * VULKAN :
+         *       VK_FORMAT_R32G32_UINT : SFLOAT, UINT, SINT
+         *       VK_FORMAT_R32G32_SINT : SINT
+         *       VK_FORMAT_R32G32_SFLOAT : SFLOAT
+         * DXGI :
+         *       DXGI_FORMAT_R32G32_TYPELESS : SFLOAT, UINT, SINT
+         *       DXGI_FORMAT_R32G32_FLOAT : SFLOAT
+         *       DXGI_FORMAT_R32G32_UINT : UINT
+         *       DXGI_FORMAT_R32G32_SINT : SINT
          */
         R32G32,
         /**
-         * VULKAN : VK_FORMAT_R32G32B32_UINT
-         * DXGI : DXGI_FORMAT_R32G32B32_TYPELESS
+         * VULKAN :
+         *       VK_FORMAT_R32G32B32_UINT : SFLOAT, UINT, SINT
+         *       VK_FORMAT_R32G32B32_SINT : SINT
+         *       VK_FORMAT_R32G32B32_SFLOAT : SFLOAT
+         * DXGI :
+         *       DXGI_FORMAT_R32G32B32_TYPELESS : SFLOAT, UINT, SINT
+         *       DXGI_FORMAT_R32G32B32_FLOAT : SFLOAT
+         *       DXGI_FORMAT_R32G32B32_UINT : UINT
+         *       DXGI_FORMAT_R32G32B32_SINT : SINT
          */
         R32G32B32,
         /**
-         * VULKAN : VK_FORMAT_R32G32B32A32_UINT
-         * DXGI : DXGI_FORMAT_R32G32B32A32_TYPELESS
+         * VULKAN :
+         *       VK_FORMAT_R32G32B32A32_UINT : SFLOAT, UINT, SINT
+         *       VK_FORMAT_R32G32B32A32_SINT : SINT
+         *       VK_FORMAT_R32G32B32A32_SFLOAT : SFLOAT
+         * DXGI :
+         *       DXGI_FORMAT_R32G32B32A32_TYPELESS : SFLOAT, UINT, SINT
+         *       DXGI_FORMAT_R32G32B32A32_FLOAT : SFLOAT
+         *       DXGI_FORMAT_R32G32B32A32_UINT : UINT
+         *       DXGI_FORMAT_R32G32B32A32_SINT : SINT
          */
         R32G32B32A32,
         /**
-         * VULKAN : VK_FORMAT_R64_UINT
+         * VULKAN :
+         *       VK_FORMAT_R64_UINT : SFLOAT, UINT, SINT
+         *       VK_FORMAT_R64_SINT : SINT
+         *       VK_FORMAT_R64_SFLOAT : SFLOAT
          */
         R64,
         /**
-         * VULKAN : VK_FORMAT_R64G64_UINT
+         * VULKAN :
+         *       VK_FORMAT_R64G64_UINT : SFLOAT, UINT, SINT
+         *       VK_FORMAT_R64G64_SINT : SINT
+         *       VK_FORMAT_R64G64_SFLOAT : SFLOAT
          */
         R64G64,
         /**
-         * VULKAN : VK_FORMAT_R64G64B64_UINT
+         * VULKAN :
+         *       VK_FORMAT_R64G64B64_UINT : SFLOAT, UINT, SINT
+         *       VK_FORMAT_R64G64B64_SINT : SINT
+         *       VK_FORMAT_R64G64B64_SFLOAT : SFLOAT
          */
         R64G64B64,
         /**
-         * VULKAN : VK_FORMAT_R64G64B64A64_UINT
+         * VULKAN :
+         *       VK_FORMAT_R64G64B64A64_UINT : SFLOAT, UINT, SINT
+         *       VK_FORMAT_R64G64B64A64_SINT : SINT
+         *       VK_FORMAT_R64G64B64A64_SFLOAT : SFLOAT
          */
         R64G64B64A64,
         /**
-         * VULKAN : VK_FORMAT_B10G11R11_UFLOAT_PACK32
+         * VULKAN :
+         *       VK_FORMAT_B10G11R11_UFLOAT_PACK32 : UFLOAT
          */
         B10G11R11,
         /**
-         * VULKAN : VK_FORMAT_E5B9G9R9_UFLOAT_PACK32
+         * VULKAN :
+         *       VK_FORMAT_E5B9G9R9_UFLOAT_PACK32 : UFLOAT
          */
         E5B9G9R9,
         /**
-         * VULKAN : VK_FORMAT_D16_UNORM
-         * DXGI : DXGI_FORMAT_D16_UNORM
+         * VULKAN :
+         *       VK_FORMAT_D16_UNORM : UNORM
+         * DXGI :
+         *       DXGI_FORMAT_D16_UNORM : UNORM
          */
         D16,
         /**
-         * VULKAN : VK_FORMAT_X8_D24_UNORM_PACK32
+         * VULKAN :
+         *       VK_FORMAT_X8_D24_UNORM_PACK32 : UNORM
          */
         X8_D24,
         /**
-         * VULKAN : VK_FORMAT_D32_SFLOAT
-         * DXGI : DXGI_FORMAT_D32_FLOAT
+         * VULKAN :
+         *       VK_FORMAT_D32_SFLOAT : SFLOAT
+         * DXGI :
+         *       DXGI_FORMAT_D32_FLOAT : SFLOAT
          */
         D32,
         /**
-         * VULKAN : VK_FORMAT_S8_UINT
+         * VULKAN :
+         *       VK_FORMAT_S8_UINT : UINT
          */
         S8,
         /**
-         * VULKAN : VK_FORMAT_D16_UNORM_S8_UINT
+         * VULKAN :
+         *       VK_FORMAT_D16_UNORM_S8_UINT : UNORM, UINT
          */
         D16_S8,
         /**
-         * VULKAN : VK_FORMAT_D24_UNORM_S8_UINT
+         * VULKAN :
+         *       VK_FORMAT_D24_UNORM_S8_UINT : UNORM, UINT
          */
         D24_S8,
         /**
-         * VULKAN : VK_FORMAT_D32_SFLOAT_S8_UINT
+         * VULKAN :
+         *       VK_FORMAT_D32_SFLOAT_S8_UINT : SFLOAT, UINT
          */
         D32_S8,
         /**
-         * VULKAN : VK_FORMAT_BC1_RGB_UNORM_BLOCK
+         * VULKAN :
+         *       VK_FORMAT_BC1_RGB_UNORM_BLOCK : UNORM, SRGB
+         *       VK_FORMAT_BC1_RGB_SRGB_BLOCK : SRGB
+         *       Compressed format (packed)
          */
         BC1_RGB,
         /**
-         * VULKAN : VK_FORMAT_BC1_RGBA_UNORM_BLOCK
+         * VULKAN :
+         *       VK_FORMAT_BC1_RGBA_UNORM_BLOCK : UNORM, SRGB
+         *       VK_FORMAT_BC1_RGBA_SRGB_BLOCK : SRGB
+         *       Compressed format (packed)
+		 * DXGI :
+		 *       DXGI_FORMAT_BC1_TYPELESS : UNORM, SRGB
+		 *       DXGI_FORMAT_BC1_UNORM : UNORM
+		 *       DXGI_FORMAT_BC1_UNORM_SRGB : UNORM, SRGB
          */
         BC1_RGBA,
         /**
-         * VULKAN : VK_FORMAT_BC2_UNORM_BLOCK
-         * DXGI : DXGI_FORMAT_BC2_TYPELESS
+         * VULKAN :
+         *       VK_FORMAT_BC2_UNORM_BLOCK : UNORM, SRGB
+         *       VK_FORMAT_BC2_SRGB_BLOCK : SRGB
+         *       Compressed format (packed)
+         * DXGI :
+         *       DXGI_FORMAT_BC2_TYPELESS : UNORM, SRGB
+         *       DXGI_FORMAT_BC2_UNORM : UNORM
+         *       DXGI_FORMAT_BC2_UNORM_SRGB : UNORM, SRGB
          */
         BC2,
         /**
-         * VULKAN : VK_FORMAT_BC3_UNORM_BLOCK
-         * DXGI : DXGI_FORMAT_BC3_TYPELESS
+         * VULKAN :
+         *       VK_FORMAT_BC3_UNORM_BLOCK : UNORM, SRGB
+         *       VK_FORMAT_BC3_SRGB_BLOCK : SRGB
+         *       Compressed format (packed)
+         * DXGI :
+         *       DXGI_FORMAT_BC3_TYPELESS : UNORM, SRGB
+         *       DXGI_FORMAT_BC3_UNORM : UNORM
+         *       DXGI_FORMAT_BC3_UNORM_SRGB : UNORM, SRGB
          */
         BC3,
         /**
-         * VULKAN : VK_FORMAT_BC4_UNORM_BLOCK
-         * DXGI : DXGI_FORMAT_BC4_TYPELESS
+         * VULKAN :
+         *       VK_FORMAT_BC4_UNORM_BLOCK : UNORM, SNORM
+         *       VK_FORMAT_BC4_SNORM_BLOCK : SNORM
+         *       Compressed format (packed)
+         * DXGI :
+         *       DXGI_FORMAT_BC4_TYPELESS : UNORM, SNORM
+         *       DXGI_FORMAT_BC4_UNORM : UNORM
+         *       DXGI_FORMAT_BC4_SNORM : SNORM
          */
         BC4,
         /**
-         * VULKAN : VK_FORMAT_BC5_UNORM_BLOCK
-         * DXGI : DXGI_FORMAT_BC5_TYPELESS
+         * VULKAN :
+         *       VK_FORMAT_BC5_UNORM_BLOCK : UNORM, SNORM
+         *       VK_FORMAT_BC5_SNORM_BLOCK : SNORM
+         *       Compressed format (packed)
+         * DXGI :
+         *       DXGI_FORMAT_BC5_TYPELESS : UNORM, SNORM
+         *       DXGI_FORMAT_BC5_UNORM : UNORM
+         *       DXGI_FORMAT_BC5_SNORM : SNORM
          */
         BC5,
         /**
-         * VULKAN : VK_FORMAT_BC6H_UFLOAT_BLOCK
-         * DXGI : DXGI_FORMAT_BC6H_TYPELESS
+         * VULKAN :
+         *       VK_FORMAT_BC6H_UFLOAT_BLOCK : SFLOAT, UFLOAT
+         *       VK_FORMAT_BC6H_SFLOAT_BLOCK : SFLOAT
+         *       Compressed format (packed)
+         * DXGI :
+         *       DXGI_FORMAT_BC6H_TYPELESS : UNKNOWN
          */
         BC6H,
         /**
-         * VULKAN : VK_FORMAT_BC7_UNORM_BLOCK
-         * DXGI : DXGI_FORMAT_BC7_TYPELESS
+         * VULKAN :
+         *       VK_FORMAT_BC7_UNORM_BLOCK : UNORM, SRGB
+         *       VK_FORMAT_BC7_SRGB_BLOCK : SRGB
+         *       Compressed format (packed)
+         * DXGI :
+         *       DXGI_FORMAT_BC7_TYPELESS : UNORM, SRGB
+         *       DXGI_FORMAT_BC7_UNORM : UNORM
+         *       DXGI_FORMAT_BC7_UNORM_SRGB : UNORM, SRGB
          */
         BC7,
         /**
-         * VULKAN : VK_FORMAT_ETC2_R8G8B8_UNORM_BLOCK
+         * VULKAN :
+         *       VK_FORMAT_ETC2_R8G8B8_UNORM_BLOCK : UNORM, SRGB
+         *       VK_FORMAT_ETC2_R8G8B8_SRGB_BLOCK : SRGB
+         *       Compressed format (packed)
          */
         ETC2_R8G8B8,
         /**
-         * VULKAN : VK_FORMAT_ETC2_R8G8B8A1_UNORM_BLOCK
+         * VULKAN :
+         *       VK_FORMAT_ETC2_R8G8B8A1_UNORM_BLOCK : UNORM, SRGB
+         *       VK_FORMAT_ETC2_R8G8B8A1_SRGB_BLOCK : SRGB
+         *       Compressed format (packed)
          */
         ETC2_R8G8B8A1,
         /**
-         * VULKAN : VK_FORMAT_ETC2_R8G8B8A8_UNORM_BLOCK
+         * VULKAN :
+         *       VK_FORMAT_ETC2_R8G8B8A8_UNORM_BLOCK : UNORM, SRGB
+         *       VK_FORMAT_ETC2_R8G8B8A8_SRGB_BLOCK : SRGB
+         *       Compressed format (packed)
          */
         ETC2_R8G8B8A8,
         /**
-         * VULKAN : VK_FORMAT_EAC_R11_UNORM_BLOCK
+         * VULKAN :
+         *       VK_FORMAT_EAC_R11_UNORM_BLOCK : UNORM, SNORM
+         *       VK_FORMAT_EAC_R11_SNORM_BLOCK : SNORM
+         *       Compressed format (packed)
          */
         EAC_R11,
         /**
-         * VULKAN : VK_FORMAT_EAC_R11G11_UNORM_BLOCK
+         * VULKAN :
+         *       VK_FORMAT_EAC_R11G11_UNORM_BLOCK : UNORM, SNORM
+         *       VK_FORMAT_EAC_R11G11_SNORM_BLOCK : SNORM
+         *       Compressed format (packed)
          */
         EAC_R11G11,
         /**
-         * VULKAN : VK_FORMAT_ASTC_4x4_UNORM_BLOCK
+         * VULKAN :
+         *       VK_FORMAT_ASTC_4x4_UNORM_BLOCK : UNORM, SFLOAT, SRGB
+         *       VK_FORMAT_ASTC_4x4_SRGB_BLOCK : SRGB
+         *       VK_FORMAT_ASTC_4x4_SFLOAT_BLOCK : SFLOAT
+         *       Compressed format (packed)
          */
         ASTC_4x4,
         /**
-         * VULKAN : VK_FORMAT_ASTC_5x4_UNORM_BLOCK
+         * VULKAN :
+         *       VK_FORMAT_ASTC_5x4_UNORM_BLOCK : UNORM, SFLOAT, SRGB
+         *       VK_FORMAT_ASTC_5x4_SRGB_BLOCK : SRGB
+         *       VK_FORMAT_ASTC_5x4_SFLOAT_BLOCK : SFLOAT
+         *       Compressed format (packed)
          */
         ASTC_5x4,
         /**
-         * VULKAN : VK_FORMAT_ASTC_5x5_UNORM_BLOCK
+         * VULKAN :
+         *       VK_FORMAT_ASTC_5x5_UNORM_BLOCK : UNORM, SFLOAT, SRGB
+         *       VK_FORMAT_ASTC_5x5_SRGB_BLOCK : SRGB
+         *       VK_FORMAT_ASTC_5x5_SFLOAT_BLOCK : SFLOAT
+         *       Compressed format (packed)
          */
         ASTC_5x5,
         /**
-         * VULKAN : VK_FORMAT_ASTC_6x5_UNORM_BLOCK
+         * VULKAN :
+         *       VK_FORMAT_ASTC_6x5_UNORM_BLOCK : UNORM, SFLOAT, SRGB
+         *       VK_FORMAT_ASTC_6x5_SRGB_BLOCK : SRGB
+         *       VK_FORMAT_ASTC_6x5_SFLOAT_BLOCK : SFLOAT
+         *       Compressed format (packed)
          */
         ASTC_6x5,
         /**
-         * VULKAN : VK_FORMAT_ASTC_6x6_UNORM_BLOCK
+         * VULKAN :
+         *       VK_FORMAT_ASTC_6x6_UNORM_BLOCK : UNORM, SFLOAT, SRGB
+         *       VK_FORMAT_ASTC_6x6_SRGB_BLOCK : SRGB
+         *       VK_FORMAT_ASTC_6x6_SFLOAT_BLOCK : SFLOAT
+         *       Compressed format (packed)
          */
         ASTC_6x6,
         /**
-         * VULKAN : VK_FORMAT_ASTC_8x5_UNORM_BLOCK
+         * VULKAN :
+         *       VK_FORMAT_ASTC_8x5_UNORM_BLOCK : UNORM, SFLOAT, SRGB
+         *       VK_FORMAT_ASTC_8x5_SRGB_BLOCK : SRGB
+         *       VK_FORMAT_ASTC_8x5_SFLOAT_BLOCK : SFLOAT
+         *       Compressed format (packed)
          */
         ASTC_8x5,
         /**
-         * VULKAN : VK_FORMAT_ASTC_8x6_UNORM_BLOCK
+         * VULKAN :
+         *       VK_FORMAT_ASTC_8x6_UNORM_BLOCK : UNORM, SFLOAT, SRGB
+         *       VK_FORMAT_ASTC_8x6_SRGB_BLOCK : SRGB
+         *       VK_FORMAT_ASTC_8x6_SFLOAT_BLOCK : SFLOAT
+         *       Compressed format (packed)
          */
         ASTC_8x6,
         /**
-         * VULKAN : VK_FORMAT_ASTC_8x8_UNORM_BLOCK
+         * VULKAN :
+         *       VK_FORMAT_ASTC_8x8_UNORM_BLOCK : UNORM, SFLOAT, SRGB
+         *       VK_FORMAT_ASTC_8x8_SRGB_BLOCK : SRGB
+         *       VK_FORMAT_ASTC_8x8_SFLOAT_BLOCK : SFLOAT
+         *       Compressed format (packed)
          */
         ASTC_8x8,
         /**
-         * VULKAN : VK_FORMAT_ASTC_10x5_UNORM_BLOCK
+         * VULKAN :
+         *       VK_FORMAT_ASTC_10x5_UNORM_BLOCK : UNORM, SFLOAT, SRGB
+         *       VK_FORMAT_ASTC_10x5_SRGB_BLOCK : SRGB
+         *       VK_FORMAT_ASTC_10x5_SFLOAT_BLOCK : SFLOAT
+         *       Compressed format (packed)
          */
         ASTC_10x5,
         /**
-         * VULKAN : VK_FORMAT_ASTC_10x6_UNORM_BLOCK
+         * VULKAN :
+         *       VK_FORMAT_ASTC_10x6_UNORM_BLOCK : UNORM, SFLOAT, SRGB
+         *       VK_FORMAT_ASTC_10x6_SRGB_BLOCK : SRGB
+         *       VK_FORMAT_ASTC_10x6_SFLOAT_BLOCK : SFLOAT
+         *       Compressed format (packed)
          */
         ASTC_10x6,
         /**
-         * VULKAN : VK_FORMAT_ASTC_10x8_UNORM_BLOCK
+         * VULKAN :
+         *       VK_FORMAT_ASTC_10x8_UNORM_BLOCK : UNORM, SFLOAT, SRGB
+         *       VK_FORMAT_ASTC_10x8_SRGB_BLOCK : SRGB
+         *       VK_FORMAT_ASTC_10x8_SFLOAT_BLOCK : SFLOAT
+         *       Compressed format (packed)
          */
         ASTC_10x8,
         /**
-         * VULKAN : VK_FORMAT_ASTC_10x10_UNORM_BLOCK
+         * VULKAN :
+         *       VK_FORMAT_ASTC_10x10_UNORM_BLOCK : UNORM, SFLOAT, SRGB
+         *       VK_FORMAT_ASTC_10x10_SRGB_BLOCK : SRGB
+         *       VK_FORMAT_ASTC_10x10_SFLOAT_BLOCK : SFLOAT
+         *       Compressed format (packed)
          */
         ASTC_10x10,
         /**
-         * VULKAN : VK_FORMAT_ASTC_12x10_UNORM_BLOCK
+         * VULKAN :
+         *       VK_FORMAT_ASTC_12x10_UNORM_BLOCK : UNORM, SFLOAT, SRGB
+         *       VK_FORMAT_ASTC_12x10_SRGB_BLOCK : SRGB
+         *       VK_FORMAT_ASTC_12x10_SFLOAT_BLOCK : SFLOAT
+         *       Compressed format (packed)
          */
         ASTC_12x10,
         /**
-         * VULKAN : VK_FORMAT_ASTC_12x12_UNORM_BLOCK
+         * VULKAN :
+         *       VK_FORMAT_ASTC_12x12_UNORM_BLOCK : UNORM, SFLOAT, SRGB
+         *       VK_FORMAT_ASTC_12x12_SRGB_BLOCK : SRGB
+         *       VK_FORMAT_ASTC_12x12_SFLOAT_BLOCK : SFLOAT
+         *       Compressed format (packed)
          */
         ASTC_12x12,
         /**
-         * VULKAN : VK_FORMAT_G8B8G8R8_422_UNORM
+         * VULKAN :
+         *       VK_FORMAT_G8B8G8R8_422_UNORM : UNORM
          */
         G8B8G8R8_422,
         /**
-         * VULKAN : VK_FORMAT_B8G8R8G8_422_UNORM
+         * VULKAN :
+         *       VK_FORMAT_B8G8R8G8_422_UNORM : UNORM
          */
         B8G8R8G8_422,
         /**
-         * VULKAN : VK_FORMAT_G8_B8_R8_3PLANE_420_UNORM
+         * VULKAN :
+         *       VK_FORMAT_G8_B8_R8_3PLANE_420_UNORM : UNORM
          */
         G8_B8_R8_3PLANE_420,
         /**
-         * VULKAN : VK_FORMAT_G8_B8R8_2PLANE_420_UNORM
+         * VULKAN :
+         *       VK_FORMAT_G8_B8R8_2PLANE_420_UNORM : UNORM
          */
         G8_B8R8_2PLANE_420,
         /**
-         * VULKAN : VK_FORMAT_G8_B8_R8_3PLANE_422_UNORM
+         * VULKAN :
+         *       VK_FORMAT_G8_B8_R8_3PLANE_422_UNORM : UNORM
          */
         G8_B8_R8_3PLANE_422,
         /**
-         * VULKAN : VK_FORMAT_G8_B8R8_2PLANE_422_UNORM
+         * VULKAN :
+         *       VK_FORMAT_G8_B8R8_2PLANE_422_UNORM : UNORM
          */
         G8_B8R8_2PLANE_422,
         /**
-         * VULKAN : VK_FORMAT_G8_B8_R8_3PLANE_444_UNORM
+         * VULKAN :
+         *       VK_FORMAT_G8_B8_R8_3PLANE_444_UNORM : UNORM
          */
         G8_B8_R8_3PLANE_444,
         /**
-         * VULKAN : VK_FORMAT_R10X6_UNORM_PACK16
+         * VULKAN :
+         *       VK_FORMAT_R10X6_UNORM_PACK16 : UNORM
          */
         R10X6,
         /**
-         * VULKAN : VK_FORMAT_R10X6G10X6_UNORM_2PACK16
+         * VULKAN :
+         *       VK_FORMAT_R10X6G10X6_UNORM_2PACK16 : UNORM
          */
         R10X6G10X6,
         /**
-         * VULKAN : VK_FORMAT_R10X6G10X6B10X6A10X6_UNORM_4PACK16
+         * VULKAN :
+         *       VK_FORMAT_R10X6G10X6B10X6A10X6_UNORM_4PACK16 : UNORM
          */
         R10X6G10X6B10X6A10X6,
         /**
-         * VULKAN : VK_FORMAT_G10X6B10X6G10X6R10X6_422_UNORM_4PACK16
+         * VULKAN :
+         *       VK_FORMAT_G10X6B10X6G10X6R10X6_422_UNORM_4PACK16 : UNORM
          */
         G10X6B10X6G10X6R10X6_422,
         /**
-         * VULKAN : VK_FORMAT_B10X6G10X6R10X6G10X6_422_UNORM_4PACK16
+         * VULKAN :
+         *       VK_FORMAT_B10X6G10X6R10X6G10X6_422_UNORM_4PACK16 : UNORM
          */
         B10X6G10X6R10X6G10X6_422,
         /**
-         * VULKAN : VK_FORMAT_G10X6_B10X6_R10X6_3PLANE_420_UNORM_3PACK16
+         * VULKAN :
+         *       VK_FORMAT_G10X6_B10X6_R10X6_3PLANE_420_UNORM_3PACK16 : UNORM
          */
         G10X6_B10X6_R10X6_3PLANE_420,
         /**
-         * VULKAN : VK_FORMAT_G10X6_B10X6R10X6_2PLANE_420_UNORM_3PACK16
+         * VULKAN :
+         *       VK_FORMAT_G10X6_B10X6R10X6_2PLANE_420_UNORM_3PACK16 : UNORM
          */
         G10X6_B10X6R10X6_2PLANE_420,
         /**
-         * VULKAN : VK_FORMAT_G10X6_B10X6_R10X6_3PLANE_422_UNORM_3PACK16
+         * VULKAN :
+         *       VK_FORMAT_G10X6_B10X6_R10X6_3PLANE_422_UNORM_3PACK16 : UNORM
          */
         G10X6_B10X6_R10X6_3PLANE_422,
         /**
-         * VULKAN : VK_FORMAT_G10X6_B10X6R10X6_2PLANE_422_UNORM_3PACK16
+         * VULKAN :
+         *       VK_FORMAT_G10X6_B10X6R10X6_2PLANE_422_UNORM_3PACK16 : UNORM
          */
         G10X6_B10X6R10X6_2PLANE_422,
         /**
-         * VULKAN : VK_FORMAT_G10X6_B10X6_R10X6_3PLANE_444_UNORM_3PACK16
+         * VULKAN :
+         *       VK_FORMAT_G10X6_B10X6_R10X6_3PLANE_444_UNORM_3PACK16 : UNORM
          */
         G10X6_B10X6_R10X6_3PLANE_444,
         /**
-         * VULKAN : VK_FORMAT_R12X4_UNORM_PACK16
+         * VULKAN :
+         *       VK_FORMAT_R12X4_UNORM_PACK16 : UNORM
          */
         R12X4,
         /**
-         * VULKAN : VK_FORMAT_R12X4G12X4_UNORM_2PACK16
+         * VULKAN :
+         *       VK_FORMAT_R12X4G12X4_UNORM_2PACK16 : UNORM
          */
         R12X4G12X4,
         /**
-         * VULKAN : VK_FORMAT_R12X4G12X4B12X4A12X4_UNORM_4PACK16
+         * VULKAN :
+         *       VK_FORMAT_R12X4G12X4B12X4A12X4_UNORM_4PACK16 : UNORM
          */
         R12X4G12X4B12X4A12X4,
         /**
-         * VULKAN : VK_FORMAT_G12X4B12X4G12X4R12X4_422_UNORM_4PACK16
+         * VULKAN :
+         *       VK_FORMAT_G12X4B12X4G12X4R12X4_422_UNORM_4PACK16 : UNORM
          */
         G12X4B12X4G12X4R12X4_422,
         /**
-         * VULKAN : VK_FORMAT_B12X4G12X4R12X4G12X4_422_UNORM_4PACK16
+         * VULKAN :
+         *       VK_FORMAT_B12X4G12X4R12X4G12X4_422_UNORM_4PACK16 : UNORM
          */
         B12X4G12X4R12X4G12X4_422,
         /**
-         * VULKAN : VK_FORMAT_G12X4_B12X4_R12X4_3PLANE_420_UNORM_3PACK16
+         * VULKAN :
+         *       VK_FORMAT_G12X4_B12X4_R12X4_3PLANE_420_UNORM_3PACK16 : UNORM
          */
         G12X4_B12X4_R12X4_3PLANE_420,
         /**
-         * VULKAN : VK_FORMAT_G12X4_B12X4R12X4_2PLANE_420_UNORM_3PACK16
+         * VULKAN :
+         *       VK_FORMAT_G12X4_B12X4R12X4_2PLANE_420_UNORM_3PACK16 : UNORM
          */
         G12X4_B12X4R12X4_2PLANE_420,
         /**
-         * VULKAN : VK_FORMAT_G12X4_B12X4_R12X4_3PLANE_422_UNORM_3PACK16
+         * VULKAN :
+         *       VK_FORMAT_G12X4_B12X4_R12X4_3PLANE_422_UNORM_3PACK16 : UNORM
          */
         G12X4_B12X4_R12X4_3PLANE_422,
         /**
-         * VULKAN : VK_FORMAT_G12X4_B12X4R12X4_2PLANE_422_UNORM_3PACK16
+         * VULKAN :
+         *       VK_FORMAT_G12X4_B12X4R12X4_2PLANE_422_UNORM_3PACK16 : UNORM
          */
         G12X4_B12X4R12X4_2PLANE_422,
         /**
-         * VULKAN : VK_FORMAT_G12X4_B12X4_R12X4_3PLANE_444_UNORM_3PACK16
+         * VULKAN :
+         *       VK_FORMAT_G12X4_B12X4_R12X4_3PLANE_444_UNORM_3PACK16 : UNORM
          */
         G12X4_B12X4_R12X4_3PLANE_444,
         /**
-         * VULKAN : VK_FORMAT_G16B16G16R16_422_UNORM
+         * VULKAN :
+         *       VK_FORMAT_G16B16G16R16_422_UNORM : UNORM
          */
         G16B16G16R16_422,
         /**
-         * VULKAN : VK_FORMAT_B16G16R16G16_422_UNORM
+         * VULKAN :
+         *       VK_FORMAT_B16G16R16G16_422_UNORM : UNORM
          */
         B16G16R16G16_422,
         /**
-         * VULKAN : VK_FORMAT_G16_B16_R16_3PLANE_420_UNORM
+         * VULKAN :
+         *       VK_FORMAT_G16_B16_R16_3PLANE_420_UNORM : UNORM
          */
         G16_B16_R16_3PLANE_420,
         /**
-         * VULKAN : VK_FORMAT_G16_B16R16_2PLANE_420_UNORM
+         * VULKAN :
+         *       VK_FORMAT_G16_B16R16_2PLANE_420_UNORM : UNORM
          */
         G16_B16R16_2PLANE_420,
         /**
-         * VULKAN : VK_FORMAT_G16_B16_R16_3PLANE_422_UNORM
+         * VULKAN :
+         *       VK_FORMAT_G16_B16_R16_3PLANE_422_UNORM : UNORM
          */
         G16_B16_R16_3PLANE_422,
         /**
-         * VULKAN : VK_FORMAT_G16_B16R16_2PLANE_422_UNORM
+         * VULKAN :
+         *       VK_FORMAT_G16_B16R16_2PLANE_422_UNORM : UNORM
          */
         G16_B16R16_2PLANE_422,
         /**
-         * VULKAN : VK_FORMAT_G16_B16_R16_3PLANE_444_UNORM
+         * VULKAN :
+         *       VK_FORMAT_G16_B16_R16_3PLANE_444_UNORM : UNORM
          */
         G16_B16_R16_3PLANE_444,
         /**
-         * VULKAN : VK_FORMAT_G8_B8R8_2PLANE_444_UNORM
+         * VULKAN :
+         *       VK_FORMAT_G8_B8R8_2PLANE_444_UNORM : UNORM
          */
         G8_B8R8_2PLANE_444,
         /**
-         * VULKAN : VK_FORMAT_G10X6_B10X6R10X6_2PLANE_444_UNORM_3PACK16
+         * VULKAN :
+         *       VK_FORMAT_G10X6_B10X6R10X6_2PLANE_444_UNORM_3PACK16 : UNORM
          */
         G10X6_B10X6R10X6_2PLANE_444,
         /**
-         * VULKAN : VK_FORMAT_G12X4_B12X4R12X4_2PLANE_444_UNORM_3PACK16
+         * VULKAN :
+         *       VK_FORMAT_G12X4_B12X4R12X4_2PLANE_444_UNORM_3PACK16 : UNORM
          */
         G12X4_B12X4R12X4_2PLANE_444,
         /**
-         * VULKAN : VK_FORMAT_G16_B16R16_2PLANE_444_UNORM
+         * VULKAN :
+         *       VK_FORMAT_G16_B16R16_2PLANE_444_UNORM : UNORM
          */
         G16_B16R16_2PLANE_444,
         /**
-         * VULKAN : VK_FORMAT_A4R4G4B4_UNORM_PACK16
+         * VULKAN :
+         *       VK_FORMAT_A4R4G4B4_UNORM_PACK16 : UNORM
          */
         A4R4G4B4,
         /**
-         * VULKAN : VK_FORMAT_A4B4G4R4_UNORM_PACK16
+         * VULKAN :
+         *       VK_FORMAT_A4B4G4R4_UNORM_PACK16 : UNORM
          */
         A4B4G4R4,
         /**
-         * VULKAN : VK_FORMAT_A1B5G5R5_UNORM_PACK16
+         * VULKAN :
+         *       VK_FORMAT_A1B5G5R5_UNORM_PACK16 : UNORM
          */
         A1B5G5R5,
         /**
-         * VULKAN : VK_FORMAT_A8_UNORM
-         * DXGI : DXGI_FORMAT_A8_UNORM
+         * VULKAN :
+         *       VK_FORMAT_A8_UNORM : UNORM
+         * DXGI :
+         *       DXGI_FORMAT_A8_UNORM : UNORM
          */
         A8,
         /**
-         * VULKAN : VK_FORMAT_PVRTC1_2BPP_UNORM_BLOCK_IMG
+         * VULKAN :
+         *       VK_FORMAT_PVRTC1_2BPP_UNORM_BLOCK_IMG : UNORM, SRGB
+         *       VK_FORMAT_PVRTC1_2BPP_SRGB_BLOCK_IMG : SRGB
+         *       Compressed format (packed)
          */
         PVRTC1_2BPP_IMG,
         /**
-         * VULKAN : VK_FORMAT_PVRTC1_4BPP_UNORM_BLOCK_IMG
+         * VULKAN :
+         *       VK_FORMAT_PVRTC1_4BPP_UNORM_BLOCK_IMG : UNORM, SRGB
+         *       VK_FORMAT_PVRTC1_4BPP_SRGB_BLOCK_IMG : SRGB
+         *       Compressed format (packed)
          */
         PVRTC1_4BPP_IMG,
         /**
-         * VULKAN : VK_FORMAT_PVRTC2_2BPP_UNORM_BLOCK_IMG
+         * VULKAN :
+         *       VK_FORMAT_PVRTC2_2BPP_UNORM_BLOCK_IMG : UNORM, SRGB
+         *       VK_FORMAT_PVRTC2_2BPP_SRGB_BLOCK_IMG : SRGB
+         *       Compressed format (packed)
          */
         PVRTC2_2BPP_IMG,
         /**
-         * VULKAN : VK_FORMAT_PVRTC2_4BPP_UNORM_BLOCK_IMG
+         * VULKAN :
+         *       VK_FORMAT_PVRTC2_4BPP_UNORM_BLOCK_IMG : UNORM, SRGB
+         *       VK_FORMAT_PVRTC2_4BPP_SRGB_BLOCK_IMG : SRGB
+         *       Compressed format (packed)
          */
         PVRTC2_4BPP_IMG,
         /**
-         * VULKAN : VK_FORMAT_R8_BOOL_ARM
-         */
-        R8_BOOL_ARM,
-        /**
-         * VULKAN : VK_FORMAT_R16G16_SFIXED5_NV
+         * VULKAN :
+         *       VK_FORMAT_R16G16_SFIXED5_NV : UNKNOWN
          */
         R16G16_SFIXED5_NV,
         /**
-         * VULKAN : VK_FORMAT_R10X6_UINT_PACK16_ARM
-         */
-        R10X6_ARM,
-        /**
-         * VULKAN : VK_FORMAT_R10X6G10X6_UINT_2PACK16_ARM
-         */
-        R10X6G10X6_ARM,
-        /**
-         * VULKAN : VK_FORMAT_R10X6G10X6B10X6A10X6_UINT_4PACK16_ARM
-         */
-        R10X6G10X6B10X6A10X6_ARM,
-        /**
-         * VULKAN : VK_FORMAT_R12X4_UINT_PACK16_ARM
-         */
-        R12X4_ARM,
-        /**
-         * VULKAN : VK_FORMAT_R12X4G12X4_UINT_2PACK16_ARM
-         */
-        R12X4G12X4_ARM,
-        /**
-         * VULKAN : VK_FORMAT_R12X4G12X4B12X4A12X4_UINT_4PACK16_ARM
-         */
-        R12X4G12X4B12X4A12X4_ARM,
-        /**
-         * VULKAN : VK_FORMAT_R14X2_UINT_PACK16_ARM
-         */
-        R14X2_ARM,
-        /**
-         * VULKAN : VK_FORMAT_R14X2G14X2_UINT_2PACK16_ARM
-         */
-        R14X2G14X2_ARM,
-        /**
-         * VULKAN : VK_FORMAT_R14X2G14X2B14X2A14X2_UINT_4PACK16_ARM
-         */
-        R14X2G14X2B14X2A14X2_ARM,
-        /**
-         * VULKAN : VK_FORMAT_G14X2_B14X2R14X2_2PLANE_420_UNORM_3PACK16_ARM
-         */
-        G14X2_B14X2R14X2_2PLANE_420_ARM,
-        /**
-         * VULKAN : VK_FORMAT_G14X2_B14X2R14X2_2PLANE_422_UNORM_3PACK16_ARM
-         */
-        G14X2_B14X2R14X2_2PLANE_422_ARM,
-        /**
-         * VULKAN : VK_FORMAT_ASTC_4x4_SFLOAT_BLOCK_EXT
-         */
-        ASTC_4x4_EXT,
-        /**
-         * VULKAN : VK_FORMAT_ASTC_5x4_SFLOAT_BLOCK_EXT
-         */
-        ASTC_5x4_EXT,
-        /**
-         * VULKAN : VK_FORMAT_ASTC_5x5_SFLOAT_BLOCK_EXT
-         */
-        ASTC_5x5_EXT,
-        /**
-         * VULKAN : VK_FORMAT_ASTC_6x5_SFLOAT_BLOCK_EXT
-         */
-        ASTC_6x5_EXT,
-        /**
-         * VULKAN : VK_FORMAT_ASTC_6x6_SFLOAT_BLOCK_EXT
-         */
-        ASTC_6x6_EXT,
-        /**
-         * VULKAN : VK_FORMAT_ASTC_8x5_SFLOAT_BLOCK_EXT
-         */
-        ASTC_8x5_EXT,
-        /**
-         * VULKAN : VK_FORMAT_ASTC_8x6_SFLOAT_BLOCK_EXT
-         */
-        ASTC_8x6_EXT,
-        /**
-         * VULKAN : VK_FORMAT_ASTC_8x8_SFLOAT_BLOCK_EXT
-         */
-        ASTC_8x8_EXT,
-        /**
-         * VULKAN : VK_FORMAT_ASTC_10x5_SFLOAT_BLOCK_EXT
-         */
-        ASTC_10x5_EXT,
-        /**
-         * VULKAN : VK_FORMAT_ASTC_10x6_SFLOAT_BLOCK_EXT
-         */
-        ASTC_10x6_EXT,
-        /**
-         * VULKAN : VK_FORMAT_ASTC_10x8_SFLOAT_BLOCK_EXT
-         */
-        ASTC_10x8_EXT,
-        /**
-         * VULKAN : VK_FORMAT_ASTC_10x10_SFLOAT_BLOCK_EXT
-         */
-        ASTC_10x10_EXT,
-        /**
-         * VULKAN : VK_FORMAT_ASTC_12x10_SFLOAT_BLOCK_EXT
-         */
-        ASTC_12x10_EXT,
-        /**
-         * VULKAN : VK_FORMAT_ASTC_12x12_SFLOAT_BLOCK_EXT
-         */
-        ASTC_12x12_EXT,
-        /**
-         * VULKAN : VK_FORMAT_G8B8G8R8_422_UNORM_KHR
-         */
-        G8B8G8R8_422_KHR,
-        /**
-         * VULKAN : VK_FORMAT_B8G8R8G8_422_UNORM_KHR
-         */
-        B8G8R8G8_422_KHR,
-        /**
-         * VULKAN : VK_FORMAT_G8_B8_R8_3PLANE_420_UNORM_KHR
-         */
-        G8_B8_R8_3PLANE_420_KHR,
-        /**
-         * VULKAN : VK_FORMAT_G8_B8R8_2PLANE_420_UNORM_KHR
-         */
-        G8_B8R8_2PLANE_420_KHR,
-        /**
-         * VULKAN : VK_FORMAT_G8_B8_R8_3PLANE_422_UNORM_KHR
-         */
-        G8_B8_R8_3PLANE_422_KHR,
-        /**
-         * VULKAN : VK_FORMAT_G8_B8R8_2PLANE_422_UNORM_KHR
-         */
-        G8_B8R8_2PLANE_422_KHR,
-        /**
-         * VULKAN : VK_FORMAT_G8_B8_R8_3PLANE_444_UNORM_KHR
-         */
-        G8_B8_R8_3PLANE_444_KHR,
-        /**
-         * VULKAN : VK_FORMAT_R10X6_UNORM_PACK16_KHR
-         */
-        R10X6_KHR,
-        /**
-         * VULKAN : VK_FORMAT_R10X6G10X6_UNORM_2PACK16_KHR
-         */
-        R10X6G10X6_KHR,
-        /**
-         * VULKAN : VK_FORMAT_R10X6G10X6B10X6A10X6_UNORM_4PACK16_KHR
-         */
-        R10X6G10X6B10X6A10X6_KHR,
-        /**
-         * VULKAN : VK_FORMAT_G10X6B10X6G10X6R10X6_422_UNORM_4PACK16_KHR
-         */
-        G10X6B10X6G10X6R10X6_422_KHR,
-        /**
-         * VULKAN : VK_FORMAT_B10X6G10X6R10X6G10X6_422_UNORM_4PACK16_KHR
-         */
-        B10X6G10X6R10X6G10X6_422_KHR,
-        /**
-         * VULKAN : VK_FORMAT_G10X6_B10X6_R10X6_3PLANE_420_UNORM_3PACK16_KHR
-         */
-        G10X6_B10X6_R10X6_3PLANE_420_KHR,
-        /**
-         * VULKAN : VK_FORMAT_G10X6_B10X6R10X6_2PLANE_420_UNORM_3PACK16_KHR
-         */
-        G10X6_B10X6R10X6_2PLANE_420_KHR,
-        /**
-         * VULKAN : VK_FORMAT_G10X6_B10X6_R10X6_3PLANE_422_UNORM_3PACK16_KHR
-         */
-        G10X6_B10X6_R10X6_3PLANE_422_KHR,
-        /**
-         * VULKAN : VK_FORMAT_G10X6_B10X6R10X6_2PLANE_422_UNORM_3PACK16_KHR
-         */
-        G10X6_B10X6R10X6_2PLANE_422_KHR,
-        /**
-         * VULKAN : VK_FORMAT_G10X6_B10X6_R10X6_3PLANE_444_UNORM_3PACK16_KHR
-         */
-        G10X6_B10X6_R10X6_3PLANE_444_KHR,
-        /**
-         * VULKAN : VK_FORMAT_R12X4_UNORM_PACK16_KHR
-         */
-        R12X4_KHR,
-        /**
-         * VULKAN : VK_FORMAT_R12X4G12X4_UNORM_2PACK16_KHR
-         */
-        R12X4G12X4_KHR,
-        /**
-         * VULKAN : VK_FORMAT_R12X4G12X4B12X4A12X4_UNORM_4PACK16_KHR
-         */
-        R12X4G12X4B12X4A12X4_KHR,
-        /**
-         * VULKAN : VK_FORMAT_G12X4B12X4G12X4R12X4_422_UNORM_4PACK16_KHR
-         */
-        G12X4B12X4G12X4R12X4_422_KHR,
-        /**
-         * VULKAN : VK_FORMAT_B12X4G12X4R12X4G12X4_422_UNORM_4PACK16_KHR
-         */
-        B12X4G12X4R12X4G12X4_422_KHR,
-        /**
-         * VULKAN : VK_FORMAT_G12X4_B12X4_R12X4_3PLANE_420_UNORM_3PACK16_KHR
-         */
-        G12X4_B12X4_R12X4_3PLANE_420_KHR,
-        /**
-         * VULKAN : VK_FORMAT_G12X4_B12X4R12X4_2PLANE_420_UNORM_3PACK16_KHR
-         */
-        G12X4_B12X4R12X4_2PLANE_420_KHR,
-        /**
-         * VULKAN : VK_FORMAT_G12X4_B12X4_R12X4_3PLANE_422_UNORM_3PACK16_KHR
-         */
-        G12X4_B12X4_R12X4_3PLANE_422_KHR,
-        /**
-         * VULKAN : VK_FORMAT_G12X4_B12X4R12X4_2PLANE_422_UNORM_3PACK16_KHR
-         */
-        G12X4_B12X4R12X4_2PLANE_422_KHR,
-        /**
-         * VULKAN : VK_FORMAT_G12X4_B12X4_R12X4_3PLANE_444_UNORM_3PACK16_KHR
-         */
-        G12X4_B12X4_R12X4_3PLANE_444_KHR,
-        /**
-         * VULKAN : VK_FORMAT_G16B16G16R16_422_UNORM_KHR
-         */
-        G16B16G16R16_422_KHR,
-        /**
-         * VULKAN : VK_FORMAT_B16G16R16G16_422_UNORM_KHR
-         */
-        B16G16R16G16_422_KHR,
-        /**
-         * VULKAN : VK_FORMAT_G16_B16_R16_3PLANE_420_UNORM_KHR
-         */
-        G16_B16_R16_3PLANE_420_KHR,
-        /**
-         * VULKAN : VK_FORMAT_G16_B16R16_2PLANE_420_UNORM_KHR
-         */
-        G16_B16R16_2PLANE_420_KHR,
-        /**
-         * VULKAN : VK_FORMAT_G16_B16_R16_3PLANE_422_UNORM_KHR
-         */
-        G16_B16_R16_3PLANE_422_KHR,
-        /**
-         * VULKAN : VK_FORMAT_G16_B16R16_2PLANE_422_UNORM_KHR
-         */
-        G16_B16R16_2PLANE_422_KHR,
-        /**
-         * VULKAN : VK_FORMAT_G16_B16_R16_3PLANE_444_UNORM_KHR
-         */
-        G16_B16_R16_3PLANE_444_KHR,
-        /**
-         * VULKAN : VK_FORMAT_G8_B8R8_2PLANE_444_UNORM_EXT
-         */
-        G8_B8R8_2PLANE_444_EXT,
-        /**
-         * VULKAN : VK_FORMAT_G10X6_B10X6R10X6_2PLANE_444_UNORM_3PACK16_EXT
-         */
-        G10X6_B10X6R10X6_2PLANE_444_EXT,
-        /**
-         * VULKAN : VK_FORMAT_G12X4_B12X4R12X4_2PLANE_444_UNORM_3PACK16_EXT
-         */
-        G12X4_B12X4R12X4_2PLANE_444_EXT,
-        /**
-         * VULKAN : VK_FORMAT_G16_B16R16_2PLANE_444_UNORM_EXT
-         */
-        G16_B16R16_2PLANE_444_EXT,
-        /**
-         * VULKAN : VK_FORMAT_A4R4G4B4_UNORM_PACK16_EXT
-         */
-        A4R4G4B4_EXT,
-        /**
-         * VULKAN : VK_FORMAT_A4B4G4R4_UNORM_PACK16_EXT
-         */
-        A4B4G4R4_EXT,
-        /**
-         * VULKAN : VK_FORMAT_R16G16_S10_5_NV
+         * VULKAN :
+         *       VK_FORMAT_R16G16_S10_5_NV : UNKNOWN
          */
         R16G16_S10_5_NV,
         /**
-         * VULKAN : VK_FORMAT_A1B5G5R5_UNORM_PACK16_KHR
-         */
-        A1B5G5R5_KHR,
-        /**
-         * VULKAN : VK_FORMAT_A8_UNORM_KHR
-         */
-        A8_KHR,
-        /**
-         * DXGI : DXGI_FORMAT_UNKNOWN
-         * VULKAN : VK_FORMAT_UNDEFINED
-         */
-        UNKNOWN,
-        /**
-         * DXGI : DXGI_FORMAT_R32G8X24_TYPELESS
+         * DXGI :
+         *       DXGI_FORMAT_R32G8X24_TYPELESS : UNKNOWN
          */
         R32G8X24,
         /**
-         * DXGI : DXGI_FORMAT_D32_FLOAT_S8X24_UINT
+         * DXGI :
+         *       DXGI_FORMAT_D32_FLOAT_S8X24_UINT : UINT
          */
         D32_FLOAT_S8X24,
         /**
-         * DXGI : DXGI_FORMAT_R32_FLOAT_X8X24_TYPELESS
+         * DXGI :
+         *       DXGI_FORMAT_R32_FLOAT_X8X24_TYPELESS : UNKNOWN
          */
         R32_FLOAT_X8X24,
         /**
-         * DXGI : DXGI_FORMAT_X32_TYPELESS_G8X24_UINT
+         * DXGI :
+         *       DXGI_FORMAT_X32_TYPELESS_G8X24_UINT : UINT
          */
         X32_TYPELESS_G8X24,
         /**
-         * DXGI : DXGI_FORMAT_R10G10B10A2_TYPELESS
+         * DXGI :
+         *       DXGI_FORMAT_R10G10B10A2_TYPELESS : UNORM, UINT
+         *       DXGI_FORMAT_R10G10B10A2_UNORM : UNORM
+         *       DXGI_FORMAT_R10G10B10A2_UINT : UINT
          */
         R10G10B10A2,
         /**
-         * DXGI : DXGI_FORMAT_R11G11B10_FLOAT
+         * DXGI :
+         *       DXGI_FORMAT_R11G11B10_FLOAT : SFLOAT
          */
         R11G11B10,
         /**
-         * DXGI : DXGI_FORMAT_R24G8_TYPELESS
+         * DXGI :
+         *       DXGI_FORMAT_R24G8_TYPELESS : UNKNOWN
          */
         R24G8,
         /**
-         * DXGI : DXGI_FORMAT_D24_UNORM_S8_UINT
+         * DXGI :
+         *       DXGI_FORMAT_D24_UNORM_S8_UINT : UINT
          */
         D24_UNORM_S8,
         /**
-         * DXGI : DXGI_FORMAT_R24_UNORM_X8_TYPELESS
+         * DXGI :
+         *       DXGI_FORMAT_R24_UNORM_X8_TYPELESS : UNKNOWN
          */
         R24_UNORM_X8,
         /**
-         * DXGI : DXGI_FORMAT_X24_TYPELESS_G8_UINT
+         * DXGI :
+         *       DXGI_FORMAT_X24_TYPELESS_G8_UINT : UINT
          */
         X24_TYPELESS_G8,
         /**
-         * DXGI : DXGI_FORMAT_R1_UNORM
+         * DXGI :
+         *       DXGI_FORMAT_R1_UNORM : UNORM
          */
         R1,
         /**
-         * DXGI : DXGI_FORMAT_R9G9B9E5_SHAREDEXP
+         * DXGI :
+         *       DXGI_FORMAT_R9G9B9E5_SHAREDEXP : UNKNOWN
          */
         R9G9B9E5_SHAREDEXP,
         /**
-         * DXGI : DXGI_FORMAT_R8G8_B8G8_UNORM
+         * DXGI :
+         *       DXGI_FORMAT_R8G8_B8G8_UNORM : UNORM
          */
         R8G8_B8G8,
         /**
-         * DXGI : DXGI_FORMAT_G8R8_G8B8_UNORM
+         * DXGI :
+         *       DXGI_FORMAT_G8R8_G8B8_UNORM : UNORM
          */
         G8R8_G8B8,
         /**
-         * DXGI : DXGI_FORMAT_BC1_TYPELESS
-         */
-        BC1,
-        /**
-         * DXGI : DXGI_FORMAT_B8G8R8X8_UNORM
+         * DXGI :
+         *       DXGI_FORMAT_B8G8R8X8_UNORM : UNORM, SRGB
+         *       DXGI_FORMAT_B8G8R8X8_TYPELESS : UNKNOWN
+         *       DXGI_FORMAT_B8G8R8X8_UNORM_SRGB : UNORM, SRGB
          */
         B8G8R8X8,
         /**
-         * DXGI : DXGI_FORMAT_R10G10B10_XR_BIAS_A2_UNORM
+         * DXGI :
+         *       DXGI_FORMAT_R10G10B10_XR_BIAS_A2_UNORM : UNORM
          */
         R10G10B10_XR_BIAS_A2,
         /**
-         * DXGI : DXGI_FORMAT_BC6H_UF16
+         * DXGI :
+         *       DXGI_FORMAT_BC6H_UF16 : UNKNOWN
          */
         BC6H_UF16,
         /**
-         * DXGI : DXGI_FORMAT_BC6H_SF16
+         * DXGI :
+         *       DXGI_FORMAT_BC6H_SF16 : UNKNOWN
          */
         BC6H_SF16,
         /**
-         * DXGI : DXGI_FORMAT_AYUV
+         * DXGI :
+         *       DXGI_FORMAT_AYUV : UNKNOWN
          */
         AYUV,
         /**
-         * DXGI : DXGI_FORMAT_Y410
+         * DXGI :
+         *       DXGI_FORMAT_Y410 : UNKNOWN
          */
         Y410,
         /**
-         * DXGI : DXGI_FORMAT_Y416
+         * DXGI :
+         *       DXGI_FORMAT_Y416 : UNKNOWN
          */
         Y416,
         /**
-         * DXGI : DXGI_FORMAT_NV12
+         * DXGI :
+         *       DXGI_FORMAT_NV12 : UNKNOWN
          */
         NV12,
         /**
-         * DXGI : DXGI_FORMAT_P010
+         * DXGI :
+         *       DXGI_FORMAT_P010 : UNKNOWN
          */
         P010,
         /**
-         * DXGI : DXGI_FORMAT_P016
+         * DXGI :
+         *       DXGI_FORMAT_P016 : UNKNOWN
          */
         P016,
         /**
-         * DXGI : DXGI_FORMAT_420_OPAQUE
+         * DXGI :
+         *       DXGI_FORMAT_420_OPAQUE : UNKNOWN
          */
-        _420_OPAQUE,
+        FORMAT_420_OPAQUE,
         /**
-         * DXGI : DXGI_FORMAT_YUY2
+         * DXGI :
+         *       DXGI_FORMAT_YUY2 : UNKNOWN
          */
         YUY2,
         /**
-         * DXGI : DXGI_FORMAT_Y210
+         * DXGI :
+         *       DXGI_FORMAT_Y210 : UNKNOWN
          */
         Y210,
         /**
-         * DXGI : DXGI_FORMAT_Y216
+         * DXGI :
+         *       DXGI_FORMAT_Y216 : UNKNOWN
          */
         Y216,
         /**
-         * DXGI : DXGI_FORMAT_NV11
+         * DXGI :
+         *       DXGI_FORMAT_NV11 : UNKNOWN
          */
         NV11,
         /**
-         * DXGI : DXGI_FORMAT_AI44
+         * DXGI :
+         *       DXGI_FORMAT_AI44 : UNKNOWN
          */
         AI44,
         /**
-         * DXGI : DXGI_FORMAT_IA44
+         * DXGI :
+         *       DXGI_FORMAT_IA44 : UNKNOWN
          */
         IA44,
         /**
-         * DXGI : DXGI_FORMAT_P8
+         * DXGI :
+         *       DXGI_FORMAT_P8 : UNKNOWN
          */
         P8,
         /**
-         * DXGI : DXGI_FORMAT_A8P8
+         * DXGI :
+         *       DXGI_FORMAT_A8P8 : UNKNOWN
          */
         A8P8,
         /**
-         * DXGI : DXGI_FORMAT_P208
+         * DXGI :
+         *       DXGI_FORMAT_P208 : UNKNOWN
          */
         P208,
         /**
-         * DXGI : DXGI_FORMAT_V208
+         * DXGI :
+         *       DXGI_FORMAT_V208 : UNKNOWN
          */
         V208,
         /**
-         * DXGI : DXGI_FORMAT_V408
+         * DXGI :
+         *       DXGI_FORMAT_V408 : UNKNOWN
          */
         V408,
         /**
-         * DXGI : DXGI_FORMAT_SAMPLER_FEEDBACK_MIN_MIP_OPAQUE
+         * DXGI :
+         *       DXGI_FORMAT_SAMPLER_FEEDBACK_MIN_MIP_OPAQUE : UNKNOWN
          */
         SAMPLER_FEEDBACK_MIN_MIP_OPAQUE,
         /**
-         * DXGI : DXGI_FORMAT_SAMPLER_FEEDBACK_MIP_REGION_USED_OPAQUE
+         * DXGI :
+         *       DXGI_FORMAT_SAMPLER_FEEDBACK_MIP_REGION_USED_OPAQUE : UNKNOWN
          */
         SAMPLER_FEEDBACK_MIP_REGION_USED_OPAQUE,
-	};
+        NUM/* = 152*/
+    };
+
+#define FOREACH_ResourceFormat(func) \
+         func(ResourceFormat::R4G4) \
+         func(ResourceFormat::R4G4B4A4) \
+         func(ResourceFormat::B4G4R4A4) \
+         func(ResourceFormat::R5G6B5) \
+         func(ResourceFormat::B5G6R5) \
+         func(ResourceFormat::R5G5B5A1) \
+         func(ResourceFormat::B5G5R5A1) \
+         func(ResourceFormat::A1R5G5B5) \
+         func(ResourceFormat::R8) \
+         func(ResourceFormat::R8G8) \
+         func(ResourceFormat::R8G8B8) \
+         func(ResourceFormat::B8G8R8) \
+         func(ResourceFormat::R8G8B8A8) \
+         func(ResourceFormat::B8G8R8A8) \
+         func(ResourceFormat::A8B8G8R8) \
+         func(ResourceFormat::A2R10G10B10) \
+         func(ResourceFormat::A2B10G10R10) \
+         func(ResourceFormat::R16) \
+         func(ResourceFormat::R16G16) \
+         func(ResourceFormat::R16G16B16) \
+         func(ResourceFormat::R16G16B16A16) \
+         func(ResourceFormat::R32) \
+         func(ResourceFormat::R32G32) \
+         func(ResourceFormat::R32G32B32) \
+         func(ResourceFormat::R32G32B32A32) \
+         func(ResourceFormat::R64) \
+         func(ResourceFormat::R64G64) \
+         func(ResourceFormat::R64G64B64) \
+         func(ResourceFormat::R64G64B64A64) \
+         func(ResourceFormat::B10G11R11) \
+         func(ResourceFormat::E5B9G9R9) \
+         func(ResourceFormat::D16) \
+         func(ResourceFormat::X8_D24) \
+         func(ResourceFormat::D32) \
+         func(ResourceFormat::S8) \
+         func(ResourceFormat::D16_S8) \
+         func(ResourceFormat::D24_S8) \
+         func(ResourceFormat::D32_S8) \
+         func(ResourceFormat::BC1_RGB) \
+         func(ResourceFormat::BC1_RGBA) \
+         func(ResourceFormat::BC2) \
+         func(ResourceFormat::BC3) \
+         func(ResourceFormat::BC4) \
+         func(ResourceFormat::BC5) \
+         func(ResourceFormat::BC6H) \
+         func(ResourceFormat::BC7) \
+         func(ResourceFormat::ETC2_R8G8B8) \
+         func(ResourceFormat::ETC2_R8G8B8A1) \
+         func(ResourceFormat::ETC2_R8G8B8A8) \
+         func(ResourceFormat::EAC_R11) \
+         func(ResourceFormat::EAC_R11G11) \
+         func(ResourceFormat::ASTC_4x4) \
+         func(ResourceFormat::ASTC_5x4) \
+         func(ResourceFormat::ASTC_5x5) \
+         func(ResourceFormat::ASTC_6x5) \
+         func(ResourceFormat::ASTC_6x6) \
+         func(ResourceFormat::ASTC_8x5) \
+         func(ResourceFormat::ASTC_8x6) \
+         func(ResourceFormat::ASTC_8x8) \
+         func(ResourceFormat::ASTC_10x5) \
+         func(ResourceFormat::ASTC_10x6) \
+         func(ResourceFormat::ASTC_10x8) \
+         func(ResourceFormat::ASTC_10x10) \
+         func(ResourceFormat::ASTC_12x10) \
+         func(ResourceFormat::ASTC_12x12) \
+         func(ResourceFormat::G8B8G8R8_422) \
+         func(ResourceFormat::B8G8R8G8_422) \
+         func(ResourceFormat::G8_B8_R8_3PLANE_420) \
+         func(ResourceFormat::G8_B8R8_2PLANE_420) \
+         func(ResourceFormat::G8_B8_R8_3PLANE_422) \
+         func(ResourceFormat::G8_B8R8_2PLANE_422) \
+         func(ResourceFormat::G8_B8_R8_3PLANE_444) \
+         func(ResourceFormat::R10X6) \
+         func(ResourceFormat::R10X6G10X6) \
+         func(ResourceFormat::R10X6G10X6B10X6A10X6) \
+         func(ResourceFormat::G10X6B10X6G10X6R10X6_422) \
+         func(ResourceFormat::B10X6G10X6R10X6G10X6_422) \
+         func(ResourceFormat::G10X6_B10X6_R10X6_3PLANE_420) \
+         func(ResourceFormat::G10X6_B10X6R10X6_2PLANE_420) \
+         func(ResourceFormat::G10X6_B10X6_R10X6_3PLANE_422) \
+         func(ResourceFormat::G10X6_B10X6R10X6_2PLANE_422) \
+         func(ResourceFormat::G10X6_B10X6_R10X6_3PLANE_444) \
+         func(ResourceFormat::R12X4) \
+         func(ResourceFormat::R12X4G12X4) \
+         func(ResourceFormat::R12X4G12X4B12X4A12X4) \
+         func(ResourceFormat::G12X4B12X4G12X4R12X4_422) \
+         func(ResourceFormat::B12X4G12X4R12X4G12X4_422) \
+         func(ResourceFormat::G12X4_B12X4_R12X4_3PLANE_420) \
+         func(ResourceFormat::G12X4_B12X4R12X4_2PLANE_420) \
+         func(ResourceFormat::G12X4_B12X4_R12X4_3PLANE_422) \
+         func(ResourceFormat::G12X4_B12X4R12X4_2PLANE_422) \
+         func(ResourceFormat::G12X4_B12X4_R12X4_3PLANE_444) \
+         func(ResourceFormat::G16B16G16R16_422) \
+         func(ResourceFormat::B16G16R16G16_422) \
+         func(ResourceFormat::G16_B16_R16_3PLANE_420) \
+         func(ResourceFormat::G16_B16R16_2PLANE_420) \
+         func(ResourceFormat::G16_B16_R16_3PLANE_422) \
+         func(ResourceFormat::G16_B16R16_2PLANE_422) \
+         func(ResourceFormat::G16_B16_R16_3PLANE_444) \
+         func(ResourceFormat::G8_B8R8_2PLANE_444) \
+         func(ResourceFormat::G10X6_B10X6R10X6_2PLANE_444) \
+         func(ResourceFormat::G12X4_B12X4R12X4_2PLANE_444) \
+         func(ResourceFormat::G16_B16R16_2PLANE_444) \
+         func(ResourceFormat::A4R4G4B4) \
+         func(ResourceFormat::A4B4G4R4) \
+         func(ResourceFormat::A1B5G5R5) \
+         func(ResourceFormat::A8) \
+         func(ResourceFormat::PVRTC1_2BPP_IMG) \
+         func(ResourceFormat::PVRTC1_4BPP_IMG) \
+         func(ResourceFormat::PVRTC2_2BPP_IMG) \
+         func(ResourceFormat::PVRTC2_4BPP_IMG) \
+         func(ResourceFormat::R16G16_SFIXED5_NV) \
+         func(ResourceFormat::R16G16_S10_5_NV) \
+         func(ResourceFormat::R32G8X24) \
+         func(ResourceFormat::D32_FLOAT_S8X24) \
+         func(ResourceFormat::R32_FLOAT_X8X24) \
+         func(ResourceFormat::X32_TYPELESS_G8X24) \
+         func(ResourceFormat::R10G10B10A2) \
+         func(ResourceFormat::R11G11B10) \
+         func(ResourceFormat::R24G8) \
+         func(ResourceFormat::D24_UNORM_S8) \
+         func(ResourceFormat::R24_UNORM_X8) \
+         func(ResourceFormat::X24_TYPELESS_G8) \
+         func(ResourceFormat::R1) \
+         func(ResourceFormat::R9G9B9E5_SHAREDEXP) \
+         func(ResourceFormat::R8G8_B8G8) \
+         func(ResourceFormat::G8R8_G8B8) \
+         func(ResourceFormat::B8G8R8X8) \
+         func(ResourceFormat::R10G10B10_XR_BIAS_A2) \
+         func(ResourceFormat::BC6H_UF16) \
+         func(ResourceFormat::BC6H_SF16) \
+         func(ResourceFormat::AYUV) \
+         func(ResourceFormat::Y410) \
+         func(ResourceFormat::Y416) \
+         func(ResourceFormat::NV12) \
+         func(ResourceFormat::P010) \
+         func(ResourceFormat::P016) \
+         func(ResourceFormat::FORMAT_420_OPAQUE) \
+         func(ResourceFormat::YUY2) \
+         func(ResourceFormat::Y210) \
+         func(ResourceFormat::Y216) \
+         func(ResourceFormat::NV11) \
+         func(ResourceFormat::AI44) \
+         func(ResourceFormat::IA44) \
+         func(ResourceFormat::P8) \
+         func(ResourceFormat::A8P8) \
+         func(ResourceFormat::P208) \
+         func(ResourceFormat::V208) \
+         func(ResourceFormat::V408) \
+         func(ResourceFormat::SAMPLER_FEEDBACK_MIN_MIP_OPAQUE) \
+         func(ResourceFormat::SAMPLER_FEEDBACK_MIP_REGION_USED_OPAQUE) \
+
 
 	/**
 	 * @brief A lightweight enum that represent a resource format (for a texture, render target, SRV or buffer).
@@ -1029,48 +1195,48 @@ namespace Earendil::Graphics
 	 * OpenGL : GLenum like GL_RED, GL_RGBA with GL_INT/GL_FLOAT...
 	 * AGC : Agc::Core::TypedFormat
 	 */
-	enum class ResourceFormat
-	{
-		R1,
-		A8,
-		R8,
-		R8G8,
-		R16,
-		R24G8,
-		R32,
-		BGRA4,
-		/**
-		 * @brief 32 bits per channel (64 bits total per pixel). 2 components : RG.
-		 * D3D : DXGI_FORMAT_R32G32_X
-		 * Vulkan : VK_FORMAT_R32G32_X
-		 */
-		R32G32,
-		/**
-		 * @brief 16 bits per channel (64 bits total per pixel). 3 components : RGB.
-		 * D3D : DXGI_FORMAT_R16G16B16_X
-		 * Vulkan : VK_FORMAT_R16G16B16_X
-		 */
-		R16G16B16,
-		/**
-		 * @brief 16 bits per channel (64 bits total per pixel). 4 components : RGBA.
-		 * D3D : DXGI_FORMAT_R16G16B16A16_X
-		 * Vulkan : VK_FORMAT_R16G16B16A16_X
-		 */
-		R16G16B16A16,
-		/**
-		 * @brief 32 bits per channel (96 bits total per pixel). 3 components : RGB.
-		 * D3D : DXGI_FORMAT_R32G32B32_X
-		 * Vulkan : VK_FORMAT_R32G32B32_X
-		 */
-		R32G32B32,
-		/**
-		 * @brief 32 bits per channel (128 bits total per pixel). 4 components : RGBA.
-		 * D3D : DXGI_FORMAT_R32G32B32A32_X
-		 * Vulkan : VK_FORMAT_R32G32B32A32_X
-		 */
-		R32G32B32A32,
-		NUM
-	};
+	//enum class ResourceFormat
+	//{
+	//	R1,
+	//	A8,
+	//	R8,
+	//	R8G8,
+	//	R16,
+	//	R24G8,
+	//	R32,
+	//	BGRA4,
+	//	/**
+	//	 * @brief 32 bits per channel (64 bits total per pixel). 2 components : RG.
+	//	 * D3D : DXGI_FORMAT_R32G32_X
+	//	 * Vulkan : VK_FORMAT_R32G32_X
+	//	 */
+	//	R32G32,
+	//	/**
+	//	 * @brief 16 bits per channel (64 bits total per pixel). 3 components : RGB.
+	//	 * D3D : DXGI_FORMAT_R16G16B16_X
+	//	 * Vulkan : VK_FORMAT_R16G16B16_X
+	//	 */
+	//	R16G16B16,
+	//	/**
+	//	 * @brief 16 bits per channel (64 bits total per pixel). 4 components : RGBA.
+	//	 * D3D : DXGI_FORMAT_R16G16B16A16_X
+	//	 * Vulkan : VK_FORMAT_R16G16B16A16_X
+	//	 */
+	//	R16G16B16A16,
+	//	/**
+	//	 * @brief 32 bits per channel (96 bits total per pixel). 3 components : RGB.
+	//	 * D3D : DXGI_FORMAT_R32G32B32_X
+	//	 * Vulkan : VK_FORMAT_R32G32B32_X
+	//	 */
+	//	R32G32B32,
+	//	/**
+	//	 * @brief 32 bits per channel (128 bits total per pixel). 4 components : RGBA.
+	//	 * D3D : DXGI_FORMAT_R32G32B32A32_X
+	//	 * Vulkan : VK_FORMAT_R32G32B32A32_X
+	//	 */
+	//	R32G32B32A32,
+	//	NUM
+	//};
 
 	/**
 	 * @brief Flags that represent different value types supported by a specific format.
@@ -1079,11 +1245,13 @@ namespace Earendil::Graphics
 	 * NORM = normalized integer (fixed-point [-1.0 ; 1.0])
 	 * 
 	 * S/U prefixes : Signed or Unsigned (mutually exclusive)
+     * 
+     * In this case there mustn't be any fixed underlying type, otherwise the only allowed values would be the enumerator types.
 	 * 
 	 * 
 	 * See : https://learn.microsoft.com/en-us/windows/win32/direct3d10/d3d10-graphics-programming-guide-resources-data-conversion
 	 */
-	enum class ValueTypeFlags : std::uint8_t
+	enum class ValueTypeFlags
 	{
         UNKNOWN = 0,
 		UINT = 1,
@@ -1116,6 +1284,8 @@ namespace Earendil::Graphics
 
 		MAX,
 	};
+
+    ENUM_BITFLAG_OPERATORS(ValueTypeFlags)
 
 	/**
 	 * @brief
@@ -1193,6 +1363,12 @@ namespace Earendil::Graphics
 	public:
 
 		constexpr ResourceFormatInfo() = default;
+		/**
+		 * @param CorrespondingEnum The enum key that uniquely identifies this format.
+		 * @param Name Human readable name of the format, used only in debug builds.
+		 * @param NumComponents Number of components (channels). Ex: RGBA = 4 components. 0 is invalid (checked at compile time).
+		 * @param TypeCompatibility Compatibility bitflag of the format (flags : ValueTypeFlags enum).
+		 */
 		constexpr ResourceFormatInfo(ResourceFormat CorrespondingEnum, std::string_view Name, std::uint8_t NumComponents, ValueTypeFlags TypeCompatibility);
 
 		/**

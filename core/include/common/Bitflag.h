@@ -1,0 +1,23 @@
+#pragma once
+
+#ifndef EARENDIL_CORE_COMMON_BITFLAG_H
+#define EARENDIL_CORE_COMMON_BITFLAG_H
+
+#include <common/GeneratedPlatformDefines.h> // EARENDIL_PLATFORM_<...>, EARENDIL_DEBUG
+
+#include <type_traits> // std::underlying_type_t, std::is_enum_v
+
+
+
+#define ENUM_BITFLAG_OPERATORS(enum_type) \
+	static_assert(std::is_enum_v<enum_type>); \
+	constexpr enum_type& operator|=(enum_type& L, enum_type R) { return L = static_cast<enum_type>(static_cast<std::underlying_type_t<enum_type>>(L) | static_cast<std::underlying_type_t<enum_type>>(R)); } \
+	constexpr enum_type& operator&=(enum_type& L, enum_type R) { return L = static_cast<enum_type>(static_cast<std::underlying_type_t<enum_type>>(L) & static_cast<std::underlying_type_t<enum_type>>(R)); } \
+	constexpr enum_type& operator^=(enum_type& L, enum_type R) { return L = static_cast<enum_type>(static_cast<std::underlying_type_t<enum_type>>(L) ^ static_cast<std::underlying_type_t<enum_type>>(R)); } \
+	constexpr enum_type operator|(enum_type L, enum_type R) { return static_cast<enum_type>(static_cast<std::underlying_type_t<enum_type>>(L) | static_cast<std::underlying_type_t<enum_type>>(R)); } \
+	constexpr enum_type operator&(enum_type L, enum_type R) { return static_cast<enum_type>(static_cast<std::underlying_type_t<enum_type>>(L) & static_cast<std::underlying_type_t<enum_type>>(R)); } \
+	constexpr enum_type operator^(enum_type L, enum_type R) { return static_cast<enum_type>(static_cast<std::underlying_type_t<enum_type>>(L) ^ static_cast<std::underlying_type_t<enum_type>>(R)); } \
+	constexpr bool operator!(enum_type E) { return !static_cast<std::underlying_type_t<enum_type>>(E); } \
+	constexpr enum_type operator~(enum_type E) { return static_cast<enum_type>(~static_cast<std::underlying_type_t<enum_type>>(E)); }
+
+#endif // EARENDIL_CORE_COMMON_BITFLAG_H

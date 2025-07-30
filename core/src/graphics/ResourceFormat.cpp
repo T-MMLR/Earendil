@@ -1,6 +1,6 @@
 #include <graphics/ResourceFormat.h>
 
-#include <common/Asserts.h> // ASSERT
+#include <common/Asserts.h> // ASSERT, ASSERT_COMPILE_TIME
 
 constexpr Earendil::Graphics::ResourceFormatInfo::ResourceFormatInfo(ResourceFormat CorrespondingEnum, std::string_view Name, std::uint8_t NumComponents, ValueTypeFlags TypeCompatibility)
 	: FormatEnum{CorrespondingEnum}
@@ -9,7 +9,7 @@ constexpr Earendil::Graphics::ResourceFormatInfo::ResourceFormatInfo(ResourceFor
 	, RuntimeAPIInfo{ std::nullopt }
 	, TypeCompatibility{TypeCompatibility}
 {
-	ASSERT_N_EQUAL(NumComponents, 0);
+	ASSERT(NumComponents > 0);
 }
 
 bool Earendil::Graphics::ResourceFormatInfo::IsSupported() const
