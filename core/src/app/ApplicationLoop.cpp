@@ -48,6 +48,19 @@ EARENDIL_API void Earendil::App::ApplicationLoop::OnApplicationLoopInitialize()
 			LOG_INFO(EARENDIL_LOGGER, "\tGraphics device [{}] : '{}' ({})", i, device->GetDeviceDescription(), fmt::underlying(device->GetDeviceType()));
 		}
 		GAL->Initialize();
+
+		Earendil::Graphics::SwapChainCreationSettings Settings
+		{
+			.BufferSettings = { 1024, 1024, 2, Earendil::Graphics::ResourceFormat::R32G32B32A32 },
+			.Windowed = true,
+			.Scaling = Earendil::Graphics::SwapChainScalingMode::NO_STRETCH,
+			.PresentType = Earendil::Graphics::SwapChainPresentType::SWAP_FLIP_PERSIST_BACK,
+			.Alpha = Earendil::Graphics::SwapChainAlphaMode::IGNORE_ALPHA,
+			.CreationFlags = static_cast<std::underlying_type_t<Earendil::Graphics::SwapChainCreationFlags>>(Earendil::Graphics::SwapChainCreationFlags::ALLOW_TEARING_IF_SUPPORTED),
+			.RestrictedOutput = {},
+		};
+
+		std::shared_ptr<Earendil::Graphics::ISwapChain> swap_chain{ GAL->CreateSwapChain(Settings) };
 	}
 	else
 	{

@@ -199,6 +199,12 @@ namespace Earendil::Graphics
 		 * D3D : DXGI_SWAP_CHAIN_FLAG_FOREGROUND_LAYER, with CoreWindow, check support with IDXGIOutput2::SupportsOverlays
 		 */
 		OVERLAY = 1 << 5,
+		/**
+		 * @brief Allow tearing/VRR.
+		 * 
+		 * D3D : DXGI_SWAP_CHAIN_FLAG_ALLOW_TEARING
+		 */
+		ALLOW_TEARING_IF_SUPPORTED = 1 << 6,
 	};
 
 	/**
@@ -234,7 +240,6 @@ namespace Earendil::Graphics
 		SwapChainPresentType PresentType;
 		std::optional<SwapChainAlphaMode> Alpha;
 		std::underlying_type_t<SwapChainCreationFlags> CreationFlags;
-		bool AllowTearingIfSupported;
 		std::weak_ptr<IGraphicsOutputDevice> RestrictedOutput;
 	};
 

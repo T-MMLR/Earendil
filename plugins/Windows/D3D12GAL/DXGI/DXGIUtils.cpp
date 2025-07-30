@@ -134,7 +134,12 @@ constexpr DXGI_SWAP_EFFECT Earendil::D3D12GAL::SwapChainPresentTypeToDXGI_SWAP_E
 constexpr ::UINT Earendil::D3D12GAL::SwapChainCreationFlagsToDXGI_SWAP_CHAIN_FLAG(std::underlying_type_t<Earendil::Graphics::SwapChainCreationFlags> Flags)
 {
 	using Earendil::Graphics::SwapChainCreationFlags;
-	::UINT dxgi_flags{ DXGI_SWAP_CHAIN_FLAG_ALLOW_TEARING };
+	::UINT dxgi_flags{ 0u };
+
+	if (Flags & static_cast<std::underlying_type_t<SwapChainCreationFlags>>(SwapChainCreationFlags::ALLOW_TEARING_IF_SUPPORTED))
+	{
+		dxgi_flags |= DXGI_SWAP_CHAIN_FLAG_ALLOW_TEARING;
+	}
 
 	if (Flags & static_cast<std::underlying_type_t<SwapChainCreationFlags>>(SwapChainCreationFlags::NO_FULLSCREEN_ROTATION))
 	{

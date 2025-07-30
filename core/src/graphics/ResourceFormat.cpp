@@ -9,6 +9,7 @@ constexpr Earendil::Graphics::ResourceFormatInfo::ResourceFormatInfo(ResourceFor
 	, RuntimeAPIInfo{ std::nullopt }
 	, TypeCompatibility{TypeCompatibility}
 {
+	ASSERT_N_EQUAL(NumComponents, 0);
 }
 
 bool Earendil::Graphics::ResourceFormatInfo::IsSupported() const
