@@ -104,6 +104,8 @@ void Earendil::D3D12GAL::D3D12GALService::Deinitialize()
 	DeinitializeDebugLayer(); // Called once per application
 	DeinitializeAgilitySDK(); // Called once per application
 
+	ResetAllFormatSupports();
+
 	ASSERT_EQUAL(DeviceFactory, nullptr);
 	ASSERT_EQUAL(Factory, nullptr);
 	ASSERT_EQUAL(PreferredAdapter.index(), 2);
@@ -128,7 +130,7 @@ std::shared_ptr<Earendil::Graphics::IGraphicsDevice> Earendil::D3D12GAL::D3D12GA
 
 std::shared_ptr<Earendil::Graphics::IGraphicsDevice> Earendil::D3D12GAL::D3D12GALService::GetSoftwareGraphicsDevice() const
 {
-	LOG_ERROR_BREAK(::D3D12GAL::D3D12GAL_LOGGER, "Not implemenred.");
+	LOG_ERROR_BREAK(::D3D12GAL::D3D12GAL_LOGGER, "Not implemented.");
 	// TODO : lazily create WARP device (if (SoftwareDevice == nullptr) Adapter->EnumWARPAdapter(...)) or Factory->CreateSoftwareAdapter
 	return std::shared_ptr<Earendil::Graphics::IGraphicsDevice>();
 }
@@ -332,6 +334,10 @@ std::shared_ptr<Earendil::Graphics::ISwapChain> Earendil::D3D12GAL::D3D12GALServ
 	ASSERT_N_EQUAL(Factory, nullptr);
 	ASSERT_N_EQUAL(D3D12Device, nullptr);
 	ASSERT_N_EQUAL(UsedAdapter, nullptr);
+	
+	const Earendil::Graphics::ResourceFormatInfo& format_info{ GetFormatInfo(Settings.BufferSettings.Format) };
+	ASSERT(format_info.IsSupported());
+	ASSERT(format_info.GetSupportInfo().value().SupportedUsages & Earendil::Graphics::ResourceFormatUsageFlags::DISPLAYABLE);
 
 	Earendil::Graphics::SwapChainCreationSettings settings_copy{ Settings };
 
@@ -816,6 +822,8 @@ void Earendil::D3D12GAL::D3D12GALService::InitializeD3D12Device()
 	{
 		UsedAdapter = dxgi_graphics_device;
 	}
+
+	InitializeResourceFormats();
 }
 
 void Earendil::D3D12GAL::D3D12GALService::DeinitializeDebugLayer()
@@ -1129,11 +1137,324 @@ void Earendil::D3D12GAL::D3D12GALService::InitializeResourceFormats()
 
 	ResetAllFormatSupports();
 
-#define D3D12GAL_DEFINE_SUPPORT(EnumValue, BytesPerBlock, BlockX, BlockY, BlockZ, sRGB, Usages, DXGIEnum) SetFormatSupport((EnumValue), Earendil::Graphics::ResourceFormatInfo::SupportInfo{ (BytesPerBlock), (BlockX), (BlockY), (BlockZ), (sRGB), (Usages), static_cast<std::uint32_t>(DXGIEnum) })
+	auto get_format_support = [this](DXGI_FORMAT Format) -> ResourceFormatUsageFlags
+		{
+			ResourceFormatUsageFlags supported_format_usage{ ResourceFormatUsageFlags::FORMAT_UNSUPPORTED };
+			const D3D12_FEATURE_DATA_FORMAT_SUPPORT d3d_support{ this->GetD3DFormatSupport(Format) };
 
-	D3D12GAL_DEFINE_SUPPORT(ResourceFormat::R8, 1, 1, 1, 1, false, ResourceFormatUsageFlags::TEXTURE_ALL, DXGI_FORMAT_R8_TYPELESS);
+			if (d3d_support.Support1 & D3D12_FORMAT_SUPPORT1_TEXTURE1D)
+			{
+				supported_format_usage |= ResourceFormatUsageFlags::TEXTURE_1D;
+			}
+
+			if (d3d_support.Support1 & D3D12_FORMAT_SUPPORT1_TEXTURE2D)
+			{
+				supported_format_usage |= ResourceFormatUsageFlags::TEXTURE_2D;
+			}
+
+			if (d3d_support.Support1 & D3D12_FORMAT_SUPPORT1_TEXTURE3D)
+			{
+				supported_format_usage |= ResourceFormatUsageFlags::TEXTURE_3D;
+			}
+
+			if (d3d_support.Support1 & D3D12_FORMAT_SUPPORT1_TEXTURECUBE)
+			{
+				supported_format_usage |= ResourceFormatUsageFlags::TEXTURE_CUBE;
+			}
+
+			if (d3d_support.Support1 & D3D12_FORMAT_SUPPORT1_RENDER_TARGET)
+			{
+				supported_format_usage |= ResourceFormatUsageFlags::RENDER_TARGET;
+			}
+
+			if (d3d_support.Support1 & D3D12_FORMAT_SUPPORT1_DEPTH_STENCIL)
+			{
+				supported_format_usage |= ResourceFormatUsageFlags::DEPTH_STENCIL_TARGET;
+			}
+
+			if (d3d_support.Support1 & D3D12_FORMAT_SUPPORT1_MULTISAMPLE_RENDERTARGET)
+			{
+				supported_format_usage |= ResourceFormatUsageFlags::MULTISAMPLE_RENDER_TARGET;
+				// Must support single sample RT for MS RT to be supported
+				ASSERT(supported_format_usage & ResourceFormatUsageFlags::RENDER_TARGET);
+			}
+
+			if (d3d_support.Support1 & D3D12_FORMAT_SUPPORT1_MULTISAMPLE_RESOLVE)
+			{
+				supported_format_usage |= ResourceFormatUsageFlags::MULTISAMPLE_RESOLVE;
+			}
+
+			if (d3d_support.Support1 & D3D12_FORMAT_SUPPORT1_MIP)
+			{
+				supported_format_usage |= ResourceFormatUsageFlags::TEXTURE_MIPMAPPING;
+				// Must support at least one texture type
+				ASSERT(!!(supported_format_usage & ResourceFormatUsageFlags::TEXTURE_1D)
+					|| !!(supported_format_usage & ResourceFormatUsageFlags::TEXTURE_2D)
+					|| !!(supported_format_usage & ResourceFormatUsageFlags::TEXTURE_3D)
+					|| !!(supported_format_usage & ResourceFormatUsageFlags::TEXTURE_CUBE)
+				);
+			}
+
+			if (d3d_support.Support1 & D3D12_FORMAT_SUPPORT1_SHADER_LOAD)
+			{
+				supported_format_usage |= ResourceFormatUsageFlags::TEXTURE_OP_LOAD;
+			}
+
+			if (d3d_support.Support1 & D3D12_FORMAT_SUPPORT1_SHADER_SAMPLE)
+			{
+				supported_format_usage |= ResourceFormatUsageFlags::TEXTURE_OP_SAMPLE;
+			}
+
+			if (d3d_support.Support1 & D3D12_FORMAT_SUPPORT1_SHADER_SAMPLE_COMPARISON)
+			{
+				supported_format_usage |= ResourceFormatUsageFlags::TEXTURE_OP_SAMPLE_CMP;
+			}
+
+			if (d3d_support.Support1 & D3D12_FORMAT_SUPPORT1_SHADER_GATHER)
+			{
+				supported_format_usage |= ResourceFormatUsageFlags::TEXTURE_OP_GATHER;
+			}
+
+			if (d3d_support.Support1 & D3D12_FORMAT_SUPPORT1_TYPED_UNORDERED_ACCESS_VIEW)
+			{
+				supported_format_usage |= ResourceFormatUsageFlags::UAV;
+			}
+
+			if (d3d_support.Support2 & D3D12_FORMAT_SUPPORT2_UAV_TYPED_LOAD)
+			{
+				supported_format_usage |= ResourceFormatUsageFlags::UAV_OP_TYPED_LOAD;
+				ASSERT(supported_format_usage & ResourceFormatUsageFlags::UAV);
+			}
+
+			if (d3d_support.Support2 & D3D12_FORMAT_SUPPORT2_UAV_TYPED_STORE)
+			{
+				supported_format_usage |= ResourceFormatUsageFlags::UAV_OP_TYPED_STORE;
+				ASSERT(supported_format_usage & ResourceFormatUsageFlags::UAV);
+			}
+
+			if (d3d_support.Support2 & D3D12_FORMAT_SUPPORT2_TILED)
+			{
+				supported_format_usage |= ResourceFormatUsageFlags::TILED;
+			}
+
+			if (d3d_support.Support1 & D3D12_FORMAT_SUPPORT1_DISPLAY)
+			{
+				supported_format_usage |= ResourceFormatUsageFlags::DISPLAYABLE;
+			}
+
+			if (d3d_support.Support1 & D3D12_FORMAT_SUPPORT1_BLENDABLE)
+			{
+				supported_format_usage |= ResourceFormatUsageFlags::FRAMEBUFFER_BLEND_COLOR;
+			}
+
+			if (d3d_support.Support1 & D3D12_FORMAT_SUPPORT1_BUFFER)
+			{
+				supported_format_usage |= ResourceFormatUsageFlags::BUFFER;
+			}
+
+			if (d3d_support.Support1 & D3D12_FORMAT_SUPPORT1_IA_VERTEX_BUFFER)
+			{
+				supported_format_usage |= ResourceFormatUsageFlags::IA_VERTEX_BUFFER;
+			}
+
+			if (d3d_support.Support1 & D3D12_FORMAT_SUPPORT1_IA_INDEX_BUFFER)
+			{
+				supported_format_usage |= ResourceFormatUsageFlags::IA_INDEX_BUFFER;
+			}
+
+			if (d3d_support.Support1 & D3D12_FORMAT_SUPPORT1_SO_BUFFER)
+			{
+				supported_format_usage |= ResourceFormatUsageFlags::STREAM_OUT_BUFFER;
+			}
+
+			ASSERT_N_EQUAL(supported_format_usage, ResourceFormatUsageFlags::FORMAT_UNSUPPORTED);
+			return supported_format_usage;
+		};
+
+#define D3D12GAL_DEFINE_SUPPORT(EnumValue, BytesPerBlock, BlockX, BlockY, BlockZ, sRGB, DXGIEnum) SetFormatSupport((EnumValue), Earendil::Graphics::ResourceFormatInfo::SupportInfo{ (BytesPerBlock), (BlockX), (BlockY), (BlockZ), (sRGB), /*(ResourceFormatUsageFlags::FORMAT_UNSUPPORTED)*/ get_format_support(DXGIEnum), static_cast<std::uint32_t>(DXGIEnum) })
+
+	D3D12GAL_DEFINE_SUPPORT(ResourceFormat::R8, 1, 1, 1, 1, false, DXGI_FORMAT_R8_TYPELESS);
+	D3D12GAL_DEFINE_SUPPORT(ResourceFormat::R32G32B32A32, 16, 1, 1, 1, false, DXGI_FORMAT_R32G32B32A32_UINT);
 
 #undef D3D12GAL_DEFINE_SUPPORT
+
+	/*
+	FOREACH_ResourceFormat([this](ResourceFormat Format)
+		{
+			const ResourceFormatInfo format_info{ this->GetFormatInfo(Format) };
+			// Can't use format_info.IsSupported() as it will always return false because the usage flags contain ResourceFormatUsageFlags::FORMAT_UNSUPPORTED by default
+			if (format_info.GetSupportInfo().has_value())
+			{
+				ResourceFormatUsageFlags supported_format_usage{ ResourceFormatUsageFlags::FORMAT_UNSUPPORTED };
+				D3D12_FEATURE_DATA_FORMAT_SUPPORT d3d_support{ this->GetD3DFormatSupport(Format) };
+
+				if (d3d_support.Support1 & D3D12_FORMAT_SUPPORT1_TEXTURE1D)
+				{
+					supported_format_usage |= ResourceFormatUsageFlags::TEXTURE_1D;
+				}
+
+				if (d3d_support.Support1 & D3D12_FORMAT_SUPPORT1_TEXTURE2D)
+				{
+					supported_format_usage |= ResourceFormatUsageFlags::TEXTURE_2D;
+				}
+
+				if (d3d_support.Support1 & D3D12_FORMAT_SUPPORT1_TEXTURE3D)
+				{
+					supported_format_usage |= ResourceFormatUsageFlags::TEXTURE_3D;
+				}
+
+				if (d3d_support.Support1 & D3D12_FORMAT_SUPPORT1_TEXTURECUBE)
+				{
+					supported_format_usage |= ResourceFormatUsageFlags::TEXTURE_CUBE;
+				}
+
+				if (d3d_support.Support1 & D3D12_FORMAT_SUPPORT1_RENDER_TARGET)
+				{
+					supported_format_usage |= ResourceFormatUsageFlags::RENDER_TARGET;
+				}
+
+				if (d3d_support.Support1 & D3D12_FORMAT_SUPPORT1_DEPTH_STENCIL)
+				{
+					supported_format_usage |= ResourceFormatUsageFlags::DEPTH_STENCIL_TARGET;
+				}
+
+				if (d3d_support.Support1 & D3D12_FORMAT_SUPPORT1_MULTISAMPLE_RENDERTARGET)
+				{
+					supported_format_usage |= ResourceFormatUsageFlags::MULTISAMPLE_RENDER_TARGET;
+					// Must support single sample RT for MS RT to be supported
+					ASSERT(supported_format_usage & ResourceFormatUsageFlags::DEPTH_STENCIL_TARGET);
+				}
+
+				if (d3d_support.Support1 & D3D12_FORMAT_SUPPORT1_MULTISAMPLE_RESOLVE)
+				{
+					supported_format_usage |= ResourceFormatUsageFlags::MULTISAMPLE_RESOLVE;
+				}
+
+				if (d3d_support.Support1 & D3D12_FORMAT_SUPPORT1_MIP)
+				{
+					supported_format_usage |= ResourceFormatUsageFlags::TEXTURE_MIPMAPPING;
+					// Must support at least one texture type
+					ASSERT(!!(supported_format_usage & ResourceFormatUsageFlags::TEXTURE_1D)
+						|| !!(supported_format_usage & ResourceFormatUsageFlags::TEXTURE_2D)
+						|| !!(supported_format_usage & ResourceFormatUsageFlags::TEXTURE_3D)
+						|| !!(supported_format_usage & ResourceFormatUsageFlags::TEXTURE_CUBE)
+					);
+				}
+
+				if (d3d_support.Support1 & D3D12_FORMAT_SUPPORT1_SHADER_LOAD)
+				{
+					supported_format_usage |= ResourceFormatUsageFlags::TEXTURE_OP_LOAD;
+				}
+
+				if (d3d_support.Support1 & D3D12_FORMAT_SUPPORT1_SHADER_SAMPLE)
+				{
+					supported_format_usage |= ResourceFormatUsageFlags::TEXTURE_OP_SAMPLE;
+				}
+
+				if (d3d_support.Support1 & D3D12_FORMAT_SUPPORT1_SHADER_SAMPLE_COMPARISON)
+				{
+					supported_format_usage |= ResourceFormatUsageFlags::TEXTURE_OP_SAMPLE_CMP;
+				}
+
+				if (d3d_support.Support1 & D3D12_FORMAT_SUPPORT1_SHADER_GATHER)
+				{
+					supported_format_usage |= ResourceFormatUsageFlags::TEXTURE_OP_GATHER;
+				}
+
+				if (d3d_support.Support1 & D3D12_FORMAT_SUPPORT1_TYPED_UNORDERED_ACCESS_VIEW)
+				{
+					supported_format_usage |= ResourceFormatUsageFlags::UAV;
+				}
+
+				if (d3d_support.Support2 & D3D12_FORMAT_SUPPORT2_UAV_TYPED_LOAD)
+				{
+					supported_format_usage |= ResourceFormatUsageFlags::UAV_OP_TYPED_LOAD;
+					ASSERT(supported_format_usage & ResourceFormatUsageFlags::UAV);
+				}
+
+				if (d3d_support.Support2 & D3D12_FORMAT_SUPPORT2_UAV_TYPED_STORE)
+				{
+					supported_format_usage |= ResourceFormatUsageFlags::UAV_OP_TYPED_STORE;
+					ASSERT(supported_format_usage & ResourceFormatUsageFlags::UAV);
+				}
+
+				if (d3d_support.Support2 & D3D12_FORMAT_SUPPORT2_TILED)
+				{
+					supported_format_usage |= ResourceFormatUsageFlags::TILED;
+				}
+
+				if (d3d_support.Support1 & D3D12_FORMAT_SUPPORT1_DISPLAY)
+				{
+					supported_format_usage |= ResourceFormatUsageFlags::DISPLAYABLE;
+				}
+
+				if (d3d_support.Support1 & D3D12_FORMAT_SUPPORT1_BLENDABLE)
+				{
+					supported_format_usage |= ResourceFormatUsageFlags::FRAMEBUFFER_BLEND_COLOR;
+				}
+
+				if (d3d_support.Support1 & D3D12_FORMAT_SUPPORT1_BUFFER)
+				{
+					supported_format_usage |= ResourceFormatUsageFlags::BUFFER;
+				}
+
+				if (d3d_support.Support1 & D3D12_FORMAT_SUPPORT1_IA_VERTEX_BUFFER)
+				{
+					supported_format_usage |= ResourceFormatUsageFlags::IA_VERTEX_BUFFER;
+				}
+
+				if (d3d_support.Support1 & D3D12_FORMAT_SUPPORT1_IA_INDEX_BUFFER)
+				{
+					supported_format_usage |= ResourceFormatUsageFlags::IA_INDEX_BUFFER;
+				}
+
+				if (d3d_support.Support1 & D3D12_FORMAT_SUPPORT1_SO_BUFFER)
+				{
+					supported_format_usage |= ResourceFormatUsageFlags::STREAM_OUT_BUFFER;
+				}
+
+				ASSERT_N_EQUAL(supported_format_usage, ResourceFormatUsageFlags::FORMAT_UNSUPPORTED);
+			}
+		})*/
+}
+
+D3D12_FEATURE_DATA_FORMAT_SUPPORT Earendil::D3D12GAL::D3D12GALService::GetD3DFormatSupport(Earendil::Graphics::ResourceFormat Format) const
+{
+	ASSERT_N_EQUAL(D3D12Device, nullptr);
+
+	const Earendil::Graphics::ResourceFormatInfo format_info{ GetFormatInfo(Format) };
+	ASSERT(format_info.IsSupported());
+	const Earendil::Graphics::ResourceFormatInfo::SupportInfo support_info{ format_info.GetSupportInfo().value()};
+	const DXGI_FORMAT dxgi_format{ static_cast<DXGI_FORMAT>(support_info.PlatformAPIFormat) };
+
+	D3D12_FEATURE_DATA_FORMAT_SUPPORT format_support{
+		.Format = dxgi_format
+	};
+
+	// D3D12_FEATURE_FORMAT_INFO feature enum also exists, it only allows to get the number of planes
+	if (FAILED(D3D12Device->GetD3D12Device()->CheckFeatureSupport(D3D12_FEATURE_FORMAT_SUPPORT, &format_support, sizeof(format_support))))
+	{
+		LOG_ERROR_BREAK(::D3D12GAL::D3D12GAL_LOGGER, "Could not check feature support for format {} : '{}'.", format_info.GetName(), Earendil::Windows::GetLastErrorCodeString());
+		return format_support;
+	}
+
+	return format_support;
+}
+
+D3D12_FEATURE_DATA_FORMAT_SUPPORT Earendil::D3D12GAL::D3D12GALService::GetD3DFormatSupport(DXGI_FORMAT Format)
+{
+	D3D12_FEATURE_DATA_FORMAT_SUPPORT format_support{
+		.Format = Format
+	};
+
+	// D3D12_FEATURE_FORMAT_INFO feature enum also exists, it only allows to get the number of planes
+	if (FAILED(D3D12Device->GetD3D12Device()->CheckFeatureSupport(D3D12_FEATURE_FORMAT_SUPPORT, &format_support, sizeof(format_support))))
+	{
+		LOG_ERROR_BREAK(::D3D12GAL::D3D12GAL_LOGGER, "Could not check feature support for DXGI format : '{}'.", Earendil::Windows::GetLastErrorCodeString());
+		return format_support;
+	}
+
+	return format_support;
 }
 
 bool Earendil::D3D12GAL::D3D12GALService::SupportsRuntimeDeviceRemoval() const

@@ -803,7 +803,7 @@ def generate_format_enum(parsed_data: dict[str, dict[API, SupportInfo]], enum_na
 def generate_format_enum_foreach_macro(parsed_data: dict[str, dict[API, SupportInfo]], enum_name: str = "ResourceFormat") -> str:
     generated = f"#define FOREACH_{enum_name}(func) \\\n"
     for name in parsed_data.keys():
-        generated += f"\t func({enum_name}::{name}) \\\n"
+        generated += f"\t func({enum_name}::{name}); \\\n"
     generated += "\n"
     return generated
 
@@ -830,13 +830,12 @@ def generate_format_info(parsed_data: dict[str, dict[API, SupportInfo]], enum_na
         reference_value_types_set = api_support[next(iter(api_support))].value_types
         same_supported_values = all(value_types_equals(support.value_types, reference_value_types_set) for support in api_support.values())
         if not same_supported_values:
-            print(f"Different supported value types for {name}")
-            for api, support_info in api_support.items():
-                print(f"\t{api.name} : {support_info.value_types}")
-                
+            print(f"Different supported value types for {name}")                
                 # Intersection of all supported value sets : minimal common support
-                reference_value_types_set = set.intersection(*(support_info.value_types for support_info in api_support.values()))
-                print(f"\tAfter intersection fixup : {reference_value_types_set}")
+            reference_value_types_set = set.intersection(*(support_info.value_types for support_info in api_support.values()))
+            print(f"\tAfter intersection fixup : {reference_value_types_set}")
+            full_value_type_set = set.union(*(support_info.value_types for support_info in api_support.values()))
+            print(f"\tFull set : {full_value_type_set}")
         generated += f"DEFINE_FORMAT_INFO({enum_name}::{name}, {find_number_of_components(name)}, {' | '.join([VALUE_TYPE_NAMES[value_type] for value_type in reference_value_types_set]) if reference_value_types_set else 'ValueTypeFlags::UNKNOWN'});\n"
     
     return generated

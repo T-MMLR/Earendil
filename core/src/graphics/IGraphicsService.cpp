@@ -16,16 +16,6 @@ Earendil::Graphics::IGraphicsService::IGraphicsService()
 #define DEFINE_FORMAT_INFO(EnumValue, NumComponents, TypeCompatibility) ResourceFormats[static_cast<std::size_t>(EnumValue)] = std::move(ResourceFormatInfo((EnumValue), STRINGIFY(EnumValue), (NumComponents), (TypeCompatibility))
 #endif
 
-	//DEFINE_FORMAT_INFO(ResourceFormat::R8, 1, ValueTypeFlags::TYPELESS);
-	//DEFINE_FORMAT_INFO(ResourceFormat::R8G8, 2, ValueTypeFlags::TYPELESS);
-	//DEFINE_FORMAT_INFO(ResourceFormat::R16, 1, ValueTypeFlags::TYPELESS);
-	//DEFINE_FORMAT_INFO(ResourceFormat::BGRA4, 4, ValueTypeFlags::TYPELESS);
-	//DEFINE_FORMAT_INFO(ResourceFormat::R32G32, 2, ValueTypeFlags::TYPELESS);
-	//DEFINE_FORMAT_INFO(ResourceFormat::R16G16B16, 3, ValueTypeFlags::TYPELESS);
-	//DEFINE_FORMAT_INFO(ResourceFormat::R16G16B16A16, 4, ValueTypeFlags::TYPELESS);
-	//DEFINE_FORMAT_INFO(ResourceFormat::R32G32B32, 3, ValueTypeFlags::TYPELESS);
-	//DEFINE_FORMAT_INFO(ResourceFormat::R32G32B32A32, 4, ValueTypeFlags::TYPELESS);
-
 	DEFINE_FORMAT_INFO(ResourceFormat::R4G4, 2, ValueTypeFlags::UNORM);
 	DEFINE_FORMAT_INFO(ResourceFormat::R4G4B4A4, 4, ValueTypeFlags::UNORM);
 	DEFINE_FORMAT_INFO(ResourceFormat::B4G4R4A4, 4, ValueTypeFlags::UNORM);
@@ -34,8 +24,8 @@ Earendil::Graphics::IGraphicsService::IGraphicsService()
 	DEFINE_FORMAT_INFO(ResourceFormat::R5G5B5A1, 4, ValueTypeFlags::UNORM);
 	DEFINE_FORMAT_INFO(ResourceFormat::B5G5R5A1, 4, ValueTypeFlags::UNORM);
 	DEFINE_FORMAT_INFO(ResourceFormat::A1R5G5B5, 4, ValueTypeFlags::UNORM);
-	DEFINE_FORMAT_INFO(ResourceFormat::R8, 1, ValueTypeFlags::UNORM | ValueTypeFlags::SINT | ValueTypeFlags::SNORM | ValueTypeFlags::UINT);
-	DEFINE_FORMAT_INFO(ResourceFormat::R8G8, 2, ValueTypeFlags::UNORM | ValueTypeFlags::SINT | ValueTypeFlags::SNORM | ValueTypeFlags::UINT);
+	DEFINE_FORMAT_INFO(ResourceFormat::R8, 1, ValueTypeFlags::UNORM | ValueTypeFlags::SINT | ValueTypeFlags::SNORM | ValueTypeFlags::UINT | ValueTypeFlags::SRGB);
+	DEFINE_FORMAT_INFO(ResourceFormat::R8G8, 2, ValueTypeFlags::UNORM | ValueTypeFlags::SINT | ValueTypeFlags::SNORM | ValueTypeFlags::UINT | ValueTypeFlags::SRGB);
 	DEFINE_FORMAT_INFO(ResourceFormat::R8G8B8, 3, ValueTypeFlags::SRGB | ValueTypeFlags::UINT | ValueTypeFlags::UNORM | ValueTypeFlags::SNORM | ValueTypeFlags::SINT);
 	DEFINE_FORMAT_INFO(ResourceFormat::B8G8R8, 3, ValueTypeFlags::SRGB | ValueTypeFlags::UINT | ValueTypeFlags::UNORM | ValueTypeFlags::SNORM | ValueTypeFlags::SINT);
 	DEFINE_FORMAT_INFO(ResourceFormat::R8G8B8A8, 4, ValueTypeFlags::SRGB | ValueTypeFlags::UINT | ValueTypeFlags::UNORM | ValueTypeFlags::SNORM | ValueTypeFlags::SINT);
@@ -70,7 +60,7 @@ Earendil::Graphics::IGraphicsService::IGraphicsService()
 	DEFINE_FORMAT_INFO(ResourceFormat::BC3, 4, ValueTypeFlags::UNORM | ValueTypeFlags::SRGB);
 	DEFINE_FORMAT_INFO(ResourceFormat::BC4, 1, ValueTypeFlags::UNORM | ValueTypeFlags::SNORM);
 	DEFINE_FORMAT_INFO(ResourceFormat::BC5, 2, ValueTypeFlags::UNORM | ValueTypeFlags::SNORM);
-	DEFINE_FORMAT_INFO(ResourceFormat::BC6H, 3, ValueTypeFlags::UNKNOWN);
+	DEFINE_FORMAT_INFO(ResourceFormat::BC6H, 3, ValueTypeFlags::FLOAT);
 	DEFINE_FORMAT_INFO(ResourceFormat::BC7, 4, ValueTypeFlags::UNORM | ValueTypeFlags::SRGB);
 	DEFINE_FORMAT_INFO(ResourceFormat::ETC2_R8G8B8, 3, ValueTypeFlags::UNORM | ValueTypeFlags::SRGB);
 	DEFINE_FORMAT_INFO(ResourceFormat::ETC2_R8G8B8A1, 4, ValueTypeFlags::UNORM | ValueTypeFlags::SRGB);

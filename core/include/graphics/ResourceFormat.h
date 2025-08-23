@@ -7,9 +7,10 @@
 #include <common/Bitflag.h> // ENUM_BITFLAG_OPERATORS_TYPED
 
 #include <string_view> // std::string_view
-#include <cstddef> // std::int8_t, std::uint8_t, std::uint16_t
+#include <cstddef> // std::int8_t, std::uint8_t, std::uint16_t, std::size_t
 #include <optional> // std::optional
 #include <type_traits> // std::underlying_type_t
+#include <array> // std::array
 
 namespace Earendil::Graphics
 {
@@ -26,9 +27,9 @@ namespace Earendil::Graphics
     enum class ResourceFormat : std::uint8_t
     {
         /**
- * VULKAN :
- *       VK_FORMAT_R4G4_UNORM_PACK8 : UNORM
- */
+		 * VULKAN :
+		 *       VK_FORMAT_R4G4_UNORM_PACK8 : UNORM
+		 */
         R4G4,
         /**
          * VULKAN :
@@ -1032,211 +1033,159 @@ namespace Earendil::Graphics
     };
 
 #define FOREACH_ResourceFormat(func) \
-         func(ResourceFormat::R4G4) \
-         func(ResourceFormat::R4G4B4A4) \
-         func(ResourceFormat::B4G4R4A4) \
-         func(ResourceFormat::R5G6B5) \
-         func(ResourceFormat::B5G6R5) \
-         func(ResourceFormat::R5G5B5A1) \
-         func(ResourceFormat::B5G5R5A1) \
-         func(ResourceFormat::A1R5G5B5) \
-         func(ResourceFormat::R8) \
-         func(ResourceFormat::R8G8) \
-         func(ResourceFormat::R8G8B8) \
-         func(ResourceFormat::B8G8R8) \
-         func(ResourceFormat::R8G8B8A8) \
-         func(ResourceFormat::B8G8R8A8) \
-         func(ResourceFormat::A8B8G8R8) \
-         func(ResourceFormat::A2R10G10B10) \
-         func(ResourceFormat::A2B10G10R10) \
-         func(ResourceFormat::R16) \
-         func(ResourceFormat::R16G16) \
-         func(ResourceFormat::R16G16B16) \
-         func(ResourceFormat::R16G16B16A16) \
-         func(ResourceFormat::R32) \
-         func(ResourceFormat::R32G32) \
-         func(ResourceFormat::R32G32B32) \
-         func(ResourceFormat::R32G32B32A32) \
-         func(ResourceFormat::R64) \
-         func(ResourceFormat::R64G64) \
-         func(ResourceFormat::R64G64B64) \
-         func(ResourceFormat::R64G64B64A64) \
-         func(ResourceFormat::B10G11R11) \
-         func(ResourceFormat::E5B9G9R9) \
-         func(ResourceFormat::D16) \
-         func(ResourceFormat::X8_D24) \
-         func(ResourceFormat::D32) \
-         func(ResourceFormat::S8) \
-         func(ResourceFormat::D16_S8) \
-         func(ResourceFormat::D24_S8) \
-         func(ResourceFormat::D32_S8) \
-         func(ResourceFormat::BC1_RGB) \
-         func(ResourceFormat::BC1_RGBA) \
-         func(ResourceFormat::BC2) \
-         func(ResourceFormat::BC3) \
-         func(ResourceFormat::BC4) \
-         func(ResourceFormat::BC5) \
-         func(ResourceFormat::BC6H) \
-         func(ResourceFormat::BC7) \
-         func(ResourceFormat::ETC2_R8G8B8) \
-         func(ResourceFormat::ETC2_R8G8B8A1) \
-         func(ResourceFormat::ETC2_R8G8B8A8) \
-         func(ResourceFormat::EAC_R11) \
-         func(ResourceFormat::EAC_R11G11) \
-         func(ResourceFormat::ASTC_4x4) \
-         func(ResourceFormat::ASTC_5x4) \
-         func(ResourceFormat::ASTC_5x5) \
-         func(ResourceFormat::ASTC_6x5) \
-         func(ResourceFormat::ASTC_6x6) \
-         func(ResourceFormat::ASTC_8x5) \
-         func(ResourceFormat::ASTC_8x6) \
-         func(ResourceFormat::ASTC_8x8) \
-         func(ResourceFormat::ASTC_10x5) \
-         func(ResourceFormat::ASTC_10x6) \
-         func(ResourceFormat::ASTC_10x8) \
-         func(ResourceFormat::ASTC_10x10) \
-         func(ResourceFormat::ASTC_12x10) \
-         func(ResourceFormat::ASTC_12x12) \
-         func(ResourceFormat::G8B8G8R8_422) \
-         func(ResourceFormat::B8G8R8G8_422) \
-         func(ResourceFormat::G8_B8_R8_3PLANE_420) \
-         func(ResourceFormat::G8_B8R8_2PLANE_420) \
-         func(ResourceFormat::G8_B8_R8_3PLANE_422) \
-         func(ResourceFormat::G8_B8R8_2PLANE_422) \
-         func(ResourceFormat::G8_B8_R8_3PLANE_444) \
-         func(ResourceFormat::R10X6) \
-         func(ResourceFormat::R10X6G10X6) \
-         func(ResourceFormat::R10X6G10X6B10X6A10X6) \
-         func(ResourceFormat::G10X6B10X6G10X6R10X6_422) \
-         func(ResourceFormat::B10X6G10X6R10X6G10X6_422) \
-         func(ResourceFormat::G10X6_B10X6_R10X6_3PLANE_420) \
-         func(ResourceFormat::G10X6_B10X6R10X6_2PLANE_420) \
-         func(ResourceFormat::G10X6_B10X6_R10X6_3PLANE_422) \
-         func(ResourceFormat::G10X6_B10X6R10X6_2PLANE_422) \
-         func(ResourceFormat::G10X6_B10X6_R10X6_3PLANE_444) \
-         func(ResourceFormat::R12X4) \
-         func(ResourceFormat::R12X4G12X4) \
-         func(ResourceFormat::R12X4G12X4B12X4A12X4) \
-         func(ResourceFormat::G12X4B12X4G12X4R12X4_422) \
-         func(ResourceFormat::B12X4G12X4R12X4G12X4_422) \
-         func(ResourceFormat::G12X4_B12X4_R12X4_3PLANE_420) \
-         func(ResourceFormat::G12X4_B12X4R12X4_2PLANE_420) \
-         func(ResourceFormat::G12X4_B12X4_R12X4_3PLANE_422) \
-         func(ResourceFormat::G12X4_B12X4R12X4_2PLANE_422) \
-         func(ResourceFormat::G12X4_B12X4_R12X4_3PLANE_444) \
-         func(ResourceFormat::G16B16G16R16_422) \
-         func(ResourceFormat::B16G16R16G16_422) \
-         func(ResourceFormat::G16_B16_R16_3PLANE_420) \
-         func(ResourceFormat::G16_B16R16_2PLANE_420) \
-         func(ResourceFormat::G16_B16_R16_3PLANE_422) \
-         func(ResourceFormat::G16_B16R16_2PLANE_422) \
-         func(ResourceFormat::G16_B16_R16_3PLANE_444) \
-         func(ResourceFormat::G8_B8R8_2PLANE_444) \
-         func(ResourceFormat::G10X6_B10X6R10X6_2PLANE_444) \
-         func(ResourceFormat::G12X4_B12X4R12X4_2PLANE_444) \
-         func(ResourceFormat::G16_B16R16_2PLANE_444) \
-         func(ResourceFormat::A4R4G4B4) \
-         func(ResourceFormat::A4B4G4R4) \
-         func(ResourceFormat::A1B5G5R5) \
-         func(ResourceFormat::A8) \
-         func(ResourceFormat::PVRTC1_2BPP_IMG) \
-         func(ResourceFormat::PVRTC1_4BPP_IMG) \
-         func(ResourceFormat::PVRTC2_2BPP_IMG) \
-         func(ResourceFormat::PVRTC2_4BPP_IMG) \
-         func(ResourceFormat::R16G16_SFIXED5_NV) \
-         func(ResourceFormat::R16G16_S10_5_NV) \
-         func(ResourceFormat::R32G8X24) \
-         func(ResourceFormat::D32_FLOAT_S8X24) \
-         func(ResourceFormat::R32_FLOAT_X8X24) \
-         func(ResourceFormat::X32_TYPELESS_G8X24) \
-         func(ResourceFormat::R10G10B10A2) \
-         func(ResourceFormat::R11G11B10) \
-         func(ResourceFormat::R24G8) \
-         func(ResourceFormat::D24_UNORM_S8) \
-         func(ResourceFormat::R24_UNORM_X8) \
-         func(ResourceFormat::X24_TYPELESS_G8) \
-         func(ResourceFormat::R1) \
-         func(ResourceFormat::R9G9B9E5_SHAREDEXP) \
-         func(ResourceFormat::R8G8_B8G8) \
-         func(ResourceFormat::G8R8_G8B8) \
-         func(ResourceFormat::B8G8R8X8) \
-         func(ResourceFormat::R10G10B10_XR_BIAS_A2) \
-         func(ResourceFormat::BC6H_UF16) \
-         func(ResourceFormat::BC6H_SF16) \
-         func(ResourceFormat::AYUV) \
-         func(ResourceFormat::Y410) \
-         func(ResourceFormat::Y416) \
-         func(ResourceFormat::NV12) \
-         func(ResourceFormat::P010) \
-         func(ResourceFormat::P016) \
-         func(ResourceFormat::FORMAT_420_OPAQUE) \
-         func(ResourceFormat::YUY2) \
-         func(ResourceFormat::Y210) \
-         func(ResourceFormat::Y216) \
-         func(ResourceFormat::NV11) \
-         func(ResourceFormat::AI44) \
-         func(ResourceFormat::IA44) \
-         func(ResourceFormat::P8) \
-         func(ResourceFormat::A8P8) \
-         func(ResourceFormat::P208) \
-         func(ResourceFormat::V208) \
-         func(ResourceFormat::V408) \
-         func(ResourceFormat::SAMPLER_FEEDBACK_MIN_MIP_OPAQUE) \
-         func(ResourceFormat::SAMPLER_FEEDBACK_MIP_REGION_USED_OPAQUE) \
+         func(ResourceFormat::R4G4); \
+         func(ResourceFormat::R4G4B4A4); \
+         func(ResourceFormat::B4G4R4A4); \
+         func(ResourceFormat::R5G6B5); \
+         func(ResourceFormat::B5G6R5); \
+         func(ResourceFormat::R5G5B5A1); \
+         func(ResourceFormat::B5G5R5A1); \
+         func(ResourceFormat::A1R5G5B5); \
+         func(ResourceFormat::R8); \
+         func(ResourceFormat::R8G8); \
+         func(ResourceFormat::R8G8B8); \
+         func(ResourceFormat::B8G8R8); \
+         func(ResourceFormat::R8G8B8A8); \
+         func(ResourceFormat::B8G8R8A8); \
+         func(ResourceFormat::A8B8G8R8); \
+         func(ResourceFormat::A2R10G10B10); \
+         func(ResourceFormat::A2B10G10R10); \
+         func(ResourceFormat::R16); \
+         func(ResourceFormat::R16G16); \
+         func(ResourceFormat::R16G16B16); \
+         func(ResourceFormat::R16G16B16A16); \
+         func(ResourceFormat::R32); \
+         func(ResourceFormat::R32G32); \
+         func(ResourceFormat::R32G32B32); \
+         func(ResourceFormat::R32G32B32A32); \
+         func(ResourceFormat::R64); \
+         func(ResourceFormat::R64G64); \
+         func(ResourceFormat::R64G64B64); \
+         func(ResourceFormat::R64G64B64A64); \
+         func(ResourceFormat::B10G11R11); \
+         func(ResourceFormat::E5B9G9R9); \
+         func(ResourceFormat::D16); \
+         func(ResourceFormat::X8_D24); \
+         func(ResourceFormat::D32); \
+         func(ResourceFormat::S8); \
+         func(ResourceFormat::D16_S8); \
+         func(ResourceFormat::D24_S8); \
+         func(ResourceFormat::D32_S8); \
+         func(ResourceFormat::BC1_RGB); \
+         func(ResourceFormat::BC1_RGBA); \
+         func(ResourceFormat::BC2); \
+         func(ResourceFormat::BC3); \
+         func(ResourceFormat::BC4); \
+         func(ResourceFormat::BC5); \
+         func(ResourceFormat::BC6H); \
+         func(ResourceFormat::BC7); \
+         func(ResourceFormat::ETC2_R8G8B8); \
+         func(ResourceFormat::ETC2_R8G8B8A1); \
+         func(ResourceFormat::ETC2_R8G8B8A8); \
+         func(ResourceFormat::EAC_R11); \
+         func(ResourceFormat::EAC_R11G11); \
+         func(ResourceFormat::ASTC_4x4); \
+         func(ResourceFormat::ASTC_5x4); \
+         func(ResourceFormat::ASTC_5x5); \
+         func(ResourceFormat::ASTC_6x5); \
+         func(ResourceFormat::ASTC_6x6); \
+         func(ResourceFormat::ASTC_8x5); \
+         func(ResourceFormat::ASTC_8x6); \
+         func(ResourceFormat::ASTC_8x8); \
+         func(ResourceFormat::ASTC_10x5); \
+         func(ResourceFormat::ASTC_10x6); \
+         func(ResourceFormat::ASTC_10x8); \
+         func(ResourceFormat::ASTC_10x10); \
+         func(ResourceFormat::ASTC_12x10); \
+         func(ResourceFormat::ASTC_12x12); \
+         func(ResourceFormat::G8B8G8R8_422); \
+         func(ResourceFormat::B8G8R8G8_422); \
+         func(ResourceFormat::G8_B8_R8_3PLANE_420); \
+         func(ResourceFormat::G8_B8R8_2PLANE_420); \
+         func(ResourceFormat::G8_B8_R8_3PLANE_422); \
+         func(ResourceFormat::G8_B8R8_2PLANE_422); \
+         func(ResourceFormat::G8_B8_R8_3PLANE_444); \
+         func(ResourceFormat::R10X6); \
+         func(ResourceFormat::R10X6G10X6); \
+         func(ResourceFormat::R10X6G10X6B10X6A10X6); \
+         func(ResourceFormat::G10X6B10X6G10X6R10X6_422); \
+         func(ResourceFormat::B10X6G10X6R10X6G10X6_422); \
+         func(ResourceFormat::G10X6_B10X6_R10X6_3PLANE_420); \
+         func(ResourceFormat::G10X6_B10X6R10X6_2PLANE_420); \
+         func(ResourceFormat::G10X6_B10X6_R10X6_3PLANE_422); \
+         func(ResourceFormat::G10X6_B10X6R10X6_2PLANE_422); \
+         func(ResourceFormat::G10X6_B10X6_R10X6_3PLANE_444); \
+         func(ResourceFormat::R12X4); \
+         func(ResourceFormat::R12X4G12X4); \
+         func(ResourceFormat::R12X4G12X4B12X4A12X4); \
+         func(ResourceFormat::G12X4B12X4G12X4R12X4_422); \
+         func(ResourceFormat::B12X4G12X4R12X4G12X4_422); \
+         func(ResourceFormat::G12X4_B12X4_R12X4_3PLANE_420); \
+         func(ResourceFormat::G12X4_B12X4R12X4_2PLANE_420); \
+         func(ResourceFormat::G12X4_B12X4_R12X4_3PLANE_422); \
+         func(ResourceFormat::G12X4_B12X4R12X4_2PLANE_422); \
+         func(ResourceFormat::G12X4_B12X4_R12X4_3PLANE_444); \
+         func(ResourceFormat::G16B16G16R16_422); \
+         func(ResourceFormat::B16G16R16G16_422); \
+         func(ResourceFormat::G16_B16_R16_3PLANE_420); \
+         func(ResourceFormat::G16_B16R16_2PLANE_420); \
+         func(ResourceFormat::G16_B16_R16_3PLANE_422); \
+         func(ResourceFormat::G16_B16R16_2PLANE_422); \
+         func(ResourceFormat::G16_B16_R16_3PLANE_444); \
+         func(ResourceFormat::G8_B8R8_2PLANE_444); \
+         func(ResourceFormat::G10X6_B10X6R10X6_2PLANE_444); \
+         func(ResourceFormat::G12X4_B12X4R12X4_2PLANE_444); \
+         func(ResourceFormat::G16_B16R16_2PLANE_444); \
+         func(ResourceFormat::A4R4G4B4); \
+         func(ResourceFormat::A4B4G4R4); \
+         func(ResourceFormat::A1B5G5R5); \
+         func(ResourceFormat::A8); \
+         func(ResourceFormat::PVRTC1_2BPP_IMG); \
+         func(ResourceFormat::PVRTC1_4BPP_IMG); \
+         func(ResourceFormat::PVRTC2_2BPP_IMG); \
+         func(ResourceFormat::PVRTC2_4BPP_IMG); \
+         func(ResourceFormat::R16G16_SFIXED5_NV); \
+         func(ResourceFormat::R16G16_S10_5_NV); \
+         func(ResourceFormat::R32G8X24); \
+         func(ResourceFormat::D32_FLOAT_S8X24); \
+         func(ResourceFormat::R32_FLOAT_X8X24); \
+         func(ResourceFormat::X32_TYPELESS_G8X24); \
+         func(ResourceFormat::R10G10B10A2); \
+         func(ResourceFormat::R11G11B10); \
+         func(ResourceFormat::R24G8); \
+         func(ResourceFormat::D24_UNORM_S8); \
+         func(ResourceFormat::R24_UNORM_X8); \
+         func(ResourceFormat::X24_TYPELESS_G8); \
+         func(ResourceFormat::R1); \
+         func(ResourceFormat::R9G9B9E5_SHAREDEXP); \
+         func(ResourceFormat::R8G8_B8G8); \
+         func(ResourceFormat::G8R8_G8B8); \
+         func(ResourceFormat::B8G8R8X8); \
+         func(ResourceFormat::R10G10B10_XR_BIAS_A2); \
+         func(ResourceFormat::BC6H_UF16); \
+         func(ResourceFormat::BC6H_SF16); \
+         func(ResourceFormat::AYUV); \
+         func(ResourceFormat::Y410); \
+         func(ResourceFormat::Y416); \
+         func(ResourceFormat::NV12); \
+         func(ResourceFormat::P010); \
+         func(ResourceFormat::P016); \
+         func(ResourceFormat::FORMAT_420_OPAQUE); \
+         func(ResourceFormat::YUY2); \
+         func(ResourceFormat::Y210); \
+         func(ResourceFormat::Y216); \
+         func(ResourceFormat::NV11); \
+         func(ResourceFormat::AI44); \
+         func(ResourceFormat::IA44); \
+         func(ResourceFormat::P8); \
+         func(ResourceFormat::A8P8); \
+         func(ResourceFormat::P208); \
+         func(ResourceFormat::V208); \
+         func(ResourceFormat::V408); \
+         func(ResourceFormat::SAMPLER_FEEDBACK_MIN_MIP_OPAQUE); \
+         func(ResourceFormat::SAMPLER_FEEDBACK_MIP_REGION_USED_OPAQUE); \
 
 
-	/**
-	 * @brief A lightweight enum that represent a resource format (for a texture, render target, SRV or buffer).
-	 * Acts as a key in the resource format map of the IGraphicsService instance.
-	 *
-	 * D3D : DXGI_FORMAT
-	 * Vulkan : VkFormat
-	 * Metal : MTLPixelFormat
-	 * OpenGL : GLenum like GL_RED, GL_RGBA with GL_INT/GL_FLOAT...
-	 * AGC : Agc::Core::TypedFormat
-	 */
-	//enum class ResourceFormat
-	//{
-	//	R1,
-	//	A8,
-	//	R8,
-	//	R8G8,
-	//	R16,
-	//	R24G8,
-	//	R32,
-	//	BGRA4,
-	//	/**
-	//	 * @brief 32 bits per channel (64 bits total per pixel). 2 components : RG.
-	//	 * D3D : DXGI_FORMAT_R32G32_X
-	//	 * Vulkan : VK_FORMAT_R32G32_X
-	//	 */
-	//	R32G32,
-	//	/**
-	//	 * @brief 16 bits per channel (64 bits total per pixel). 3 components : RGB.
-	//	 * D3D : DXGI_FORMAT_R16G16B16_X
-	//	 * Vulkan : VK_FORMAT_R16G16B16_X
-	//	 */
-	//	R16G16B16,
-	//	/**
-	//	 * @brief 16 bits per channel (64 bits total per pixel). 4 components : RGBA.
-	//	 * D3D : DXGI_FORMAT_R16G16B16A16_X
-	//	 * Vulkan : VK_FORMAT_R16G16B16A16_X
-	//	 */
-	//	R16G16B16A16,
-	//	/**
-	//	 * @brief 32 bits per channel (96 bits total per pixel). 3 components : RGB.
-	//	 * D3D : DXGI_FORMAT_R32G32B32_X
-	//	 * Vulkan : VK_FORMAT_R32G32B32_X
-	//	 */
-	//	R32G32B32,
-	//	/**
-	//	 * @brief 32 bits per channel (128 bits total per pixel). 4 components : RGBA.
-	//	 * D3D : DXGI_FORMAT_R32G32B32A32_X
-	//	 * Vulkan : VK_FORMAT_R32G32B32A32_X
-	//	 */
-	//	R32G32B32A32,
-	//	NUM
-	//};
 
 	/**
 	 * @brief Flags that represent different value types supported by a specific format.
@@ -1264,6 +1213,7 @@ namespace Earendil::Graphics
 		// Specific flag for typeless variants
 		TYPELESS = 1 << 7,
         SRGB = 1 << 8,
+        NUM_ValueTypeFlags = 10,
 
 		/**
 		 * @brief All integer values (signed and unsigned).
@@ -1281,62 +1231,75 @@ namespace Earendil::Graphics
 		 * @brief Depth+stencil.
 		 */
 		DEPTH_STENCIL = DEPTH | STENCIL,
-
-		MAX,
 	};
 
     ENUM_BITFLAG_OPERATORS(ValueTypeFlags)
 
-	/**
-	 * @brief
-	 *
-	 * D3D : D3D12_FORMAT_SUPPORT2 and D3D12_FORMAT_SUPPORT1 (no D3D12_FORMAT_SUPPORT)
-	 */
-	enum class ResourceFormatUsageFlags
-	{
-		FORMAT_UNSUPPORTED = 0,
-		TEXTURE_1D = 1,
-		TEXTURE_2D = 1 << 1,
-		TEXTURE_3D = 1 << 2,
-		TEXTURE_CUBE = 1 << 3,
-		RENDER_TARGET = 1 << 4,
-		DEPTH_STENCIL_TARGET = 1 << 5,
-		MULTISAMPLE_RENDER_TARGET = 1 << 6,
-		MULTISAMPLE_RESOLVE = 1 << 7,
-		/**
-		 * @brief Mip-mapping is supported for this resource.
-		 * D3D : D3D12_FORMAT_SUPPORT1_MIP
-		 */
-		TEXTURE_MIPMAPPING = 1 << 8,
-		TEXTURE_OP_LOAD = 1 << 9, // Supported shader operations
-		TEXTURE_OP_SAMPLE = 1 << 10,
-		TEXTURE_OP_SAMPLE_CMP = 1 << 11,
-		TEXTURE_OP_GATHER = 1 << 12,
-		/*
-		
-		TODO : add
-	Buffer
-	VertexBuffer
-	IndexBuffer
-	BufferLoad
-	BufferStore
-	BufferAtomics
-		
-		*/
-		/**
-		 * @brief
-		 * D3D : D3D12_FORMAT_SUPPORT1_TYPED_UNORDERED_ACCESS_VIEW and D3D12_FORMAT_SUPPORT2_UAV_ATOMIC_ADD, D3D12_FORMAT_SUPPORT2_UAV_ATOMIC_BITWISE_OPS, D3D12_FORMAT_SUPPORT2_UAV_ATOMIC_COMPARE_STORE_OR_COMPARE_EXCHANGE, D3D12_FORMAT_SUPPORT2_UAV_ATOMIC_EXCHANGE, D3D12_FORMAT_SUPPORT2_UAV_ATOMIC_SIGNED_MIN_OR_MAX, D3D12_FORMAT_SUPPORT2_UAV_ATOMIC_UNSIGNED_MIN_OR_MAX
-		 */
-		TEXTURE_OP_ATOMIC = 1 << 13,
-		UAV = 1 << 14,
-		UAV_OP_TYPED_LOAD = 1 << 15,
-		UAV_OP_TYPED_STORE = 1 << 16,
-		TILED = 1 << 17,
+        /**
+         * @brief
+         *
+         * D3D : D3D12_FORMAT_SUPPORT2 and D3D12_FORMAT_SUPPORT1 (no D3D12_FORMAT_SUPPORT)
+         */
+        enum class ResourceFormatUsageFlags
+    {
+        FORMAT_UNSUPPORTED = 0,
+        TEXTURE_1D = 1,
+        TEXTURE_2D = 1 << 1,
+        TEXTURE_3D = 1 << 2,
+        TEXTURE_CUBE = 1 << 3,
+        RENDER_TARGET = 1 << 4,
+        DEPTH_STENCIL_TARGET = 1 << 5,
+        MULTISAMPLE_RENDER_TARGET = 1 << 6,
+        MULTISAMPLE_RESOLVE = 1 << 7,
+        /**
+         * @brief Mip-mapping is supported for this resource.
+         * D3D : D3D12_FORMAT_SUPPORT1_MIP
+         */
+        TEXTURE_MIPMAPPING = 1 << 8,
+        TEXTURE_OP_LOAD = 1 << 9, // Supported shader operations
+        TEXTURE_OP_SAMPLE = 1 << 10,
+        TEXTURE_OP_SAMPLE_CMP = 1 << 11,
+        /**
+         * @brief GatherCmp is not included, it might be if it is needed.
+         */
+        TEXTURE_OP_GATHER = 1 << 12,
+        /*
+
+        TODO : add
+        BufferLoad
+        BufferStore
+        BufferAtomics
+
+        */
+        /**
+         * @brief
+         * D3D : D3D12_FORMAT_SUPPORT1_TYPED_UNORDERED_ACCESS_VIEW and D3D12_FORMAT_SUPPORT2_UAV_ATOMIC_ADD, D3D12_FORMAT_SUPPORT2_UAV_ATOMIC_BITWISE_OPS, D3D12_FORMAT_SUPPORT2_UAV_ATOMIC_COMPARE_STORE_OR_COMPARE_EXCHANGE, D3D12_FORMAT_SUPPORT2_UAV_ATOMIC_EXCHANGE, D3D12_FORMAT_SUPPORT2_UAV_ATOMIC_SIGNED_MIN_OR_MAX, D3D12_FORMAT_SUPPORT2_UAV_ATOMIC_UNSIGNED_MIN_OR_MAX
+         */
+        TEXTURE_OP_ATOMIC = 1 << 13,
+        UAV = 1 << 14,
+        UAV_OP_TYPED_LOAD = 1 << 15,
+        UAV_OP_TYPED_STORE = 1 << 16,
+        TILED = 1 << 17,
+        /**
+         * Whether a swap chain can be created with this format.
+         */
+        DISPLAYABLE = 1 << 18,
+        /**
+         * @brief Supports color blending operations.
+         */
+        FRAMEBUFFER_BLEND_COLOR = 1 << 19,
+        BUFFER = 1 << 20,
+        IA_VERTEX_BUFFER = 1 << 21,
+        IA_INDEX_BUFFER = 1 << 22,
+        STREAM_OUT_BUFFER = 1 << 23,
 
 		TEXTURE_ALL = TEXTURE_1D | TEXTURE_2D | TEXTURE_3D | TEXTURE_CUBE,
+        BUFFER_ALL = BUFFER | IA_INDEX_BUFFER | IA_VERTEX_BUFFER,
 
 		MAX
 	};
+
+    ENUM_BITFLAG_OPERATORS(ResourceFormatUsageFlags)
 
 
 	struct EARENDIL_API ResourceFormatInfo
@@ -1359,6 +1322,8 @@ namespace Earendil::Graphics
 			 * This is the value of the API-specific enum, to be cast to the appropriate type
 			 */
 			std::uint32_t PlatformAPIFormat;
+
+            std::array<std::optional<std::uint32_t>, static_cast<std::size_t>(ValueTypeFlags::NUM_ValueTypeFlags)> PlatformAPIFormatPerValueType;
 		};
 	public:
 
@@ -1385,7 +1350,7 @@ namespace Earendil::Graphics
 		 * @return The number of components/channels.
 		 */
 		[[nodiscard]] constexpr std::uint8_t GetNumComponents() const;
-		[[nodiscard]] constexpr ValueTypeFlags GetValueType() const;
+		[[nodiscard]] constexpr ValueTypeFlags GetSupportedValueTypes() const;
 
 		[[nodiscard]] const std::optional<const SupportInfo>& GetSupportInfo() const;
 		void SetSupportInfo(const SupportInfo& SupportInfo);
@@ -1395,10 +1360,10 @@ namespace Earendil::Graphics
 		void ResetSupportInfo();
 		
 	private:
-			// Common fields, that do not change based on the actual IGraphicsService implementation. Initialized in IGraphicsDevice constructor.
+			// Common fields, that do not change based on the actual IGraphicsService implementation/underlying API. Initialized in IGraphicsDevice constructor.
 			
 			/**
-			 * @brief The format enum key, associated with this format info.
+			 * @brief The format enum key, associated with this format info. Allows for reverse lookup.
 			 */
 			ResourceFormat FormatEnum{ ResourceFormat::NUM };
 			/**
@@ -1415,8 +1380,9 @@ namespace Earendil::Graphics
 
 			/**
 			 * The type of values stored by this format (floats/integers/normalized/depth+stencil/typeless a.k.a. any).
+             * The default value (ValueTypeFlags::NUM_ValueTypeFlags) indicates an unset compatibility.
 			 */
-			ValueTypeFlags TypeCompatibility{ ValueTypeFlags::MAX };
+			ValueTypeFlags TypeCompatibility{ ValueTypeFlags::NUM_ValueTypeFlags };
 
 			// Runtime per-API fields, can be set using SetSupportInfo and reset with ResetSupportInfo to indicate lack of support in a specific IGraphicsService implementation.
 			std::optional<SupportInfo> RuntimeAPIInfo;

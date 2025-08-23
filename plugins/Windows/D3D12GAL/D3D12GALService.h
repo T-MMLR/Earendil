@@ -56,6 +56,10 @@ namespace Earendil::D3D12GAL
 		 * @brief Fills the support info for all needed resource formats.
 		 */
 		void InitializeResourceFormats();
+		// Utility methods, the first one is not needed anymore
+		// TODO : remove first method, and move to D3D12Device
+		D3D12_FEATURE_DATA_FORMAT_SUPPORT GetD3DFormatSupport(Earendil::Graphics::ResourceFormat Format) const;
+		D3D12_FEATURE_DATA_FORMAT_SUPPORT GetD3DFormatSupport(DXGI_FORMAT Format);
 
 		// Application Initialization methods
 		void InitializeAgilitySDK(); // Called once per application

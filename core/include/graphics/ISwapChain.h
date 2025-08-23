@@ -145,6 +145,9 @@ namespace Earendil::Graphics
 		 */
 		std::size_t BufferCount;
 
+		/**
+		 * The resource format of all the buffers in the swap chain. Please check that it has the ResourceFormatUsageFlags::DISPLAYABLE.
+		 */
 		ResourceFormat Format;
 
 	public:

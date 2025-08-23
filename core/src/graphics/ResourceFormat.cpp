@@ -39,7 +39,7 @@ constexpr std::uint8_t Earendil::Graphics::ResourceFormatInfo::GetNumComponents(
 	return NumComponents;
 }
 
-constexpr Earendil::Graphics::ValueTypeFlags Earendil::Graphics::ResourceFormatInfo::GetValueType() const
+constexpr Earendil::Graphics::ValueTypeFlags Earendil::Graphics::ResourceFormatInfo::GetSupportedValueTypes() const
 {
 	return TypeCompatibility;
 }
