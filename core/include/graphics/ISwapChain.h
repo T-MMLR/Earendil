@@ -21,6 +21,9 @@ namespace Earendil::Graphics
 {
 	class IGraphicsOutputDevice;
 
+	/**
+	 * For D3D, flip model swap chains only support : DXGI_FORMAT_R16G16B16A16_FLOAT, DXGI_FORMAT_B8G8R8A8_UNORM, DXGI_FORMAT_R8G8B8A8_UNORM, DXGI_FORMAT_R10G10B10A2_UNORM
+	 */
 	enum class SwapChainPresentType
 	{
 		/**
@@ -149,11 +152,15 @@ namespace Earendil::Graphics
 		 * The resource format of all the buffers in the swap chain. Please check that it has the ResourceFormatUsageFlags::DISPLAYABLE.
 		 */
 		ResourceFormat Format;
+		/**
+		 * The resource format value (INT, UINT, UNORM, FLOAT, SRGB).
+		 */
+		ValueTypeFlags ResourceValue;
 
 	public:
 		constexpr bool IsValid() const
 		{
-			return Width > 0 && Height > 0 && BufferCount > 0;
+			return Width > 0 && Height > 0 && BufferCount > 0 && Format != ResourceFormat::NUM && ResourceValue != ValueTypeFlags::UNKNOWN;
 		}
 	};
 

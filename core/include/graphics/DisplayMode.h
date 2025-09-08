@@ -87,7 +87,7 @@ namespace Earendil::Graphics
 
 		// TODO : add texture format here
 
-		ScanlineMode ScanlineMode;
+		ScanlineMode Scanline;
 
 
 		constexpr float GetAspectRatio() const

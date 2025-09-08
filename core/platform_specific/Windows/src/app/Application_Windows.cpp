@@ -169,8 +169,6 @@ void Earendil::App::WindowsApplication::Run()
 
     DeclareDeviceRemovalSupport();
 
-    AppLoop.OnApplicationLoopInitialize();
-
     WNDCLASSEX window_class = { 0 };
     window_class.cbSize = sizeof(WNDCLASSEX);
     // https://learn.microsoft.com/fr-fr/windows/win32/winmsg/window-class-styles
@@ -223,6 +221,8 @@ void Earendil::App::WindowsApplication::Run()
 
     // TODO : passing SW_SHOW directly is ugly, get the one from WinMain
     ::ShowWindow(window_hwnd, SW_SHOW);
+
+    AppLoop.OnApplicationLoopInitialize();
 
     MSG msg = {};
     while (msg.message != WM_QUIT)

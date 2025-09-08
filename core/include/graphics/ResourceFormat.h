@@ -7,10 +7,10 @@
 #include <common/Bitflag.h> // ENUM_BITFLAG_OPERATORS_TYPED
 
 #include <string_view> // std::string_view
-#include <cstddef> // std::int8_t, std::uint8_t, std::uint16_t, std::size_t
+#include <cstdint> // std::int8_t, std::uint8_t, std::uint16_t, std::size_t
 #include <optional> // std::optional
 #include <type_traits> // std::underlying_type_t
-#include <array> // std::array
+#include <map> // std::map
 
 namespace Earendil::Graphics
 {
@@ -1220,9 +1220,9 @@ namespace Earendil::Graphics
 		 */
 		INT_ALL = UINT | SINT,
 		/**
-		 * @brief All normalized integer values (signed and unsigned).
+		 * @brief All normalized integer values (signed and unsigned + sRGB).
 		 */
-		NORM_ALL = UNORM | SNORM,
+		NORM_ALL = UNORM | SNORM | SRGB,
 		/**
 		 * @brief All numeric values (integers, normalized integers, float and sRGB).
 		 */
@@ -1235,12 +1235,12 @@ namespace Earendil::Graphics
 
     ENUM_BITFLAG_OPERATORS(ValueTypeFlags)
 
-        /**
-         * @brief
-         *
-         * D3D : D3D12_FORMAT_SUPPORT2 and D3D12_FORMAT_SUPPORT1 (no D3D12_FORMAT_SUPPORT)
-         */
-        enum class ResourceFormatUsageFlags
+    /**
+     * @brief
+     *
+     * D3D : D3D12_FORMAT_SUPPORT2 and D3D12_FORMAT_SUPPORT1 (no D3D12_FORMAT_SUPPORT)
+     */
+    enum class ResourceFormatUsageFlags
     {
         FORMAT_UNSUPPORTED = 0,
         TEXTURE_1D = 1,
@@ -1306,24 +1306,49 @@ namespace Earendil::Graphics
 	{
 	public:
 		/**
-		 * @brief This struct stores platform and API-specific data for a single resource format.
+		 * @brief This struct stores platform and API-specific data for a single resource format :
+         * - Size of one block in bytes
+         * - Size of one block in pixels
+         * - Supported usages
+         * - Supported value types
 		 */
 		struct SupportInfo
 		{
 		public:
-			// API-specific fields
-			std::uint8_t BytesPerBlock;
-			std::uint8_t BlockSizeX;
-			std::uint8_t BlockSizeY;
-			std::uint8_t BlockSizeZ;
-			bool IsForcedSRGB;
-			ResourceFormatUsageFlags SupportedUsages;
-			/**
-			 * This is the value of the API-specific enum, to be cast to the appropriate type
-			 */
-			std::uint32_t PlatformAPIFormat;
+            EARENDIL_API explicit SupportInfo(std::uint8_t BytesPerBlock, std::uint8_t BlockSizeX, std::uint8_t BlockSizeY, std::uint8_t BlockSizeZ, const std::map<ValueTypeFlags, std::pair<ResourceFormatUsageFlags, std::uint32_t>>& ValueSupport);
 
-            std::array<std::optional<std::uint32_t>, static_cast<std::size_t>(ValueTypeFlags::NUM_ValueTypeFlags)> PlatformAPIFormatPerValueType;
+        public:
+
+			// API-specific fields
+            /**
+             * @brief Size of one block of data in bytes.
+             */
+			std::uint8_t BytesPerBlock;
+			/**
+			 * @brief Number of pixels per block, in X direction. For uncompressed formats, it should be 1.
+			 */
+			std::uint8_t BlockSizeX;
+            /**
+             * @brief Number of pixels per block, in Y direction. For uncompressed formats, it should be 1.
+             */
+			std::uint8_t BlockSizeY;
+            /**
+             * @brief Number of pixels per block, in Z direction. For uncompressed formats, it should be 1.
+             */
+			std::uint8_t BlockSizeZ;
+            /**
+			 * The type of values stored by this format (floats/integers/normalized/depth+stencil/typeless a.k.a. any).
+			 * The default value (ValueTypeFlags::UNKNOWN) indicates an unset compatibility.
+			 */
+            ValueTypeFlags TypeCompatibility{ ValueTypeFlags::UNKNOWN };
+
+
+            // TODO : in C++23, switch to flat_map as it provides better performance for queries
+            /**
+             * Associates value types (INT, FLOAT, UNORM), with the corresponding pair of resource usage flags and per-API enum value.
+             * std::uint32_t : This is the value of the API-specific enum, to be cast to the appropriate type (DXGI_FORMAT, VkFormat)
+             */
+            std::map<ValueTypeFlags, std::pair<ResourceFormatUsageFlags, std::uint32_t>> PlatformAPIFormatPerValueType;
 		};
 	public:
 
@@ -1334,13 +1359,15 @@ namespace Earendil::Graphics
 		 * @param NumComponents Number of components (channels). Ex: RGBA = 4 components. 0 is invalid (checked at compile time).
 		 * @param TypeCompatibility Compatibility bitflag of the format (flags : ValueTypeFlags enum).
 		 */
-		constexpr ResourceFormatInfo(ResourceFormat CorrespondingEnum, std::string_view Name, std::uint8_t NumComponents, ValueTypeFlags TypeCompatibility);
+		constexpr ResourceFormatInfo(ResourceFormat CorrespondingEnum, std::string_view Name, std::uint8_t NumComponents, [[maybe_unused]] ValueTypeFlags TypeCompatibility);
 
 		/**
 		 * @brief This function allows to test if the resource format is supported on this platform, with this Graphics Abstraction Layer.
 		 * @return true if SupportedUsages isn't ResourceFormatUsageFlags::FORMAT_UNSUPPORTED, false otherwise.
 		 */
 		[[nodiscard]] bool IsSupported() const;
+
+        // Getters
 
 		[[nodiscard]] constexpr ResourceFormat GetResourceFormat() const;
 		[[nodiscard]] constexpr const std::string_view GetName() const;
@@ -1350,42 +1377,52 @@ namespace Earendil::Graphics
 		 * @return The number of components/channels.
 		 */
 		[[nodiscard]] constexpr std::uint8_t GetNumComponents() const;
-		[[nodiscard]] constexpr ValueTypeFlags GetSupportedValueTypes() const;
 
-		[[nodiscard]] const std::optional<const SupportInfo>& GetSupportInfo() const;
+		// Per API support methods
+
+        [[nodiscard]] std::optional<const SupportInfo> GetSupportInfo() const;
 		void SetSupportInfo(const SupportInfo& SupportInfo);
 		/**
 		 * @brief Use this to set the format as unsupported or unknown support.
 		 */
 		void ResetSupportInfo();
-		
+
+        [[nodiscard]] bool SupportsValueType(ValueTypeFlags ValueType) const;
+        [[nodiscard]] bool SupportsUsage(ValueTypeFlags ValueType, ResourceFormatUsageFlags Usage) const;
+        [[nodiscard]] std::optional<std::uint32_t> GetAPIEnumValue(ValueTypeFlags ValueType) const;
+
 	private:
-			// Common fields, that do not change based on the actual IGraphicsService implementation/underlying API. Initialized in IGraphicsDevice constructor.
+		// Common fields, that do not change based on the actual IGraphicsService implementation/underlying API. Initialized in IGraphicsDevice constructor.
+		
+		/**
+		 * @brief The format enum key, associated with this format info. Allows for reverse lookup.
+		 */
+		ResourceFormat FormatEnum{ ResourceFormat::NUM };
+		/**
+		 * @brief String representation of the format's name.
+		 * 
+		 * TODO : maybe don't include this in release builds
+		 */
+		std::string_view Name;
 			
-			/**
-			 * @brief The format enum key, associated with this format info. Allows for reverse lookup.
-			 */
-			ResourceFormat FormatEnum{ ResourceFormat::NUM };
-			/**
-			 * @brief String representation of the format's name.
-			 * 
-			 * TODO : maybe don't include this in release builds
-			 */
-			std::string_view Name;
-			
-			/**
-			 * @brief The number of components per pixel/element.
-			 */
-			std::uint8_t NumComponents{ 0 };
+		/**
+		 * @brief The number of components per pixel/element.
+		 */
+		std::uint8_t NumComponents{ 0 };
 
-			/**
-			 * The type of values stored by this format (floats/integers/normalized/depth+stencil/typeless a.k.a. any).
-             * The default value (ValueTypeFlags::NUM_ValueTypeFlags) indicates an unset compatibility.
-			 */
-			ValueTypeFlags TypeCompatibility{ ValueTypeFlags::NUM_ValueTypeFlags };
+		// Runtime per-API fields, can be set using SetSupportInfo and reset with ResetSupportInfo to indicate lack of support in a specific IGraphicsService implementation.
+		std::optional<SupportInfo> RuntimeAPIInfo;
+#if defined(EARENDIL_DEBUG)
+        /**
+         * The type of values that can be stored by this format (floats/integers/normalized/depth+stencil/typeless a.k.a. any).
+         * The default value (ValueTypeFlags::UNKNOWN) indicates an unset compatibility.
+         * This is only added in debug builds, because the generated data in IGraphicsService's constructor knows
+         * about the supported value types before they are actually tested by the API.
+         */
+        ValueTypeFlags DebugTypeCompatibility{ ValueTypeFlags::UNKNOWN };
+#endif
 
-			// Runtime per-API fields, can be set using SetSupportInfo and reset with ResetSupportInfo to indicate lack of support in a specific IGraphicsService implementation.
-			std::optional<SupportInfo> RuntimeAPIInfo;
+        static inline const char* const RESOURCE_FORMAT_LOGGER{ "LogResourceFormat" };
 	};
 }
 

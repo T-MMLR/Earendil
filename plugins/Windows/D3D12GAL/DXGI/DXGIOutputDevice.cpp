@@ -5,14 +5,16 @@
 #include <common/Asserts.h> // ASSERT_N_EQUAL
 
 using Microsoft::WRL::ComPtr;
+using namespace Earendil::D3D12GAL;
+using namespace Earendil::Graphics;
 
-Earendil::D3D12GAL::DXGIOutputDevice::DXGIOutputDevice(ComPtr<IDXGIOutput> Output) : Output{Output}
+DXGIOutputDevice::DXGIOutputDevice(ComPtr<IDXGIOutput> Output) : Output{Output}
 {
 	ASSERT_N_EQUAL(Output, nullptr);
 	InitializeOutputProperties();
 }
 
-void Earendil::D3D12GAL::DXGIOutputDevice::InitializeOutputProperties()
+void DXGIOutputDevice::InitializeOutputProperties()
 {
 #if DXGI_MAX_VERSION >= 6
 	ComPtr<IDXGIOutput6> output_6{ nullptr };
@@ -50,7 +52,7 @@ void Earendil::D3D12GAL::DXGIOutputDevice::InitializeOutputProperties()
 	{
 		// TODO : determine if desc.AttachedToDesktop is of any use
 		this->OutputName = Earendil::Windows::WCharStrToString(desc.DeviceName);
-		this->DesktopRect = Earendil::Graphics::DesktopRect{ 
+		this->DesktopRect = Earendil::Graphics::DesktopRect{
 			desc.DesktopCoordinates.left, 
 			desc.DesktopCoordinates.bottom, 
 			desc.DesktopCoordinates.right, 
@@ -67,27 +69,27 @@ void Earendil::D3D12GAL::DXGIOutputDevice::InitializeOutputProperties()
 	}
 }
 
-bool Earendil::D3D12GAL::DXGIOutputDevice::IsCurrentlyActive() const
+bool DXGIOutputDevice::IsCurrentlyActive() const
 {
 	return Active;
 }
 
-Microsoft::WRL::ComPtr<IDXGIOutput> Earendil::D3D12GAL::DXGIOutputDevice::GetDXGIOutput() const
+ComPtr<IDXGIOutput> DXGIOutputDevice::GetDXGIOutput() const
 {
 	return Output;
 }
 
-Earendil::Graphics::DesktopRect Earendil::D3D12GAL::DXGIOutputDevice::GetDesktopRect() const
+DesktopRect DXGIOutputDevice::GetDesktopRect() const
 {
 	return DesktopRect;
 }
 
-bool Earendil::D3D12GAL::DXGIOutputDevice::SupportsHardwareMultiplaneOverlayComposition() const
+bool DXGIOutputDevice::SupportsHardwareMultiplaneOverlayComposition() const
 {
 	return SupportsMPOHardwareComposition;
 }
 
-void Earendil::D3D12GAL::DXGIOutputDevice::WaitForVBlank() const
+void DXGIOutputDevice::WaitForVBlank() const
 {
 	ASSERT_N_EQUAL(Output, nullptr);
 	if (FAILED(Output->WaitForVBlank()))
@@ -96,34 +98,34 @@ void Earendil::D3D12GAL::DXGIOutputDevice::WaitForVBlank() const
 	}
 }
 
-std::string Earendil::D3D12GAL::DXGIOutputDevice::GetName() const
+std::string DXGIOutputDevice::GetName() const
 {
 	return OutputName;
 }
 
-Earendil::Graphics::MonitorHandle Earendil::D3D12GAL::DXGIOutputDevice::GetConnectedMonitor() const
+MonitorHandle DXGIOutputDevice::GetConnectedMonitor() const
 {
 	return OutputMonitor;
 }
 
-Earendil::Graphics::MonitorRotation Earendil::D3D12GAL::DXGIOutputDevice::GetMonitorRotation() const
+MonitorRotation DXGIOutputDevice::GetMonitorRotation() const
 {
 	return OutputDisplayRotation;
 }
 
-Earendil::Graphics::MonitorRotation Earendil::D3D12GAL::DXGIRotationToMonitorRotation(DXGI_MODE_ROTATION DXGIRotation)
+MonitorRotation  Earendil::D3D12GAL::DXGIRotationToMonitorRotation(DXGI_MODE_ROTATION DXGIRotation)
 {
 	switch (DXGIRotation)
 	{
 	case DXGI_MODE_ROTATION_ROTATE90:
-		return Earendil::Graphics::MonitorRotation::ROTATION_90_DEG_CLOCKWISE;
+		return MonitorRotation::ROTATION_90_DEG_CLOCKWISE;
 	case DXGI_MODE_ROTATION_ROTATE180:
-		return Earendil::Graphics::MonitorRotation::ROTATION_180_DEG_CLOCKWISE;
+		return MonitorRotation::ROTATION_180_DEG_CLOCKWISE;
 	case DXGI_MODE_ROTATION_ROTATE270:
-		return Earendil::Graphics::MonitorRotation::ROTATION_270_DEG_CLOCKWISE;
+		return MonitorRotation::ROTATION_270_DEG_CLOCKWISE;
 	case DXGI_MODE_ROTATION_IDENTITY:
 	case DXGI_MODE_ROTATION_UNSPECIFIED:
 	default:
-		return Earendil::Graphics::MonitorRotation::ROTATION_IDENTITY;
+		return MonitorRotation::ROTATION_IDENTITY;
 	}
 }

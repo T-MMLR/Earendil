@@ -14,7 +14,8 @@ DXGI_SWAP_CHAIN_DESC Earendil::D3D12GAL::SwapChainCreationSettingsToDXGI(const E
 
 	DXGI_SWAP_CHAIN_DESC desc;
 	desc.BufferDesc = mode_desc;
-	desc.SampleDesc = DXGI_SAMPLE_DESC(1u, 1u);
+	// Default sampler mode, no MSAA
+	desc.SampleDesc = DXGI_SAMPLE_DESC(1u, 0u);
 	// DXGI_USAGE_BACK_BUFFER is implicit and not mandatory when creating a swap chain
 	desc.BufferUsage = DXGI_USAGE_RENDER_TARGET_OUTPUT;
 	desc.BufferCount = static_cast<UINT>(Settings.BufferSettings.BufferCount);
@@ -39,9 +40,14 @@ DXGI_SWAP_CHAIN_DESC1 Earendil::D3D12GAL::SwapChainCreationSettingsToDXGI1(const
 	DXGI_SWAP_CHAIN_DESC1 desc;
 	desc.Width = static_cast<UINT>(Settings.BufferSettings.Width);
 	desc.Height = static_cast<UINT>(Settings.BufferSettings.Height);
-	desc.Format = static_cast<DXGI_FORMAT>(info.GetSupportInfo().value().PlatformAPIFormat);
+	ASSERT(info.SupportsValueType(Settings.BufferSettings.ResourceValue));
+	desc.Format = static_cast<DXGI_FORMAT>(info.GetAPIEnumValue(Settings.BufferSettings.ResourceValue).value());
 	desc.Stereo = false;
-	desc.SampleDesc = DXGI_SAMPLE_DESC(1u, 1u);
+	// Default sampler mode, no MSAA
+	desc.SampleDesc = DXGI_SAMPLE_DESC(1u, 0u);
+	// TODO : enable other flags based on settings
+	// DXGI_USAGE_BACK_BUFFER is implicit and not mandatory when creating a swap chain
+	desc.BufferUsage = DXGI_USAGE_RENDER_TARGET_OUTPUT;
 	desc.BufferCount = static_cast<UINT>(Settings.BufferSettings.BufferCount);
 	desc.Scaling = SwapChainScalingModeToDXGI_SCALING(Settings.Scaling);
 	desc.SwapEffect = SwapChainPresentTypeToDXGI_SWAP_EFFECT(Settings.PresentType);
@@ -51,6 +57,16 @@ DXGI_SWAP_CHAIN_DESC1 Earendil::D3D12GAL::SwapChainCreationSettingsToDXGI1(const
 		LOG_ERROR_BREAK(::D3D12GAL::D3D12GAL_LOGGER, "Can not use swap effect DXGI_SWAP_EFFECT_FLIP_DISCARD with less than 2 buffers.");
 		return {};
 	}
+
+	if (Settings.Alpha.has_value())
+	{
+		desc.AlphaMode = SwapChainAlphaModeToDXGI_ALPHA_MODE(Settings.Alpha.value());
+	}
+	else
+	{
+		desc.AlphaMode = DXGI_ALPHA_MODE_UNSPECIFIED;
+	}
+	
 	desc.Flags = 0;
 	if (desc.Flags & DXGI_SWAP_CHAIN_FLAG_HW_PROTECTED && desc.SwapEffect != DXGI_SWAP_EFFECT_FLIP_SEQUENTIAL)
 	{
@@ -88,7 +104,8 @@ DXGI_MODE_DESC Earendil::D3D12GAL::SwapChainCreationSettingsToDXGI_MODE_DESC(con
 	mode_desc.Height = static_cast<UINT>(Settings.BufferSettings.Height);
 	ASSERT(Settings.RefreshRateRational.second > 0);
 	mode_desc.RefreshRate = DXGI_RATIONAL(Settings.RefreshRateRational.first, Settings.RefreshRateRational.second);
-	mode_desc.Format = static_cast<DXGI_FORMAT>(info.GetSupportInfo().value().PlatformAPIFormat);
+	ASSERT(info.SupportsValueType(Settings.BufferSettings.ResourceValue));
+	mode_desc.Format = static_cast<DXGI_FORMAT>(info.GetAPIEnumValue(Settings.BufferSettings.ResourceValue).value());
 	mode_desc.ScanlineOrdering = DXGI_MODE_SCANLINE_ORDER_UNSPECIFIED;
 	mode_desc.Scaling = SwapChainScalingModeToDXGI_MODE_SCALING(Settings.Scaling);
 	return mode_desc;
@@ -193,6 +210,25 @@ constexpr DXGI_SCALING Earendil::D3D12GAL::SwapChainScalingModeToDXGI_SCALING(Ea
 		UNREACHEABLE();
 		return DXGI_SCALING_NONE;
 	}
+}
+
+constexpr DXGI_ALPHA_MODE Earendil::D3D12GAL::SwapChainAlphaModeToDXGI_ALPHA_MODE(Earendil::Graphics::SwapChainAlphaMode Mode)
+{
+	using Earendil::Graphics::SwapChainAlphaMode;
+
+	switch (Mode)
+	{
+	case SwapChainAlphaMode::PREMULTIPLED:
+		return DXGI_ALPHA_MODE_PREMULTIPLIED;
+	case SwapChainAlphaMode::ALPHA_BLENDING:
+		return DXGI_ALPHA_MODE_STRAIGHT;
+	case SwapChainAlphaMode::IGNORE_ALPHA:
+		return DXGI_ALPHA_MODE_IGNORE;
+	default:
+		UNREACHEABLE();
+		return DXGI_ALPHA_MODE_UNSPECIFIED;
+	}
+	return DXGI_ALPHA_MODE();
 }
 
 #endif

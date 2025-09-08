@@ -14,7 +14,9 @@ add_library(D3D12GAL SHARED
 	"D3D12Queue.h"
 	"D3D12Queue.cpp"
 	"DXGI/DXGIUtils.h"
-	"DXGI/DXGIUtils.cpp")
+	"DXGI/DXGIUtils.cpp"
+	"DXGI/DXGISwapChain.h"
+	"DXGI/DXGISwapChain.cpp")
 
 add_dependencies(D3D12GAL Earendil)
 

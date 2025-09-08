@@ -18,6 +18,7 @@ namespace Earendil::D3D12GAL
 	constexpr DXGI_MODE_SCALING SwapChainScalingModeToDXGI_MODE_SCALING(Earendil::Graphics::SwapChainScalingMode Mode);
 #if DXGI_MAX_VERSION >= 2
 	constexpr DXGI_SCALING SwapChainScalingModeToDXGI_SCALING(Earendil::Graphics::SwapChainScalingMode Mode);
+	constexpr DXGI_ALPHA_MODE SwapChainAlphaModeToDXGI_ALPHA_MODE(Earendil::Graphics::SwapChainAlphaMode Mode);
 #endif
 	constexpr DXGI_SWAP_EFFECT SwapChainPresentTypeToDXGI_SWAP_EFFECT(Earendil::Graphics::SwapChainPresentType PresentType);
 	constexpr ::UINT SwapChainCreationFlagsToDXGI_SWAP_CHAIN_FLAG(std::underlying_type_t<Earendil::Graphics::SwapChainCreationFlags> Flags);

@@ -57,8 +57,6 @@ namespace Earendil::D3D12GAL
 		 */
 		void InitializeResourceFormats();
 		// Utility methods, the first one is not needed anymore
-		// TODO : remove first method, and move to D3D12Device
-		D3D12_FEATURE_DATA_FORMAT_SUPPORT GetD3DFormatSupport(Earendil::Graphics::ResourceFormat Format) const;
 		D3D12_FEATURE_DATA_FORMAT_SUPPORT GetD3DFormatSupport(DXGI_FORMAT Format);
 
 		// Application Initialization methods
@@ -157,6 +155,8 @@ namespace Earendil::D3D12GAL
 		std::shared_ptr<DXGIGraphicsDevice> UsedAdapter{ nullptr };
 
 		std::shared_ptr<D3D12GraphicsLogicalDevice> D3D12Device{ nullptr };
+
+		Earendil::App::WindowHandle PreferredWindow{ nullptr };
 
 		// Set during Initialize, can be used to enable API validation and debug layers, and to enable certain API messages
 		bool DebugEnabled{ false };

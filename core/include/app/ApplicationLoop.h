@@ -54,6 +54,9 @@ namespace Earendil::App
 		EARENDIL_API void OnDisplayChanged() {};
 		EARENDIL_API void OnApplicationLoopDeinitialize();
 
+	protected:
+		[[nodiscard]] IPlatformApplication& GetPlatformApplication() const;
+
 	public:
 		/**
 		 * @brief The logger name of the application loop. By convention, all logger names start with the prefix "Log".

@@ -11,6 +11,8 @@
 #include <d3d12sdklayers.h> // ID3D12Debug, ID3D12Debug1
 #include <dxgidebug.h> // IDXGIInfoQueue
 
+#include <initializer_list> // std::initializer_list
+
 using namespace Microsoft::WRL;
 
 // Static variable
@@ -50,7 +52,7 @@ void Earendil::D3D12GAL::D3D12GALService::Setup(bool DebugEnabled)
 
 	// --- Debug features setup
 
-#if EARENDIL_DEBUG
+#if defined(EARENDIL_DEBUG)
 	if (this->DebugEnabled)
 	{
 		InitializeDebugLayer();
@@ -285,13 +287,14 @@ Earendil::App::WindowHandle Earendil::D3D12GAL::D3D12GALService::GetWindow() con
 			LOG_ERROR_BREAK(::D3D12GAL::D3D12GAL_LOGGER, "Could not get window handle associated with DXGI factory : '{}'.", Earendil::Windows::GetLastErrorCodeString());
 			return nullptr;
 		}
-		return window_handle;
+		return window_handle ? window_handle : PreferredWindow;
 	}
 	return nullptr;
 }
 
 bool Earendil::D3D12GAL::D3D12GALService::SetWindow(Earendil::App::WindowHandle Window)
 {
+	PreferredWindow = Window;
 	if (!Factory)
 	{
 		return false;
@@ -334,10 +337,17 @@ std::shared_ptr<Earendil::Graphics::ISwapChain> Earendil::D3D12GAL::D3D12GALServ
 	ASSERT_N_EQUAL(Factory, nullptr);
 	ASSERT_N_EQUAL(D3D12Device, nullptr);
 	ASSERT_N_EQUAL(UsedAdapter, nullptr);
+	ASSERT(Settings.BufferSettings.IsValid());
 	
 	const Earendil::Graphics::ResourceFormatInfo& format_info{ GetFormatInfo(Settings.BufferSettings.Format) };
 	ASSERT(format_info.IsSupported());
-	ASSERT(format_info.GetSupportInfo().value().SupportedUsages & Earendil::Graphics::ResourceFormatUsageFlags::DISPLAYABLE);
+
+	// TODO : make utility functions in ResourceFormatInfo
+	const Earendil::Graphics::ResourceFormatInfo::SupportInfo support_info{ format_info.GetSupportInfo().value() };
+	auto resource_format_support{ support_info.PlatformAPIFormatPerValueType.find(Settings.BufferSettings.ResourceValue) };
+	ASSERT(resource_format_support != support_info.PlatformAPIFormatPerValueType.end());
+	const Earendil::Graphics::ResourceFormatUsageFlags resource_usage_flags{ resource_format_support->second.first };
+	ASSERT(resource_usage_flags & Earendil::Graphics::ResourceFormatUsageFlags::DISPLAYABLE);
 
 	Earendil::Graphics::SwapChainCreationSettings settings_copy{ Settings };
 
@@ -350,7 +360,7 @@ std::shared_ptr<Earendil::Graphics::ISwapChain> Earendil::D3D12GAL::D3D12GALServ
 	{
 		if (!DXGISupportsTearing)
 		{
-			LOG_ERROR(::D3D12GAL::D3D12GAL_LOGGER, "Requested tearing for swap chain creation but tearing is not supported on this graphics device : '{}'.", UsedAdapter->GetDeviceDescription());
+			LOG_ERROR_BREAK(::D3D12GAL::D3D12GAL_LOGGER, "Requested tearing for swap chain creation but tearing is not supported on this graphics device : '{}'.", UsedAdapter->GetDeviceDescription());
 		}
 
 		settings_copy.CreationFlags &= ~static_cast<std::underlying_type_t<SwapChainCreationFlags>>(SwapChainCreationFlags::ALLOW_TEARING_IF_SUPPORTED);
@@ -390,6 +400,9 @@ std::shared_ptr<Earendil::Graphics::ISwapChain> Earendil::D3D12GAL::D3D12GALServ
 		DXGI_SWAP_CHAIN_FULLSCREEN_DESC fullscreen_desc{ Earendil::D3D12GAL::SwapChainCreationSettingsToDXGI_SWAP_CHAIN_FULLSCREEN_DESC(settings_copy) };
 
 		std::shared_ptr<DXGIOutputDevice> restricted_output{ std::dynamic_pointer_cast<DXGIOutputDevice>(settings_copy.RestrictedOutput.lock()) };
+
+		ASSERT(GetWindow());
+
 		// D3D11 and previous would take the ID3D12Device as the 1st parameter. For D3D12, it is the direct command queue.
 		if (FAILED(factory_2->CreateSwapChainForHwnd(D3D12Device->GetDirectQueue().GetD3D12CommandQueue().Get(), static_cast<HWND>(GetWindow()), &desc1, &fullscreen_desc, restricted_output ? restricted_output->GetDXGIOutput().Get() : nullptr, swap_chain1.GetAddressOf())))
 		{
@@ -401,6 +414,9 @@ std::shared_ptr<Earendil::Graphics::ISwapChain> Earendil::D3D12GAL::D3D12GALServ
 		{
 			// TODO : IDXGISwapChain2::SetMaximumFrameLatency and IDXGISwapChain2::GetFrameLatencyWaitableObject
 		}
+
+		// TODO : create DXGI swap chain wrapper
+		return nullptr;
 	}
 #endif
 	// Fallback method :
@@ -421,8 +437,8 @@ std::shared_ptr<Earendil::Graphics::ISwapChain> Earendil::D3D12GAL::D3D12GALServ
 		LOG_WARN(::D3D12GAL::D3D12GAL_LOGGER, "Fallback to D3D11.1 CreateSwapChain. The provided output ({}) to restrict content to could not be used.", Settings.RestrictedOutput.lock()->GetName());
 	}
 
-
-	return nullptr; // TODO : create DXGI swap chain wrapper
+	// TODO : create DXGI swap chain wrapper
+	return nullptr;
 }
 
 bool Earendil::D3D12GAL::D3D12GALService::IsDebugEnabled() const
@@ -530,7 +546,7 @@ void Earendil::D3D12GAL::D3D12GALService::InitializeAgilitySDK()
 
 	// A device factory is always created with the default settings, even after ApplyToGlobalState is called.
 	// We have to manually initialize from the global state.
-	// If the redist SDK version doesn't support it, this call retuns D3D12_ERROR_INVALID_REDIST.
+	// If the redist SDK version doesn't support it, this call returns D3D12_ERROR_INVALID_REDIST.
 	HRESULT hr = DeviceFactory->InitializeFromGlobalState();
 
 	if (hr == D3D12_ERROR_INVALID_REDIST)
@@ -707,19 +723,32 @@ void Earendil::D3D12GAL::D3D12GALService::InitializeDXGIFactory()
 		ComPtr<IDXGIFactory5> factory_5{ nullptr };
 		if (SUCCEEDED(Factory->QueryInterface(IID_PPV_ARGS(factory_5.GetAddressOf()))))
 		{
-			if (FAILED(factory_5->CheckFeatureSupport(DXGI_FEATURE_PRESENT_ALLOW_TEARING, &DXGISupportsTearing, sizeof(DXGISupportsTearing))))
+			BOOL supports_tearing{ false };
+			if (FAILED(factory_5->CheckFeatureSupport(DXGI_FEATURE_PRESENT_ALLOW_TEARING, &supports_tearing, sizeof(supports_tearing))))
 			{
-				// Do not log failure here, this happens normally
+				LOG_ERROR_BREAK(::D3D12GAL::D3D12GAL_LOGGER, "Could not check for tearing support on IDXGIFactory5 : '{}'.", Earendil::Windows::GetLastErrorCodeString());
 				DXGISupportsTearing = false;
+			}
+			else
+			{
+				DXGISupportsTearing = supports_tearing;
 			}
 		}
 		else
 		{
+			LOG_ERROR_BREAK(::D3D12GAL::D3D12GAL_LOGGER, "Could not get IDXGIFactory5 in order to query for tearing support : '{}'.", Earendil::Windows::GetLastErrorCodeString());
 			DXGISupportsTearing = false;
 		}
 #else
+		LOG_WARN(::D3D12GAL::D3D12GAL_LOGGER, "Could not check for tearing support on this platform, defaulting to false.");
 		DXGISupportsTearing = false;
 #endif
+
+		if (PreferredWindow)
+		{
+			LOG_INFO(::D3D12GAL::D3D12GAL_LOGGER, "Creating DXGI Factory with already existing preferred window, updating association.");
+			std::ignore = SetWindow(PreferredWindow);
+		}
 
 		LOG_INFO(::D3D12GAL::D3D12GAL_LOGGER, "Display tearing is supported : {}.", DXGISupportsTearing);
 
@@ -1271,174 +1300,19 @@ void Earendil::D3D12GAL::D3D12GALService::InitializeResourceFormats()
 			return supported_format_usage;
 		};
 
-#define D3D12GAL_DEFINE_SUPPORT(EnumValue, BytesPerBlock, BlockX, BlockY, BlockZ, sRGB, DXGIEnum) SetFormatSupport((EnumValue), Earendil::Graphics::ResourceFormatInfo::SupportInfo{ (BytesPerBlock), (BlockX), (BlockY), (BlockZ), (sRGB), /*(ResourceFormatUsageFlags::FORMAT_UNSUPPORTED)*/ get_format_support(DXGIEnum), static_cast<std::uint32_t>(DXGIEnum) })
+		auto supports_value = [&get_format_support](ValueTypeFlags Flag, DXGI_FORMAT Format) -> std::pair<ValueTypeFlags, std::pair<ResourceFormatUsageFlags, DXGI_FORMAT>>
+		{
+			return std::make_pair(Flag, std::make_pair(get_format_support(Format), Format));
+		};
 
-	D3D12GAL_DEFINE_SUPPORT(ResourceFormat::R8, 1, 1, 1, 1, false, DXGI_FORMAT_R8_TYPELESS);
-	D3D12GAL_DEFINE_SUPPORT(ResourceFormat::R32G32B32A32, 16, 1, 1, 1, false, DXGI_FORMAT_R32G32B32A32_UINT);
+#define D3D12GAL_DEFINE_SUPPORT(EnumValue, BytesPerBlock, BlockX, BlockY, BlockZ, ...) SetFormatSupport((EnumValue), Earendil::Graphics::ResourceFormatInfo::SupportInfo{ (BytesPerBlock), (BlockX), (BlockY), (BlockZ), { __VA_ARGS__ } })
+
+	D3D12GAL_DEFINE_SUPPORT(ResourceFormat::R8, 1, 1, 1, 1, supports_value(ValueTypeFlags::TYPELESS, DXGI_FORMAT_R8_TYPELESS), supports_value(ValueTypeFlags::UNORM, DXGI_FORMAT_R8_UNORM), supports_value(ValueTypeFlags::SNORM, DXGI_FORMAT_R8_SNORM), supports_value(ValueTypeFlags::SINT, DXGI_FORMAT_R8_SINT), supports_value(ValueTypeFlags::UINT, DXGI_FORMAT_R8_UINT));
+	D3D12GAL_DEFINE_SUPPORT(ResourceFormat::R32G32B32A32, 16, 1, 1, 1, supports_value(ValueTypeFlags::TYPELESS, DXGI_FORMAT_R32G32B32A32_TYPELESS), supports_value(ValueTypeFlags::FLOAT, DXGI_FORMAT_R32G32B32A32_FLOAT), supports_value(ValueTypeFlags::SINT, DXGI_FORMAT_R32G32B32A32_SINT), supports_value(ValueTypeFlags::UINT, DXGI_FORMAT_R32G32B32A32_UINT));
+	D3D12GAL_DEFINE_SUPPORT(ResourceFormat::R16G16B16A16, 8, 1, 1, 1, supports_value(ValueTypeFlags::TYPELESS, DXGI_FORMAT_R16G16B16A16_TYPELESS), supports_value(ValueTypeFlags::FLOAT, DXGI_FORMAT_R16G16B16A16_FLOAT), supports_value(ValueTypeFlags::UINT, DXGI_FORMAT_R16G16B16A16_UINT), supports_value(ValueTypeFlags::SINT, DXGI_FORMAT_R16G16B16A16_SINT), supports_value(ValueTypeFlags::UNORM, DXGI_FORMAT_R16G16B16A16_UNORM), supports_value(ValueTypeFlags::SNORM, DXGI_FORMAT_R16G16B16A16_SNORM));
+	D3D12GAL_DEFINE_SUPPORT(ResourceFormat::R8G8B8A8, 4, 1, 1, 1, supports_value(ValueTypeFlags::TYPELESS, DXGI_FORMAT_R8G8B8A8_TYPELESS), supports_value(ValueTypeFlags::UINT, DXGI_FORMAT_R8G8B8A8_UINT), supports_value(ValueTypeFlags::SINT, DXGI_FORMAT_R8G8B8A8_SINT), supports_value(ValueTypeFlags::UNORM, DXGI_FORMAT_R8G8B8A8_UNORM), supports_value(ValueTypeFlags::SNORM, DXGI_FORMAT_R8G8B8A8_SNORM), supports_value(ValueTypeFlags::SRGB, DXGI_FORMAT_R8G8B8A8_UNORM_SRGB));
 
 #undef D3D12GAL_DEFINE_SUPPORT
-
-	/*
-	FOREACH_ResourceFormat([this](ResourceFormat Format)
-		{
-			const ResourceFormatInfo format_info{ this->GetFormatInfo(Format) };
-			// Can't use format_info.IsSupported() as it will always return false because the usage flags contain ResourceFormatUsageFlags::FORMAT_UNSUPPORTED by default
-			if (format_info.GetSupportInfo().has_value())
-			{
-				ResourceFormatUsageFlags supported_format_usage{ ResourceFormatUsageFlags::FORMAT_UNSUPPORTED };
-				D3D12_FEATURE_DATA_FORMAT_SUPPORT d3d_support{ this->GetD3DFormatSupport(Format) };
-
-				if (d3d_support.Support1 & D3D12_FORMAT_SUPPORT1_TEXTURE1D)
-				{
-					supported_format_usage |= ResourceFormatUsageFlags::TEXTURE_1D;
-				}
-
-				if (d3d_support.Support1 & D3D12_FORMAT_SUPPORT1_TEXTURE2D)
-				{
-					supported_format_usage |= ResourceFormatUsageFlags::TEXTURE_2D;
-				}
-
-				if (d3d_support.Support1 & D3D12_FORMAT_SUPPORT1_TEXTURE3D)
-				{
-					supported_format_usage |= ResourceFormatUsageFlags::TEXTURE_3D;
-				}
-
-				if (d3d_support.Support1 & D3D12_FORMAT_SUPPORT1_TEXTURECUBE)
-				{
-					supported_format_usage |= ResourceFormatUsageFlags::TEXTURE_CUBE;
-				}
-
-				if (d3d_support.Support1 & D3D12_FORMAT_SUPPORT1_RENDER_TARGET)
-				{
-					supported_format_usage |= ResourceFormatUsageFlags::RENDER_TARGET;
-				}
-
-				if (d3d_support.Support1 & D3D12_FORMAT_SUPPORT1_DEPTH_STENCIL)
-				{
-					supported_format_usage |= ResourceFormatUsageFlags::DEPTH_STENCIL_TARGET;
-				}
-
-				if (d3d_support.Support1 & D3D12_FORMAT_SUPPORT1_MULTISAMPLE_RENDERTARGET)
-				{
-					supported_format_usage |= ResourceFormatUsageFlags::MULTISAMPLE_RENDER_TARGET;
-					// Must support single sample RT for MS RT to be supported
-					ASSERT(supported_format_usage & ResourceFormatUsageFlags::DEPTH_STENCIL_TARGET);
-				}
-
-				if (d3d_support.Support1 & D3D12_FORMAT_SUPPORT1_MULTISAMPLE_RESOLVE)
-				{
-					supported_format_usage |= ResourceFormatUsageFlags::MULTISAMPLE_RESOLVE;
-				}
-
-				if (d3d_support.Support1 & D3D12_FORMAT_SUPPORT1_MIP)
-				{
-					supported_format_usage |= ResourceFormatUsageFlags::TEXTURE_MIPMAPPING;
-					// Must support at least one texture type
-					ASSERT(!!(supported_format_usage & ResourceFormatUsageFlags::TEXTURE_1D)
-						|| !!(supported_format_usage & ResourceFormatUsageFlags::TEXTURE_2D)
-						|| !!(supported_format_usage & ResourceFormatUsageFlags::TEXTURE_3D)
-						|| !!(supported_format_usage & ResourceFormatUsageFlags::TEXTURE_CUBE)
-					);
-				}
-
-				if (d3d_support.Support1 & D3D12_FORMAT_SUPPORT1_SHADER_LOAD)
-				{
-					supported_format_usage |= ResourceFormatUsageFlags::TEXTURE_OP_LOAD;
-				}
-
-				if (d3d_support.Support1 & D3D12_FORMAT_SUPPORT1_SHADER_SAMPLE)
-				{
-					supported_format_usage |= ResourceFormatUsageFlags::TEXTURE_OP_SAMPLE;
-				}
-
-				if (d3d_support.Support1 & D3D12_FORMAT_SUPPORT1_SHADER_SAMPLE_COMPARISON)
-				{
-					supported_format_usage |= ResourceFormatUsageFlags::TEXTURE_OP_SAMPLE_CMP;
-				}
-
-				if (d3d_support.Support1 & D3D12_FORMAT_SUPPORT1_SHADER_GATHER)
-				{
-					supported_format_usage |= ResourceFormatUsageFlags::TEXTURE_OP_GATHER;
-				}
-
-				if (d3d_support.Support1 & D3D12_FORMAT_SUPPORT1_TYPED_UNORDERED_ACCESS_VIEW)
-				{
-					supported_format_usage |= ResourceFormatUsageFlags::UAV;
-				}
-
-				if (d3d_support.Support2 & D3D12_FORMAT_SUPPORT2_UAV_TYPED_LOAD)
-				{
-					supported_format_usage |= ResourceFormatUsageFlags::UAV_OP_TYPED_LOAD;
-					ASSERT(supported_format_usage & ResourceFormatUsageFlags::UAV);
-				}
-
-				if (d3d_support.Support2 & D3D12_FORMAT_SUPPORT2_UAV_TYPED_STORE)
-				{
-					supported_format_usage |= ResourceFormatUsageFlags::UAV_OP_TYPED_STORE;
-					ASSERT(supported_format_usage & ResourceFormatUsageFlags::UAV);
-				}
-
-				if (d3d_support.Support2 & D3D12_FORMAT_SUPPORT2_TILED)
-				{
-					supported_format_usage |= ResourceFormatUsageFlags::TILED;
-				}
-
-				if (d3d_support.Support1 & D3D12_FORMAT_SUPPORT1_DISPLAY)
-				{
-					supported_format_usage |= ResourceFormatUsageFlags::DISPLAYABLE;
-				}
-
-				if (d3d_support.Support1 & D3D12_FORMAT_SUPPORT1_BLENDABLE)
-				{
-					supported_format_usage |= ResourceFormatUsageFlags::FRAMEBUFFER_BLEND_COLOR;
-				}
-
-				if (d3d_support.Support1 & D3D12_FORMAT_SUPPORT1_BUFFER)
-				{
-					supported_format_usage |= ResourceFormatUsageFlags::BUFFER;
-				}
-
-				if (d3d_support.Support1 & D3D12_FORMAT_SUPPORT1_IA_VERTEX_BUFFER)
-				{
-					supported_format_usage |= ResourceFormatUsageFlags::IA_VERTEX_BUFFER;
-				}
-
-				if (d3d_support.Support1 & D3D12_FORMAT_SUPPORT1_IA_INDEX_BUFFER)
-				{
-					supported_format_usage |= ResourceFormatUsageFlags::IA_INDEX_BUFFER;
-				}
-
-				if (d3d_support.Support1 & D3D12_FORMAT_SUPPORT1_SO_BUFFER)
-				{
-					supported_format_usage |= ResourceFormatUsageFlags::STREAM_OUT_BUFFER;
-				}
-
-				ASSERT_N_EQUAL(supported_format_usage, ResourceFormatUsageFlags::FORMAT_UNSUPPORTED);
-			}
-		})*/
-}
-
-D3D12_FEATURE_DATA_FORMAT_SUPPORT Earendil::D3D12GAL::D3D12GALService::GetD3DFormatSupport(Earendil::Graphics::ResourceFormat Format) const
-{
-	ASSERT_N_EQUAL(D3D12Device, nullptr);
-
-	const Earendil::Graphics::ResourceFormatInfo format_info{ GetFormatInfo(Format) };
-	ASSERT(format_info.IsSupported());
-	const Earendil::Graphics::ResourceFormatInfo::SupportInfo support_info{ format_info.GetSupportInfo().value()};
-	const DXGI_FORMAT dxgi_format{ static_cast<DXGI_FORMAT>(support_info.PlatformAPIFormat) };
-
-	D3D12_FEATURE_DATA_FORMAT_SUPPORT format_support{
-		.Format = dxgi_format
-	};
-
-	// D3D12_FEATURE_FORMAT_INFO feature enum also exists, it only allows to get the number of planes
-	if (FAILED(D3D12Device->GetD3D12Device()->CheckFeatureSupport(D3D12_FEATURE_FORMAT_SUPPORT, &format_support, sizeof(format_support))))
-	{
-		LOG_ERROR_BREAK(::D3D12GAL::D3D12GAL_LOGGER, "Could not check feature support for format {} : '{}'.", format_info.GetName(), Earendil::Windows::GetLastErrorCodeString());
-		return format_support;
-	}
-
-	return format_support;
 }
 
 D3D12_FEATURE_DATA_FORMAT_SUPPORT Earendil::D3D12GAL::D3D12GALService::GetD3DFormatSupport(DXGI_FORMAT Format)

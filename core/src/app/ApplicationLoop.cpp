@@ -40,6 +40,13 @@ EARENDIL_API void Earendil::App::ApplicationLoop::OnApplicationLoopInitialize()
 		LOG_INFO(EARENDIL_LOGGER, "Chosen graphics API : {}.", GAL->GetAPIName());
 
 		GAL->Setup(true);
+
+		if (Earendil::App::WindowHandle window{ GetPlatformApplication().GetWindowHandle() })
+		{
+			bool window_set{ GAL->SetWindow(window) };
+			ASSERT(window_set);
+		}
+
 		// Print found graphics devices infos
 		for (std::size_t i{ 0 }; i < GAL->GetGraphicsDevicesCount(); ++i)
 		{
@@ -51,7 +58,7 @@ EARENDIL_API void Earendil::App::ApplicationLoop::OnApplicationLoopInitialize()
 
 		Earendil::Graphics::SwapChainCreationSettings Settings
 		{
-			.BufferSettings = { 1024, 1024, 2, Earendil::Graphics::ResourceFormat::R32G32B32A32 },
+			.BufferSettings = { 1024, 1024, 2, Earendil::Graphics::ResourceFormat::R8G8B8A8, Earendil::Graphics::ValueTypeFlags::UNORM },
 			.Windowed = true,
 			.Scaling = Earendil::Graphics::SwapChainScalingMode::NO_STRETCH,
 			.PresentType = Earendil::Graphics::SwapChainPresentType::SWAP_FLIP_PERSIST_BACK,
@@ -92,4 +99,9 @@ EARENDIL_API void Earendil::App::ApplicationLoop::OnApplicationLoopDeinitialize(
 	{
 		GAL->Deinitialize();
 	}
+}
+
+Earendil::App::IPlatformApplication& Earendil::App::ApplicationLoop::GetPlatformApplication() const
+{
+	return PlatformApp;
 }

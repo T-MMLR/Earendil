@@ -23,7 +23,7 @@ Earendil::D3D12GAL::D3D12Queue::D3D12Queue(Earendil::D3D12GAL::D3D12QueueType Ty
 		return;
 	}
 
-#if EARENDIL_DEBUG
+#if defined(EARENDIL_DEBUG)
 	if (DebugName.has_value())
 	{
 		std::wstring wide_string{ DebugName.value().begin(), DebugName.value().end() };
