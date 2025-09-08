@@ -1,4 +1,4 @@
-#include <cstdlib.h> // EXIT_SUCCESS
+#include <cstdlib> // EXIT_SUCCESS
 
 int main(int argc, char *argv[])
 {
