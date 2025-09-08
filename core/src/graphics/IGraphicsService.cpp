@@ -13,7 +13,7 @@ Earendil::Graphics::IGraphicsService::IGraphicsService()
 	std::size_t insertions_count{ 0 };
 #define DEFINE_FORMAT_INFO(EnumValue, NumComponents, TypeCompatibility) do { ResourceFormats[static_cast<std::size_t>(EnumValue)] = std::move(ResourceFormatInfo((EnumValue), STRINGIFY(EnumValue), (NumComponents), (TypeCompatibility))); insertions_count++; } while(0)
 #else
-#define DEFINE_FORMAT_INFO(EnumValue, NumComponents, TypeCompatibility) ResourceFormats[static_cast<std::size_t>(EnumValue)] = std::move(ResourceFormatInfo((EnumValue), STRINGIFY(EnumValue), (NumComponents), (TypeCompatibility))
+#define DEFINE_FORMAT_INFO(EnumValue, NumComponents, TypeCompatibility) ResourceFormats[static_cast<std::size_t>(EnumValue)] = std::move(ResourceFormatInfo((EnumValue), STRINGIFY(EnumValue), (NumComponents), (TypeCompatibility)))
 #endif
 
 	DEFINE_FORMAT_INFO(ResourceFormat::R4G4, 2, ValueTypeFlags::UNORM);
