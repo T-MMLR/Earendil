@@ -547,7 +547,7 @@ void Earendil::D3D12GAL::D3D12GALService::InitializeAgilitySDK()
 	// A device factory is always created with the default settings, even after ApplyToGlobalState is called.
 	// We have to manually initialize from the global state.
 	// If the redist SDK version doesn't support it, this call returns D3D12_ERROR_INVALID_REDIST.
-	HRESULT hr = DeviceFactory->InitializeFromGlobalState();
+	HRESULT hr{ DeviceFactory->InitializeFromGlobalState() };
 
 	if (hr == D3D12_ERROR_INVALID_REDIST)
 	{
@@ -565,7 +565,7 @@ void Earendil::D3D12GAL::D3D12GALService::InitializeAgilitySDK()
 	// Here, before device creation, we can set flags, of enum type D3D12_DEVICE_FACTORY_FLAGS.
 	// It doesn't affect already created devices.
 	// DeviceFactory->SetFlags()
-	// This is mostly to handle what to do if another device has already been created and the driver doesn't support independant devices
+	// This is mostly to handle what to do if another device has already been created and the driver doesn't support independent devices
 	// (only singletons like in the old D3D12CreateDevice API).
 
 	// Now we're ready to create the D3D12 device
@@ -586,6 +586,7 @@ void Earendil::D3D12GAL::D3D12GALService::InitializeDebugLayer()
 		if (SUCCEEDED(D3D12GetDebugInterface(IID_PPV_ARGS(debug_controller.GetAddressOf()))))
 		{
 			// It must be called before the D3D12 device is created, otherwise the D3D12 device will be removed
+			ASSERT_EQUAL(D3D12Device, nullptr);
 			debug_controller->EnableDebugLayer();
 
 			ComPtr<ID3D12Debug1> debug_controller_1{ nullptr };

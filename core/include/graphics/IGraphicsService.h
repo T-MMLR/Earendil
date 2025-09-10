@@ -114,7 +114,7 @@ namespace Earendil::Graphics
 		}
 
 	protected:
-		EARENDIL_API void SetFormatSupport(Earendil::Graphics::ResourceFormat Format, Earendil::Graphics::ResourceFormatInfo::SupportInfo SupportInfo);
+		EARENDIL_API void SetFormatSupport(Earendil::Graphics::ResourceFormat Format, const Earendil::Graphics::ResourceFormatInfo::SupportInfo& SupportInfo);
 		EARENDIL_API void ResetAllFormatSupports();
 	private:
 		/**

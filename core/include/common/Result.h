@@ -7,6 +7,7 @@
 #include <optional> // std::optional
 #include <utility> // std::move, std::in_place_index
 #include <cstddef> // std::size_t
+#include <functional> // std::invoke, std::function
 
 #include <iostream> // std::cout
 
@@ -66,6 +67,22 @@ namespace Earendil
 		[[nodiscard]] constexpr inline ErrorT ErrorValue() const & { return std::get<Error<ErrorT>>(Variant).Value; }
 		[[nodiscard]] constexpr inline ValidT&& ValidValue()&& { return std::move(std::get<Valid<ValidT>>(std::move(Variant)).Value); }
 		[[nodiscard]] constexpr inline ErrorT&& ErrorValue()&& { return std::move(std::get<Error<ErrorT>>(std::move(Variant)).Value); }
+		[[nodiscard]]  inline Result<ValidT, ErrorT>& ThenIfError(std::function<void(const ErrorT&)> Func) const
+		{
+			if (IsError())
+			{
+				std::invoke(Func, std::get<Error<ErrorT>>(Variant).Value);
+			}
+			return *this;
+		}
+		[[nodiscard]] inline Result<ValidT, ErrorT>& ThenIfValid(std::function<void(const ValidT&)> Func) const
+		{
+			if (IsValid())
+			{
+				std::invoke(Func, std::get<Error<ValidT>>(Variant).Value);
+			}
+			return *this;
+		}
 	};
 
 	template<typename ErrorT>
@@ -84,6 +101,14 @@ namespace Earendil
 		constexpr inline bool IsError() const { return !IsValid(); }
 		[[nodiscard]] constexpr inline ErrorT ErrorValue() const &{ return Optional.value().Value; }
 		[[nodiscard]] constexpr inline ErrorT&& ErrorValue() const &&{ return std::move(Optional.value().Value); }
+		inline EmptyResult<ErrorT>& ThenIfError(std::function<void(const ErrorT&)> Func) const
+		{
+			if (IsError())
+			{
+				std::invoke(Func, Optional.value());
+			}
+			return *this; 
+		}
 	};
 }
 

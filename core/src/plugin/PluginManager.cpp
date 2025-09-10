@@ -17,19 +17,17 @@ namespace Earendil
 
 	void Plugin::PluginManager::DiscoverAllPlugins()
 	{
-		const std::string platform_library_extension{ PlatformGetLibraryExtension() };
-		for (const auto &entry : std::filesystem::directory_iterator("./plugins/"))
+		std::filesystem::path plugin_search_path{ PLUGINS_DEFAULT_DIRECTORY };
+		if (!std::filesystem::is_directory(plugin_search_path))
 		{
-			if (entry.path().has_extension() && !platform_library_extension.empty())
-			{
-				auto ext{ entry.path().extension() };
-				if (ext.string() == platform_library_extension)
-				{
-					// TODO : log error
-					std::ignore = RegisterPluginByPath(entry.path().string());
-				}
-			}
-			else if (platform_library_extension.empty())
+			// TODO : log error
+			return;
+		}
+
+		const std::string platform_library_extension{ PlatformGetLibraryExtension() };
+		for (const auto& entry : std::filesystem::directory_iterator(plugin_search_path))
+		{
+			if (IsPluginFile(entry.path()))
 			{
 				// TODO : log error
 				std::ignore = RegisterPluginByPath(entry.path().string());
@@ -189,6 +187,26 @@ namespace Earendil
 		// Clear plugin map, calling the destructor on each PluginDescriptor object. Because they all have their PluginInstance
 		// set to nullptr, the destructor won't be called on the IPlugin field.
 		Plugins.clear();
+	}
+
+	bool Plugin::PluginManager::IsPluginFile(const std::filesystem::path& CandidatePath) const
+	{
+		const std::string platform_library_extension{ PlatformGetLibraryExtension() };
+		// An platform library extension is provided
+		if (CandidatePath.has_extension() && !platform_library_extension.empty())
+		{
+			std::filesystem::path ext{ CandidatePath.extension() };
+			if (ext.string() == platform_library_extension)
+			{
+				return true;
+			}
+		}
+		// No platform library extension
+		else if (platform_library_extension.empty())
+		{
+			return true;
+		}
+		return false;
 	}
 
 }

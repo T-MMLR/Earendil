@@ -1,6 +1,8 @@
 #include <graphics/GraphicsDeviceFeature.h>
 
-void Earendil::Graphics::GraphicsDeviceFeatures::Reset()
+using namespace Earendil::Graphics;
+
+void GraphicsDeviceFeatures::Reset()
 {
 	HardwareNodeCount.Reset();
 	SupportsDoubleFloat.Reset();

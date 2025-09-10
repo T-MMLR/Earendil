@@ -13,6 +13,7 @@
 #include <string> // std::string
 #include <string_view> // std::string_view
 #include <cstdint> // int8_t
+#include <filesystem> // std::filesystem::path
 
 namespace Earendil::Plugin
 {
@@ -42,11 +43,14 @@ namespace Earendil::Plugin
 		[[nodiscard]] EARENDIL_API EmptyResult<std::string_view> RegisterPluginByPath(const std::string& PluginPath);
 		[[nodiscard]] EARENDIL_API EmptyResult<std::string_view> RegisterPluginByName(const std::string& PluginName);
 		[[nodiscard]] EARENDIL_API PluginState GetPluginState(const std::string& PluginName) const;
-		[[nodiscard]] EARENDIL_API const PluginDescriptor* GetPluginByName(const std::string &PluginName) const;
-		[[nodiscard]] EARENDIL_API PluginDescriptor* GetPluginByName(const std::string &PluginName);
-		[[nodiscard]] EARENDIL_API Earendil::EmptyResult<std::string_view> LoadPlugin(const std::string &PluginName);
+		[[nodiscard]] EARENDIL_API const PluginDescriptor* GetPluginByName(const std::string& PluginName) const;
+		[[nodiscard]] EARENDIL_API PluginDescriptor* GetPluginByName(const std::string& PluginName);
+		[[nodiscard]] EARENDIL_API Earendil::EmptyResult<std::string_view> LoadPlugin(const std::string& PluginName);
 		[[nodiscard]] EARENDIL_API Earendil::EmptyResult<std::string_view> LoadPlugin(PluginDescriptor& PluginDescriptor);
 		EARENDIL_API void UnloadAllPlugins();
+
+	private:
+		[[nodiscard]] bool IsPluginFile(const std::filesystem::path& CandidatePath) const;
 
 	private:
 		/**
@@ -54,6 +58,8 @@ namespace Earendil::Plugin
 		*/
 		std::unordered_map<std::string, PluginDescriptor> Plugins;
 		std::set<std::string> PluginSearchPaths;
+
+		static constexpr const char* const PLUGINS_DEFAULT_DIRECTORY = "./plugins/";
 	};
 }
 

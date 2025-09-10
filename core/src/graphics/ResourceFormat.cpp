@@ -3,7 +3,9 @@
 #include <common/Asserts.h> // ASSERT, ASSERT_COMPILE_TIME
 #include <common/Logger.h> // LOG_ERROR_BREAK
 
-bool Earendil::Graphics::ResourceFormatInfo::IsSupported() const
+using namespace Earendil::Graphics;
+
+bool ResourceFormatInfo::IsSupported() const
 {
 	if (RuntimeAPIInfo.has_value())
 	{
@@ -15,12 +17,12 @@ bool Earendil::Graphics::ResourceFormatInfo::IsSupported() const
 	}
 }
 
-std::optional<const Earendil::Graphics::ResourceFormatInfo::SupportInfo> Earendil::Graphics::ResourceFormatInfo::GetSupportInfo() const
+std::optional<const ResourceFormatInfo::SupportInfo> ResourceFormatInfo::GetSupportInfo() const
 {
 	return RuntimeAPIInfo;
 }
 
-void Earendil::Graphics::ResourceFormatInfo::SetSupportInfo(const SupportInfo& SupportInfo)
+void ResourceFormatInfo::SetSupportInfo(const ResourceFormatInfo::SupportInfo& SupportInfo)
 {
 	ASSERT(!IsSupported());
 	RuntimeAPIInfo = SupportInfo;
@@ -42,16 +44,16 @@ void Earendil::Graphics::ResourceFormatInfo::SetSupportInfo(const SupportInfo& S
 #endif
 }
 
-void Earendil::Graphics::ResourceFormatInfo::ResetSupportInfo()
+void ResourceFormatInfo::ResetSupportInfo()
 {
 	RuntimeAPIInfo.reset();
 }
 
-bool Earendil::Graphics::ResourceFormatInfo::SupportsValueType(ValueTypeFlags ValueType) const
+bool ResourceFormatInfo::SupportsValueType(ValueTypeFlags ValueType) const
 {
 	if (IsSupported())
 	{
-		const Earendil::Graphics::ResourceFormatInfo::SupportInfo support_info{ GetSupportInfo().value() };
+		const ResourceFormatInfo::SupportInfo support_info{ GetSupportInfo().value() };
 		const bool supports = !!(support_info.TypeCompatibility & ValueType);
 		if (supports)
 		{
@@ -62,11 +64,11 @@ bool Earendil::Graphics::ResourceFormatInfo::SupportsValueType(ValueTypeFlags Va
 	return false;
 }
 
-bool Earendil::Graphics::ResourceFormatInfo::SupportsUsage(ValueTypeFlags ValueType, ResourceFormatUsageFlags Usage) const
+bool ResourceFormatInfo::SupportsUsage(ValueTypeFlags ValueType, ResourceFormatUsageFlags Usage) const
 {
 	if (IsSupported())
 	{
-		const Earendil::Graphics::ResourceFormatInfo::SupportInfo support_info{ GetSupportInfo().value() };
+		const ResourceFormatInfo::SupportInfo support_info{ GetSupportInfo().value() };
 		auto support_type{ support_info.PlatformAPIFormatPerValueType.find(ValueType) };
 		if (support_type != support_info.PlatformAPIFormatPerValueType.end())
 		{
@@ -76,11 +78,11 @@ bool Earendil::Graphics::ResourceFormatInfo::SupportsUsage(ValueTypeFlags ValueT
 	return false;
 }
 
-std::optional<std::uint32_t> Earendil::Graphics::ResourceFormatInfo::GetAPIEnumValue(ValueTypeFlags ValueType) const
+std::optional<std::uint32_t> ResourceFormatInfo::GetAPIEnumValue(ValueTypeFlags ValueType) const
 {
 	if (IsSupported())
 	{
-		const Earendil::Graphics::ResourceFormatInfo::SupportInfo support_info{ GetSupportInfo().value() };
+		const ResourceFormatInfo::SupportInfo support_info{ GetSupportInfo().value() };
 		auto support_type{ support_info.PlatformAPIFormatPerValueType.find(ValueType) };
 		if (support_type != support_info.PlatformAPIFormatPerValueType.end())
 		{
@@ -90,7 +92,7 @@ std::optional<std::uint32_t> Earendil::Graphics::ResourceFormatInfo::GetAPIEnumV
 	return std::nullopt;
 }
 
-Earendil::Graphics::ResourceFormatInfo::SupportInfo::SupportInfo(std::uint8_t BytesPerBlock, std::uint8_t BlockSizeX, std::uint8_t BlockSizeY, std::uint8_t BlockSizeZ, const std::map<ValueTypeFlags, std::pair<ResourceFormatUsageFlags, std::uint32_t>>& ValueSupport) : BytesPerBlock{BytesPerBlock}, BlockSizeX{BlockSizeX}, BlockSizeY{BlockSizeY}, BlockSizeZ{BlockSizeZ}, PlatformAPIFormatPerValueType{ ValueSupport }
+ResourceFormatInfo::SupportInfo::SupportInfo(std::uint8_t BytesPerBlock, std::uint8_t BlockSizeX, std::uint8_t BlockSizeY, std::uint8_t BlockSizeZ, const std::map<ValueTypeFlags, std::pair<ResourceFormatUsageFlags, std::uint32_t>>& ValueSupport) : BytesPerBlock{BytesPerBlock}, BlockSizeX{BlockSizeX}, BlockSizeY{BlockSizeY}, BlockSizeZ{BlockSizeZ}, PlatformAPIFormatPerValueType{ ValueSupport }
 {
 	ASSERT(!PlatformAPIFormatPerValueType.empty());
 	for (const auto& [value_type, support] : PlatformAPIFormatPerValueType)

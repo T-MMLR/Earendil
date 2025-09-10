@@ -4,10 +4,10 @@
 
 #include <utility> // std::move
 
-Earendil::Graphics::IGraphicsService::IGraphicsService()
-{
-	using namespace Earendil::Graphics;
+using namespace Earendil::Graphics;
 
+IGraphicsService::IGraphicsService()
+{
 #if defined(EARENDIL_DEBUG)
 	// Debug counter for the number of insertions in the array. Should be equal to the array initial size (Earendil::Graphics::ResourceFormat::NUM)
 	std::size_t insertions_count{ 0 };
@@ -170,25 +170,25 @@ Earendil::Graphics::IGraphicsService::IGraphicsService()
 
 #undef DEFINE_FORMAT_INFO
 	ASSERT_EQUAL_DEBUG(ResourceFormats.size(), insertions_count);
-	ASSERT_EQUAL(ResourceFormats.size(), static_cast<std::size_t>(Earendil::Graphics::ResourceFormat::NUM));
+	ASSERT_EQUAL(ResourceFormats.size(), static_cast<std::size_t>(ResourceFormat::NUM));
 }
 
-const Earendil::Graphics::ResourceFormatInfo& Earendil::Graphics::IGraphicsService::GetFormatInfo(Earendil::Graphics::ResourceFormat Format) const
+const ResourceFormatInfo& IGraphicsService::GetFormatInfo(ResourceFormat Format) const
 {
-	ASSERT(static_cast<std::size_t>(Format) >= 0 && Format < Earendil::Graphics::ResourceFormat::NUM);
+	ASSERT(static_cast<std::size_t>(Format) >= 0 && Format < ResourceFormat::NUM);
 	return ResourceFormats[static_cast<std::size_t>(Format)];
 }
 
-EARENDIL_API void Earendil::Graphics::IGraphicsService::SetFormatSupport(Earendil::Graphics::ResourceFormat Format, Earendil::Graphics::ResourceFormatInfo::SupportInfo SupportInfo)
+EARENDIL_API void IGraphicsService::SetFormatSupport(ResourceFormat Format, const ResourceFormatInfo::SupportInfo& SupportInfo)
 {
-	ASSERT(static_cast<std::size_t>(Format) >= 0 && Format < Earendil::Graphics::ResourceFormat::NUM);
-	Earendil::Graphics::ResourceFormatInfo& Info{ ResourceFormats[static_cast<std::size_t>(Format)] };
+	ASSERT(static_cast<std::size_t>(Format) >= 0 && Format < ResourceFormat::NUM);
+	ResourceFormatInfo& Info{ ResourceFormats[static_cast<std::size_t>(Format)] };
 	// Calling SetFormatSupport on a format that already has support info is forbidden
 	ASSERT(!Info.GetSupportInfo().has_value());
 	Info.SetSupportInfo(SupportInfo);
 }
 
-EARENDIL_API void Earendil::Graphics::IGraphicsService::ResetAllFormatSupports()
+EARENDIL_API void IGraphicsService::ResetAllFormatSupports()
 {
 	for (ResourceFormatInfo& info : ResourceFormats)
 	{
