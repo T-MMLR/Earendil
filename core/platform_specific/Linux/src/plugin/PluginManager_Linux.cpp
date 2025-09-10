@@ -40,6 +40,7 @@ namespace Earendil::Plugin
 			return Error("PluginHandle is nullptr."sv);
 		}
 	}
+
 	EmptyResult<std::string_view> PlatformFreeLibrary(const Plugin::LibraryHandle LibraryHandle)
 	{
 		if (LibraryHandle)
@@ -59,5 +60,10 @@ namespace Earendil::Plugin
 		{
 			return Error("PluginHandle is nullptr."sv);
 		}
+	}
+
+	std::string Earendil::Plugin::PlatformGetLibraryExtension()
+	{
+		return ".so";
 	}
 }
