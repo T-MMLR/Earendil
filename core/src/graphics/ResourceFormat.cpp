@@ -3,18 +3,6 @@
 #include <common/Asserts.h> // ASSERT, ASSERT_COMPILE_TIME
 #include <common/Logger.h> // LOG_ERROR_BREAK
 
-constexpr Earendil::Graphics::ResourceFormatInfo::ResourceFormatInfo(ResourceFormat CorrespondingEnum, std::string_view Name, std::uint8_t NumComponents, [[maybe_unused]] ValueTypeFlags TypeCompatibility)
-	: FormatEnum{CorrespondingEnum}
-	, Name{Name}
-	, NumComponents{NumComponents}
-	, RuntimeAPIInfo{ std::nullopt }
-#if EARENDIL_DEBUG
-	, DebugTypeCompatibility{TypeCompatibility}
-#endif
-{
-	ASSERT(NumComponents > 0);
-}
-
 bool Earendil::Graphics::ResourceFormatInfo::IsSupported() const
 {
 	if (RuntimeAPIInfo.has_value())
@@ -25,21 +13,6 @@ bool Earendil::Graphics::ResourceFormatInfo::IsSupported() const
 	{
 		return false;
 	}
-}
-
-constexpr Earendil::Graphics::ResourceFormat Earendil::Graphics::ResourceFormatInfo::GetResourceFormat() const
-{
-	return FormatEnum;
-}
-
-constexpr const std::string_view Earendil::Graphics::ResourceFormatInfo::GetName() const
-{
-	return Name;
-}
-
-constexpr std::uint8_t Earendil::Graphics::ResourceFormatInfo::GetNumComponents() const
-{
-	return NumComponents;
 }
 
 std::optional<const Earendil::Graphics::ResourceFormatInfo::SupportInfo> Earendil::Graphics::ResourceFormatInfo::GetSupportInfo() const

@@ -5,6 +5,7 @@
 
 #include <common/EarendilExport.h> // EARENDIL_API
 #include <common/Bitflag.h> // ENUM_BITFLAG_OPERATORS_TYPED
+#include <common/Asserts.h> // ASSERT
 
 #include <string_view> // std::string_view
 #include <cstdint> // std::int8_t, std::uint8_t, std::uint16_t, std::size_t
@@ -1359,7 +1360,17 @@ namespace Earendil::Graphics
 		 * @param NumComponents Number of components (channels). Ex: RGBA = 4 components. 0 is invalid (checked at compile time).
 		 * @param TypeCompatibility Compatibility bitflag of the format (flags : ValueTypeFlags enum).
 		 */
-		constexpr ResourceFormatInfo(ResourceFormat CorrespondingEnum, std::string_view Name, std::uint8_t NumComponents, [[maybe_unused]] ValueTypeFlags TypeCompatibility);
+		constexpr ResourceFormatInfo(ResourceFormat CorrespondingEnum, std::string_view Name, std::uint8_t NumComponents, [[maybe_unused]] ValueTypeFlags TypeCompatibility)
+			: FormatEnum{ CorrespondingEnum }
+			, Name{ Name }
+			, NumComponents{ NumComponents }
+			, RuntimeAPIInfo{ std::nullopt }
+#if EARENDIL_DEBUG
+			, DebugTypeCompatibility{ TypeCompatibility }
+#endif
+		{
+			ASSERT(NumComponents > 0);
+		}
 
 		/**
 		 * @brief This function allows to test if the resource format is supported on this platform, with this Graphics Abstraction Layer.
@@ -1369,14 +1380,14 @@ namespace Earendil::Graphics
 
         // Getters
 
-		[[nodiscard]] constexpr ResourceFormat GetResourceFormat() const;
-		[[nodiscard]] constexpr const std::string_view GetName() const;
+        [[nodiscard]] constexpr ResourceFormat GetResourceFormat() const { return FormatEnum; };
+        [[nodiscard]] constexpr const std::string_view GetName() const { return Name; };
 		/**
 		 * @brief Getter for the number of components of the format. RGBA = 4 components.
 		 * This is not in SupportInfo as it shouldn't change per platform or per-API.
 		 * @return The number of components/channels.
 		 */
-		[[nodiscard]] constexpr std::uint8_t GetNumComponents() const;
+        [[nodiscard]] constexpr std::uint8_t GetNumComponents() const { return NumComponents; };
 
 		// Per API support methods
 
