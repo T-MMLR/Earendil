@@ -64,7 +64,7 @@ namespace Earendil::Plugin
 		}
 	}
 
-	std::string Earendil::Plugin::PlatformGetLibraryExtension()
+	std::string PlatformGetLibraryExtension()
 	{
 		return ".dll";
 	}
