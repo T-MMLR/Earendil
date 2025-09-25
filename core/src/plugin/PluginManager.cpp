@@ -2,9 +2,11 @@
 #include <plugin/PluginManager.h>
 #include <common/Asserts.h> // ASSERT_N_EQUAL
 #include <common/Logger.h> // LOG_ERROR_BREAK
+#include <common/GeneratedPlatformDefines.h> // EARENDIL_VERSION
 
 #include <string_view> // std::string_view
 #include <filesystem> // std::filesystem::directory_iterator
+#include <format> // std::format
 
 namespace Earendil
 {
@@ -159,21 +161,26 @@ namespace Earendil
 		return LoadPlugin(*pluginDescriptor);
 	}
 
-	Earendil::EmptyResult<std::string_view> Plugin::PluginManager::LoadPlugin(PluginDescriptor &PluginDescriptor)
+	Earendil::EmptyResult<std::string_view> Plugin::PluginManager::LoadPlugin(PluginDescriptor& Descriptor)
 	{
-		if (PluginDescriptor.PluginInstance)
+		if (Descriptor.PluginInstance)
 		{
 			return Earendil::Error("Plugin already loaded."sv);
 		}
 
-		Earendil::Plugin::IPlugin *pluginInstance = PluginDescriptor.PluginCreateFunction();
-		if (!pluginInstance)
+		if (!Descriptor.IsVersionCompatible())
+		{
+			return Earendil::Error(std::string_view{ std::format("Plugin compiled version {} not compatible with current version {}."sv, Descriptor.GetPluginCompatibilityVersion(), EARENDIL_VERSION) });
+		}
+
+		Earendil::Plugin::IPlugin *const plugin_instance{ Descriptor.PluginCreateFunction() };
+		if (!plugin_instance)
 		{
 			return Earendil::Error("Could not create plugin instance using factory function."sv);
 		}
 
-		PluginDescriptor.PluginInstance = pluginInstance;
-		PluginDescriptor.PluginInstance->OnLoad();
+		Descriptor.PluginInstance = plugin_instance;
+		Descriptor.PluginInstance->OnLoad();
 		return Earendil::EmptyResult<std::string_view>{};
 	}
 
