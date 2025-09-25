@@ -22,7 +22,9 @@ namespace Earendil::Graphics
 	class IGraphicsOutputDevice;
 
 	/**
-	 * For D3D, flip model swap chains only support : DXGI_FORMAT_R16G16B16A16_FLOAT, DXGI_FORMAT_B8G8R8A8_UNORM, DXGI_FORMAT_R8G8B8A8_UNORM, DXGI_FORMAT_R10G10B10A2_UNORM
+	 * For D3D, flip model swap chains only support : DXGI_FORMAT_R16G16B16A16_FLOAT, DXGI_FORMAT_B8G8R8A8_UNORM, DXGI_FORMAT_R8G8B8A8_UNORM, DXGI_FORMAT_R10G10B10A2_UNORM*
+	 * 
+	 * Useful resource for Vulkan : https://www.intel.com/content/dam/develop/external/us/en/documents/api-without-secrets-introduction-to-vulkan-part-2-623623.pdf
 	 */
 	enum class SwapChainPresentType
 	{
@@ -37,29 +39,32 @@ namespace Earendil::Graphics
 		 * This may not be the most efficient bit-block transfer on most platforms.
 		 * This will ensure that all backbuffers will be presented in order.
 		 * HDR content will be clipped to [0 ; 1] SDR.
+		 * 
+		 * Vulkan
 		 */
 		SWAP_BITBLT_PERSIST_BACK,
 		/**
 		 * @brief Flip models are not compatible with multisampled backbuffers, and are generally more
 		 * efficient to Present than bit-block equivalents.
-		 * Flip models will correctly display HDR if posible.
+		 * Flip models will correctly display HDR if possible.
 		 * Displays first and discard all backbuffer content after Present (even if multiple backbuffers).
+		 * It basically ignores all other queued images.
 		 *
 		 * D3D12 : equivalent to DXGI_SWAP_EFFECT_FLIP_DISCARD
-		 * Vulkan : equivalent to VK_PRESENT_MODE_IMMEDIATE_KHR (doesn't wait for vblank, may introduce tearing)
+		 * Vulkan : equivalent to VK_PRESENT_MODE_IMMEDIATE_KHR (doesn't wait for vblank, presents immediately, may introduce tearing)
 		 */
 		SWAP_FLIP_DISCARD_BACK,
 		/**
 		 * @brief Flip models are not compatible with multisampled backbuffers, and are generally more
 		 * efficient to Present than bit-block equivalents.
-		 * Flip models will correctly display HDR if posible.
+		 * Flip models will correctly display HDR if possible.
 		 * 
-		 * Displays backbuffers in order.
+		 * Displays backbuffers in order. Will wait if try to present new image and all backbuffers are in use.
 		 * 
 		 * 
 		 * D3D12 : equivalent to DXGI_SWAP_EFFECT_FLIP_SEQUENTIAL
 		 * Vulkan : equivalent to VK_PRESENT_MODE_FIFO_KHR (waits for vblank, draws backbuffer in order)
-		 * VK_PRESENT_MODE_MAILBOX_KHR (waits for vblank, may drop frames to draw the latest backbuffer entry)
+		 * VK_PRESENT_MODE_MAILBOX_KHR (waits for vblank, may drop frames to draw the latest backbuffer entry, no tearing)
 		 */
 		SWAP_FLIP_PERSIST_BACK
 	};

@@ -28,7 +28,7 @@ namespace Earendil::Plugin
 		*/
 		REGISTERED,
 		/**
-		 * @brief The plugin is found, registered and loaded in the plugin manager.
+		 * @brief The plugin is found, registered and loaded in the plugin manager, the plugin class instance has been created. OnLoad has been called on the plugin instance.
 		*/
 		LOADED,
 	};
@@ -60,6 +60,8 @@ namespace Earendil::Plugin
 		std::set<std::string> PluginSearchPaths;
 
 		static constexpr const char* const PLUGINS_DEFAULT_DIRECTORY = "./plugins/";
+
+		static inline const char* const PLUGIN_MANAGER_LOGGER{ "LogPlugins" };
 	};
 }
 

@@ -1,6 +1,7 @@
 #include <common/Result.h>
 #include <plugin/PluginManager.h>
 #include <common/Asserts.h> // ASSERT_N_EQUAL
+#include <common/Logger.h> // LOG_ERROR_BREAK
 
 #include <string_view> // std::string_view
 #include <filesystem> // std::filesystem::directory_iterator
@@ -20,7 +21,7 @@ namespace Earendil
 		std::filesystem::path plugin_search_path{ PLUGINS_DEFAULT_DIRECTORY };
 		if (!std::filesystem::is_directory(plugin_search_path))
 		{
-			// TODO : log error
+			LOG_ERROR_BREAK(PLUGIN_MANAGER_LOGGER, "The plugin search path '{}' is not a directory.", plugin_search_path.string());
 			return;
 		}
 
@@ -29,9 +30,18 @@ namespace Earendil
 		{
 			if (IsPluginFile(entry.path()))
 			{
-				// TODO : log error
-				std::ignore = RegisterPluginByPath(entry.path().string());
+				EmptyResult<std::string_view> result{ RegisterPluginByPath(entry.path().string()) };
+				if (result.IsError())
+				{
+					LOG_ERROR_BREAK(PLUGIN_MANAGER_LOGGER, "Plugin at path '{}' could not be registered : '{}'.", entry.path().string(), result.ErrorValue());
+				}
 			}
+#if defined(EARENDIL_DEBUG)
+			else
+			{
+				LOG_WARN(PLUGIN_MANAGER_LOGGER, "Found non plugin file in plugin search path : '{}'.", entry.path().string());
+			}
+#endif
 		}
 		// TODO : implement and handle plugins that need auto-register and those that need to be loaded manually, use PluginSearchPaths
 	}
@@ -39,15 +49,15 @@ namespace Earendil
 	EmptyResult<std::string_view> Plugin::PluginManager::RegisterPluginByPath(const std::string& PluginPath)
 	{
 		// TODO : ensure that plugin isn't already loaded
-		const Result<Plugin::LibraryHandle, std::string_view> pluginResult = PlatformLoadLibrary(PluginPath);
-		if (pluginResult.IsError())
+		const Result<Plugin::LibraryHandle, std::string_view> plugin_result = PlatformLoadLibrary(PluginPath);
+		if (plugin_result.IsError())
 		{
 			// TODO : handle error
 			return Earendil::Error("Could not create register plugin."sv);
 		}
 		else
 		{
-			Plugin::LibraryHandle loadedPluginHandle = pluginResult.ValidValue();
+			Plugin::LibraryHandle loadedPluginHandle = plugin_result.ValidValue();
 			ASSERT_N_EQUAL(loadedPluginHandle, nullptr);
 			const Result<Plugin::LibrarySymbolHandle, std::string_view> getNameSymbolResult = PlatformFindLibrarySymbol(loadedPluginHandle, EARENDIL_PLUGIN_SYMBOL_GET_NAME_STR);
 			if (getNameSymbolResult.IsError())
@@ -106,7 +116,9 @@ namespace Earendil
 		}
 
 		ASSERT_N_EQUAL(plugin_descriptor->PluginPlatformHandle, nullptr);
-		if (plugin_descriptor->PluginInstance)
+
+		// This corresponds to the plugin instance being created and OnLoad having being called
+		if (plugin_descriptor->IsLoaded())
 		{
 			return Plugin::PluginState::LOADED;
 		}
@@ -167,21 +179,24 @@ namespace Earendil
 
 	void Plugin::PluginManager::UnloadAllPlugins()
 	{
-		for (auto &[PluginUniqueName, PluginDescriptor] : Plugins)
+		for (auto &[plugin_unique_name, plugin_descriptor] : Plugins)
 		{
-			if (PluginDescriptor.PluginInstance)
+			if (plugin_descriptor.PluginInstance)
 			{
-				PluginDescriptor.PluginInstance->OnUnload();
+				plugin_descriptor.PluginInstance->OnUnload();
 				// Manually set the unique_ptr to nullptr so that the allocated memory is freed.
 				// After PlatformFreeLibrary has been called, the plugin's library has been unloaded from the memory space,
 				// which means that when calling Plugins.clear(), we need to make sure that IPlugin's overloaded destructor won't
 				// be called afterwards.
-				delete PluginDescriptor.PluginInstance;
-				PluginDescriptor.PluginInstance = nullptr;
+				delete plugin_descriptor.PluginInstance;
+				plugin_descriptor.PluginInstance = nullptr;
 
-				ASSERT_N_EQUAL(PluginDescriptor.PluginPlatformHandle, nullptr);
-				std::ignore = PlatformFreeLibrary(PluginDescriptor.PluginPlatformHandle);
-				// TODO : handle result
+				ASSERT_N_EQUAL(plugin_descriptor.PluginPlatformHandle, nullptr);
+				EmptyResult<std::string_view> result{ PlatformFreeLibrary(plugin_descriptor.PluginPlatformHandle) };
+				if (result.IsError())
+				{
+					LOG_ERROR_BREAK(PLUGIN_MANAGER_LOGGER, "Plugin '{}''s library file could not be freed : '{}'.", plugin_unique_name, result.ErrorValue());
+				}
 			}
 		}
 		// Clear plugin map, calling the destructor on each PluginDescriptor object. Because they all have their PluginInstance

@@ -1365,7 +1365,7 @@ namespace Earendil::Graphics
 			, Name{ Name }
 			, NumComponents{ NumComponents }
 			, RuntimeAPIInfo{ std::nullopt }
-#if EARENDIL_DEBUG
+#if defined(EARENDIL_DEBUG)
 			, DebugTypeCompatibility{ TypeCompatibility }
 #endif
 		{
