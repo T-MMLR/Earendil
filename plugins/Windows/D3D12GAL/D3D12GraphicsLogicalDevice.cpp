@@ -1,9 +1,18 @@
 #include "D3D12GraphicsLogicalDevice.h"
 
 #include <common/Asserts.h> // ASSERT_N_EQUAL
-#include "DXGI/DXGIGraphicsDevice.h" // DXGIGraphicsDevice
+#include <common/Logger.h> // LOG_ERROR_BREAK, LOG_WARN, LOG_ERROR, LOG_INFO
+#include <common/Utils_Windows.h> // GetLastErrorCodeString
 
-Earendil::D3D12GAL::D3D12GraphicsLogicalDevice::D3D12GraphicsLogicalDevice(Microsoft::WRL::ComPtr<ID3D12Device> D3D12Device, DXGIGraphicsDevice &GraphicsDevice) : D3D12Device{ D3D12Device }, GraphicsDevice{ GraphicsDevice }
+#include "DXGI/DXGIGraphicsDevice.h" // DXGIGraphicsDevice
+#include "DXGI/DXGIConstants.h" // Earendil::D3D12GAL::DXGIConstants namespace
+
+#include <cstdlib> // std::malloc, std::free
+#include <d3d12sdklayers.h> // ID3D12InfoQueue, D3D12_MESSAGE, D3D12_MESSAGE_SEVERITY
+
+using namespace Microsoft::WRL;
+
+Earendil::D3D12GAL::D3D12GraphicsLogicalDevice::D3D12GraphicsLogicalDevice(ComPtr<ID3D12Device> D3D12Device, DXGIGraphicsDevice &GraphicsDevice) : D3D12Device{ D3D12Device }, GraphicsDevice{ GraphicsDevice }
 {
 	ASSERT_N_EQUAL(D3D12Device, nullptr);
 
@@ -12,12 +21,18 @@ Earendil::D3D12GAL::D3D12GraphicsLogicalDevice::D3D12GraphicsLogicalDevice(Micro
 	this->DirectQueue = std::make_unique<Earendil::D3D12GAL::D3D12Queue>(D3D12QueueType::DIRECT, *this);
 }
 
-Earendil::Graphics::IGraphicsDevice &Earendil::D3D12GAL::D3D12GraphicsLogicalDevice::GetUnderlyingGraphicsDevice() const
+Earendil::D3D12GAL::D3D12GraphicsLogicalDevice::~D3D12GraphicsLogicalDevice()
+{
+	ASSERT_N_EQUAL(D3D12Device, nullptr);
+	LogDebugStoredMessages();
+}
+
+Earendil::Graphics::IGraphicsDevice& Earendil::D3D12GAL::D3D12GraphicsLogicalDevice::GetUnderlyingGraphicsDevice() const
 {
 	return GraphicsDevice;
 }
 
-Microsoft::WRL::ComPtr<ID3D12Device> Earendil::D3D12GAL::D3D12GraphicsLogicalDevice::GetD3D12Device() const
+ComPtr<ID3D12Device> Earendil::D3D12GAL::D3D12GraphicsLogicalDevice::GetD3D12Device() const
 {
 	return D3D12Device;
 }
@@ -49,5 +64,78 @@ Earendil::D3D12GAL::D3D12Queue& Earendil::D3D12GAL::D3D12GraphicsLogicalDevice::
 		return GetDirectQueue();
 	default:
 		UNREACHEABLE();
+	}
+}
+
+void Earendil::D3D12GAL::D3D12GraphicsLogicalDevice::LogDebugStoredMessages() const
+{
+	ASSERT_N_EQUAL(D3D12Device, nullptr);
+
+	ComPtr<ID3D12InfoQueue> info_queue{ nullptr };
+	if (SUCCEEDED(D3D12Device->QueryInterface(IID_PPV_ARGS(info_queue.GetAddressOf()))))
+	{
+		D3D12_MESSAGE *message{ nullptr };
+		SIZE_T message_size{ 0 };
+
+		const UINT64 num_messages{ info_queue->GetNumStoredMessagesAllowedByRetrievalFilter() };
+		for (UINT64 message_index{ 0 }; message_index < num_messages; ++message_index)
+		{
+			SIZE_T new_message_size{ 0 };
+
+			// Obtain the size first
+			if (FAILED(info_queue->GetMessage(message_index, nullptr, &new_message_size)))
+			{
+				LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "ID3D12InfoQueue::GetMessage failed to get message size (index {}) : '{}'.", message_index, Earendil::Windows::GetLastErrorCodeString());
+			}
+
+			if (new_message_size > message_size || !message)
+			{
+				std::free(message);
+				message = nullptr;
+				message_size = 0;
+
+				message = static_cast<D3D12_MESSAGE*>(std::malloc(new_message_size));
+				message_size = new_message_size;
+			}
+			
+			// Then get the message's content
+			if (SUCCEEDED(info_queue->GetMessage(message_index, message, &new_message_size)))
+			{
+				ASSERT_N_EQUAL(message, nullptr);
+				switch (message->Severity)
+				{
+				case D3D12_MESSAGE_SEVERITY_CORRUPTION:
+				case D3D12_MESSAGE_SEVERITY_ERROR:
+					LOG_ERROR(DXGIConstants::DXGI_LOGGER, "[D3D DEBUG MESSAGE {}] {}", message_index, message->pDescription);
+					break;
+				case D3D12_MESSAGE_SEVERITY_WARNING:
+					LOG_WARN(DXGIConstants::DXGI_LOGGER, "[D3D DEBUG MESSAGE {}] {}", message_index, message->pDescription);
+					break;
+				case D3D12_MESSAGE_SEVERITY_INFO:
+				case D3D12_MESSAGE_SEVERITY_MESSAGE:
+				default:
+					LOG_INFO(DXGIConstants::DXGI_LOGGER, "[D3D DEBUG MESSAGE {}] {}", message_index, message->pDescription);
+					break;
+				}
+			}
+			else
+			{
+				LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "ID3D12InfoQueue::GetMessage failed to get message content (index {}) : '{}'.", message_index, Earendil::Windows::GetLastErrorCodeString());
+			}
+			ASSERT_EQUAL(new_message_size, message_size);
+		}
+
+		if (message)
+		{
+			std::free(message);
+			message = nullptr;
+			message_size = 0;
+		}
+
+		info_queue->ClearStoredMessages();
+	}
+	else
+	{
+
 	}
 }

@@ -21,6 +21,7 @@ namespace Earendil::D3D12GAL
 	{
 	public:
 		explicit D3D12GraphicsLogicalDevice(Microsoft::WRL::ComPtr<ID3D12Device> D3D12Device, DXGIGraphicsDevice &GraphicsDevice);
+		~D3D12GraphicsLogicalDevice() override;
 
 		// Inherited via IGraphicsLogicalDevice
 		[[nodiscard]] Earendil::Graphics::IGraphicsDevice& GetUnderlyingGraphicsDevice() const override;
@@ -30,6 +31,9 @@ namespace Earendil::D3D12GAL
 		[[nodiscard]] Earendil::D3D12GAL::D3D12Queue& GetComputeQueue() const;
 		[[nodiscard]] Earendil::D3D12GAL::D3D12Queue& GetDirectQueue() const;
 		[[nodiscard]] Earendil::D3D12GAL::D3D12Queue& GetQueue(Earendil::D3D12GAL::D3D12QueueType Type) const;
+
+		void LogDebugStoredMessages() const;
+
 	private:
 		/**
 		 * The underlying D3D12 device.

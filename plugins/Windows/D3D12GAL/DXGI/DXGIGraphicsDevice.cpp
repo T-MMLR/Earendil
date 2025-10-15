@@ -2,7 +2,7 @@
 #include "DXGIOutputDevice.h" // DXGIOutputDevice
 #include "DXGIVersion.h" // DXGI_MAX_VERSION
 #include "DXGIConstants.h" // Earendil::D3D12GAL::DXGIConstants namespace
-#include <common/Utils_Windows.h> // WCharStrToString
+#include <common/Utils_Windows.h> // WCharStrToString, GetLastErrorCodeString
 #include <common/Asserts.h> // ASSERT_N_EQUAL
 #include <common/Logger.h> // LOG_DEBUG, LOG_ERROR_BREAK
 #include <stringapiset.h> // WideCharToMultiByte
@@ -12,7 +12,7 @@
 
 #include <directx/dxcore.h>
 
-// This comes from the DirectX-Headers package
+// This also comes from the DirectX-Headers package
 #include <directx/d3dx12.h> // CD3DX12FeatureSupport. This class requires the stdlib. If this is not wanted, disable its definition by defining D3DX12_NO_CHECK_FEATURE_SUPPORT_CLASS
 #include <array> // std::array
 #include <optional> // std::optional
@@ -269,6 +269,9 @@ void Earendil::D3D12GAL::DXGIGraphicsDevice::InitializeOutputDevices()
 void Earendil::D3D12GAL::DXGIGraphicsDevice::InitializeVendorAndLUID()
 {
 	ASSERT_N_EQUAL(Adapter, nullptr);
+	// Check that this method was only called once for this instance
+	ASSERT_EQUAL(KnownVendorId, Earendil::Graphics::GraphicsDeviceVendor::UNKNOWN);
+	ASSERT_EQUAL(LUID, Earendil::Graphics::INVALID_LUID);
 
 	using namespace Earendil::Graphics;
 	using namespace Earendil::D3D12GAL::DXGIConstants;

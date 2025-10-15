@@ -199,7 +199,7 @@ void Earendil::App::WindowsApplication::Run()
 
     const HWND window_hwnd{ ::CreateWindow(
         window_class.lpszClassName,
-        "Test window ",
+        "Earendil",
         window_style,
         CW_USEDEFAULT,
         CW_USEDEFAULT,

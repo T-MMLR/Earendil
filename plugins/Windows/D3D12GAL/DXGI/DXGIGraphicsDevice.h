@@ -55,7 +55,7 @@ namespace Earendil::D3D12GAL
 		 */
 		void InitializeOutputDevices();
 		/**
-		 * @brief This should be called during initialization (the constructor), just once.
+		 * @brief This should be called during initialization (the constructor), just once per graphics device instance.
 		 * Initializes KnownVendorId and LUID.
 		 */
 		void InitializeVendorAndLUID();
