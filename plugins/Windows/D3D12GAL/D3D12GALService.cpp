@@ -550,14 +550,44 @@ void Earendil::D3D12GAL::D3D12GALService::InitializeDebugLayer()
 	{
 		LOG_DEBUG(::D3D12GAL::D3D12GAL_LOGGER, "Debug is enabled. Initializing D3D12 debug layer.");
 		ComPtr<ID3D12Debug> debug_controller{ nullptr };
-		if (SUCCEEDED(D3D12GetDebugInterface(IID_PPV_ARGS(debug_controller.GetAddressOf()))))
+
+		// It must be called before the D3D12 device is created, otherwise the D3D12 device will be removed
+		ASSERT_EQUAL(D3D12Device, nullptr);
+
+		// In priority, if the DeviceFactory is valid, get ID3D12Debug through it, otherwise fallback to D3D12GetDebugInterface
+
+		// CLSID_D3D12Debug is defined in d3d12.h
+		if (DeviceFactory && FAILED(DeviceFactory->GetConfigurationInterface(CLSID_D3D12Debug, IID_PPV_ARGS(debug_controller.GetAddressOf()))))
 		{
-			// It must be called before the D3D12 device is created, otherwise the D3D12 device will be removed
-			ASSERT_EQUAL(D3D12Device, nullptr);
+			LOG_ERROR_BREAK(::D3D12GAL::D3D12GAL_LOGGER, "Could not get 'ID3D12Debug' Debug Interface through the device factory : '{}'.", Earendil::Windows::GetLastErrorCodeString());
+		}
+		else if (FAILED(D3D12GetDebugInterface(IID_PPV_ARGS(debug_controller.GetAddressOf()))))
+		{
+			LOG_ERROR_BREAK(::D3D12GAL::D3D12GAL_LOGGER, "Could not get 'ID3D12Debug' Debug Interface through D3D12GetDebugInterface : '{}'.", Earendil::Windows::GetLastErrorCodeString());
+		}
+
+		// If ID3D12Debug found, call EnableDebugLayer and try to get ID3D12Debug5 or ID3D12Debug1
+		if (debug_controller)
+		{
 			debug_controller->EnableDebugLayer();
 
 			ComPtr<ID3D12Debug1> debug_controller_1{ nullptr };
-			if (debug_controller && SUCCEEDED(debug_controller->QueryInterface(IID_PPV_ARGS(debug_controller_1.GetAddressOf()))))
+
+#ifdef __ID3D12Debug5_INTERFACE_DEFINED__
+			ComPtr<ID3D12Debug5> debug_controller_5{ nullptr };
+			if (SUCCEEDED(debug_controller->QueryInterface(IID_PPV_ARGS(debug_controller_5.GetAddressOf()))))
+			{
+				// Documentation : https://learn.microsoft.com/en-us/windows/win32/direct3d12/using-d3d12-debug-layer-gpu-based-validation
+				debug_controller_5->SetEnableGPUBasedValidation(true);
+				// https://www.tenforums.com/windows-10-news/166480-d3d12-debug-object-auto-naming-option-now-available.html
+				// Windows 10 20236+
+				debug_controller_5->SetEnableAutoName(true);
+			}
+			// If ID3D12Debug5 is not available, silently fail and try to get ID3D12Debug1
+			else
+#endif // __ID3D12Debug5_INTERFACE_DEFINED__
+			
+			if (SUCCEEDED(debug_controller->QueryInterface(IID_PPV_ARGS(debug_controller_1.GetAddressOf()))))
 			{
 				// Documentation : https://learn.microsoft.com/en-us/windows/win32/direct3d12/using-d3d12-debug-layer-gpu-based-validation
 				debug_controller_1->SetEnableGPUBasedValidation(true);
@@ -566,10 +596,6 @@ void Earendil::D3D12GAL::D3D12GALService::InitializeDebugLayer()
 			{
 				LOG_ERROR_BREAK(::D3D12GAL::D3D12GAL_LOGGER, "Could not get 'ID3D12Debug1' Debug Interface (from 'ID3D12Debug') : '{}'.", Earendil::Windows::GetLastErrorCodeString());
 			}
-		}
-		else
-		{
-			LOG_ERROR_BREAK(::D3D12GAL::D3D12GAL_LOGGER, "Could not get 'ID3D12Debug' Debug Interface : '{}'.", Earendil::Windows::GetLastErrorCodeString());
 		}
 
 #if DXGI_MAX_VERSION >= 3
@@ -620,7 +646,6 @@ void Earendil::D3D12GAL::D3D12GALService::InitializeD3DState()
 	// Unreal Engine builds a list of matching adapters, then select the first one by default
 
 	// --- D3D initialization
-
 	InitializeD3D12Device();
 	// See : https://github.com/godotengine/godot/blob/bbc54692c05ff6a85a6aeefbf5b9c87de91983d8/drivers/d3d12/rendering_device_driver_d3d12.cpp#L6299
 
@@ -736,7 +761,8 @@ void Earendil::D3D12GAL::D3D12GALService::EnumerateAdapters()
 	ComPtr<IDXGIFactory6> factory_6{ nullptr };
 	if (SUCCEEDED(Factory->QueryInterface(IID_PPV_ARGS(factory_6.GetAddressOf()))))
 	{
-		// Using the DXGI_GPU_PREFERENCE we can sort the results by preference. This doesn't filter out results.
+		// Using the DXGI_GPU_PREFERENCE we can sort the results by preference. This doesn't 
+		// out results.
 		// Here, external and dedicated GPUs will appear first.
 		for (UINT adapter_index{ 0u }; factory_6->EnumAdapterByGpuPreference(adapter_index, DXGI_GPU_PREFERENCE::DXGI_GPU_PREFERENCE_HIGH_PERFORMANCE, IID_PPV_ARGS(adapter.GetAddressOf())) != DXGI_ERROR_NOT_FOUND; adapter_index++)
 		{
@@ -808,6 +834,8 @@ void Earendil::D3D12GAL::D3D12GALService::InitializeD3D12Device()
 			LOG_ERROR_BREAK(::D3D12GAL::D3D12GAL_LOGGER, "Could not initialize D3D12 device (ID3D12DeviceFactory::CreateDevice failed) : '{}'.", Earendil::Windows::GetLastErrorCodeString());
 		}
 	}
+
+	D3D12Device->LogDebugStoredMessages();
 
 	if (D3D12Device)
 	{
@@ -1309,6 +1337,7 @@ void Earendil::D3D12GAL::D3D12GALService::BeforeRenderFrame()
 	// If this returns true, we need to re-create the IDXGIFactory, and re-enumerate the adapters
 	if (QueryAdapterChanged())
 	{
+		LogDREDOutput();
 		LOG_INFO(::D3D12GAL::D3D12GAL_LOGGER, "Graphics device changed, re-creating DXGI Factory and state.");
 		// If any older Factory is still present, and/or registered events, release/close them first.
 		// The factory is then re-created (first calling DeinitializeDXGIFactory), and the new adapters are enumerated.
