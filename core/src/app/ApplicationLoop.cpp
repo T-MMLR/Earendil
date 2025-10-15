@@ -63,7 +63,7 @@ EARENDIL_API void Earendil::App::ApplicationLoop::OnApplicationLoopInitialize()
 			.Scaling = Earendil::Graphics::SwapChainScalingMode::NO_STRETCH,
 			.PresentType = Earendil::Graphics::SwapChainPresentType::SWAP_FLIP_PERSIST_BACK,
 			.Alpha = Earendil::Graphics::SwapChainAlphaMode::IGNORE_ALPHA,
-			.CreationFlags = static_cast<std::underlying_type_t<Earendil::Graphics::SwapChainCreationFlags>>(Earendil::Graphics::SwapChainCreationFlags::ALLOW_TEARING_IF_SUPPORTED),
+			.CreationFlags = static_cast<std::underlying_type_t<Earendil::Graphics::SwapChainCreationFlags>>(Earendil::Graphics::SwapChainCreationFlags::ALLOW_TEARING_IF_SUPPORTED | Earendil::Graphics::SwapChainCreationFlags::ALLOW_CHANGE_FULLSCREEN_STATE),
 			.RestrictedOutput = {},
 		};
 

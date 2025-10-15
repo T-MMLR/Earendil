@@ -182,6 +182,8 @@ namespace Earendil::Graphics
 		NO_FULLSCREEN_ROTATION = 1,
 		/**
 		 * @brief Allow the swap chain to change the fullscreen state after creation.
+		 * 
+		 * D3D : DXGI_SWAP_CHAIN_FLAG_ALLOW_MODE_SWITCH
 		 */
 		ALLOW_CHANGE_FULLSCREEN_STATE = 1 << 1,
 		/**
@@ -221,6 +223,8 @@ namespace Earendil::Graphics
 		 */
 		ALLOW_TEARING_IF_SUPPORTED = 1 << 6,
 	};
+
+	ENUM_BITFLAG_OPERATORS(SwapChainCreationFlags)
 
 	/**
 	 * @brief 

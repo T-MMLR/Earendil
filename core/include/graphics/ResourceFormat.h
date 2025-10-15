@@ -4,7 +4,7 @@
 #define EARENDIL_CORE_GRAPHICS_RESOURCE_FORMAT_H
 
 #include <common/EarendilExport.h> // EARENDIL_API
-#include <common/Bitflag.h> // ENUM_BITFLAG_OPERATORS_TYPED
+#include <common/Bitflag.h> // ENUM_BITFLAG_OPERATORS
 #include <common/Asserts.h> // ASSERT
 
 #include <string_view> // std::string_view
