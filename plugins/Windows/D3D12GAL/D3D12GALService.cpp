@@ -277,59 +277,6 @@ void Earendil::D3D12GAL::D3D12GALService::ResetPreferredGraphicsDevice()
 	PreferredAdapter = std::monostate{};
 }
 
-Earendil::App::WindowHandle Earendil::D3D12GAL::D3D12GALService::GetWindow() const
-{
-	if (Factory)
-	{
-		HWND window_handle{ nullptr };
-		if (FAILED(Factory->GetWindowAssociation(&window_handle)))
-		{
-			LOG_ERROR_BREAK(::D3D12GAL::D3D12GAL_LOGGER, "Could not get window handle associated with DXGI factory : '{}'.", Earendil::Windows::GetLastErrorCodeString());
-			return nullptr;
-		}
-		return window_handle ? window_handle : PreferredWindow;
-	}
-	return nullptr;
-}
-
-bool Earendil::D3D12GAL::D3D12GALService::SetWindow(Earendil::App::WindowHandle Window)
-{
-	PreferredWindow = Window;
-	if (!Factory)
-	{
-		return false;
-	}
-
-	// MakeWindowAssociation allows DXGI to monitor the window's messages, and to stop monitoring the previous window's messages.
-	// Using the "Flags" parameter, we can configure if we want to exclude certain events from being received :
-	// - DXGI_MWA_NO_WINDOW_CHANGES : DXGI won't be aware of mode changes
-	// - DXGI_MWA_NO_ALT_ENTER : DXGI won't respond to a ALT+ENTER sequence
-	// - DXGI_MWA_NO_PRINT_SCREEN : DXGI won't respond to PRINT SCREEN key
-	// This is useful for applications that don't want the default DXGI behavior when going into fullscreen, and prefer to handle it themselves.
-
-	// TODO : also update swap chain
-	if (Window)
-	{
-		if (FAILED(Factory->MakeWindowAssociation(static_cast<HWND>(Window), 0)))
-		{
-			LOG_ERROR_BREAK(::D3D12GAL::D3D12GAL_LOGGER, "Could not get associate DXGI factory with window : '{}'.", Earendil::Windows::GetLastErrorCodeString());
-			return false;
-		}
-		return true;
-	}
-	else
-	{
-		// If the window handle is nullptr, then the "Flags" parameter has to be 0.
-		if (FAILED(Factory->MakeWindowAssociation(nullptr, 0)))
-		{
-			LOG_ERROR_BREAK(::D3D12GAL::D3D12GAL_LOGGER, "Could not reset DXGI factory window association (0 handle value) : '{}'.", Earendil::Windows::GetLastErrorCodeString());
-			return false;
-		}
-		return true;
-	}
-	return false;
-}
-
 std::shared_ptr<Earendil::Graphics::ISwapChain> Earendil::D3D12GAL::D3D12GALService::CreateSwapChain(const Earendil::Graphics::SwapChainCreationSettings& Settings)
 {
 	using Earendil::Graphics::SwapChainCreationFlags;
@@ -338,6 +285,8 @@ std::shared_ptr<Earendil::Graphics::ISwapChain> Earendil::D3D12GAL::D3D12GALServ
 	ASSERT_N_EQUAL(D3D12Device, nullptr);
 	ASSERT_N_EQUAL(UsedAdapter, nullptr);
 	ASSERT(Settings.BufferSettings.IsValid());
+	// The window handle must be valid whether we are using CreateSwapChainForHwnd or CreateSwapChain
+	ASSERT_N_EQUAL(Settings.Window, nullptr);
 	
 	const Earendil::Graphics::ResourceFormatInfo& format_info{ GetFormatInfo(Settings.BufferSettings.Format) };
 	ASSERT(format_info.IsSupported());
@@ -401,10 +350,8 @@ std::shared_ptr<Earendil::Graphics::ISwapChain> Earendil::D3D12GAL::D3D12GALServ
 
 		std::shared_ptr<DXGIOutputDevice> restricted_output{ std::dynamic_pointer_cast<DXGIOutputDevice>(settings_copy.RestrictedOutput.lock()) };
 
-		ASSERT(GetWindow());
-
 		// D3D11 and previous would take the ID3D12Device as the 1st parameter. For D3D12, it is the direct command queue.
-		if (FAILED(factory_2->CreateSwapChainForHwnd(D3D12Device->GetDirectQueue().GetD3D12CommandQueue().Get(), static_cast<HWND>(GetWindow()), &desc1, &fullscreen_desc, restricted_output ? restricted_output->GetDXGIOutput().Get() : nullptr, swap_chain1.GetAddressOf())))
+		if (FAILED(factory_2->CreateSwapChainForHwnd(D3D12Device->GetDirectQueue().GetD3D12CommandQueue().Get(), static_cast<HWND>(Settings.Window), &desc1, &fullscreen_desc, restricted_output ? restricted_output->GetDXGIOutput().Get() : nullptr, swap_chain1.GetAddressOf())))
 		{
 			LOG_ERROR_BREAK(::D3D12GAL::D3D12GAL_LOGGER, "Could not create DXGI2.0 swap chain : '{}'.", Earendil::Windows::GetLastErrorCodeString());
 			return nullptr;
@@ -415,6 +362,20 @@ std::shared_ptr<Earendil::Graphics::ISwapChain> Earendil::D3D12GAL::D3D12GALServ
 			// TODO : IDXGISwapChain2::SetMaximumFrameLatency and IDXGISwapChain2::GetFrameLatencyWaitableObject
 		}
 
+		// MakeWindowAssociation allows DXGI to monitor the window's messages, and to stop monitoring the previous window's messages.
+		// Using the "Flags" parameter, we can configure if we want to exclude certain events from being received :
+		// - DXGI_MWA_NO_WINDOW_CHANGES : DXGI won't be aware of mode changes
+		// - DXGI_MWA_NO_ALT_ENTER : DXGI won't respond to a ALT+ENTER sequence
+		// - DXGI_MWA_NO_PRINT_SCREEN : DXGI won't respond to PRINT SCREEN key
+		// This is useful for applications that don't want the default DXGI behavior when going into fullscreen, and prefer to handle it themselves.
+
+
+		// TODO : move to swapchain wrapper constructor
+		if (FAILED(Factory->MakeWindowAssociation(static_cast<HWND>(Settings.Window), 0)))
+		{
+			LOG_ERROR_BREAK(::D3D12GAL::D3D12GAL_LOGGER, "Could not associate DXGI factory with window : '{}'.", Earendil::Windows::GetLastErrorCodeString());
+		}
+
 		// TODO : create DXGI swap chain wrapper
 		return nullptr;
 	}
@@ -423,13 +384,19 @@ std::shared_ptr<Earendil::Graphics::ISwapChain> Earendil::D3D12GAL::D3D12GALServ
 
 	// Since D3D 11.3 DXGIFactory::CreateSwapChain is not recommended anymore
 	Microsoft::WRL::ComPtr<IDXGISwapChain> swap_chain{ nullptr };
-	DXGI_SWAP_CHAIN_DESC desc{ Earendil::D3D12GAL::SwapChainCreationSettingsToDXGI(settings_copy, GetWindow()) };
+	DXGI_SWAP_CHAIN_DESC desc{ Earendil::D3D12GAL::SwapChainCreationSettingsToDXGI(settings_copy, Settings.Window) };
 
 	// D3D11 and previous would take the ID3D12Device as the 1st parameter. For D3D12, it is the direct command queue.
 	if (FAILED(Factory->CreateSwapChain(D3D12Device->GetDirectQueue().GetD3D12CommandQueue().Get(), &desc, swap_chain.GetAddressOf())))
 	{
 		LOG_ERROR_BREAK(::D3D12GAL::D3D12GAL_LOGGER, "Could not create DXGI1.0 swap chain : '{}'.", Earendil::Windows::GetLastErrorCodeString());
 		return nullptr;
+	}
+
+	// TODO : move to swapchain wrapper constructor
+	if (FAILED(Factory->MakeWindowAssociation(static_cast<HWND>(Settings.Window), 0)))
+	{
+		LOG_ERROR_BREAK(::D3D12GAL::D3D12GAL_LOGGER, "Could not associate DXGI factory with window : '{}'.", Earendil::Windows::GetLastErrorCodeString());
 	}
 
 	if (!settings_copy.RestrictedOutput.expired())
@@ -745,12 +712,6 @@ void Earendil::D3D12GAL::D3D12GALService::InitializeDXGIFactory()
 		DXGISupportsTearing = false;
 #endif
 
-		if (PreferredWindow)
-		{
-			LOG_INFO(::D3D12GAL::D3D12GAL_LOGGER, "Creating DXGI Factory with already existing preferred window, updating association.");
-			std::ignore = SetWindow(PreferredWindow);
-		}
-
 		LOG_INFO(::D3D12GAL::D3D12GAL_LOGGER, "Display tearing is supported : {}.", DXGISupportsTearing);
 
 		EnumerateAdapters();
@@ -915,6 +876,7 @@ void Earendil::D3D12GAL::D3D12GALService::DeinitializeD3D12Device()
 	if (D3D12Device)
 	{
 		LOG_INFO(::D3D12GAL::D3D12GAL_LOGGER, "Destroying D3D12Device instance ({}).", fmt::ptr(D3D12Device.get()));
+		D3D12Device->LogDebugStoredMessages();
 		D3D12Device = nullptr;
 	}
 }

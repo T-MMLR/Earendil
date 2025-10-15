@@ -260,6 +260,8 @@ namespace Earendil::Graphics
 		std::optional<SwapChainAlphaMode> Alpha;
 		std::underlying_type_t<SwapChainCreationFlags> CreationFlags;
 		std::weak_ptr<IGraphicsOutputDevice> RestrictedOutput;
+		// Must not be nullptr
+		Earendil::App::WindowHandle Window{ nullptr };
 	};
 
 	class EARENDIL_API ISwapChain

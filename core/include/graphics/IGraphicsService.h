@@ -87,8 +87,6 @@ namespace Earendil::Graphics
 		virtual void SetPreferredGraphicsDevice(std::shared_ptr<Earendil::Graphics::IGraphicsDevice> GraphicsDevice) = 0;
 		virtual void SetPreferredGraphicsDevice(const Earendil::Graphics::GraphicsDeviceFilter& GraphicsDevice) = 0;
 		virtual void ResetPreferredGraphicsDevice() = 0;
-		[[nodiscard]] virtual Earendil::App::WindowHandle GetWindow() const = 0;
-		[[nodiscard]] virtual bool SetWindow(Earendil::App::WindowHandle Window) = 0;
 		[[nodiscard]] virtual std::shared_ptr<ISwapChain> CreateSwapChain(const SwapChainCreationSettings& Settings) = 0;
 		[[nodiscard]] virtual bool IsDebugEnabled() const = 0;
 		[[nodiscard]] virtual bool SupportsRuntimeDeviceRemoval() const = 0;

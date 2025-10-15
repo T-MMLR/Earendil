@@ -41,12 +41,6 @@ EARENDIL_API void Earendil::App::ApplicationLoop::OnApplicationLoopInitialize()
 
 		GAL->Setup(true);
 
-		if (Earendil::App::WindowHandle window{ GetPlatformApplication().GetWindowHandle() })
-		{
-			bool window_set{ GAL->SetWindow(window) };
-			ASSERT(window_set);
-		}
-
 		// Print found graphics devices infos
 		for (std::size_t i{ 0 }; i < GAL->GetGraphicsDevicesCount(); ++i)
 		{
@@ -55,6 +49,9 @@ EARENDIL_API void Earendil::App::ApplicationLoop::OnApplicationLoopInitialize()
 			LOG_INFO(EARENDIL_LOGGER, "\tGraphics device [{}] : '{}' ({})", i, device->GetDeviceDescription(), fmt::underlying(device->GetDeviceType()));
 		}
 		GAL->Initialize();
+
+		const Earendil::App::WindowHandle window{ GetPlatformApplication().GetWindowHandle() };
+		ASSERT_N_EQUAL(window, nullptr);
 
 		Earendil::Graphics::SwapChainCreationSettings Settings
 		{
@@ -65,6 +62,7 @@ EARENDIL_API void Earendil::App::ApplicationLoop::OnApplicationLoopInitialize()
 			.Alpha = Earendil::Graphics::SwapChainAlphaMode::IGNORE_ALPHA,
 			.CreationFlags = static_cast<std::underlying_type_t<Earendil::Graphics::SwapChainCreationFlags>>(Earendil::Graphics::SwapChainCreationFlags::ALLOW_TEARING_IF_SUPPORTED | Earendil::Graphics::SwapChainCreationFlags::ALLOW_CHANGE_FULLSCREEN_STATE),
 			.RestrictedOutput = {},
+			.Window = window
 		};
 
 		std::shared_ptr<Earendil::Graphics::ISwapChain> swap_chain{ GAL->CreateSwapChain(Settings) };

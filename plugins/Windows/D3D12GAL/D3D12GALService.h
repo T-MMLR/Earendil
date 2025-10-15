@@ -40,8 +40,6 @@ namespace Earendil::D3D12GAL
 		void SetPreferredGraphicsDevice(std::shared_ptr<Earendil::Graphics::IGraphicsDevice> GraphicsDevice) override;
 		void SetPreferredGraphicsDevice(const Earendil::Graphics::GraphicsDeviceFilter& GraphicsDevice) override;
 		void ResetPreferredGraphicsDevice() override;
-		[[nodiscard]] Earendil::App::WindowHandle GetWindow() const override;
-		[[nodiscard]] bool SetWindow(Earendil::App::WindowHandle Window) override;
 		[[nodiscard]] std::shared_ptr<Earendil::Graphics::ISwapChain> CreateSwapChain(const Earendil::Graphics::SwapChainCreationSettings& Settings) override;
 		[[nodiscard]] bool IsDebugEnabled() const override;
 
@@ -155,8 +153,6 @@ namespace Earendil::D3D12GAL
 		std::shared_ptr<DXGIGraphicsDevice> UsedAdapter{ nullptr };
 
 		std::shared_ptr<D3D12GraphicsLogicalDevice> D3D12Device{ nullptr };
-
-		Earendil::App::WindowHandle PreferredWindow{ nullptr };
 
 		// Set during Initialize, can be used to enable API validation and debug layers, and to enable certain API messages
 		bool DebugEnabled{ false };

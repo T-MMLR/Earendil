@@ -24,7 +24,6 @@ Earendil::D3D12GAL::D3D12GraphicsLogicalDevice::D3D12GraphicsLogicalDevice(ComPt
 Earendil::D3D12GAL::D3D12GraphicsLogicalDevice::~D3D12GraphicsLogicalDevice()
 {
 	ASSERT_N_EQUAL(D3D12Device, nullptr);
-	LogDebugStoredMessages();
 }
 
 Earendil::Graphics::IGraphicsDevice& Earendil::D3D12GAL::D3D12GraphicsLogicalDevice::GetUnderlyingGraphicsDevice() const
@@ -136,6 +135,6 @@ void Earendil::D3D12GAL::D3D12GraphicsLogicalDevice::LogDebugStoredMessages() co
 	}
 	else
 	{
-
+		LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "Could not get ID3D12InfoQueue from ID3D12Device. Maybe debugging is disabled : '{}'.", Earendil::Windows::GetLastErrorCodeString());
 	}
 }
