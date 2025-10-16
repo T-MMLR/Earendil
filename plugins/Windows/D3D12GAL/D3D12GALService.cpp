@@ -491,7 +491,7 @@ void Earendil::D3D12GAL::D3D12GALService::InitializeAgilitySDK()
 		return;
 	}
 
-	// You have to pass in the desired SDK version and provide a redistribuable search path, relative to the main executable.
+	// You have to pass in the desired SDK version and provide a redistributable search path, relative to the main executable.
 	// These should be the same as the ones exported in the main application !
 	if (FAILED(sdk_config_1->CreateDeviceFactory(D3D12_SDK_VERSION, ".\\D3D12\\", IID_PPV_ARGS(DeviceFactory.GetAddressOf()))))
 	{
@@ -834,8 +834,6 @@ void Earendil::D3D12GAL::D3D12GALService::InitializeD3D12Device()
 			LOG_ERROR_BREAK(::D3D12GAL::D3D12GAL_LOGGER, "Could not initialize D3D12 device (ID3D12DeviceFactory::CreateDevice failed) : '{}'.", Earendil::Windows::GetLastErrorCodeString());
 		}
 	}
-
-	D3D12Device->LogDebugStoredMessages();
 
 	if (D3D12Device)
 	{
