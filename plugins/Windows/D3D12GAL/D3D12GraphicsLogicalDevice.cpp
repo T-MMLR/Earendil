@@ -135,6 +135,6 @@ void Earendil::D3D12GAL::D3D12GraphicsLogicalDevice::LogDebugStoredMessages() co
 	}
 	else
 	{
-		LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "Could not get ID3D12InfoQueue from ID3D12Device. Maybe debugging is disabled : '{}'.", Earendil::Windows::GetLastErrorCodeString());
+		LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "Could not get ID3D12InfoQueue from ID3D12Device. Maybe debugging is disabled.");
 	}
 }

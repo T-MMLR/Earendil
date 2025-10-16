@@ -846,6 +846,83 @@ void Earendil::D3D12GAL::D3D12GALService::InitializeD3D12Device()
 void Earendil::D3D12GAL::D3D12GALService::DeinitializeDebugLayer()
 {
 	ASSERT_CALLED_ONCE();
+
+#if DXGI_MAX_VERSION >= 3
+	// DXGIGetDebugInterface1 comes from dxgi1_3.h.
+	// DXGIGetDebugInterface comes from the dxgidebug dll (and dxgidebug.h header), which you need to access using LoadPackagedLibrary and GetModuleHandle.
+	// Since this is not allowed for windows store apps, DXGIGetDebugInterface1 was added for DXGI.
+	ComPtr<IDXGIInfoQueue> dxgi_info_queue{ nullptr };
+
+	// Can be used to get any of the following interfaces : IDXGIDebug, IDXGIDebug1, and IDXGIInfoQueue
+	// The first parameter ("Flags") is unused.
+	if (SUCCEEDED(DXGIGetDebugInterface1(0, IID_PPV_ARGS(dxgi_info_queue.GetAddressOf()))))
+	{
+		DXGI_INFO_QUEUE_MESSAGE* message{ nullptr };
+		SIZE_T message_size{ 0 };
+
+		const UINT64 num_messages{ dxgi_info_queue->GetNumStoredMessagesAllowedByRetrievalFilters(DXGI_DEBUG_ALL) };
+		for (UINT64 message_index{ 0 }; message_index < num_messages; ++message_index)
+		{
+			SIZE_T new_message_size{ 0 };
+
+			// Obtain the size first
+			if (FAILED(dxgi_info_queue->GetMessage(DXGI_DEBUG_ALL, message_index, nullptr, &new_message_size)))
+			{
+				LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "IDXGIInfoQueue::GetMessage failed to get message size (index {}) : '{}'.", message_index, Earendil::Windows::GetLastErrorCodeString());
+			}
+
+			if (new_message_size > message_size || !message)
+			{
+				std::free(message);
+				message = nullptr;
+				message_size = 0;
+
+				message = static_cast<DXGI_INFO_QUEUE_MESSAGE*>(std::malloc(new_message_size));
+				message_size = new_message_size;
+			}
+
+			// Then get the message's content
+			if (SUCCEEDED(dxgi_info_queue->GetMessage(DXGI_DEBUG_ALL, message_index, message, &new_message_size)))
+			{
+				ASSERT_N_EQUAL(message, nullptr);
+				switch (message->Severity)
+				{
+				case DXGI_INFO_QUEUE_MESSAGE_SEVERITY_CORRUPTION:
+				case DXGI_INFO_QUEUE_MESSAGE_SEVERITY_ERROR:
+					LOG_ERROR(DXGIConstants::DXGI_LOGGER, "[DXGI DEBUG MESSAGE {}] {}", message_index, message->pDescription);
+					break;
+				case DXGI_INFO_QUEUE_MESSAGE_SEVERITY_WARNING:
+					LOG_WARN(DXGIConstants::DXGI_LOGGER, "[DXGI DEBUG MESSAGE {}] {}", message_index, message->pDescription);
+					break;
+				case DXGI_INFO_QUEUE_MESSAGE_SEVERITY_INFO:
+				case DXGI_INFO_QUEUE_MESSAGE_SEVERITY_MESSAGE:
+				default:
+					LOG_INFO(DXGIConstants::DXGI_LOGGER, "[DXGI DEBUG MESSAGE {}] {}", message_index, message->pDescription);
+					break;
+				}
+			}
+			else
+			{
+				LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "IDXGIInfoQueue::GetMessage failed to get message content (index {}) : '{}'.", message_index, Earendil::Windows::GetLastErrorCodeString());
+			}
+			ASSERT_EQUAL(new_message_size, message_size);
+		}
+
+		if (message)
+		{
+			std::free(message);
+			message = nullptr;
+			message_size = 0;
+		}
+
+		dxgi_info_queue->ClearStoredMessages(DXGI_DEBUG_ALL);
+	}
+	else
+	{
+		LOG_ERROR_BREAK(::D3D12GAL::D3D12GAL_LOGGER, "Could not get DXGI Debug Info Queue Interface : '{}'.", Earendil::Windows::GetLastErrorCodeString());
+	}
+#endif
+
 	ComPtr<IDXGIDebug1> debug_controller{ nullptr };
 	if (SUCCEEDED(DXGIGetDebugInterface1(0, IID_PPV_ARGS(&debug_controller))))
 	{
@@ -902,7 +979,8 @@ void Earendil::D3D12GAL::D3D12GALService::DeinitializeD3D12Device()
 	if (D3D12Device)
 	{
 		LOG_INFO(::D3D12GAL::D3D12GAL_LOGGER, "Destroying D3D12Device instance ({}).", fmt::ptr(D3D12Device.get()));
-		D3D12Device->LogDebugStoredMessages();
+		// TODO : solve debug interface E_NOINTERFACE
+		// D3D12Device->LogDebugStoredMessages();
 		D3D12Device = nullptr;
 	}
 }
