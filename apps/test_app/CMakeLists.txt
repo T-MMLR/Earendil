@@ -27,6 +27,9 @@ set_target_properties(TestApp PROPERTIES
     BUILD_WITH_INSTALL_RPATH ON
 )
 
+target_compile_options(TestApp PRIVATE -fsanitize=address)
+target_link_options(TestApp PRIVATE -fsanitize=address)
+
 if(EARENDIL_PLATFORM_WINDOWS)
 
     if(TARGET Microsoft::DirectX12-Agility)
