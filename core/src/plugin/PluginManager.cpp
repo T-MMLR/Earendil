@@ -1,7 +1,7 @@
 #include <common/Result.h>
 #include <plugin/PluginManager.h>
 #include <common/Asserts.h> // ASSERT_N_EQUAL
-#include <common/Logger.h> // LOG_ERROR_BREAK
+#include <common/Logger.h> // LOG_ERROR_BREAK, LOG_WARN
 #include <common/GeneratedPlatformDefines.h> // EARENDIL_VERSION
 
 #include <string_view> // std::string_view
@@ -30,12 +30,12 @@ namespace Earendil
 		const std::string platform_library_extension{ PlatformGetLibraryExtension() };
 		for (const auto& entry : std::filesystem::directory_iterator(plugin_search_path))
 		{
-			if (IsPluginFile(entry.path()))
+			if (IsCandidatePluginFile(entry.path()))
 			{
 				EmptyResult<std::string_view> result{ RegisterPluginByPath(entry.path().string()) };
 				if (result.IsError())
 				{
-					LOG_ERROR_BREAK(PLUGIN_MANAGER_LOGGER, "Plugin at path '{}' could not be registered : '{}'.", entry.path().string(), result.ErrorValue());
+					LOG_WARN(PLUGIN_MANAGER_LOGGER, "Candidate file at path '{}' could not be registered as a plugin : '{}'.", entry.path().string(), result.ErrorValue());
 				}
 			}
 #if defined(EARENDIL_DEBUG)
@@ -211,7 +211,7 @@ namespace Earendil
 		Plugins.clear();
 	}
 
-	bool Plugin::PluginManager::IsPluginFile(const std::filesystem::path& CandidatePath) const
+	bool Plugin::PluginManager::IsCandidatePluginFile(const std::filesystem::path& CandidatePath) const
 	{
 		const std::string platform_library_extension{ PlatformGetLibraryExtension() };
 		// An platform library extension is provided

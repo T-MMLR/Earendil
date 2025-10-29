@@ -20,10 +20,11 @@ add_library(D3D12GAL SHARED
 
 add_dependencies(D3D12GAL Earendil)
 
+
 # Installed through vcpkg
 find_package(directx-headers CONFIG REQUIRED)
 find_package(directx12-agility CONFIG REQUIRED)
-target_link_libraries(D3D12GAL Earendil d3d12.lib dxgi.lib dxguid.lib Microsoft::DirectX-Headers Microsoft::DirectX-Guids Microsoft::DirectX12-Agility)
+target_link_libraries(D3D12GAL PRIVATE Earendil d3d12.lib dxgi.lib dxguid.lib Microsoft::DirectX-Headers Microsoft::DirectX-Guids Microsoft::DirectX12-Agility)
 
 get_target_property(EARENDIL_INCLUDES_FOR_D3D12GAL Earendil INCLUDE_DIRECTORIES)
 
@@ -34,3 +35,6 @@ set_target_properties(D3D12GAL PROPERTIES LIBRARY_OUTPUT_DIRECTORY "${CMAKE_LIBR
 set_target_properties(D3D12GAL PROPERTIES ARCHIVE_OUTPUT_DIRECTORY "${CMAKE_ARCHIVE_OUTPUT_DIRECTORY}/plugins/")
 # Windows uses this for DLLs
 set_target_properties(D3D12GAL PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/plugins/")
+
+# Unfortunately, vcpkg toolchain file injects extra steps and copies dependencies binaries to all runtime output directories.
+# Here, because D3D12GAl depends on Earendil, which publicly links agains spdlog (and therefore fmt), two extra (non-plugin) DLLs will be copied to the /plugin/ directory.

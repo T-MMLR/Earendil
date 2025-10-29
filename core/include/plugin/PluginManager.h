@@ -50,7 +50,7 @@ namespace Earendil::Plugin
 		EARENDIL_API void UnloadAllPlugins();
 
 	private:
-		[[nodiscard]] bool IsPluginFile(const std::filesystem::path& CandidatePath) const;
+		[[nodiscard]] bool IsCandidatePluginFile(const std::filesystem::path& CandidatePath) const;
 
 	private:
 		/**

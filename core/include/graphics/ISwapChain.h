@@ -201,10 +201,12 @@ namespace Earendil::Graphics
 		 */
 		DISALLOW_DUPLICATION = 1 << 3,
 		/**
-		 * @brief Forces the swap chain to wait for Present to finish before queueing a new frame in the backbuffer.
-		 * Sets up an event that can be used to notify to start rendering once it's ready.
+		 * @brief Allows the swap chain to wait for Present to finish before queueing a new frame in the backbuffer.
+		 * Sets up an event object that can be used to notify to start rendering once it's ready (after Present has finished).
 		 * 
 		 * Avoids the typical latency between rendering a frame and actually displaying it.
+		 * The maximum number of frames that the CPU can be ahead of the GPU can be specified.
+		 * Higher values allow more buffering, which can improve performance but increase latency.
 		 * 
 		 * D3D : DXGI_SWAP_CHAIN_FLAG_FRAME_LATENCY_WAITABLE_OBJECT, with IDXGISwapChain2::SetMaximumFrameLatency and IDXGISwapChain2::GetFrameLatencyWaitableObject
 		 */
