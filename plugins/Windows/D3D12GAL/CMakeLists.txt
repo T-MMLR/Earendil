@@ -31,10 +31,10 @@ get_target_property(EARENDIL_INCLUDES_FOR_D3D12GAL Earendil INCLUDE_DIRECTORIES)
 target_include_directories(D3D12GAL PUBLIC "${EARENDIL_INCLUDES_FOR_D3D12GAL}")
 
 # This is for static libraries and dynamic libraries (on most platforms)
-set_target_properties(D3D12GAL PROPERTIES LIBRARY_OUTPUT_DIRECTORY "${CMAKE_LIBRARY_OUTPUT_DIRECTORY}/plugins/")
-set_target_properties(D3D12GAL PROPERTIES ARCHIVE_OUTPUT_DIRECTORY "${CMAKE_ARCHIVE_OUTPUT_DIRECTORY}/plugins/")
+set_target_properties(D3D12GAL PROPERTIES LIBRARY_OUTPUT_DIRECTORY "${CMAKE_LIBRARY_OUTPUT_DIRECTORY}/plugins/D3D12GAL")
+set_target_properties(D3D12GAL PROPERTIES ARCHIVE_OUTPUT_DIRECTORY "${CMAKE_ARCHIVE_OUTPUT_DIRECTORY}/plugins/D3D12GAL")
 # Windows uses this for DLLs
-set_target_properties(D3D12GAL PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/plugins/")
+set_target_properties(D3D12GAL PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/plugins/D3D12GAL")
 
 # Unfortunately, vcpkg toolchain file injects extra steps and copies dependencies binaries to all runtime output directories.
 # Here, because D3D12GAl depends on Earendil, which publicly links agains spdlog (and therefore fmt), two extra (non-plugin) DLLs will be copied to the /plugin/ directory.
