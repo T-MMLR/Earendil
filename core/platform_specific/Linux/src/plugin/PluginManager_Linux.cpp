@@ -5,6 +5,7 @@
 #include <dlfcn.h> // dlopen, dlsym, dlerror, dlclose, RTLD_LAZY, RTLD_GLOBAL
 
 #include <string> // std::string_literals
+#include <format> // std::format
 
 using namespace std::string_literals;
 
@@ -19,7 +20,7 @@ namespace Earendil::Plugin
 		}
 
 		// TODO : log dlerror()
-		return Error("Could not load plugin."s);
+		return Error(std::format("Could not load plugin : {}.", dlerror()));
 	}
 
 	Result<Plugin::LibrarySymbolHandle, std::string> PlatformFindLibrarySymbol(const Plugin::LibraryHandle LibraryHandle, std::string_view SymbolName)
