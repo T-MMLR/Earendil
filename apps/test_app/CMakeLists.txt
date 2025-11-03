@@ -31,7 +31,7 @@ target_compile_options(TestApp PRIVATE -fsanitize=address)
 target_link_options(TestApp PRIVATE -fsanitize=address)
 
 if(EARENDIL_PLATFORM_WINDOWS)
-
+    # If DX12-Agility target exists
     if(TARGET Microsoft::DirectX12-Agility)
         # make_directory is deprecated
         file(MAKE_DIRECTORY "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/D3D12/")
