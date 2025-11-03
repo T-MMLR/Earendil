@@ -4,12 +4,13 @@
 
 #include <dlfcn.h> // dlopen, dlsym, dlerror, dlclose, RTLD_LAZY, RTLD_GLOBAL
 
+#include <string> // std::string_literals
 
-using namespace std::string_view_literals;
+using namespace std::string_literals;
 
 namespace Earendil::Plugin
 {
-	[[nodiscard]] Result<Plugin::LibraryHandle, std::string_view> PlatformLoadLibrary(std::string_view PluginPath)
+	[[nodiscard]] Result<Plugin::LibraryHandle, std::string> PlatformLoadLibrary(std::string_view PluginPath)
 	{
 		void *handle = dlopen(PluginPath.data(), RTLD_LAZY | RTLD_GLOBAL);
 		if (handle)
@@ -18,10 +19,10 @@ namespace Earendil::Plugin
 		}
 
 		// TODO : log dlerror()
-		return Error("Could not load plugin."sv);
+		return Error("Could not load plugin."s);
 	}
 
-	Result<Plugin::LibrarySymbolHandle, std::string_view> PlatformFindLibrarySymbol(const Plugin::LibraryHandle LibraryHandle, std::string_view SymbolName)
+	Result<Plugin::LibrarySymbolHandle, std::string> PlatformFindLibrarySymbol(const Plugin::LibraryHandle LibraryHandle, std::string_view SymbolName)
 	{
 		if (LibraryHandle)
 		{
@@ -32,16 +33,16 @@ namespace Earendil::Plugin
 			else
 			{
 				// TODO : log dlerror()
-				return Error("Could not find symbol."sv);
+				return Error("Could not find symbol."s);
 			}
 		}
 		else
 		{
-			return Error("PluginHandle is nullptr."sv);
+			return Error("PluginHandle is nullptr."s);
 		}
 	}
 
-	EmptyResult<std::string_view> PlatformFreeLibrary(const Plugin::LibraryHandle LibraryHandle)
+	EmptyResult<std::string> PlatformFreeLibrary(const Plugin::LibraryHandle LibraryHandle)
 	{
 		if (LibraryHandle)
 		{
@@ -53,12 +54,12 @@ namespace Earendil::Plugin
 			else
 			{
 				// TODO : log dlerror()
-				return Error("Error freeing library."sv);
+				return Error("Error freeing library."s);
 			}
 		}
 		else
 		{
-			return Error("PluginHandle is nullptr."sv);
+			return Error("PluginHandle is nullptr."s);
 		}
 	}
 

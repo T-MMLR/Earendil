@@ -11,7 +11,6 @@
 #include <unordered_map> // std::unordered_map
 #include <set> // std::set
 #include <string> // std::string
-#include <string_view> // std::string_view
 #include <cstdint> // int8_t
 #include <filesystem> // std::filesystem::path
 
@@ -40,13 +39,13 @@ namespace Earendil::Plugin
 	public:
 		EARENDIL_API ~PluginManager();
 		EARENDIL_API void DiscoverAllPlugins();
-		[[nodiscard]] EARENDIL_API EmptyResult<std::string_view> RegisterPluginByPath(const std::string& PluginPath);
-		[[nodiscard]] EARENDIL_API EmptyResult<std::string_view> RegisterPluginByName(const std::string& PluginName);
+		[[nodiscard]] EARENDIL_API EmptyResult<std::string> RegisterPluginByPath(const std::string& PluginPath);
+		[[nodiscard]] EARENDIL_API EmptyResult<std::string> RegisterPluginByName(const std::string& PluginName);
 		[[nodiscard]] EARENDIL_API PluginState GetPluginState(const std::string& PluginName) const;
 		[[nodiscard]] EARENDIL_API const PluginDescriptor* GetPluginByName(const std::string& PluginName) const;
 		[[nodiscard]] EARENDIL_API PluginDescriptor* GetPluginByName(const std::string& PluginName);
-		[[nodiscard]] EARENDIL_API Earendil::EmptyResult<std::string_view> LoadPlugin(const std::string& PluginName);
-		[[nodiscard]] EARENDIL_API Earendil::EmptyResult<std::string_view> LoadPlugin(PluginDescriptor& Descriptor);
+		[[nodiscard]] EARENDIL_API Earendil::EmptyResult<std::string> LoadPlugin(const std::string& PluginName);
+		[[nodiscard]] EARENDIL_API Earendil::EmptyResult<std::string> LoadPlugin(PluginDescriptor& Descriptor);
 		EARENDIL_API void UnloadAllPlugins();
 
 	private:

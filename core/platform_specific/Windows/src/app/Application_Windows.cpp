@@ -109,12 +109,12 @@ void Earendil::App::WindowsApplication::DeclareDeviceRemovalSupport()
     // It doesn't matter which graphics API you use later (Vulkan, D3D).
     static const std::string DXGI_SYMBOL_NAME{ "DXGIDeclareAdapterRemovalSupport" };
 
-    const Result<Plugin::LibraryHandle, std::string_view> load_result{ Earendil::Plugin::PlatformLoadLibrary(DXGI_LIBRARY_NAME) };
+    const Result<Plugin::LibraryHandle, std::string> load_result{ Earendil::Plugin::PlatformLoadLibrary(DXGI_LIBRARY_NAME) };
 
     if (load_result.IsValid())
     {
         const Plugin::LibraryHandle ModuleHandle{ load_result.ValidValue() };
-        const Result<Plugin::LibrarySymbolHandle, std::string_view> symbol_result{ Earendil::Plugin::PlatformFindLibrarySymbol(ModuleHandle, DXGI_SYMBOL_NAME) };
+        const Result<Plugin::LibrarySymbolHandle, std::string> symbol_result{ Earendil::Plugin::PlatformFindLibrarySymbol(ModuleHandle, DXGI_SYMBOL_NAME) };
         if (symbol_result.IsValid())
         {
             using DeclareAdapterRemovalSupportFunction = HRESULT(*)();

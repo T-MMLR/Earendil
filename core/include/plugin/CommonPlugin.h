@@ -54,9 +54,9 @@ namespace Earendil::Plugin
 	 * @param PluginPath File path of the plugin, without file extensions.
 	 * @return The platform-specific handle of the loaded plugin, or an error message.
 	*/
-	[[nodiscard]] EARENDIL_API extern Result<Plugin::LibraryHandle, std::string_view> PlatformLoadLibrary(std::string_view PluginPath);
-	[[nodiscard]] EARENDIL_API extern Result<Plugin::LibrarySymbolHandle, std::string_view> PlatformFindLibrarySymbol(const Plugin::LibraryHandle LibraryHandle, std::string_view SymbolName);
-	[[nodiscard]] EARENDIL_API extern EmptyResult<std::string_view> PlatformFreeLibrary(const Plugin::LibraryHandle LibraryHandle);
+	[[nodiscard]] EARENDIL_API extern Result<Plugin::LibraryHandle, std::string> PlatformLoadLibrary(std::string_view PluginPath);
+	[[nodiscard]] EARENDIL_API extern Result<Plugin::LibrarySymbolHandle, std::string> PlatformFindLibrarySymbol(const Plugin::LibraryHandle LibraryHandle, std::string_view SymbolName);
+	[[nodiscard]] EARENDIL_API extern EmptyResult<std::string> PlatformFreeLibrary(const Plugin::LibraryHandle LibraryHandle);
 	/**
 	 * @brief 
 	 * @return The file extension used for libraries on this platform, with the dot (".dll" on windows, ".so" on Linux, for example).

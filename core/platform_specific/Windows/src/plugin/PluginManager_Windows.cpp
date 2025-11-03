@@ -10,23 +10,25 @@
 #include <windows.h> // GetLastError
 #include <libloaderapi.h> // LoadLibraryEx, FreeLibrary, GetProcAddress
 
+#include <string> // std::string_literals
+
 // In this file is the Windows-specific implementation of PluginManager.cpp's extern functions
 
-using namespace std::string_view_literals;
+using namespace std::string_literals;
 
 namespace Earendil::Plugin
 {
-	[[nodiscard]] Result<Plugin::LibraryHandle, std::string_view> PlatformLoadLibrary(std::string_view PluginPath)
+	[[nodiscard]] Result<Plugin::LibraryHandle, std::string> PlatformLoadLibrary(std::string_view PluginPath)
 	{
 		if (const HANDLE Module = ::LoadLibraryEx(PluginPath.data(), NULL, 0))
 		{
 			return Valid(Module);
 		}
 		// TODO : log GetLastErrorString
-		return Error("Could not load plugin."sv);
+		return Error("Could not load plugin."s);
 	}
 
-	Result<Plugin::LibrarySymbolHandle, std::string_view> PlatformFindLibrarySymbol(const Plugin::LibraryHandle LibraryHandle, std::string_view SymbolName)
+	Result<Plugin::LibrarySymbolHandle, std::string> PlatformFindLibrarySymbol(const Plugin::LibraryHandle LibraryHandle, std::string_view SymbolName)
 	{
 		if (LibraryHandle)
 		{
@@ -36,31 +38,31 @@ namespace Earendil::Plugin
 			}
 			else
 			{
-				return Error("Could not find symbol."sv);
+				return Error("Could not find symbol."s);
 			}
 		}
 		else
 		{
-			return Error("PluginHandle is nullptr."sv);
+			return Error("PluginHandle is nullptr."s);
 		}
 	}
-	EmptyResult<std::string_view> PlatformFreeLibrary(const Plugin::LibraryHandle LibraryHandle)
+	EmptyResult<std::string> PlatformFreeLibrary(const Plugin::LibraryHandle LibraryHandle)
 	{
 		if (LibraryHandle)
 		{
 			if (::FreeLibrary(static_cast<HMODULE>(LibraryHandle)))
 			{
-				return EmptyResult<std::string_view>();
+				return EmptyResult<std::string>();
 			}
 			else
 			{
 				// TODO : log error
-				return Error("Error freeing library."sv);
+				return Error("Error freeing library."s);
 			}
 		}
 		else
 		{
-			return Error("PluginHandle is nullptr."sv);
+			return Error("PluginHandle is nullptr."s);
 		}
 	}
 

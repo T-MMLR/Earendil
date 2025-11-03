@@ -4,13 +4,13 @@
 #include <common/Logger.h> // LOG_ERROR_BREAK, LOG_WARN, LOG_INFO
 #include <common/GeneratedPlatformDefines.h> // EARENDIL_VERSION
 
-#include <string_view> // std::string_view
+#include <string> // std::string, std::string_literals
 #include <filesystem> // std::filesystem::directory_iterator
 #include <format> // std::format
 
 namespace Earendil
 {
-	using namespace std::string_view_literals;
+	using namespace std::string_literals;
 	using namespace Plugin;
 
 
@@ -52,7 +52,7 @@ namespace Earendil
 
 			if (IsCandidatePluginFile(entry.path()))
 			{
-				EmptyResult<std::string_view> result{ RegisterPluginByPath(entry.path().string()) };
+				const EmptyResult<std::string> result{ RegisterPluginByPath(entry.path().string()) };
 				if (result.IsError())
 				{
 					LOG_WARN(PLUGIN_MANAGER_LOGGER, "Candidate file at path '{}' could not be registered as a plugin : '{}'.", entry.path().string(), result.ErrorValue());
@@ -68,54 +68,61 @@ namespace Earendil
 		// TODO : implement and handle plugins that need auto-register and those that need to be loaded manually, use PluginSearchPaths
 	}
 
-	EmptyResult<std::string_view> PluginManager::RegisterPluginByPath(const std::string& PluginPath)
+	EmptyResult<std::string> PluginManager::RegisterPluginByPath(const std::string& PluginPath)
 	{
 		// TODO : ensure that plugin isn't already loaded
-		const Result<LibraryHandle, std::string_view> plugin_result = PlatformLoadLibrary(PluginPath);
+		const Result<LibraryHandle, std::string> plugin_result{ PlatformLoadLibrary(PluginPath) };
 		if (plugin_result.IsError())
 		{
-			// TODO : handle error
-			return Error("Could not create register plugin."sv);
+			return Error(std::format("Could not load library at path {} : '{}'.", PluginPath, plugin_result.ErrorValue()));
 		}
 		else
 		{
-			LibraryHandle plugin_handle = plugin_result.ValidValue();
+			LibraryHandle plugin_handle{ plugin_result.ValidValue() };
 			ASSERT_N_EQUAL(plugin_handle, nullptr);
-			const Result<LibrarySymbolHandle, std::string_view> get_name_symbol_result = PlatformFindLibrarySymbol(plugin_handle, EARENDIL_PLUGIN_SYMBOL_GET_NAME_STR);
+			const Result<LibrarySymbolHandle, std::string> get_name_symbol_result{ PlatformFindLibrarySymbol(plugin_handle, EARENDIL_PLUGIN_SYMBOL_GET_NAME_STR) };
 			if (get_name_symbol_result.IsError())
 			{
-				// TODO : unload library and return
-				return Error("Could not find GetName symbol."sv);
+				// Unload library and return
+				std::ignore = PlatformFreeLibrary(plugin_result.ValidValue());
+				return Error(std::format("Could not find '{}' symbol for plugin at path {} : '{}'.", EARENDIL_PLUGIN_SYMBOL_GET_NAME_STR, PluginPath, get_name_symbol_result.ErrorValue()));
 			}
 
-			// Call the EARENDIL_PLUGIN_SYMBOL_GET_NAME function and get the plugin's version
-			const char* plugin_unique_name = ((PluginGetNameFunction) get_name_symbol_result.ValidValue())();
+			// Call the EARENDIL_PLUGIN_SYMBOL_GET_NAME function and get the plugin's name
+			const char* plugin_unique_name{ ((PluginGetNameFunction)get_name_symbol_result.ValidValue())() };
 
-			const Result<LibrarySymbolHandle, std::string_view> get_version_symbol_result{ PlatformFindLibrarySymbol(plugin_handle, EARENDIL_PLUGIN_SYMBOL_GET_VERSION_STR) };
+			const Result<LibrarySymbolHandle, std::string> get_version_symbol_result{ PlatformFindLibrarySymbol(plugin_handle, EARENDIL_PLUGIN_SYMBOL_GET_VERSION_STR) };
 			if (get_version_symbol_result.IsError())
 			{
-				// TODO : unload library and return
-				return Error("Could not find GetVersion symbol."sv);
+				// Unload library and return
+				std::ignore = PlatformFreeLibrary(plugin_result.ValidValue());
+				return Error(std::format("Could not find '{}' symbol for plugin at path {} : '{}'.", EARENDIL_PLUGIN_SYMBOL_GET_VERSION_STR, PluginPath, get_version_symbol_result.ErrorValue()));
 			}
 
 			// Call the EARENDIL_PLUGIN_SYMBOL_GET_VERSION function and get the plugin's version
 			const int32_t plugin_version = ((PluginGetVersionFunction) get_version_symbol_result.ValidValue())();
 
-			const Result<LibrarySymbolHandle, std::string_view> create_instance_symbol_result = PlatformFindLibrarySymbol(plugin_handle, EARENDIL_PLUGIN_SYMBOL_PLUGIN_INSTANCE_FACTORY_STR);
-			if (create_instance_symbol_result.IsError())
+			if (plugin_version > EARENDIL_VERSION)
 			{
-				// TODO : unload library and return
-				return Error("Could not find CreateInstance symbol."sv);
+				return Error(std::format("Plugin {} was compiled for a more recent version of the software ({}, current : {}).", plugin_unique_name, plugin_version, EARENDIL_VERSION));
 			}
 
-			// Call the EARENDIL_PLUGIN_SYMBOL_CREATE_PLUGIN_INSTANCE function and get the plugin's version
+			const Result<LibrarySymbolHandle, std::string> create_instance_symbol_result{ PlatformFindLibrarySymbol(plugin_handle, EARENDIL_PLUGIN_SYMBOL_PLUGIN_INSTANCE_FACTORY_STR) };
+			if (create_instance_symbol_result.IsError())
+			{
+				// Unload library and return
+				std::ignore = PlatformFreeLibrary(plugin_result.ValidValue());
+				return Error(std::format("Could not find '{}' symbol for plugin at path {} : '{}'.", EARENDIL_PLUGIN_SYMBOL_PLUGIN_INSTANCE_FACTORY_STR, PluginPath, create_instance_symbol_result.ErrorValue()));
+			}
+
+			// Call the EARENDIL_PLUGIN_SYMBOL_CREATE_PLUGIN_INSTANCE function
 			const PluginInstanceFactoryFunction plugin_create_instance_fn{ (PluginInstanceFactoryFunction)create_instance_symbol_result.ValidValue() };
 
 			auto&& [it, inserted] = Plugins.try_emplace(plugin_unique_name, PluginPath, plugin_unique_name, plugin_version, plugin_handle, plugin_create_instance_fn);
 			if (!inserted)
 			{
 				// TODO : log error, plugin already loaded
-				return Error("Plugin already loaded."sv);
+				return Error("Plugin already loaded."s);
 			}
 
 			// TODO : handle return value
@@ -123,10 +130,10 @@ namespace Earendil
 		}
 	}
 
-	EmptyResult<std::string_view> PluginManager::RegisterPluginByName(const std::string &PluginName)
+	EmptyResult<std::string> PluginManager::RegisterPluginByName(const std::string& PluginName)
 	{
 		// TODO : search for plugin in specific directories and call RegisterPluginByPath
-		return Error("Not implemented."sv);
+		return Error("Not implemented."s);
 	}
 
 	PluginState PluginManager::GetPluginState(const std::string &PluginName) const
@@ -169,7 +176,7 @@ namespace Earendil
 		return &it->second;
 	}
 
-	EmptyResult<std::string_view> PluginManager::LoadPlugin(const std::string& PluginName)
+	EmptyResult<std::string> PluginManager::LoadPlugin(const std::string& PluginName)
 	{
 		PluginDescriptor* plugin_descriptor{ GetPluginByName(PluginName) };
 		if (!plugin_descriptor)
@@ -181,27 +188,27 @@ namespace Earendil
 		return LoadPlugin(*plugin_descriptor);
 	}
 
-	EmptyResult<std::string_view> PluginManager::LoadPlugin(PluginDescriptor& Descriptor)
+	EmptyResult<std::string> PluginManager::LoadPlugin(PluginDescriptor& Descriptor)
 	{
 		if (Descriptor.PluginInstance)
 		{
-			return Error("Plugin already loaded."sv);
+			return Error("Plugin already loaded."s);
 		}
 
 		if (!Descriptor.IsVersionCompatible())
 		{
-			return Error(std::string_view{ std::format("Plugin compiled version {} not compatible with current version {}."sv, Descriptor.GetPluginCompatibilityVersion(), EARENDIL_VERSION) });
+			return Error(std::format("Plugin compiled version {} not compatible with current version {}.", Descriptor.GetPluginCompatibilityVersion(), EARENDIL_VERSION));
 		}
 
 		IPlugin *const plugin_instance{ Descriptor.PluginCreateFunction() };
 		if (!plugin_instance)
 		{
-			return Error("Could not create plugin instance using factory function."sv);
+			return Error("Could not create plugin instance using factory function."s);
 		}
 
 		Descriptor.PluginInstance = plugin_instance;
 		Descriptor.PluginInstance->OnLoad();
-		return EmptyResult<std::string_view>{};
+		return EmptyResult<std::string>{};
 	}
 
 	void PluginManager::UnloadAllPlugins()
@@ -219,7 +226,7 @@ namespace Earendil
 				plugin_descriptor.PluginInstance = nullptr;
 
 				ASSERT_N_EQUAL(plugin_descriptor.PluginPlatformHandle, nullptr);
-				EmptyResult<std::string_view> result{ PlatformFreeLibrary(plugin_descriptor.PluginPlatformHandle) };
+				EmptyResult<std::string> result{ PlatformFreeLibrary(plugin_descriptor.PluginPlatformHandle) };
 				if (result.IsError())
 				{
 					LOG_ERROR_BREAK(PLUGIN_MANAGER_LOGGER, "Plugin '{}''s library file could not be freed : '{}'.", plugin_unique_name, result.ErrorValue());
