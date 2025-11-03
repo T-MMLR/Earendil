@@ -19,7 +19,6 @@ namespace Earendil::Plugin
 			return Valid(handle);
 		}
 
-		// TODO : log dlerror()
 		return Error(std::format("Could not load plugin : {}.", dlerror()));
 	}
 
@@ -33,8 +32,7 @@ namespace Earendil::Plugin
 			}
 			else
 			{
-				// TODO : log dlerror()
-				return Error("Could not find symbol."s);
+				return Error(std::format("Could not find symbol : {}.", dlerror()));
 			}
 		}
 		else
@@ -54,8 +52,7 @@ namespace Earendil::Plugin
 			}
 			else
 			{
-				// TODO : log dlerror()
-				return Error("Error freeing library."s);
+				return Error(std::format("Error freeing library : {}.", dlerror()));
 			}
 		}
 		else
