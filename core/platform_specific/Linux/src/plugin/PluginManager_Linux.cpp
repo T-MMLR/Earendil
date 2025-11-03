@@ -49,7 +49,7 @@ namespace Earendil::Plugin
 			// Success return value is 0
 			if (dlclose(static_cast<void*>(LibraryHandle)) == 0)
 			{
-				return EmptyResult<std::string_view>();
+				return EmptyResult<std::string>();
 			}
 			else
 			{
