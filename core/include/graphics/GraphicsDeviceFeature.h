@@ -68,6 +68,18 @@ namespace Earendil::Graphics
 		 * See : https://microsoft.github.io/DirectX-Specs/d3d/UAVTypedLoad.html
 		 */
 		GraphicsFeature<bool> SupportsShaderTypedUAVLoad{ "Shader Supports Typed UAV Load" };
+
+		/**
+		 * @brief Platform type NUMA (Non Unified Memory Access) or UMA (Unified Memory Access).
+		 * Generally :
+		 * - Discrete devices are NUMA, they have their own separate RAM
+		 * - Integrated devices/consoles are UMA
+		 * 
+		 * This is important for managing residency.
+		 * D3D : D3D12_FEATURE_DATA_ARCHITECTURE and D3D12_FEATURE_DATA_ARCHITECTURE1 (preferred)
+		 * See : https://learn.microsoft.com/en-us/windows/win32/api/d3d12/ns-d3d12-d3d12_feature_data_architecture#remarks
+		 */
+		GraphicsFeature<bool> IsUMA{ "Device Supports Unified Memory Access" };
 	};
 
 	// TODO : look at this https://d3d12infodb.boolka.dev/

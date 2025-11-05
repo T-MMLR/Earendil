@@ -10,4 +10,5 @@ void GraphicsDeviceFeatures::Reset()
 	MinimumSupportedShaderPrecision.Reset();
 	SupportsShaderStencilRefAccess.Reset();
 	SupportsShaderTypedUAVLoad.Reset();
+	IsUMA.Reset();
 }

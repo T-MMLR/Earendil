@@ -25,7 +25,7 @@ namespace Earendil::Graphics
 	};
 
 	/**
-	 * @brief Some known common device vendors. If the IGraphicsDevice instance doesn't have a known vendor,
+	 * @brief Some known common device vendors (IHV : Independent Hardware Vendor). If the IGraphicsDevice instance doesn't have a known vendor,
 	 * use GraphicsDeviceVendor::UNKNOWN. Platform agnostic, the integer values do  not correspond to actual VendorId
 	 * values (such as in DXGI_ADAPTER_DESC). Each IGraphicsService implementation should translate their own VendorId values
 	 * to this enum.
