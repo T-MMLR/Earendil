@@ -78,6 +78,12 @@ const Earendil::Graphics::GraphicsDeviceFeatures& Earendil::D3D12GAL::DXGIGraphi
 	return CachedDeviceFeatures;
 }
 
+Earendil::Graphics::GraphicsDeviceMemory Earendil::D3D12GAL::DXGIGraphicsDevice::GetCurrentMemoryInfo() const
+{
+	return Earendil::Graphics::GraphicsDeviceMemory();
+}
+
+
 Earendil::Graphics::GraphicsDeviceVendor Earendil::D3D12GAL::DXGIGraphicsDevice::GetKnownVendor() const
 {
 	return KnownVendorId;
@@ -187,16 +193,22 @@ void Earendil::D3D12GAL::DXGIGraphicsDevice::InitializeDeviceDescription()
 		if (SUCCEEDED(adapter_4->GetDesc3(&desc_3)))
 		{
 			CachedDescription = Earendil::Windows::WCharStrToString(desc_3.Description);
+
+			
+			// LOG_INFO(DXGIConstants::DXGI_LOGGER, "Dedicated System Memory : {}b, Dedicated Video Memory : {}b, Shared Memory : {}b", desc_3.DedicatedSystemMemory, desc_3.DedicatedVideoMemory, desc_3.SharedSystemMemory);
+
 			return;
 		}
 		else
 		{
-			// TODO : log error but continue
+			// Log error and continue
+			LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "Could not get DXGI_ADAPTER_DESC3 from IDXGIAdapter4 : '{}'.", Earendil::Windows::GetLastErrorCodeString());
 		}
 	}
 	else
 	{
-		// TODO : log error but continue
+		// Log error and continue
+		LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "Could not get IDXGIAdapter4 from IDXGIAdapter1 : '{}'.", Earendil::Windows::GetLastErrorCodeString());
 	}
 #endif
 
@@ -212,12 +224,14 @@ void Earendil::D3D12GAL::DXGIGraphicsDevice::InitializeDeviceDescription()
 		}
 		else
 		{
-			// TODO : log error but continue
+			// Log error and continue
+			LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "Could not get DXGI_ADAPTER_DESC2 from IDXGIAdapter2 : '{}'.", Earendil::Windows::GetLastErrorCodeString());
 		}
 	}
 	else
 	{
-		// TODO : log error but continue
+		// Log error and continue
+		LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "Could not get IDXGIAdapter2 from IDXGIAdapter1 : '{}'.", Earendil::Windows::GetLastErrorCodeString());
 	}
 #endif
 
@@ -230,7 +244,8 @@ void Earendil::D3D12GAL::DXGIGraphicsDevice::InitializeDeviceDescription()
 	}
 	else
 	{
-		// TODO : log error but continue
+		// Log error and continue
+		LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "Could not get DXGI_ADAPTER_DESC1 from IDXGIAdapter1 : '{}'.", Earendil::Windows::GetLastErrorCodeString());
 	}
 #endif
 
@@ -242,7 +257,7 @@ void Earendil::D3D12GAL::DXGIGraphicsDevice::InitializeDeviceDescription()
 	}
 	else
 	{
-		// TODO : log error and return error
+		LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "Could not get DXGI_ADAPTER_DESC from IDXGIAdapter1 : '{}'.", Earendil::Windows::GetLastErrorCodeString());
 	}
 
 	CachedDescription = "UNKNOWN DESCRIPTION";
@@ -257,6 +272,8 @@ void Earendil::D3D12GAL::DXGIGraphicsDevice::InitializeOutputDevices()
 	// For a software WARP adapter, EnumOutputs will always return DXGI_ERROR_NOT_FOUND. In that case, don't log error, and early return.
 	if (GetDeviceType() == Earendil::Graphics::GraphicsDeviceType::SOFTWARE)
 	{
+		ASSERT(!CachedDescription.empty());
+		LOG_DEBUG("Requested initialization of output devices for software graphics device '{}', unsupported.", CachedDescription)
 		return;
 	}
 
@@ -316,7 +333,7 @@ void Earendil::D3D12GAL::DXGIGraphicsDevice::InitializeVendorAndLUID()
 	else
 	{
 		LUID = INVALID_LUID;
-		// TODO : log error and return error
 		KnownVendorId = GraphicsDeviceVendor::UNKNOWN;
+		LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "Could not get DXGI_ADAPTER_DESC from IDXGIAdapter1 : '{}'.", Earendil::Windows::GetLastErrorCodeString());
 	}
 }

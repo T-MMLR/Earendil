@@ -43,6 +43,19 @@ namespace Earendil::Graphics
 		APPLE
 	};
 
+	/**
+	 * D3D : DXGI_QUERY_VIDEO_MEMORY_INFO
+	 * Vulkan : VkPhysicalDeviceMemoryProperties
+	 */
+	struct GraphicsDeviceMemory
+	{
+	public:
+		/**
+		 * Should match GraphicsDeviceFeatures::IsUMA.
+		 */
+		bool IsUMA{ false };
+	};
+
 	using DeviceLUID = std::uint64_t;
 
 	constexpr inline DeviceLUID INVALID_LUID{ static_cast<DeviceLUID>(0) };
@@ -62,6 +75,7 @@ namespace Earendil::Graphics
 		[[nodiscard]] virtual GraphicsDeviceType GetDeviceType() const = 0;
 		[[nodiscard]] virtual std::string GetDeviceDescription() const = 0;
 		[[nodiscard]] virtual const Earendil::Graphics::GraphicsDeviceFeatures& GetDeviceFeatures() const = 0;
+		[[nodiscard]] virtual Earendil::Graphics::GraphicsDeviceMemory GetCurrentMemoryInfo() const = 0;
 		/**
 		 * @brief Getter for the vendor ID, if it is among the known vendor enum.
 		 * @return The vendor enum value, or GraphicsDeviceVendor::UNKNOWN.

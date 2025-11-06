@@ -33,6 +33,7 @@ namespace Earendil::D3D12GAL
 		[[nodiscard]] Earendil::Graphics::GraphicsDeviceType GetDeviceType() const override;
 		[[nodiscard]] std::string GetDeviceDescription() const override;
 		[[nodiscard]] const Earendil::Graphics::GraphicsDeviceFeatures& GetDeviceFeatures() const override;
+		[[nodiscard]] Earendil::Graphics::GraphicsDeviceMemory GetCurrentMemoryInfo() const override;
 		[[nodiscard]] Earendil::Graphics::GraphicsDeviceVendor GetKnownVendor() const override;
 		[[nodiscard]] Earendil::Graphics::DeviceLUID GetLUID() const override;
 
@@ -73,6 +74,7 @@ namespace Earendil::D3D12GAL
 		std::optional<D3D_FEATURE_LEVEL> HighestSupportedD3D12FeatureLevel{};
 		Earendil::Graphics::GraphicsDeviceVendor KnownVendorId{ Earendil::Graphics::GraphicsDeviceVendor::UNKNOWN };
 		Earendil::Graphics::DeviceLUID LUID{ Earendil::Graphics::INVALID_LUID };
+		
 	};
 }
 
