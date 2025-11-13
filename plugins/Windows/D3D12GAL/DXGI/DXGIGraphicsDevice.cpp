@@ -273,7 +273,7 @@ void Earendil::D3D12GAL::DXGIGraphicsDevice::InitializeOutputDevices()
 	if (GetDeviceType() == Earendil::Graphics::GraphicsDeviceType::SOFTWARE)
 	{
 		ASSERT(!CachedDescription.empty());
-		LOG_DEBUG("Requested initialization of output devices for software graphics device '{}', unsupported.", CachedDescription)
+		LOG_DEBUG("Requested initialization of output devices for software graphics device '{}', unsupported.", CachedDescription);
 		return;
 	}
 
