@@ -132,9 +132,59 @@ std::shared_ptr<Earendil::Graphics::IGraphicsDevice> Earendil::D3D12GAL::D3D12GA
 
 std::shared_ptr<Earendil::Graphics::IGraphicsDevice> Earendil::D3D12GAL::D3D12GALService::GetSoftwareGraphicsDevice() const
 {
-	LOG_ERROR_BREAK(::D3D12GAL::D3D12GAL_LOGGER, "Not implemented.");
-	// TODO : lazily create WARP device (if (SoftwareDevice == nullptr) Adapter->EnumWARPAdapter(...)) or Factory->CreateSoftwareAdapter
-	return std::shared_ptr<Earendil::Graphics::IGraphicsDevice>();
+	if (SoftwareAdapter)
+	{
+		return SoftwareAdapter;
+	}
+
+	if (!Adapters.empty())
+	{
+		for (std::size_t i{ 0 }; i < GetGraphicsDevicesCount(); ++i)
+		{
+			if (std::shared_ptr<Earendil::Graphics::IGraphicsDevice> device{ GetGraphicsDeviceByIndex(i) }; device && device->GetDeviceType() == Earendil::Graphics::GraphicsDeviceType::SOFTWARE)
+			{
+				SoftwareAdapter = std::dynamic_pointer_cast<Earendil::D3D12GAL::DXGIGraphicsDevice>(device);
+				return SoftwareAdapter;
+			}
+		}
+	}
+#if DXGI_MAX_VERSION >= 4
+	ASSERT_N_EQUAL(Factory, nullptr);
+	
+
+	ComPtr<IDXGIFactory4> factory_4{ nullptr };
+	if (SUCCEEDED(Factory->QueryInterface(IID_PPV_ARGS(factory_4.GetAddressOf()))))
+	{
+		ComPtr<IDXGIAdapter> warp_adapter{ nullptr };
+		if (SUCCEEDED(factory_4->EnumWarpAdapter(IID_PPV_ARGS(warp_adapter.GetAddressOf()))))
+		{
+			ComPtr<IDXGIAdapter1> warp_adapter_1{ nullptr };
+			if (SUCCEEDED(warp_adapter->QueryInterface(warp_adapter_1.GetAddressOf())))
+			{
+				SoftwareAdapter = std::make_shared<DXGIGraphicsDevice>(warp_adapter_1);
+				return SoftwareAdapter;
+			}
+			else
+			{
+				LOG_ERROR_BREAK(::D3D12GAL::D3D12GAL_LOGGER, "Could not get get WARP IDXGIAdapter1 from WARP IDXGIAdapter : '{}'.", Earendil::Windows::GetLastErrorCodeString());
+				return nullptr;
+			}
+		}
+		else
+		{
+			LOG_ERROR_BREAK(::D3D12GAL::D3D12GAL_LOGGER, "Could not get get WARP adapter from IDXGIFactory4 : '{}'.", Earendil::Windows::GetLastErrorCodeString());
+			return nullptr;
+		}
+	}
+	else
+	{
+		LOG_ERROR_BREAK(::D3D12GAL::D3D12GAL_LOGGER, "Could not get IDXGIFactory4 from IDXGIfactory1 : '{}'.", Earendil::Windows::GetLastErrorCodeString());
+		return nullptr;
+	}
+#endif
+
+	LOG_DEBUG(::D3D12GAL::D3D12GAL_LOGGER, "Software graphics device is not supported.");
+	return nullptr;
 }
 
 std::size_t Earendil::D3D12GAL::D3D12GALService::GetGraphicsDevicesCount() const

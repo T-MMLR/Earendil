@@ -72,6 +72,10 @@ namespace Earendil::D3D12GAL
 		 */
 		void InitializeD3DState();
 		void InitializeDXGIFactory();
+		/**
+		 * Enumerates adapters using Factory.
+		 * The software (WARP) adapter isn't created. It can be lazily initialized using GetSoftwareGraphicsDevice.
+		 */
 		void EnumerateAdapters();
 		void InitializeD3D12Device();
 
@@ -135,6 +139,10 @@ namespace Earendil::D3D12GAL
 		 */
 		bool DXGISupportsTearing{ false };
 		std::vector<std::shared_ptr<DXGIGraphicsDevice>> Adapters{};
+		/**
+		 * @brief mutable because of lazy initialization in const method GetSoftwareGraphicsDevice.
+		 */
+		mutable std::shared_ptr<DXGIGraphicsDevice> SoftwareAdapter{};
 
 		/**
 		 * @brief This is the application-specified preferred adapter to use when creating the D3D12 device.

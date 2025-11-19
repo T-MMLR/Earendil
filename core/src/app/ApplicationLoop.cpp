@@ -46,8 +46,14 @@ EARENDIL_API void Earendil::App::ApplicationLoop::OnApplicationLoopInitialize()
 		{
 			std::shared_ptr<Earendil::Graphics::IGraphicsDevice> device{ GAL->GetGraphicsDeviceByIndex(i) };
 			ASSERT_N_EQUAL(device, nullptr);
-			LOG_INFO(EARENDIL_LOGGER, "\tGraphics device [{}] : '{}' ({})", i, device->GetDeviceDescription(), fmt::underlying(device->GetDeviceType()));
+			LOG_INFO(EARENDIL_LOGGER, "\tGraphics device [{}] : '{}' (type : {})", i, device->GetDeviceDescription(), fmt::underlying(device->GetDeviceType()));
 		}
+
+		if (std::shared_ptr<Earendil::Graphics::IGraphicsDevice> software_device{ GAL->GetSoftwareGraphicsDevice() })
+		{
+			LOG_INFO(EARENDIL_LOGGER, "\tSoftware Graphics device : '{}' (type : {})", software_device->GetDeviceDescription(), fmt::underlying(software_device->GetDeviceType()));
+		}
+
 		GAL->Initialize();
 
 		const Earendil::App::WindowHandle window{ GetPlatformApplication().GetWindowHandle() };
