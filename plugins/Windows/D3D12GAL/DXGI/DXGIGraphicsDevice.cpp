@@ -364,28 +364,28 @@ void DXGIGraphicsDevice::InitializeVendorAndLUID()
 		switch (static_cast<KnownDXGIVendorId>(desc.VendorId))
 		{
 		case KnownDXGIVendorId::AMD:
-			KnownVendorId = Graphics::GraphicsDeviceVendor::AMD;
+			KnownVendorId = GraphicsDeviceVendor::AMD;
 			break;
 		case KnownDXGIVendorId::NVIDIA:
-			KnownVendorId = Graphics::GraphicsDeviceVendor::NVIDIA;
+			KnownVendorId = GraphicsDeviceVendor::NVIDIA;
 			break;
 		case KnownDXGIVendorId::INTEL:
-			KnownVendorId = Graphics::GraphicsDeviceVendor::INTEL;
+			KnownVendorId = GraphicsDeviceVendor::INTEL;
 			break;
 		case KnownDXGIVendorId::MICROSOFT:
-			KnownVendorId = Graphics::GraphicsDeviceVendor::MICROSOFT;
+			KnownVendorId = GraphicsDeviceVendor::MICROSOFT;
 			break;
 		case KnownDXGIVendorId::ARM:
-			KnownVendorId = Graphics::GraphicsDeviceVendor::ARM;
+			KnownVendorId = GraphicsDeviceVendor::ARM;
 			break;
 		case KnownDXGIVendorId::BROADCOM:
-			KnownVendorId = Graphics::GraphicsDeviceVendor::BROADCOM;
+			KnownVendorId = GraphicsDeviceVendor::BROADCOM;
 			break;
 		case KnownDXGIVendorId::QUALCOMM:
-			KnownVendorId = Graphics::GraphicsDeviceVendor::QUALCOMM;
+			KnownVendorId = GraphicsDeviceVendor::QUALCOMM;
 			break;
 		case KnownDXGIVendorId::APPLE:
-			KnownVendorId = Graphics::GraphicsDeviceVendor::APPLE;
+			KnownVendorId = GraphicsDeviceVendor::APPLE;
 			break;
 		default:
 			KnownVendorId = GraphicsDeviceVendor::UNKNOWN;
