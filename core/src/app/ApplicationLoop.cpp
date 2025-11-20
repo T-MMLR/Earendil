@@ -47,6 +47,32 @@ EARENDIL_API void Earendil::App::ApplicationLoop::OnApplicationLoopInitialize()
 			std::shared_ptr<Earendil::Graphics::IGraphicsDevice> device{ GAL->GetGraphicsDeviceByIndex(i) };
 			ASSERT_N_EQUAL(device, nullptr);
 			LOG_INFO(EARENDIL_LOGGER, "\tGraphics device [{}] : '{}' (type : {})", i, device->GetDeviceDescription(), fmt::underlying(device->GetDeviceType()));
+			const Earendil::Graphics::GraphicsDeviceMemory memory_info{ device->GetCurrentMemoryInfo() };
+			LOG_INFO(EARENDIL_LOGGER, "\t\t\tDedicated Device Memory (VRAM) : {}b", memory_info.DedicatedDeviceMemory);
+			LOG_INFO(EARENDIL_LOGGER, "\t\t\tReserved System Memory for Device : {}b", memory_info.ReservedSystemMemory);
+			LOG_INFO(EARENDIL_LOGGER, "\t\t\tShared (RAM CPU/GPU) Memory : {}b", memory_info.SharedSystemMemory);
+			LOG_INFO(EARENDIL_LOGGER, "\t\t\tUMA : {}", memory_info.IsUMA);
+			if (memory_info.DeviceLocalMemorySegmentInfo.has_value())
+			{
+				const Earendil::Graphics::ProcessGraphicsDeviceMemory local_memory{ memory_info.DeviceLocalMemorySegmentInfo.value() };
+				LOG_INFO(EARENDIL_LOGGER, "\t\t\tProcess memory : {}/{}b", local_memory.ProcessUsedMemory, local_memory.ProcessMaxMemory);
+				LOG_INFO(EARENDIL_LOGGER, "\t\t\tProcess reservation memory : {}/{}b", local_memory.ProcessUsedMemoryForReservation, local_memory.ProcessMaxMemoryForReservation);
+			}
+			else
+			{
+				LOG_INFO(EARENDIL_LOGGER, "\t\t\tNo local memory segment.");
+			}
+
+			if (memory_info.SystemSharedMemorySegmentInfo.has_value())
+			{
+				const Earendil::Graphics::ProcessGraphicsDeviceMemory shared_memory{ memory_info.SystemSharedMemorySegmentInfo.value() };
+				LOG_INFO(EARENDIL_LOGGER, "\t\t\tProcess memory : {}/{}b", shared_memory.ProcessUsedMemory, shared_memory.ProcessMaxMemory);
+				LOG_INFO(EARENDIL_LOGGER, "\t\t\tProcess reservation memory : {}/{}b", shared_memory.ProcessUsedMemoryForReservation, shared_memory.ProcessMaxMemoryForReservation);
+			}
+			else
+			{
+				LOG_INFO(EARENDIL_LOGGER, "\t\t\tNo shared memory segment.");
+			}
 		}
 
 		if (std::shared_ptr<Earendil::Graphics::IGraphicsDevice> software_device{ GAL->GetSoftwareGraphicsDevice() })

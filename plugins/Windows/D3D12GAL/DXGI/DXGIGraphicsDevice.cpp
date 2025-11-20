@@ -43,6 +43,7 @@ Earendil::D3D12GAL::DXGIGraphicsDevice::DXGIGraphicsDevice(Microsoft::WRL::ComPt
 		}
 		else
 		{
+			LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "Could not get DXGI_ADAPTER_DESC1 for device '{}' : '{}'.", GetDeviceDescription(), Earendil::Windows::GetLastErrorCodeString());
 			DeviceType = Earendil::Graphics::GraphicsDeviceType::UNKNOWN;
 		}
 
@@ -80,7 +81,67 @@ const Earendil::Graphics::GraphicsDeviceFeatures& Earendil::D3D12GAL::DXGIGraphi
 
 Earendil::Graphics::GraphicsDeviceMemory Earendil::D3D12GAL::DXGIGraphicsDevice::GetCurrentMemoryInfo() const
 {
-	return Earendil::Graphics::GraphicsDeviceMemory();
+	ASSERT_N_EQUAL(Adapter, nullptr);
+
+	Earendil::Graphics::GraphicsDeviceMemory memory_info{};
+	// UMA support has to be retrieved from GraphicsDeviceFeatures
+	memory_info.IsUMA = GetDeviceFeatures().IsUMA.GetValue().value_or(false);
+
+	memory_info.DeviceLocalMemorySegmentInfo.reset();
+	memory_info.SystemSharedMemorySegmentInfo.reset();
+	
+#if DXGI_MAX_VERSION >= 4
+	Microsoft::WRL::ComPtr<IDXGIAdapter3> adapter_3{ nullptr };
+	if (SUCCEEDED(Adapter->QueryInterface(adapter_3.GetAddressOf())))
+	{
+		DXGI_QUERY_VIDEO_MEMORY_INFO info;
+		// TODO : do this for local and non local memory
+		if (FAILED(adapter_3->QueryVideoMemoryInfo(0, DXGI_MEMORY_SEGMENT_GROUP_LOCAL, &info)))
+		{
+			LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "Could not get DXGI_QUERY_VIDEO_MEMORY_INFO for LOCAL memory segment of device '{}' : '{}'.", GetDeviceDescription(), Earendil::Windows::GetLastErrorCodeString());
+		}
+		else
+		{
+			memory_info.DeviceLocalMemorySegmentInfo = Earendil::Graphics::ProcessGraphicsDeviceMemory{
+				.ProcessMaxMemory = info.Budget,
+				.ProcessUsedMemory = info.CurrentUsage,
+				.ProcessMaxMemoryForReservation = info.AvailableForReservation,
+				.ProcessUsedMemoryForReservation = info.CurrentReservation
+			};
+		}
+
+		if (FAILED(adapter_3->QueryVideoMemoryInfo(0, DXGI_MEMORY_SEGMENT_GROUP_NON_LOCAL, &info)))
+		{
+			LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "Could not get DXGI_QUERY_VIDEO_MEMORY_INFO for NON LOCAL (shared CPU/GPU) memory segment of device '{}' : '{}'.", GetDeviceDescription(), Earendil::Windows::GetLastErrorCodeString());
+		}
+		else
+		{
+			memory_info.SystemSharedMemorySegmentInfo = Earendil::Graphics::ProcessGraphicsDeviceMemory{
+				.ProcessMaxMemory = info.Budget,
+				.ProcessUsedMemory = info.CurrentUsage,
+				.ProcessMaxMemoryForReservation = info.AvailableForReservation,
+				.ProcessUsedMemoryForReservation = info.CurrentReservation
+			};
+		}
+	}
+#endif
+
+	DXGI_ADAPTER_DESC1 desc_1;
+	if (FAILED(Adapter->GetDesc1(&desc_1)))
+	{
+		LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "Could not get DXGI_ADAPTER_DESC1 for device '{}' : '{}'.", GetDeviceDescription(), Earendil::Windows::GetLastErrorCodeString());
+		memory_info.DedicatedDeviceMemory = 0;
+		memory_info.ReservedSystemMemory = 0;
+		memory_info.SharedSystemMemory = 0;
+	}
+	else
+	{
+		memory_info.DedicatedDeviceMemory = desc_1.DedicatedVideoMemory;
+		memory_info.ReservedSystemMemory = desc_1.DedicatedSystemMemory;
+		memory_info.SharedSystemMemory = desc_1.SharedSystemMemory;
+	}
+
+	return memory_info;
 }
 
 

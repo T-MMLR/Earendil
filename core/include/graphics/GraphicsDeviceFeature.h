@@ -6,6 +6,7 @@
 #include <common/EarendilExport.h> // EARENDIL_API
 #include <memory> // std::shared_ptr
 #include <string> // std::string
+#include <string_view> // std::string_view
 #include <cstddef> // std::size_t, std::int8_t
 #include <optional> // std::optional, std::nullopt
 
@@ -42,6 +43,21 @@ namespace Earendil::Graphics
 		void Reset()
 		{
 			Value = std::nullopt;
+		}
+
+		[[nodiscard]] bool IsSet() const
+		{
+			return Value.has_value();
+		}
+
+		[[nodiscard]] std::string_view GetFeatureName() const
+		{
+			return FeatureName;
+		}
+
+		[[nodiscard]] std::optional<Type> GetValue() const
+		{
+			return Value;
 		}
 
 	private:

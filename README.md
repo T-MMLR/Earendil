@@ -39,3 +39,15 @@ It is responsible for registering a new `IGraphicsService` implementation for D3
 
 Source : https://www.intel.cn/content/dam/develop/external/us/en/documents/api-without-secrets-introduction-to-vulkan-part-1-623619.pdf
 https://www.intel.com/content/dam/develop/external/us/en/documents/api-without-secrets-introduction-to-vulkan-part-2-623623.pdf
+
+# Enums
+
+Usage like enum class ("scoped enum").
+
+Compatible with switch statement (implicit conversion to integral type).
+
+User readable string representation (at least conversion to straing, maybe parsing from string).
+
+Easy conversion to underlying type.
+
+Easy iteration over valid values (must work on non-sequential values and exclude special values like INVALID, MAX, NUM).
