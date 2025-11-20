@@ -9,7 +9,7 @@ using namespace Earendil::App;
 using namespace Earendil::Service;
 using namespace Earendil::Graphics;
 
-ApplicationLoop::ApplicationLoop(IPlatformApplication &OwningApplication) : PlatformApp{OwningApplication}, GraphicsService{ nullptr }
+ApplicationLoop::ApplicationLoop(IPlatformApplication& OwningApplication) : PlatformApp{OwningApplication}, GraphicsService{ nullptr }
 {
 }
 

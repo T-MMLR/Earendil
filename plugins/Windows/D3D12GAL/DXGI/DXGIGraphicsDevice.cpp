@@ -18,9 +18,10 @@
 #include <optional> // std::optional
 
 using Microsoft::WRL::ComPtr;
-using namespace Earendil::D3D12GAL::DXGIConstants;
+using namespace Earendil::D3D12GAL;
+using namespace Earendil::Graphics;
 
-Earendil::D3D12GAL::DXGIGraphicsDevice::DXGIGraphicsDevice(Microsoft::WRL::ComPtr<IDXGIAdapter1> Adapter) : Adapter{ Adapter }
+DXGIGraphicsDevice::DXGIGraphicsDevice(Microsoft::WRL::ComPtr<IDXGIAdapter1> Adapter) : Adapter{ Adapter }
 {
 	ASSERT_N_EQUAL(Adapter, nullptr);
 	if (Adapter)
@@ -34,17 +35,17 @@ Earendil::D3D12GAL::DXGIGraphicsDevice::DXGIGraphicsDevice(Microsoft::WRL::ComPt
 		{
 			if (adapter_desc.Flags & DXGI_ADAPTER_FLAG_SOFTWARE || (adapter_desc.VendorId == static_cast<UINT>(DXGIConstants::KnownDXGIVendorId::MICROSOFT) && adapter_desc.DeviceId == DXGIConstants::DEVICE_ID_MICROSOFT_BASIC_RENDER_DRIVER))
 			{
-				DeviceType = Earendil::Graphics::GraphicsDeviceType::SOFTWARE;
+				DeviceType = GraphicsDeviceType::SOFTWARE;
 			}
 			else
 			{
-				DeviceType = Earendil::Graphics::GraphicsDeviceType::HARDWARE;
+				DeviceType = GraphicsDeviceType::HARDWARE;
 			}
 		}
 		else
 		{
 			LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "Could not get DXGI_ADAPTER_DESC1 for device '{}' : '{}'.", GetDeviceDescription(), Earendil::Windows::GetLastErrorCodeString());
-			DeviceType = Earendil::Graphics::GraphicsDeviceType::UNKNOWN;
+			DeviceType = GraphicsDeviceType::UNKNOWN;
 		}
 
 		InitializeDeviceDescription();
@@ -54,36 +55,36 @@ Earendil::D3D12GAL::DXGIGraphicsDevice::DXGIGraphicsDevice(Microsoft::WRL::ComPt
 	}
 }
 
-std::shared_ptr<Earendil::Graphics::IGraphicsOutputDevice> Earendil::D3D12GAL::DXGIGraphicsDevice::GetGraphicsOutputDeviceByIndex(std::size_t Index) const
+std::shared_ptr<IGraphicsOutputDevice> DXGIGraphicsDevice::GetGraphicsOutputDeviceByIndex(std::size_t Index) const
 {
 	return OutputDevices[Index];
 }
 
-std::size_t Earendil::D3D12GAL::DXGIGraphicsDevice::GetGraphicsOutputDevicesCount() const
+std::size_t DXGIGraphicsDevice::GetGraphicsOutputDevicesCount() const
 {
 	return OutputDevices.size();
 }
 
-Earendil::Graphics::GraphicsDeviceType Earendil::D3D12GAL::DXGIGraphicsDevice::GetDeviceType() const
+GraphicsDeviceType DXGIGraphicsDevice::GetDeviceType() const
 {
 	return DeviceType;
 }
 
-std::string Earendil::D3D12GAL::DXGIGraphicsDevice::GetDeviceDescription() const
+std::string DXGIGraphicsDevice::GetDeviceDescription() const
 {
 	return CachedDescription;
 }
 
-const Earendil::Graphics::GraphicsDeviceFeatures& Earendil::D3D12GAL::DXGIGraphicsDevice::GetDeviceFeatures() const
+const GraphicsDeviceFeatures& DXGIGraphicsDevice::GetDeviceFeatures() const
 {
 	return CachedDeviceFeatures;
 }
 
-Earendil::Graphics::GraphicsDeviceMemory Earendil::D3D12GAL::DXGIGraphicsDevice::GetCurrentMemoryInfo() const
+GraphicsDeviceMemory DXGIGraphicsDevice::GetCurrentMemoryInfo() const
 {
 	ASSERT_N_EQUAL(Adapter, nullptr);
 
-	Earendil::Graphics::GraphicsDeviceMemory memory_info{};
+	GraphicsDeviceMemory memory_info{};
 	// UMA support has to be retrieved from GraphicsDeviceFeatures
 	memory_info.IsUMA = GetDeviceFeatures().IsUMA.GetValue().value_or(false);
 
@@ -102,7 +103,7 @@ Earendil::Graphics::GraphicsDeviceMemory Earendil::D3D12GAL::DXGIGraphicsDevice:
 		}
 		else
 		{
-			memory_info.DeviceLocalMemorySegmentInfo = Earendil::Graphics::ProcessGraphicsDeviceMemory{
+			memory_info.DeviceLocalMemorySegmentInfo = ProcessGraphicsDeviceMemory{
 				.ProcessMaxMemory = info.Budget,
 				.ProcessUsedMemory = info.CurrentUsage,
 				.ProcessMaxMemoryForReservation = info.AvailableForReservation,
@@ -116,7 +117,7 @@ Earendil::Graphics::GraphicsDeviceMemory Earendil::D3D12GAL::DXGIGraphicsDevice:
 		}
 		else
 		{
-			memory_info.SystemSharedMemorySegmentInfo = Earendil::Graphics::ProcessGraphicsDeviceMemory{
+			memory_info.SystemSharedMemorySegmentInfo = ProcessGraphicsDeviceMemory{
 				.ProcessMaxMemory = info.Budget,
 				.ProcessUsedMemory = info.CurrentUsage,
 				.ProcessMaxMemoryForReservation = info.AvailableForReservation,
@@ -145,28 +146,28 @@ Earendil::Graphics::GraphicsDeviceMemory Earendil::D3D12GAL::DXGIGraphicsDevice:
 }
 
 
-Earendil::Graphics::GraphicsDeviceVendor Earendil::D3D12GAL::DXGIGraphicsDevice::GetKnownVendor() const
+GraphicsDeviceVendor DXGIGraphicsDevice::GetKnownVendor() const
 {
 	return KnownVendorId;
 }
 
-Earendil::Graphics::DeviceLUID Earendil::D3D12GAL::DXGIGraphicsDevice::GetLUID() const
+DeviceLUID DXGIGraphicsDevice::GetLUID() const
 {
-	return Earendil::Graphics::DeviceLUID();
+	return LUID;
 }
 
 
-Microsoft::WRL::ComPtr<IDXGIAdapter1> Earendil::D3D12GAL::DXGIGraphicsDevice::GetDXGIAdapter() const
+Microsoft::WRL::ComPtr<IDXGIAdapter1> DXGIGraphicsDevice::GetDXGIAdapter() const
 {
 	return Adapter;
 }
 
-std::optional<D3D_FEATURE_LEVEL> Earendil::D3D12GAL::DXGIGraphicsDevice::GetHighestSupportedD3DFeatureLevel() const
+std::optional<D3D_FEATURE_LEVEL> DXGIGraphicsDevice::GetHighestSupportedD3DFeatureLevel() const
 {
 	return HighestSupportedD3D12FeatureLevel;
 }
 
-void Earendil::D3D12GAL::DXGIGraphicsDevice::InitializeDeviceFeatures()
+void DXGIGraphicsDevice::InitializeDeviceFeatures()
 {
 	ASSERT_N_EQUAL(Adapter, nullptr);
 
@@ -209,13 +210,13 @@ void Earendil::D3D12GAL::DXGIGraphicsDevice::InitializeDeviceFeatures()
 			switch (FeatureSupport.MinPrecisionSupport())
 			{
 			case D3D12_SHADER_MIN_PRECISION_SUPPORT_16_BIT:
-				CachedDeviceFeatures.MinimumSupportedShaderPrecision.Set(Earendil::Graphics::FloatingPointPrecision::FP_HALF_16_BITS);
+				CachedDeviceFeatures.MinimumSupportedShaderPrecision.Set(FloatingPointPrecision::FP_HALF_16_BITS);
 				break;
 			case D3D12_SHADER_MIN_PRECISION_SUPPORT_10_BIT:
-				CachedDeviceFeatures.MinimumSupportedShaderPrecision.Set(Earendil::Graphics::FloatingPointPrecision::FP_10_BITS);
+				CachedDeviceFeatures.MinimumSupportedShaderPrecision.Set(FloatingPointPrecision::FP_10_BITS);
 				break;
 			default:
-				CachedDeviceFeatures.MinimumSupportedShaderPrecision.Set(Earendil::Graphics::FloatingPointPrecision::FP_SINGLE_32_BITS);
+				CachedDeviceFeatures.MinimumSupportedShaderPrecision.Set(FloatingPointPrecision::FP_SINGLE_32_BITS);
 			}
 
 			CachedDeviceFeatures.SupportsShaderStencilRefAccess.Set(FeatureSupport.PSSpecifiedStencilRefSupported());
@@ -242,7 +243,7 @@ void Earendil::D3D12GAL::DXGIGraphicsDevice::InitializeDeviceFeatures()
 	// If we reach this, it means that no supported D3D12 feature level was found
 }
 
-void Earendil::D3D12GAL::DXGIGraphicsDevice::InitializeDeviceDescription()
+void DXGIGraphicsDevice::InitializeDeviceDescription()
 {
 	ASSERT_N_EQUAL(Adapter, nullptr);
 
@@ -324,14 +325,14 @@ void Earendil::D3D12GAL::DXGIGraphicsDevice::InitializeDeviceDescription()
 	CachedDescription = "UNKNOWN DESCRIPTION";
 }
 
-void Earendil::D3D12GAL::DXGIGraphicsDevice::InitializeOutputDevices()
+void DXGIGraphicsDevice::InitializeOutputDevices()
 {
 	ASSERT_N_EQUAL(Adapter, nullptr);
 
 	OutputDevices.clear();
 
 	// For a software WARP adapter, EnumOutputs will always return DXGI_ERROR_NOT_FOUND. In that case, don't log error, and early return.
-	if (GetDeviceType() == Earendil::Graphics::GraphicsDeviceType::SOFTWARE)
+	if (GetDeviceType() == GraphicsDeviceType::SOFTWARE)
 	{
 		ASSERT(!CachedDescription.empty());
 		LOG_DEBUG("Requested initialization of output devices for software graphics device '{}', unsupported.", CachedDescription);
@@ -345,12 +346,12 @@ void Earendil::D3D12GAL::DXGIGraphicsDevice::InitializeOutputDevices()
 	}
 }
 
-void Earendil::D3D12GAL::DXGIGraphicsDevice::InitializeVendorAndLUID()
+void DXGIGraphicsDevice::InitializeVendorAndLUID()
 {
 	ASSERT_N_EQUAL(Adapter, nullptr);
 	// Check that this method was only called once for this instance
-	ASSERT_EQUAL(KnownVendorId, Earendil::Graphics::GraphicsDeviceVendor::UNKNOWN);
-	ASSERT_EQUAL(LUID, Earendil::Graphics::INVALID_LUID);
+	ASSERT_EQUAL(KnownVendorId, GraphicsDeviceVendor::UNKNOWN);
+	ASSERT_EQUAL(LUID, INVALID_LUID);
 
 	using namespace Earendil::Graphics;
 	using namespace Earendil::D3D12GAL::DXGIConstants;
