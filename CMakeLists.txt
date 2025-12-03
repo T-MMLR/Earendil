@@ -18,6 +18,7 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS $<IF:$<CONFIG:Debug>,On,Off>)
 set(VCPKG_MANIFEST_MODE ON)
 
 find_package(spdlog REQUIRED)
+find_package(shader-slang CONFIG REQUIRED)
 
 # ---------- Setup output Directories -------------------------
 if(NOT DEFINED CMAKE_LIBRARY_OUTPUT_DIRECTORY)
