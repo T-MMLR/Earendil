@@ -29,7 +29,16 @@ void DXGIOutputDevice::InitializeOutputProperties()
 			this->OutputMonitor = desc_1.Monitor;
 			this->OutputDisplayRotation = DXGIRotationToMonitorRotation(desc_1.Rotation);
 			// TODO : determine if desc_1.AttachedToDesktop is of any use
+			/*
+			desc_1.AttachedToDesktop can be false :
+			- if the monitor is physically connected but disabled in display settings.
+			- if the monitor is in standby or disconnected logically.
+			- if the GPU output is available but not mapped to the desktop.
+			If the monitor is on and mapped to the windows desktop, it should be true.
 
+			Trying to set a swapchain to fullscreen exclusive on a monitor that isn't attached to desktop with IDXGISwapChain::SetFullscreenState(true, ...) will result in DXGI_ERROR_NOT_CURRENTLY_AVAILABLE.
+
+			*/
 
 
 
@@ -50,14 +59,21 @@ void DXGIOutputDevice::InitializeOutputProperties()
 	DXGI_OUTPUT_DESC desc{};
 	if (SUCCEEDED(Output->GetDesc(&desc)))
 	{
-		// TODO : determine if desc.AttachedToDesktop is of any use
 		this->OutputName = Earendil::Windows::WCharStrToString(desc.DeviceName);
-		this->DesktopRect = Earendil::Graphics::DesktopRect{
-			desc.DesktopCoordinates.left, 
-			desc.DesktopCoordinates.bottom, 
-			desc.DesktopCoordinates.right, 
-			desc.DesktopCoordinates.top 
-		};
+		// If AttachedToDesktop is false, desc.DesktopCoordinates are undefined
+		if (desc.AttachedToDesktop)
+		{
+			this->OutputDesktopRect = DesktopRect{
+				desc.DesktopCoordinates.left,
+				desc.DesktopCoordinates.bottom,
+				desc.DesktopCoordinates.right,
+				desc.DesktopCoordinates.top
+			};
+		}
+		else
+		{
+			this->OutputDesktopRect = DesktopRect{ 0, 0, 0, 0 };
+		}
 		this->Active = desc.AttachedToDesktop;
 		this->OutputMonitor = desc.Monitor;
 		this->OutputDisplayRotation = DXGIRotationToMonitorRotation(desc.Rotation);
@@ -79,9 +95,16 @@ ComPtr<IDXGIOutput> DXGIOutputDevice::GetDXGIOutput() const
 	return Output;
 }
 
-DesktopRect DXGIOutputDevice::GetDesktopRect() const
+std::optional<DesktopRect> DXGIOutputDevice::GetDesktopRect() const
 {
-	return DesktopRect;
+	if (IsCurrentlyActive())
+	{
+		return OutputDesktopRect;
+	}
+	else
+	{
+		return std::nullopt;
+	}
 }
 
 bool DXGIOutputDevice::SupportsHardwareMultiplaneOverlayComposition() const
@@ -92,6 +115,7 @@ bool DXGIOutputDevice::SupportsHardwareMultiplaneOverlayComposition() const
 void DXGIOutputDevice::WaitForVBlank() const
 {
 	ASSERT_N_EQUAL(Output, nullptr);
+	// TODO : in the future, use https://learn.microsoft.com/en-us/windows/win32/directcomp/compositor-clock/compositor-clock
 	if (FAILED(Output->WaitForVBlank()))
 	{
 		// TODO : log error from GetLastError

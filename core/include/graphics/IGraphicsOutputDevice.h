@@ -6,6 +6,7 @@
 #include <common/EarendilExport.h> // EARENDIL_API
 #include <graphics/DisplayMode.h> // MonitorRotation, MonitorHandle
 #include <string> // std::string
+#include <optional> // std::optional
 
 
 
@@ -16,7 +17,8 @@ namespace Earendil::Graphics
 	public:
 		virtual ~IGraphicsOutputDevice() = default;
 		[[nodiscard]] virtual std::string GetName() const = 0;
-		[[nodiscard]] virtual Earendil::Graphics::DesktopRect GetDesktopRect() const = 0;
+		// Rreturn std::optional, in case IsCurrentlyActive is false
+		[[nodiscard]] virtual std::optional<Earendil::Graphics::DesktopRect> GetDesktopRect() const = 0;
 		[[nodiscard]] virtual MonitorHandle GetConnectedMonitor() const = 0;
 		[[nodiscard]] virtual MonitorRotation GetMonitorRotation() const = 0;
 		virtual void WaitForVBlank() const = 0;

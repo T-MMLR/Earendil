@@ -25,6 +25,8 @@ namespace Earendil::Graphics
 	 * For D3D, flip model swap chains only support : DXGI_FORMAT_R16G16B16A16_FLOAT, DXGI_FORMAT_B8G8R8A8_UNORM, DXGI_FORMAT_R8G8B8A8_UNORM, DXGI_FORMAT_R10G10B10A2_UNORM*
 	 * 
 	 * Useful resource for Vulkan : https://www.intel.com/content/dam/develop/external/us/en/documents/api-without-secrets-introduction-to-vulkan-part-2-623623.pdf
+	 * 
+	 * Flip modes are generally more performant and support multiplane/overlay composition.
 	 */
 	enum class SwapChainPresentType
 	{
@@ -71,16 +73,19 @@ namespace Earendil::Graphics
 
 	/**
 	 * @brief Equivalent of DXGI_SCALING in D3D and VkPresentScalingFlagBitsEXT in Vulkan.
-	 * For older DXGI : DXGI_MODE_SCALING.
+	 * 
+	 * Used when the swap chain buffer size differs from the output window/surface size.
+	 * 
+	 * For older DXGI : DXGI_MODE_SCALING (for fullscreen monitor when the screen size differs from the backbuffer size).
 	 */
 	enum class SwapChainScalingMode
 	{
 		/**
-		 * @brief Try to display the backbuffer's content without any scaling (one to one).
+		 * @brief Try to display the backbuffer's content without any scaling (one to one mapping of pixels).
 		 * By default, the backbuffer should be displayed, aligned with the top left corner of the output.
 		 * The rest of the non-covered presentation area will be filled the swapchain's background color.
 		 * D3D DXGI_SCALING : DXGI_SCALING_NONE
-		 * D3D DXGI_MODE_SCALING : DXGI_MODE_SCALING_CENTERED
+		 * D3D DXGI_MODE_SCALING : DXGI_MODE_SCALING_CENTERED (fullscreen monitor)
 		 * Vulkan : VK_PRESENT_SCALING_ONE_TO_ONE_BIT_EXT
 		 */
 		NO_STRETCH,
@@ -88,7 +93,7 @@ namespace Earendil::Graphics
 		 * @brief Stretch the backbuffer's content to fit the output size.
 		 * If the aspect ratios don't match, the image might appear stretched non-uniformly.
 		 * D3D DXGI_SCALING : DXGI_SCALING_STRETCH
-		 * D3D DXGI_MODE_SCALING : DXGI_MODE_SCALING_STRETCHED
+		 * D3D DXGI_MODE_SCALING : DXGI_MODE_SCALING_STRETCHED (fullscreen monitor)
 		 * Vulkan : VK_PRESENT_SCALING_STRETCH_BIT_EXT
 		 */
 		STRETCH_TO_FIT,
@@ -97,7 +102,7 @@ namespace Earendil::Graphics
 		 * aspect ratio, placing the image at the center of the screen.
 		 * Can insert black bars to fill the rest of the output.
 		 * D3D DXGI_SCALING : DXGI_SCALING_ASPECT_RATIO_STRETCH
-		 * D3D DXGI_MODE_SCALING : DXGI_MODE_SCALING_STRETCHED, doesn't respect aspect ratio
+		 * D3D DXGI_MODE_SCALING : DXGI_MODE_SCALING_STRETCHED, doesn't respect aspect ratio (fullscreen monitor)
 		 * Vulkan : VK_PRESENT_SCALING_ASPECT_RATIO_STRETCH_BIT_EXT
 		 */
 		STRETCH_MAINTAIN_ASPECT_RATIO,
@@ -266,6 +271,9 @@ namespace Earendil::Graphics
 		Earendil::App::WindowHandle Window{ nullptr };
 	};
 
+	/**
+	 * See tips from NVidia : https://developer.nvidia.com/blog/advanced-api-performance-swap-chains/
+	 */
 	class EARENDIL_API ISwapChain
 	{
 	public:

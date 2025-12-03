@@ -39,7 +39,7 @@ namespace Earendil::D3D12GAL
 
 		[[nodiscard]] Microsoft::WRL::ComPtr<IDXGIAdapter1> GetDXGIAdapter() const;
 		[[nodiscard]] std::optional<D3D_FEATURE_LEVEL> GetHighestSupportedD3DFeatureLevel() const;
-	private:
+
 		/**
 		 * @brief This should be called during initialization (the constructor), just once.
 		 * It performs a bunch of tests on the device to check compatibility with D3D12 and

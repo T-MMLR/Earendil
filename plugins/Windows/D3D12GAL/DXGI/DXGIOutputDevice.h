@@ -30,7 +30,7 @@ namespace Earendil::D3D12GAL
 		[[nodiscard]] Earendil::Graphics::MonitorRotation GetMonitorRotation() const override;
 		void WaitForVBlank() const override;
 		[[nodiscard]] bool SupportsHardwareMultiplaneOverlayComposition() const override;
-		[[nodiscard]] Earendil::Graphics::DesktopRect GetDesktopRect() const override;
+		[[nodiscard]] std::optional<Earendil::Graphics::DesktopRect> GetDesktopRect() const override;
 		[[nodiscard]] bool IsCurrentlyActive() const override;
 
 		[[nodiscard]] Microsoft::WRL::ComPtr<IDXGIOutput> GetDXGIOutput() const;
@@ -40,7 +40,7 @@ namespace Earendil::D3D12GAL
 	private:
 		Microsoft::WRL::ComPtr<IDXGIOutput> Output{ nullptr };
 		std::string OutputName{};
-		Earendil::Graphics::DesktopRect DesktopRect;
+		Earendil::Graphics::DesktopRect OutputDesktopRect;
 		bool Active{ false };
 		Earendil::Graphics::MonitorHandle OutputMonitor{ nullptr };
 		Earendil::Graphics::MonitorRotation OutputDisplayRotation{ Earendil::Graphics::MonitorRotation::ROTATION_IDENTITY };

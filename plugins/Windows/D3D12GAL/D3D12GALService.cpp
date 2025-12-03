@@ -114,6 +114,10 @@ void Earendil::D3D12GAL::D3D12GALService::Deinitialize()
 	ASSERT_EQUAL(UsedAdapter, nullptr);
 	ASSERT_EQUAL(D3D12Device, nullptr);
 	ASSERT(Adapters.empty());
+#if DXGI_MAX_VERSION >= 2
+	ASSERT_EQUAL(WindowOcclusionEvent, INVALID_HANDLE_VALUE);
+	ASSERT_EQUAL(WindowOcclusionEventToken, 0);
+#endif
 #if DXGI_MAX_VERSION >= 6
 	ASSERT_EQUAL(AdaptersChangedEvent, INVALID_HANDLE_VALUE);
 	ASSERT_EQUAL(AdaptersChangedEventToken, 0);
@@ -743,6 +747,31 @@ void Earendil::D3D12GAL::D3D12GALService::InitializeDXGIFactory()
 	{
 		Factory = factory;
 
+#if DXGI_MAX_VERSION >= 2
+		// RegisterOcclusionStatusWindow 
+		ComPtr<IDXGIFactory2> factory_2{ nullptr };
+		if (SUCCEEDED(Factory->QueryInterface(IID_PPV_ARGS(factory_2.GetAddressOf()))))
+		{
+			ASSERT_EQUAL(WindowOcclusionEvent, INVALID_HANDLE_VALUE);
+			// CreateEvent returns NULL on failure
+			WindowOcclusionEvent = CreateEvent(nullptr, FALSE, FALSE, nullptr);
+			if (WindowOcclusionEvent == NULL)
+			{
+				LOG_ERROR_BREAK(::D3D12GAL::D3D12GAL_LOGGER, "Could not create win32 Event for 'WindowOcclusionEvent' : '{}'.", Earendil::Windows::GetLastErrorCodeString());
+			}
+			else if (FAILED(factory_2->RegisterOcclusionStatusEvent(WindowOcclusionEvent, &WindowOcclusionEventToken)))
+			{
+				std::ignore = CloseHandle(WindowOcclusionEvent);
+				WindowOcclusionEvent = INVALID_HANDLE_VALUE;
+				LOG_ERROR_BREAK(::D3D12GAL::D3D12GAL_LOGGER, "Could not register 'WindowOcclusionEvent' on IDXGIFactory2 : '{}'.", Earendil::Windows::GetLastErrorCodeString());
+			}
+		}
+		else
+		{
+			LOG_ERROR_BREAK(::D3D12GAL::D3D12GAL_LOGGER, "Could not get IDXGIFactory2 in order to create event for RegisterOcclusionStatusWindow : '{}'.", Earendil::Windows::GetLastErrorCodeString());
+		}
+#endif
+
 #if DXGI_MAX_VERSION >= 6
 		ComPtr<IDXGIFactory7> factory_7 { nullptr };
 		if (SUCCEEDED(Factory->QueryInterface(IID_PPV_ARGS(factory_7.GetAddressOf()))))
@@ -758,6 +787,8 @@ void Earendil::D3D12GAL::D3D12GALService::InitializeDXGIFactory()
 			{
 				if (FAILED(factory_7->RegisterAdaptersChangedEvent(AdaptersChangedEvent, &AdaptersChangedEventToken)))
 				{
+					std::ignore = CloseHandle(AdaptersChangedEvent);
+					AdaptersChangedEvent = INVALID_HANDLE_VALUE;
 					LOG_ERROR_BREAK(::D3D12GAL::D3D12GAL_LOGGER, "Could not register 'AdaptersChangedEvent' on IDXGIFactory7 : '{}'.", Earendil::Windows::GetLastErrorCodeString());
 				}
 			}
@@ -1046,10 +1077,26 @@ void Earendil::D3D12GAL::D3D12GALService::DeinitializeDXGIFactory()
 
 	if (Factory)
 	{
+		// Unregister DXGI 1.2 window occlusion event
+#if DXGI_MAX_VERSION >= 2
+		ComPtr<IDXGIFactory2> factory_2{ nullptr };
+		if (WindowOcclusionEventToken != 0 && WindowOcclusionEvent != INVALID_HANDLE_VALUE && SUCCEEDED(Factory->QueryInterface(IID_PPV_ARGS(factory_2.GetAddressOf()))))
+		{
+			// This method doesn't have error handling
+			factory_2->UnregisterOcclusionStatus(WindowOcclusionEventToken);
+			WindowOcclusionEventToken = 0;
+			if (!CloseHandle(WindowOcclusionEvent))
+			{
+				LOG_ERROR_BREAK(::D3D12GAL::D3D12GAL_LOGGER, "Close 'WindowOcclusionEvent' handle when deinitializing DXGI factory : '{}'.", Earendil::Windows::GetLastErrorCodeString());
+			}
+			WindowOcclusionEvent = INVALID_HANDLE_VALUE;
+		}
+#endif
+
 		// Unregister DXGI 1.6 adapters changed event
 #if DXGI_MAX_VERSION >= 6
 		ComPtr<IDXGIFactory7> factory_7{ nullptr };
-		if (AdaptersChangedEventToken != 0 && SUCCEEDED(Factory->QueryInterface(IID_PPV_ARGS(factory_7.GetAddressOf()))))
+		if (AdaptersChangedEventToken != 0 && AdaptersChangedEvent != INVALID_HANDLE_VALUE && SUCCEEDED(Factory->QueryInterface(IID_PPV_ARGS(factory_7.GetAddressOf()))))
 		{
 			if (FAILED(factory_7->UnregisterAdaptersChangedEvent(AdaptersChangedEventToken)))
 			{
@@ -1067,6 +1114,12 @@ void Earendil::D3D12GAL::D3D12GALService::DeinitializeDXGIFactory()
 		// Release the IDXGIFactory instance
 		Factory = nullptr;
 	}
+
+#if DXGI_MAX_VERSION >= 2
+	// If the Factory is nullptr, then the event token and event handle should have been correctly reset too
+	ASSERT_EQUAL(WindowOcclusionEventToken, 0);
+	ASSERT_EQUAL(WindowOcclusionEvent, INVALID_HANDLE_VALUE);
+#endif
 
 #if DXGI_MAX_VERSION >= 6
 	// If the Factory is nullptr, then the event token and event handle should have been correctly reset too
@@ -1233,7 +1286,7 @@ bool Earendil::D3D12GAL::D3D12GALService::QueryAdapterChanged()
 	if (AdaptersChangedEvent != INVALID_HANDLE_VALUE)
 	{
 		// Here, dwMilliseconds 0, it doesn't wait (and doesn't block the thread, this is immediate polling)
-		DWORD event_result = WaitForSingleObject(AdaptersChangedEvent, 0);
+		const DWORD event_result{ WaitForSingleObject(AdaptersChangedEvent, 0) };
 
 		// If event was signaled
 		if (event_result == WAIT_OBJECT_0)
@@ -1265,6 +1318,32 @@ bool Earendil::D3D12GAL::D3D12GALService::QueryAdapterChanged()
 
 	// The old way of signaling an application to re-enumerate adapters is when IsCurrent returns false, the factory should be re-created
 	return !Factory->IsCurrent();
+}
+
+bool Earendil::D3D12GAL::D3D12GALService::QueryWindowOcclusionChanged()
+{
+	ASSERT_N_EQUAL(Factory, nullptr);
+
+#if DXGI_MAX_VERSION >= 2
+	if (WindowOcclusionEvent != INVALID_HANDLE_VALUE)
+	{
+		// Here, dwMilliseconds 0, it doesn't wait (and doesn't block the thread, this is immediate polling)
+		const DWORD event_result{ WaitForSingleObject(WindowOcclusionEvent, 0) };
+
+		// If event was signaled
+		if (event_result == WAIT_OBJECT_0)
+		{
+			// TODO : check if in a multithreaded scenario, some listeners miss the even, and set the event to manual reset in CreateEvent and call reset here manually, using ResetEvent(WindowOcclusionEvent);
+			return true;
+		}
+		else
+		{
+			return false;
+		}
+	}
+#endif
+
+	return false;
 }
 
 bool Earendil::D3D12GAL::D3D12GALService::SupportsVariableRefreshRateTearingDisplay() const
@@ -1471,5 +1550,20 @@ void Earendil::D3D12GAL::D3D12GALService::BeforeRenderFrame()
 		// The factory is then re-created (first calling DeinitializeDXGIFactory), and the new adapters are enumerated.
 		// All the previous adapters (including PreferredAdapter) are freed.
 		InitializeD3DState();
+	}
+
+	if (QueryWindowOcclusionChanged())
+	{
+		LOG_INFO(::D3D12GAL::D3D12GAL_LOGGER, "Window occlusion changed (occlusion/minimization/maximization/monitor connect).");
+
+		for (std::shared_ptr<DXGIGraphicsDevice> adapter : Adapters)
+		{
+			adapter->InitializeOutputDevices();
+		}
+
+		if (SoftwareAdapter)
+		{
+			SoftwareAdapter->InitializeOutputDevices();
+		}
 	}
 }

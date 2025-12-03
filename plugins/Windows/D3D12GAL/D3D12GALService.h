@@ -105,9 +105,11 @@ namespace Earendil::D3D12GAL
 
 		[[nodiscard]] std::shared_ptr<DXGIGraphicsDevice> GetPreferredGraphicsDeviceOrDefault() const;
 
-		// Call this on each frame, before render, and recreate DXGI factory if the return value is true
+		// Call this on each frame, before render (in BeforeRenderFrame), and recreate DXGI factory if the return value is true
 		// Source : https://github.com/microsoft/DirectX-Graphics-Samples/blob/master/Samples/Desktop/D3D12xGPU/src/D3D12xGPU.cpp
 		bool QueryAdapterChanged();
+		// Call this on each frame, before render (in BeforeRenderFrame), and recreate current adapter's output list if the return value is true
+		bool QueryWindowOcclusionChanged();
 
 	public:
 		/**
@@ -166,6 +168,12 @@ namespace Earendil::D3D12GAL
 		bool DebugEnabled{ false };
 		// TODO : check using ID3D12Device::CheckFeatureSupport
 		bool SupportsDRED{ false };
+
+#if DXGI_MAX_VERSION >= 2
+		// With DXGI 1.2, IDXGIFactory2 has a RegisterOcclusionStatusWindow method, which is used to detect window surface occlusion, minimization, maximization or output monitor connection/disconnection
+		HANDLE WindowOcclusionEvent{ INVALID_HANDLE_VALUE };
+		DWORD WindowOcclusionEventToken{ 0 };
+#endif
 
 		// With DXGI 1.6, IDXGIFactory7 has a RegisterAdaptersChangedEvent method, which is used in QueryAdapterChanged
 #if DXGI_MAX_VERSION >= 6

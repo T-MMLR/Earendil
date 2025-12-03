@@ -10,6 +10,8 @@ using Microsoft::WRL::ComPtr;
 using namespace Earendil::D3D12GAL;
 using namespace Earendil::Graphics;
 
+// IDXGISwapChain4 (dxgi1_5.h) adds SetHDRMetaData, which is deprecated because the metadata may be ignored, see recommended HDR https://learn.microsoft.com/en-us/windows/win32/direct3darticles/high-dynamic-range
+
 DXGISwapChain::DXGISwapChain(ComPtr<IDXGISwapChain> SwapChain) : SwapChain{ SwapChain }
 {
 	ASSERT_N_EQUAL(SwapChain, nullptr);
@@ -24,6 +26,10 @@ void DXGISwapChain::SetFullScreenState(ScreenMode FullScreenMode, std::shared_pt
 	if (dxgi_output)
 	{
 		output = dxgi_output->GetDXGIOutput();
+		if (output)
+		{
+			// TODO : check AttachedToDesktop if fullscreen is requested
+		}
 	}
 
 	// If fullscreen, can optionally specify an output (or nullptr). For windowed, output must be nullptr.
@@ -37,6 +43,12 @@ void DXGISwapChain::SetFullScreenState(ScreenMode FullScreenMode, std::shared_pt
 		{
 			LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "Failed to set fullscreen state on swap chain : '{}'.", Earendil::Windows::GetLastErrorCodeString());
 		}
+	}
+	else if (fullscreen)
+	{
+		ASSERT_EQUAL(GetFullScreenState(), ScreenMode::FULLSCREEN);
+		// TODO : call ResizeTarget and ResizeBuffers
+		// SwapChain->ResizeTarget();
 	}
 }
 
