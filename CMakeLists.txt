@@ -7,7 +7,7 @@ cmake_minimum_required (VERSION 3.13.0)
 
 project ("EarendilV2")
 
-include(Common.cmake)
+list(APPEND CMAKE_PREFIX_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake/")
 
 # C++20 supported since 3.12
 set(CMAKE_CXX_STANDARD 20)
@@ -17,8 +17,13 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS $<IF:$<CONFIG:Debug>,On,Off>)
 
 set(VCPKG_MANIFEST_MODE ON)
 
+message("AAAAAAAA : ${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}")
+
 find_package(spdlog REQUIRED)
+# Unfortunately, the vcpkg port of shader-slang doesn't provide the cmake config/modules for finding the library
+# We need our own custom config file, which is created in the /cmake/ subdirectory
 find_package(shader-slang CONFIG REQUIRED)
+
 
 # ---------- Setup output Directories -------------------------
 if(NOT DEFINED CMAKE_LIBRARY_OUTPUT_DIRECTORY)
