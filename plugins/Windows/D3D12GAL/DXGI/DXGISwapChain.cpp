@@ -293,9 +293,9 @@ std::size_t DXGISwapChain::GetBackbufferIndex() const
 	return std::size_t();
 }
 
-Earendil::App::WindowHandle DXGISwapChain::GetAssociatedWindow() const
+Earendil::Graphics::WindowHandle DXGISwapChain::GetAssociatedWindow() const
 {
-	return Earendil::App::WindowHandle();
+	return Earendil::Graphics::WindowHandle();
 }
 
 void DXGISwapChain::ResizeSwapChain(const SwapChainBufferSettings& NewSettings)

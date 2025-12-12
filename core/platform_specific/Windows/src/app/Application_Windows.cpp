@@ -304,7 +304,7 @@ EARENDIL_API Earendil::App::WindowResizeType Earendil::App::WindowsApplication::
     }
 }
 
-EARENDIL_API Earendil::App::WindowHandle Earendil::App::WindowsApplication::GetWindowHandle() const
+EARENDIL_API Earendil::Graphics::WindowHandle Earendil::App::WindowsApplication::GetWindowHandle() const
 {
     return WindowHwnd;
 }

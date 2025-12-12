@@ -5,7 +5,8 @@
 
 #include <common/EarendilExport.h> // EARENDIL_API
 #include <graphics/DisplayMode.h> // ScreenMode, RefreshRate
-#include <graphics/ResourceFormat.h>
+#include <graphics/ResourceFormat.h> // ResourceFormatLayout, ResourceFormatValueTypeFlags, ResourceFormat
+#include <graphics/WindowManagement.h> // WindowHandle
 
 #include <memory> // std::shared_ptr, std::weak_ptr
 #include <cstddef> // std::size_t
@@ -14,7 +15,7 @@
 #include <utility> // std::pair
 #include <type_traits> // std::underlying_type_t
 
-#include <app/IPlatformApplication.h> // Earendil::App::WindowHandle
+#include <graphics/WindowManagement.h> // Earendil::App::WindowHandle
 
 
 namespace Earendil::Graphics
@@ -294,7 +295,7 @@ namespace Earendil::Graphics
 		std::underlying_type_t<SwapChainCreationFlags> CreationFlags;
 		std::weak_ptr<IGraphicsOutputDevice> RestrictedOutput;
 		// Must not be nullptr
-		Earendil::App::WindowHandle Window{ nullptr };
+		Earendil::Graphics::WindowHandle Window{ nullptr };
 	};
 
 	/**
@@ -335,7 +336,7 @@ namespace Earendil::Graphics
 		/**
 		 * @return The window being rendered to or nullptr if rendering to an off-screen composition surface.
 		 */
-		virtual Earendil::App::WindowHandle GetAssociatedWindow() const = 0;
+		virtual Earendil::Graphics::WindowHandle GetAssociatedWindow() const = 0;
 
 		/**
 		 * @return true if rendering to a valid output (screen), false if rendering to an offscreen composition surface.

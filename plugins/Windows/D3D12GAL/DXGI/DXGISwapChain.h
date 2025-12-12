@@ -28,7 +28,7 @@ namespace Earendil::D3D12GAL
 		void SetRotation(Earendil::Graphics::MonitorRotation NewRotation) override;
 		[[nodiscard]] Earendil::Graphics::MonitorRotation GetRotation() override;
 		[[nodiscard]] std::size_t GetBackbufferIndex() const override;
-		[[nodiscard]] Earendil::App::WindowHandle GetAssociatedWindow() const override;
+		[[nodiscard]] Earendil::Graphics::WindowHandle GetAssociatedWindow() const override;
 		/**
 		 * Resizes the backbuffer. The front buffer resizing is handled by DXGI.
 		 * Call this when reacting to WM_SIZE message.

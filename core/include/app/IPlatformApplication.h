@@ -5,18 +5,11 @@
 
 #include <common/EarendilExport.h> // EARENDIL_API
 #include <plugin/PluginManager.h> // PluginManager
+#include <graphics/WindowManagement.h> // WindowHandle
 
 namespace Earendil::App
 {
 	class CommandLine;
-
-	// TODO : move this to a window-handling header
-
-	/**
-	 * \brief Opaque type for a platform-specific handle to a window.
-	 * On windows this is a HWND.
-	 */
-	using WindowHandle = void *;
 
 	/**
 	 * @brief Each platform has to provide a definition for this. It defines the low-level parts of the
@@ -44,7 +37,7 @@ namespace Earendil::App
 
 		EARENDIL_API virtual void Run() = 0;
 		EARENDIL_API virtual void RequestTermination(int ExitCode, bool Instant = false) = 0;
-		[[nodiscard]] EARENDIL_API virtual WindowHandle GetWindowHandle() const = 0;
+		[[nodiscard]] EARENDIL_API virtual Earendil::Graphics::WindowHandle GetWindowHandle() const = 0;
 
 		[[nodiscard]] EARENDIL_API virtual Earendil::Plugin::PluginManager& GetPluginManager() { return PluginManager; };
 		[[nodiscard]] EARENDIL_API virtual const Earendil::Plugin::PluginManager& GetPluginManager() const { return PluginManager; };

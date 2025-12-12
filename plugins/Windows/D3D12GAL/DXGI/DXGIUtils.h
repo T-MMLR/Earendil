@@ -5,16 +5,15 @@
 
 #include <graphics/ISwapChain.h> // SwapChainCreationSettings, MonitorRotation
 #include <graphics/ResourceFormat.h> // ResourceFormat
-#include <app/IPlatformApplication.h> // WindowHandle
+#include <graphics/WindowManagement.h> // WindowHandle
 #include <common/Result.h> // Result
-#include <app/IPlatformApplication.h> // WindowHandle
 
 #include "DXGIVersion.h" // DXGI_SWAP_CHAIN_DESC
 
 namespace Earendil::D3D12GAL
 {
 	// Utility functions
-	[[nodiscard]] DXGI_SWAP_CHAIN_DESC SwapChainCreationSettingsToDXGI(const Earendil::Graphics::SwapChainCreationSettings& Settings, Earendil::App::WindowHandle Window);
+	[[nodiscard]] DXGI_SWAP_CHAIN_DESC SwapChainCreationSettingsToDXGI(const Earendil::Graphics::SwapChainCreationSettings& Settings, Earendil::Graphics::WindowHandle Window);
 	[[nodiscard]] DXGI_SWAP_CHAIN_DESC1 SwapChainCreationSettingsToDXGI1(const Earendil::Graphics::SwapChainCreationSettings& Settings);
 	[[nodiscard]] DXGI_SWAP_CHAIN_FULLSCREEN_DESC SwapChainCreationSettingsToDXGI_SWAP_CHAIN_FULLSCREEN_DESC(const Earendil::Graphics::SwapChainCreationSettings& Settings);
 	[[nodiscard]] DXGI_MODE_DESC SwapChainCreationSettingsToDXGI_MODE_DESC(const Earendil::Graphics::SwapChainCreationSettings& Settings);

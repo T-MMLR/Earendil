@@ -31,7 +31,7 @@ namespace Earendil::App
 		// Inherited via IApplication
 		EARENDIL_API void Run() override;
 		EARENDIL_API void RequestTermination(int ExitCode, bool Instant = false) override;
-		[[nodiscard]] EARENDIL_API WindowHandle GetWindowHandle() const override;
+		[[nodiscard]] EARENDIL_API Earendil::Graphics::WindowHandle GetWindowHandle() const override;
 
 		[[nodiscard]] EARENDIL_API HINSTANCE GetApplicationHandle() const;
 		[[nodiscard]] EARENDIL_API int GetExitCode() const;
