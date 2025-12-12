@@ -95,7 +95,7 @@ namespace Earendil::Service
 		/**
 		 * @brief The unique singleton instance. Access (or create) it through ServiceRegistry::GetInstance.
 		 */
-		static inline std::unique_ptr<ServiceRegistry> Instance{ nullptr };
+		static std::unique_ptr<ServiceRegistry> Instance;
 
 		/**
 		 * @brief This is the actual storage that associates :

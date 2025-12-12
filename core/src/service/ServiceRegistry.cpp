@@ -2,6 +2,8 @@
 
 using namespace Earendil::Service;
 
+std::unique_ptr<ServiceRegistry> ServiceRegistry::Instance{ nullptr };
+
 ServiceRegistry& ServiceRegistry::GetInstance()
 {
 	if (Instance)
