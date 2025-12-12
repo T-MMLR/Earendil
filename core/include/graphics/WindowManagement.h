@@ -3,9 +3,6 @@
 #ifndef EARENDIL_CORE_GRAPHICS_WINDOW_MANAGEMENT_H
 #define EARENDIL_CORE_GRAPHICS_WINDOW_MANAGEMENT_H
 
-#include <common/EarendilExport.h> // EARENDIL_API
-#include <plugin/PluginManager.h> // PluginManager
-
 namespace Earendil::Graphics
 {
 	/**

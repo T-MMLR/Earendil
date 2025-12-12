@@ -231,42 +231,6 @@ namespace Earendil::D3D12GAL
 		return dxgi_flags;
 	}
 
-	constexpr DXGI_MODE_ROTATION MonitorRotationToDXGI_MODE_ROTATION(Earendil::Graphics::MonitorRotation Rotation)
-	{
-		switch (Rotation)
-		{
-		case Earendil::Graphics::MonitorRotation::ROTATION_IDENTITY:
-			return DXGI_MODE_ROTATION::DXGI_MODE_ROTATION_IDENTITY;
-		case Earendil::Graphics::MonitorRotation::ROTATION_90_DEG_CLOCKWISE:
-			return DXGI_MODE_ROTATION::DXGI_MODE_ROTATION_ROTATE90;
-		case Earendil::Graphics::MonitorRotation::ROTATION_180_DEG_CLOCKWISE:
-			return DXGI_MODE_ROTATION::DXGI_MODE_ROTATION_ROTATE180;
-		case Earendil::Graphics::MonitorRotation::ROTATION_270_DEG_CLOCKWISE:
-			return DXGI_MODE_ROTATION::DXGI_MODE_ROTATION_ROTATE270;
-		default:
-			UNREACHEABLE();
-			return DXGI_MODE_ROTATION::DXGI_MODE_ROTATION_IDENTITY;
-		}
-	}
-
-	constexpr Earendil::Graphics::MonitorRotation DXGI_MODE_ROTATIONToMonitorRotation(DXGI_MODE_ROTATION Rotation)
-	{
-		switch (Rotation)
-		{
-		case DXGI_MODE_ROTATION::DXGI_MODE_ROTATION_IDENTITY:
-			return Earendil::Graphics::MonitorRotation::ROTATION_IDENTITY;
-		case DXGI_MODE_ROTATION::DXGI_MODE_ROTATION_ROTATE90:
-			return Earendil::Graphics::MonitorRotation::ROTATION_90_DEG_CLOCKWISE;
-		case DXGI_MODE_ROTATION::DXGI_MODE_ROTATION_ROTATE180:
-			return Earendil::Graphics::MonitorRotation::ROTATION_180_DEG_CLOCKWISE;
-		case DXGI_MODE_ROTATION::DXGI_MODE_ROTATION_ROTATE270:
-			return Earendil::Graphics::MonitorRotation::ROTATION_270_DEG_CLOCKWISE;
-		default:
-			UNREACHEABLE();
-			return Earendil::Graphics::MonitorRotation::ROTATION_IDENTITY;
-		}
-	}
-
 	Result<DXGI_FORMAT, std::string> ResourceFormatToDXGI_FORMAT(Earendil::Graphics::ResourceFormatLayout Format, Earendil::Graphics::ResourceFormatValueFlags ValueType)
 	{
 		const D3D12GALService *const instance{ D3D12GALService::GetInstance() };

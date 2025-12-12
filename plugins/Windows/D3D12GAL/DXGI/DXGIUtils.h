@@ -28,8 +28,41 @@ namespace Earendil::D3D12GAL
 	[[nodiscard]] Earendil::Graphics::DisplayMode DXGI_MODE_DESCToDisplayMode(DXGI_MODE_DESC Desc);
 	[[nodiscard]] constexpr DXGI_SWAP_EFFECT SwapChainPresentTypeToDXGI_SWAP_EFFECT(Earendil::Graphics::SwapChainPresentType PresentType);
 	[[nodiscard]] constexpr ::UINT SwapChainCreationFlagsToDXGI_SWAP_CHAIN_FLAG(std::underlying_type_t<Earendil::Graphics::SwapChainCreationFlags> Flags);
-	[[nodiscard]] constexpr DXGI_MODE_ROTATION MonitorRotationToDXGI_MODE_ROTATION(Earendil::Graphics::MonitorRotation Rotation);
-	[[nodiscard]] constexpr Earendil::Graphics::MonitorRotation DXGI_MODE_ROTATIONToMonitorRotation(DXGI_MODE_ROTATION Rotation);
+	[[nodiscard]] constexpr DXGI_MODE_ROTATION MonitorRotationToDXGI_MODE_ROTATION(Earendil::Graphics::MonitorRotation Rotation)
+	{
+		switch (Rotation)
+		{
+		case Earendil::Graphics::MonitorRotation::ROTATION_IDENTITY:
+			return DXGI_MODE_ROTATION::DXGI_MODE_ROTATION_IDENTITY;
+		case Earendil::Graphics::MonitorRotation::ROTATION_90_DEG_CLOCKWISE:
+			return DXGI_MODE_ROTATION::DXGI_MODE_ROTATION_ROTATE90;
+		case Earendil::Graphics::MonitorRotation::ROTATION_180_DEG_CLOCKWISE:
+			return DXGI_MODE_ROTATION::DXGI_MODE_ROTATION_ROTATE180;
+		case Earendil::Graphics::MonitorRotation::ROTATION_270_DEG_CLOCKWISE:
+			return DXGI_MODE_ROTATION::DXGI_MODE_ROTATION_ROTATE270;
+		default:
+			UNREACHEABLE();
+			return DXGI_MODE_ROTATION::DXGI_MODE_ROTATION_IDENTITY;
+		}
+	}
+
+	[[nodiscard]] constexpr Earendil::Graphics::MonitorRotation DXGI_MODE_ROTATIONToMonitorRotation(DXGI_MODE_ROTATION Rotation)
+	{
+		switch (Rotation)
+		{
+		case DXGI_MODE_ROTATION::DXGI_MODE_ROTATION_IDENTITY:
+			return Earendil::Graphics::MonitorRotation::ROTATION_IDENTITY;
+		case DXGI_MODE_ROTATION::DXGI_MODE_ROTATION_ROTATE90:
+			return Earendil::Graphics::MonitorRotation::ROTATION_90_DEG_CLOCKWISE;
+		case DXGI_MODE_ROTATION::DXGI_MODE_ROTATION_ROTATE180:
+			return Earendil::Graphics::MonitorRotation::ROTATION_180_DEG_CLOCKWISE;
+		case DXGI_MODE_ROTATION::DXGI_MODE_ROTATION_ROTATE270:
+			return Earendil::Graphics::MonitorRotation::ROTATION_270_DEG_CLOCKWISE;
+		default:
+			UNREACHEABLE();
+			return Earendil::Graphics::MonitorRotation::ROTATION_IDENTITY;
+		}
+	}
 }
 
 #endif // EARENDIL_PLUGINS_D3D12_GAL_DXGI_DXGI_UTILS_H
