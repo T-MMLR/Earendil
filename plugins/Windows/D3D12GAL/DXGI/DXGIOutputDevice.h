@@ -32,6 +32,8 @@ namespace Earendil::D3D12GAL
 		[[nodiscard]] bool SupportsHardwareMultiplaneOverlayComposition() const override;
 		[[nodiscard]] std::optional<Earendil::Graphics::DesktopRect> GetDesktopRect() const override;
 		[[nodiscard]] bool IsCurrentlyActive() const override;
+		[[nodiscard]] std::vector<Earendil::Graphics::DisplayMode> GetSupportedDisplayModes(Earendil::Graphics::ResourceFormatLayout Format, Earendil::Graphics::ResourceFormatValueFlags FormatValueType) const override;
+		[[nodiscard]] Earendil::Result<Earendil::Graphics::DisplayMode, std::string> GetMatchingSupportedMode(const Earendil::Graphics::DisplayMode& Mode) const override;
 
 		[[nodiscard]] Microsoft::WRL::ComPtr<IDXGIOutput> GetDXGIOutput() const;
 	private:

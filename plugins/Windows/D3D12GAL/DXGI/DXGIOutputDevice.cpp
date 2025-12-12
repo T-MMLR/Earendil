@@ -1,12 +1,21 @@
 #include "DXGIOutputDevice.h"
 
 #include "DXGIVersion.h" // DXGI_MAX_VERSION
+#include "DXGIUtils.h" // ResourceFormatToDXGI_FORMAT
+#include "DXGIConstants.h" // DXGIConstants
 #include <common/Utils_Windows.h> // WCharStrToString
 #include <common/Asserts.h> // ASSERT_N_EQUAL
+#include <graphics/IGraphicsService.h> // IGraphicsService
+
+#include <utility> // std::move
+
 
 using Microsoft::WRL::ComPtr;
 using namespace Earendil::D3D12GAL;
 using namespace Earendil::Graphics;
+using namespace Earendil::Service;
+
+// TODO : use IDXGIOutput6::CheckHardwareCompositionSupport to get suppor^ted presentation modes
 
 DXGIOutputDevice::DXGIOutputDevice(ComPtr<IDXGIOutput> Output) : Output{Output}
 {
@@ -83,6 +92,73 @@ void DXGIOutputDevice::InitializeOutputProperties()
 		// TODO : log error
 		this->OutputName = "UNKNOWN OUTPUT";
 	}
+}
+
+std::vector<DisplayMode> DXGIOutputDevice::GetSupportedDisplayModes(ResourceFormatLayout Format, ResourceFormatValueFlags FormatValueType) const
+{
+	ASSERT_N_EQUAL(Output, nullptr);
+
+	Earendil::Result<DXGI_FORMAT, std::string> dxgi_format{ ResourceFormatToDXGI_FORMAT(Format, FormatValueType) };
+	if (dxgi_format.IsError())
+	{
+		LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "Could not get DXGI_FORMAT for format {} with value type {} : '{}'.", fmt::underlying(Format), fmt::underlying(FormatValueType), dxgi_format.ErrorValue());
+		return {};
+	}
+
+#if DXGI_MAX_VERSION >= 2
+	ComPtr<IDXGIOutput1> dxgi_output_1{ nullptr };
+	if (SUCCEEDED(Output->QueryInterface(IID_PPV_ARGS(dxgi_output_1.GetAddressOf()))))
+	{
+		// See : https://learn.microsoft.com/fr-fr/windows/win32/direct3ddxgi/dxgi-enum-modes
+		UINT modes_query_flags{ 0 };
+		UINT num_modes{ 0 };
+		DXGI_MODE_DESC1 *mode_desc_1{ nullptr };
+		if (SUCCEEDED(dxgi_output_1->GetDisplayModeList1(dxgi_format.ValidValue(), modes_query_flags, &num_modes, mode_desc_1)))
+		{
+			std::vector<DisplayMode> display_modes(num_modes);
+			for (UINT i{ 0 }; i < num_modes; ++i)
+			{
+				display_modes.push_back(std::move(DXGI_MODE_DESC1ToDisplayMode(mode_desc_1[i])));
+			}
+			return display_modes;
+		}
+		else
+		{
+			// TODO : log error
+			return {};
+		}
+
+	}
+#endif
+
+	// See : https://learn.microsoft.com/fr-fr/windows/win32/direct3ddxgi/dxgi-enum-modes
+	// Stereo not supported
+	UINT modes_query_flags{ 0 };
+	UINT num_modes{ 0 };
+	DXGI_MODE_DESC* mode_desc{ nullptr };
+	if (SUCCEEDED(Output->GetDisplayModeList(dxgi_format.ValidValue(), modes_query_flags, &num_modes, mode_desc)))
+	{
+		std::vector<DisplayMode> display_modes(num_modes);
+		for (UINT i{ 0 }; i < num_modes; ++i)
+		{
+			display_modes.push_back(std::move(DXGI_MODE_DESCToDisplayMode(mode_desc[i])));
+		}
+		return display_modes;
+	}
+	else
+	{
+		// TODO : log error
+		return {};
+	}
+}
+
+Earendil::Result<DisplayMode, std::string> DXGIOutputDevice::GetMatchingSupportedMode(const DisplayMode& Mode) const
+{
+	ASSERT_N_EQUAL(Output, nullptr);
+
+	
+
+	// return Earendil::Result<Earendil::Graphics::DisplayMode, std::string>();
 }
 
 bool DXGIOutputDevice::IsCurrentlyActive() const

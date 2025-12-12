@@ -3,8 +3,10 @@
 #include <common/Asserts.h> // ASSERT_N_EQUAL
 #include <common/Utils_Windows.h> // WCharStrToString
 #include <common/Logger.h> // LOG_DEBUG, LOG_ERROR_BREAK
+#include <graphics/IGraphicsOutputDevice.h> // IGraphicsOutputDevice
 #include "DXGIConstants.h" // Earendil::D3D12GAL::DXGIConstants namespace
 #include "DXGIOutputDevice.h" // DXGIOutputDevice
+#include "DXGIUtils.h" // MonitorRotationToDXGI_MODE_ROTATION, DXGI_MODE_ROTATIONToMonitorRotation
 
 using Microsoft::WRL::ComPtr;
 using namespace Earendil::D3D12GAL;
@@ -12,60 +14,179 @@ using namespace Earendil::Graphics;
 
 // IDXGISwapChain4 (dxgi1_5.h) adds SetHDRMetaData, which is deprecated because the metadata may be ignored, see recommended HDR https://learn.microsoft.com/en-us/windows/win32/direct3darticles/high-dynamic-range
 
-DXGISwapChain::DXGISwapChain(ComPtr<IDXGISwapChain> SwapChain) : SwapChain{ SwapChain }
+// For fullscreen handling, see : https://learn.microsoft.com/en-us/windows/win32/direct3darticles/dxgi-best-practices#full-screen-issues
+
+/*
+Resizing a DXGI swapchain and setting fullscreen state.
+
+Use IDXGISwapChain::ResizeBuffers to change the backbuffer's resolution/format/count (e.g. double -> triple buffering) and fully reallocate it.
+-> In windowed mode, when the window is resized
+-> When entering fullscreen state, to set the backbuffer's resolution to match exactly the output resolution
+-> Any pointer to the buffers of the previous backbuffer should be invalidated first !
+-> Release all resources that reference the backbuffer and unbind the render targets from the pipeline before calling ResizeBuffers
+-> MSAA sample count is set at creation time, it can not be changed afterwards, although it is among the parameters struct of ResizeBuffers
+// TODO : check this
+
+-> Pass 0 for Width and Height to keep current resolution (useful if only changing format/count)
+// TODO : create helper methods that leverage this (ChangeFormat, SetBackbufferCount)
+
+Use IDXGISwapChain::ResizeTarget to change the display and output mode of the monitor, without resizing the buffers.
+-> This is only useful in fullscreen state to change the display mode (e.g. the refresh rate 60Hz -> 120Hz or set a specific resolution).
+-> If used in windowed mode (uselss usually), will actually resize the window's borders, instead of having to call a win32 API (SetWindowPos). The display mode has no effect.
+-> Shouldn't be used with a swapchain created with CreateSwapChainForComposition (overlay swap chain)
+-> It is a good practice to call ResizeBuffers afterwards
+-> The requested mode must be supported, especially for the refresh rate, first check with IDXGIOutput::GetDisplayModeList or IDXGIOutput::FindClosestMatchingMode
+
+
+When calling IDXGISwapChain::SetFullscreenState :
+-> In fullscreen exclusive, the most optimized path is using a FLIP present type, if front and back buffer match in resolution and format, otherwise it fallsback to a BITBLT (bit-block transfer).
+-> DXGI sends a WM_SIZE message to the application, which normally it should already listen to and call ResizeBuffers
+-> If setting fullscreen, by default, this sets the display and output mode automatically, so that the resolution matches the monitor
+-> Call ResizeTarget FIRST to set a specific fullscreen mode. Then, calling IDXGISwapChain::SetFullccreenState will detect that a fullscreen mode has been set, and just use it.
+-> The opposite (IDXGISwapChain::SetFullscreenState then IDXGISwapChain::ResizeTarget), this generates an extra WM_SIZE, and DXGI performs two mode changes (flickering)
+-> You should call ResizeTarget again afterwards, but with RefreshRate set 0. This is usally a no-op ignored by DXGI but can help, in that case avoid issues.
+   When RefreshRate is 0, this gets the actual highest supported RefreshRate of the monitor to ensure compatibility and avoid tearing if exact RefreshRate doesn't match.
+-> IF YOU CAN, DON'T USE THIS (full screen exclusive), BUT RATHER BORDERLESS WINDOWED (which has the same effect thanks to fullscreen optimization, FSO)
+
+Use DXGI_SWAP_CHAIN_FLAG_ALLOW_MODE_SWITCH when creating the swapchain and presenting :
+-> Allows the application to automatically switch modes with IDXGISwapChain::SetFullscreenState when in fullscreen mode
+-> ResizeTarget can still be used either way to set a display output mode explicitely
+-> With this flag set, IDXGISwapChain::SetFullscreenState, when setting fullscreen, will set the display output mode to best match the BACKBUFFER instead of the MONITOR
+-> Avoid in modern FLIP swapchains, prefer a borderless window and use ResizeTarget
+
+
+This leads to 3 strategies :
+- WINDOWED
+  When receiving WM_SIZE messages, call ResizeBuffers
+- BORDERLESS WINDOWED FULLSCREEN (performant thanks to FSO)
+  Use a FLIP present type.
+  Make window class borderless and set to monitor resolution.
+  Call ResizeBuffers once.
+  The DWM compositor still runs.
+- FULLSCREEN EXCLUSIVE (LEGACY)
+  Don't use DXGI_SWAP_CHAIN_FLAG_ALLOW_MODE_SWITCH
+  Call ResizeTargets to change output display mode
+  Call SetFullscreenState(TRUE, ...), which will just use the previously set mode instead of setting one automatically
+  Call ResizeTargets afterwards with RefreshRate set to 0
+
+
+
+*/
+
+DXGISwapChain::DXGISwapChain(ComPtr<IDXGISwapChain> SwapChain, const Earendil::Graphics::SwapChainCreationSettings& Settings) : SwapChain{ SwapChain }, CurrentCreationSettings{ Settings }
 {
 	ASSERT_N_EQUAL(SwapChain, nullptr);
+	ASSERT(CurrentCreationSettings.BufferSettings.IsValid());
+
+	if (!SwapChainPresentTypeHelper::IsPresentTypeFlip(CurrentCreationSettings.PresentType))
+	{
+		LOG_WARN(DXGIConstants::DXGI_LOGGER, "Tried to create D3D12 swap chain with BITBLT present type. Fallbacking to best matching FLIP type.");
+		CurrentCreationSettings.PresentType = SwapChainPresentTypeHelper::GetMatchingFlipPresentType(CurrentCreationSettings.PresentType);
+	}
+
+	// Intel recommends FLIP_SEQUENTIAL for Windows 8 and FLIP_DISCARD for Windows 10 and Windows 11
+	// TODO : implement this as a strategy pattern
 }
 
 void DXGISwapChain::SetFullScreenState(ScreenMode FullScreenMode, std::shared_ptr<IGraphicsOutputDevice> TargetDevice)
 {
-	const BOOL fullscreen{ FullScreenMode == Graphics::ScreenMode::FULLSCREEN };
+	const ::BOOL fullscreen{ FullScreenMode == Graphics::ScreenMode::FULLSCREEN || FullScreenMode == ScreenMode::FULLSCREEN_EXCLUSIVE };
+
+	// On D3D12 : ScreenMode::FULLSCREEN will be implemented as borderless windowed fullscreen instead of fullscreen exclusive (FSE)
+
 	std::shared_ptr<DXGIOutputDevice> dxgi_output{ std::dynamic_pointer_cast<DXGIOutputDevice>(TargetDevice) };
 
+	if (!fullscreen && TargetDevice)
+	{
+		LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "When setting a swap chain to WINDOWED, there musn't be a target output as it is only useful for fullscreen.");
+		return;
+	}
+
+	// Check IsCurrentlyActive() (corresponds to AttachedToDesktop) only if fullscreen is requested.
+	// SetFullscreenState, which is called in fullscreen exclusive, would return DXGI_ERROR_NOT_CURRENTLY_AVAILABLE
+	if (TargetDevice && !TargetDevice->IsCurrentlyActive() && FullScreenMode == ScreenMode::FULLSCREEN_EXCLUSIVE)
+	{
+		LOG_WARN(DXGIConstants::DXGI_LOGGER, "Tried to set swap chain to fullscreen exclusive on target output '{}' which is not active (DXGI : AttachedToDesktop is false).", TargetDevice->GetName());
+		return;
+	}
+
 	ComPtr<IDXGIOutput> output{ nullptr };
+	
 	if (dxgi_output)
 	{
 		output = dxgi_output->GetDXGIOutput();
-		if (output)
+		if (!output)
 		{
-			// TODO : check AttachedToDesktop if fullscreen is requested
+			LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "Swap chain target output '{}' is a DXGIOutputDevice that doesn't reference a valid IDXGIOutput.", TargetDevice->GetName());
 		}
 	}
 
-	// If fullscreen, can optionally specify an output (or nullptr). For windowed, output must be nullptr.
-	if (FAILED(SwapChain->SetFullscreenState(fullscreen, fullscreen ? output.Get() : nullptr)))
+	if (FullScreenMode == ScreenMode::FULLSCREEN_EXCLUSIVE)
 	{
-		if (output)
+		// If fullscreen, can optionally specify an output (or nullptr). For windowed, output must be nullptr.
+		// This is already checked above and logs an error but doesn't prevent the execution, we handle this case manually and set to nullptr if not fullscreen.
+		if (FAILED(SwapChain->SetFullscreenState(fullscreen, fullscreen ? output.Get() : nullptr)))
 		{
-			LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "Failed to set fullscreen state on swap chain for output '{}' : '{}'.", TargetDevice->GetName(), Earendil::Windows::GetLastErrorCodeString());
-		}
-		else
-		{
-			LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "Failed to set fullscreen state on swap chain : '{}'.", Earendil::Windows::GetLastErrorCodeString());
+			if (output)
+			{
+				LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "Failed to set fullscreen exclusive state on swap chain for output '{}' : '{}'.", TargetDevice->GetName(), Earendil::Windows::GetLastErrorCodeString());
+			}
+			else
+			{
+				LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "Failed to set fullscreen exclusive state on swap chain : '{}'.", Earendil::Windows::GetLastErrorCodeString());
+			}
 		}
 	}
 	else if (fullscreen)
 	{
 		ASSERT_EQUAL(GetFullScreenState(), ScreenMode::FULLSCREEN);
 		// TODO : call ResizeTarget and ResizeBuffers
+		// Will return DXGI_STATUS_MODE_CHANGE_IN_PROGRESS if a resize is already in progress
 		// SwapChain->ResizeTarget();
 	}
 }
 
 ScreenMode DXGISwapChain::GetFullScreenState() const
 {
-	BOOL fullscreen{ false };
-	if (FAILED(SwapChain->GetFullscreenState(&fullscreen, nullptr)))
+	// If we tried to use IDXGISwapChain::GetFullscreenState, that would only tell us whether the swapchain is fullscreen exclusive or not
+
+	// This is just for the assertion
+	::BOOL fullscreen_exclusive{ false };
+	if (FAILED(SwapChain->GetFullscreenState(&fullscreen_exclusive, nullptr)))
 	{
-		LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "Failed to get fullscreen state on swap chain : '{}'.", Earendil::Windows::GetLastErrorCodeString());
-		return ScreenMode::WINDOWED;
+		LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "Failed to get fullscreen exclusive state on swap chain : '{}'.", Earendil::Windows::GetLastErrorCodeString());
 	}
-	return fullscreen ? ScreenMode::FULLSCREEN : ScreenMode::WINDOWED;
+	else
+	{
+		ASSERT_EQUAL(fullscreen_exclusive, CurrentCreationSettings.ScreenState == ScreenMode::FULLSCREEN_EXCLUSIVE);
+	}
+	
+
+	return CurrentCreationSettings.ScreenState;
 }
 
-std::weak_ptr<IGraphicsOutputDevice> DXGISwapChain::GetCurrentMajorOutputDevice() const
+IGraphicsOutputDevice* DXGISwapChain::GetCurrentMajorOutputDevice() const
 {
-	return std::weak_ptr<IGraphicsOutputDevice>();
+	UNREACHEABLE();
+	return nullptr;
+}
+
+IGraphicsOutputDevice* Earendil::D3D12GAL::DXGISwapChain::GetCurrentRestrictedOutput() const
+{
+	ASSERT_N_EQUAL(SwapChain, nullptr);
+
+	std::shared_ptr<IGraphicsOutputDevice> restricted_output{ CurrentCreationSettings.RestrictedOutput.lock() };
+
+#if DXGI_MAX_VERSION >= 2
+
+	// Assert that restricted output queried from swapchain matches the creation settings
+	::ComPtr<IDXGIOutput> actual_restricted_output{ GetDXGIRestrictedOutput() };
+
+	ASSERT_EQUAL(actual_restricted_output.Get(), GetDXGIRestrictedOutputFromCreationSettings().Get());
+
+#endif
+
+	return restricted_output.get();
 }
 
 std::size_t DXGISwapChain::GetPresentCount() const
@@ -79,14 +200,91 @@ std::size_t DXGISwapChain::GetPresentCount() const
 	return static_cast<std::size_t>(present_count);
 }
 
-void DXGISwapChain::SetMonitorRotation(MonitorRotation NewRotation)
+bool Earendil::D3D12GAL::DXGISwapChain::IsRotationSupported() const
 {
+	ASSERT_N_EQUAL(SwapChain, nullptr);
+
+	// Rotation isn't supported in fullscreen exclusive
+	if (GetFullScreenState() == ScreenMode::FULLSCREEN_EXCLUSIVE)
+	{
+		return false;
+	}
+
+#if DXGI_MAX_VERSION >= 2
+	// Bitblt present types don't support monitor rotation, a call to IDXGISwapChain1::SetMonitorRotation would return DXGI_ERROR_INVALID_CALL
+	if (SwapChainPresentTypeHelper::IsPresentTypeFlip(CurrentCreationSettings.PresentType))
+	{
+		return true;
+	}
+#endif
 	
+
+	return false;
 }
 
-MonitorRotation DXGISwapChain::GetMonitorRotation()
+void DXGISwapChain::SetRotation(MonitorRotation NewRotation)
 {
-	return MonitorRotation();
+	ASSERT_N_EQUAL(SwapChain, nullptr);
+
+	// See : https://learn.microsoft.com/en-us/windows/win32/api/dxgi1_2/nf-dxgi1_2-idxgiswapchain1-setrotation
+	
+	if (!IsRotationSupported())
+	{
+		LOG_WARN(DXGIConstants::DXGI_LOGGER, "BITBLT swapchain doesn't support rotation.");
+		return;
+	}
+
+#if DXGI_MAX_VERSION >= 2
+
+	::ComPtr<IDXGISwapChain1> swapchain_1{ nullptr };
+	if (FAILED(SwapChain->QueryInterface(IID_PPV_ARGS(swapchain_1.GetAddressOf()))))
+	{
+		LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "Could not get IDXGISwapChain1 from IDXGISwapChain to set rotation : '{}'.", Earendil::Windows::GetLastErrorCodeString());
+		return;
+	}
+
+	if (FAILED(swapchain_1->SetRotation(MonitorRotationToDXGI_MODE_ROTATION(NewRotation))))
+	{
+		LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "Could not set swapchain rotation : '{}'.", Earendil::Windows::GetLastErrorCodeString());
+		return;
+	}
+
+#endif
+}
+
+MonitorRotation DXGISwapChain::GetRotation()
+{
+	ASSERT_N_EQUAL(SwapChain, nullptr);
+
+	// See : https://learn.microsoft.com/en-us/windows/win32/api/dxgi1_2/nf-dxgi1_2-idxgiswapchain1-setrotation
+
+	if (!IsRotationSupported())
+	{
+		LOG_WARN(DXGIConstants::DXGI_LOGGER, "BITBLT swapchain doesn't support rotation.");
+		return MonitorRotation::ROTATION_IDENTITY;
+	}
+
+#if DXGI_MAX_VERSION >= 2
+
+	::ComPtr<IDXGISwapChain1> swapchain_1{ nullptr };
+	if (FAILED(SwapChain->QueryInterface(IID_PPV_ARGS(swapchain_1.GetAddressOf()))))
+	{
+		LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "Could not get IDXGISwapChain1 from IDXGISwapChain to get rotation : '{}'.", Earendil::Windows::GetLastErrorCodeString());
+		return MonitorRotation::ROTATION_IDENTITY;
+	}
+
+	DXGI_MODE_ROTATION rotation{ DXGI_MODE_ROTATION::DXGI_MODE_ROTATION_IDENTITY };
+	if (FAILED(swapchain_1->GetRotation(&rotation)))
+	{
+		LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "Could not get swapchain rotation : '{}'.", Earendil::Windows::GetLastErrorCodeString());
+		return MonitorRotation::ROTATION_IDENTITY;
+	}
+
+	return DXGI_MODE_ROTATIONToMonitorRotation(rotation);
+
+#endif
+
+	return MonitorRotation::ROTATION_IDENTITY;
 }
 
 std::size_t DXGISwapChain::GetBackbufferIndex() const
@@ -108,3 +306,266 @@ Microsoft::WRL::ComPtr<IDXGISwapChain> DXGISwapChain::GetDXGISwapChain() const
 {
 	return SwapChain;
 }
+
+Microsoft::WRL::ComPtr<IDXGIOutput> Earendil::D3D12GAL::DXGISwapChain::GetDXGIRestrictedOutput() const
+{
+	ASSERT_N_EQUAL(SwapChain, nullptr);
+
+#if DXGI_MAX_VERSION >= 2
+
+	::ComPtr<IDXGISwapChain1> swapchain_1{ nullptr };
+	if (FAILED(SwapChain->QueryInterface(swapchain_1.GetAddressOf())))
+	{
+		LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "Could not get IDXGISwapChain1 from IDXGISwapChain to get restricted output device : '{}'.", Earendil::Windows::GetLastErrorCodeString());
+		return nullptr;
+	}
+
+	IDXGIOutput* actual_restricted_output{ nullptr };
+	if (FAILED(swapchain_1->GetRestrictToOutput(&actual_restricted_output)))
+	{
+		LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "Could not get IDXGISwapChain1 restricted output : '{}'.", Earendil::Windows::GetLastErrorCodeString());
+		return nullptr;
+	}
+
+	return actual_restricted_output;
+
+#endif
+
+	return GetDXGIRestrictedOutputFromCreationSettings();
+}
+
+Microsoft::WRL::ComPtr<IDXGIOutput> Earendil::D3D12GAL::DXGISwapChain::GetDXGIRestrictedOutputFromCreationSettings() const
+{
+	std::shared_ptr<IGraphicsOutputDevice> restricted_output{ CurrentCreationSettings.RestrictedOutput.lock() };
+	if (!restricted_output)
+	{
+		return nullptr;
+	}
+
+	std::shared_ptr<DXGIOutputDevice> dxgi_output{ std::dynamic_pointer_cast<DXGIOutputDevice>(restricted_output) };
+	if (!dxgi_output)
+	{
+		LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "Could not cast current settings' RestrictedOutput to DXGIOutputDevice. Current restricted output name : '{}'.", restricted_output->GetName());
+		return nullptr;
+	}
+	return dxgi_output->GetDXGIOutput();
+}
+
+void Earendil::D3D12GAL::DXGISwapChain::SetScreenStateWindowed(std::size_t Width, std::size_t Height)
+{
+	ASSERT_N_EQUAL(SwapChain, nullptr);
+	// This method shouldn't be called on a swapchain that isn't associated with a window
+	ASSERT_N_EQUAL(CurrentCreationSettings.Window, nullptr);
+
+	// TODO : if already in WINDOWED mode and same resolution settings, ignore and log warning
+	if (GetFullScreenState() == ScreenMode::WINDOWED)
+	{
+		LOG_WARN(DXGIConstants::DXGI_LOGGER, "Swapchain is already WINDOWED, it is useless to request this screen state again.");
+		return;
+	}
+
+	// If previous mode was FULLSCREEN_EXCLUSIVE correctly transition back to windowed 
+	if (GetFullScreenState() == ScreenMode::FULLSCREEN_EXCLUSIVE)
+	{
+		::BOOL was_fullscreen_exclusive{ false };
+		if (FAILED(SwapChain->GetFullscreenState(&was_fullscreen_exclusive, nullptr)))
+		{
+			LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "Could get swapchain fullscreen exclusive state : '{}'", Earendil::Windows::GetLastErrorCodeString());
+			return;
+		}
+		ASSERT(was_fullscreen_exclusive);
+
+		// The IDXGIOutput parameter must be nullptr if fullscreen state is false
+		if (FAILED(SwapChain->SetFullscreenState(FALSE, nullptr)))
+		{
+			LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "Could get set swapchain to windowed : '{}'", Earendil::Windows::GetLastErrorCodeString());
+			return;
+		}
+
+		::BOOL is_fullscreen_exclusive{ false };
+		if (FAILED(SwapChain->GetFullscreenState(&is_fullscreen_exclusive, nullptr)))
+		{
+			LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "Could get swapchain exclusive fullscreen state after returning to WINDOWED : '{}'", Earendil::Windows::GetLastErrorCodeString());
+			return;
+		}
+		ASSERT(!is_fullscreen_exclusive);
+		CurrentCreationSettings.ScreenState = ScreenMode::WINDOWED;
+	}
+
+	if (Width != CurrentCreationSettings.BufferSettings.Width || Height != CurrentCreationSettings.BufferSettings.Height)
+	{
+		DXGI_MODE_DESC mode_desc
+		{
+			.Width = static_cast<UINT>(Width),
+			.Height = static_cast<UINT>(Height)
+		};
+		SwapChain->ResizeTarget(&mode_desc);
+		// TODO : ResizeSwapChain()
+	}
+}
+
+void Earendil::D3D12GAL::DXGISwapChain::SetScreenStateFullscreenExclusive()
+{
+	ASSERT_N_EQUAL(SwapChain, nullptr);
+	// This method shouldn't be called on a swapchain that isn't associated with a window, even for fullscreen exclusive
+	ASSERT_N_EQUAL(CurrentCreationSettings.Window, nullptr);
+
+	// If already in FULLSCREEN_EXCLUSIVE mode and same settings, ignore and log warning
+	if (GetFullScreenState() == ScreenMode::FULLSCREEN_EXCLUSIVE)
+	{
+		LOG_WARN(DXGIConstants::DXGI_LOGGER, "Swapchain is already FULLSCREEN_EXCLUSIVE, it is useless to request this screen state again.");
+		return;
+	}
+
+	DXGI_SWAP_CHAIN_DESC desc{};
+	if (FAILED(SwapChain->GetDesc(&desc)))
+	{
+		LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "Could not get swapchain desc to check flags : '{}'.", Earendil::Windows::GetLastErrorCodeString());
+		return;
+	}
+	else
+	{
+		ASSERT_N_EQUAL(desc.Flags & DXGI_SWAP_CHAIN_FLAG_ALLOW_MODE_SWITCH, 0);
+	}
+
+	// See : https://learn.microsoft.com/en-us/windows/win32/api/dxgi1_2/nf-dxgi1_2-idxgiswapchain1-setrotation
+	// SetRotation isn't supported for rotating the back buffers for flip-model swap chains that you present in full-screen mode.
+	// In this situation, SetRotation doesn't fail, but you must ensure that you specify no rotation (DXGI_MODE_ROTATION_IDENTITY) for the swap chain.
+	// Otherwise, when you call IDXGISwapChain1::Present1 or IDXGISwapChain::Present to present a frame, the presentation fails.
+	if (IsRotationSupported() && GetRotation() != MonitorRotation::ROTATION_IDENTITY)
+	{
+		SetRotation(MonitorRotation::ROTATION_IDENTITY);
+	}
+
+	DXGI_MODE_DESC mode_desc;
+
+	// If the error code is DXGI_STATUS_MODE_CHANGE_IN_PROGRESS :
+	// - Another fullscreen exclusive transition is already occurring
+	if (FAILED(SwapChain->ResizeTarget(&mode_desc)))
+	{
+		LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "Initial ResizeTarget failed when setting to fullscreen exclusive (resolution w x h : {} x {}, refresh rate : {}/{}, format : {}) : '{}'.", mode_desc.Width, mode_desc.Height, mode_desc.RefreshRate.Numerator, mode_desc.RefreshRate.Denominator, fmt::underlying(mode_desc.Format), Earendil::Windows::GetLastErrorCodeString());
+		return;
+	}
+	::ComPtr<IDXGIOutput> dxgi_restricted_output{ GetDXGIRestrictedOutput() };
+
+	// If the error code is DXGI_ERROR_NOT_CURRENTLY_AVAILABLE :
+	// - The output window is occluded
+	// - The output window does not have keyboard focus
+	// - Another application is already in full-screen mode
+	// If the error code is DXGI_STATUS_MODE_CHANGE_IN_PROGRESS :
+	// - Another fullscreen exclusive transition is already occurring
+	if (FAILED(SwapChain->SetFullscreenState(true, dxgi_restricted_output.Get())))
+	{
+		LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "SetFullscreenState failed when setting to fullscreen exclusive (resolution w x h : {} x {}, refresh rate : {}/{}, format : {}) : '{}'.", mode_desc.Width, mode_desc.Height, mode_desc.RefreshRate.Numerator, mode_desc.RefreshRate.Denominator, fmt::underlying(mode_desc.Format), Earendil::Windows::GetLastErrorCodeString());
+		return;
+	}
+	// Set RefreshRate to 0, which is a no-op (not as costly as previous ResizeTarget), to make fullscreen exclusive swapchain use the monitor's actual refresh rate
+	mode_desc.RefreshRate = DXGI_RATIONAL{ .Numerator=0, .Denominator=0 };
+	if (FAILED(SwapChain->ResizeTarget(&mode_desc)))
+	{
+		LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "Final ResizeTarget failed when setting to fullscreen exclusive (resolution w x h : {} x {}, refresh rate : AUTO, format : {}) : '{}'.", mode_desc.Width, mode_desc.Height, mode_desc.RefreshRate.Numerator, mode_desc.RefreshRate.Denominator, fmt::underlying(mode_desc.Format), Earendil::Windows::GetLastErrorCodeString());
+		return;
+	}
+}
+
+void Earendil::D3D12GAL::DXGISwapChain::SetScreenStateFullscreenWindowed()
+{
+	ASSERT_N_EQUAL(SwapChain, nullptr);
+	// This method shouldn't be called on a swapchain that isn't associated with a window, even for fullscreen exclusive
+	ASSERT_N_EQUAL(CurrentCreationSettings.Window, nullptr);
+	ASSERT(SwapChainPresentTypeHelper::IsPresentTypeFlip(CurrentCreationSettings.PresentType));
+
+
+	::LONG monitor_width{ 0 };
+	::LONG monitor_height{ 0 };
+	if (::ComPtr<IDXGIOutput> dxgi_restricted_output{ GetDXGIRestrictedOutput() })
+	{
+		DXGI_OUTPUT_DESC desc;
+		dxgi_restricted_output->GetDesc(&desc);
+		if (desc.AttachedToDesktop)
+		{
+			monitor_width = desc.DesktopCoordinates.right - desc.DesktopCoordinates.left;
+			monitor_height = desc.DesktopCoordinates.bottom - desc.DesktopCoordinates.right;
+		}
+	}
+
+	if (monitor_width == 0 || monitor_height == 0)
+	{
+		HWND hwnd{ static_cast<HWND>(CurrentCreationSettings.Window) };
+		HMONITOR monitor{ MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST) };
+		MONITORINFO mi{ sizeof(mi) };
+		GetMonitorInfo(monitor, &mi); // mi.rcMonitor
+
+		/*LONG_PTR style = GetWindowLongPtr(hwnd, GWL_STYLE);
+		style &= ~WS_OVERLAPPEDWINDOW;
+		style |= WS_POPUP; // typical borderless approach
+		SetWindowLongPtr(hWnd, GWL_STYLE, style);*/
+
+		monitor_width = mi.rcMonitor.right - mi.rcMonitor.left;
+		monitor_height = mi.rcMonitor.bottom - mi.rcMonitor.top;
+
+
+		/*// Make it cover the monitor; SWP_FRAMECHANGED applies new non-client metrics
+		SetWindowPos(hwnd, HWND_TOP,
+			mi.rcMonitor.left, mi.rcMonitor.top,
+			monitor_width,
+			monitor_height,
+			SWP_FRAMECHANGED | SWP_NOOWNERZORDER);
+		ShowWindow(hwnd, SW_SHOW);*/
+	}
+
+	SetScreenStateWindowed(monitor_width, monitor_height);
+
+	/*DXGI_MODE_DESC mode_desc;
+	mode_desc.Width = static_cast<UINT>(monitor_width);
+	mode_desc.Height = static_cast<UINT>(monitor_height);
+	SwapChain->ResizeTarget(&mode_desc);*/
+	
+
+	ASSERT_EQUAL(GetFullScreenState(), ScreenMode::WINDOWED);
+	CurrentCreationSettings.ScreenState = ScreenMode::FULLSCREEN;
+}
+
+#if DXGI_MAX_VERSION >= 2
+
+Earendil::Result<DXGI_SWAP_CHAIN_DESC1, std::string> Earendil::D3D12GAL::DXGISwapChain::GetSwapChainDesc() const
+{
+	ASSERT_N_EQUAL(SwapChain, nullptr);
+
+	ComPtr<IDXGISwapChain1> swap_chain_1{ nullptr };
+	if (SUCCEEDED(SwapChain->QueryInterface(IID_PPV_ARGS(swap_chain_1.GetAddressOf()))))
+	{
+		DXGI_SWAP_CHAIN_DESC1 desc_1{};
+		if (FAILED(swap_chain_1->GetDesc1(&desc_1)))
+		{
+			return Earendil::Error(std::format(""));
+		}
+		return Earendil::Valid(desc_1);
+	}
+	else
+	{
+		return Earendil::Error(std::format(""));
+	}
+}
+
+Earendil::Result<DXGI_SWAP_CHAIN_FULLSCREEN_DESC, std::string> Earendil::D3D12GAL::DXGISwapChain::GetSwapChainFullScreenDesc() const
+{
+	ASSERT_N_EQUAL(SwapChain, nullptr);
+
+	ComPtr<IDXGISwapChain1> swap_chain_1{ nullptr };
+	if (SUCCEEDED(SwapChain->QueryInterface(IID_PPV_ARGS(swap_chain_1.GetAddressOf()))))
+	{
+		DXGI_SWAP_CHAIN_FULLSCREEN_DESC fullscreen_desc{};
+		if (FAILED(swap_chain_1->GetFullscreenDesc(&fullscreen_desc)))
+		{
+			return Earendil::Error(std::format(""));
+		}
+		return Earendil::Valid(fullscreen_desc);
+	}
+	else
+	{
+		return Earendil::Error(std::format(""));
+	}
+}
+
+#endif

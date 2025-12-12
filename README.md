@@ -18,6 +18,19 @@ Ideas for math library :
 - Builder pattern for transform matrices .translate(<...>).rotate(<...>)
 - Literal operators for radians
 
+GAL equivalent on Godot :
+- 3.5 : [VisualServer](https://docs.godotengine.org/en/3.5/classes/class_visualserver.html)
+- 4.0 : [RenderingServer](https://docs.godotengine.org/en/stable/classes/class_renderingserver.html)
+
+See : https://github.com/FlaxEngine/FlaxEngine/blob/master/Source/Engine/GraphicsDevice/DirectX/DX12/GPUDeviceDX12.cpp
+
+Shader compiler architecture :
+- Each shader compiler is identified by a name, a platform support list, a graphics API, maybe a shader model
+- They all register within a common service
+- That service (broker) handles dispatching shader compilation requests to the appropriate shader compiler depending on the request's target platform, graphics API
+
+See : https://github.com/FlaxEngine/FlaxEngine/blob/master/Source/Engine/ShadersCompilation/ShadersCompilation.cpp
+
 ---
 
 # Plugins

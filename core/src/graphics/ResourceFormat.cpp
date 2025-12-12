@@ -5,6 +5,7 @@
 
 using namespace Earendil::Graphics;
 
+
 bool ResourceFormatInfo::IsSupported() const
 {
 	if (RuntimeAPIInfo.has_value())
@@ -30,11 +31,11 @@ void ResourceFormatInfo::SetSupportInfo(const ResourceFormatInfo::SupportInfo& S
 	// Early test
 	if (SupportInfo.TypeCompatibility != DebugTypeCompatibility)
 	{
-		using Underlying = std::underlying_type_t<ValueTypeFlags>;
+		using Underlying = std::underlying_type_t<ResourceFormatValueFlags>;
 		// i goes from 0 to NUM - 1, aka shift power of the last enumerated constant
-		for (Underlying i{ 0 }; i < static_cast<Underlying>(ValueTypeFlags::NUM_ValueTypeFlags) - 1; ++i)
+		for (Underlying i{ 0 }; i < static_cast<Underlying>(ResourceFormatValueFlags::NUM_ValueTypeFlags) - 1; ++i)
 		{
-			const ValueTypeFlags single_flag{ static_cast<ValueTypeFlags>(1 << i) };
+			const ResourceFormatValueFlags single_flag{ static_cast<ResourceFormatValueFlags>(1 << i) };
 			if (!!(DebugTypeCompatibility & single_flag) && !(SupportInfo.TypeCompatibility & single_flag))
 			{
 				LOG_ERROR_BREAK(RESOURCE_FORMAT_LOGGER, "The current IGraphicsService has forgotten to set value support for value bit '1 << {}' where it is known to be supporting that value in advance.", i);
@@ -49,7 +50,7 @@ void ResourceFormatInfo::ResetSupportInfo()
 	RuntimeAPIInfo.reset();
 }
 
-bool ResourceFormatInfo::SupportsValueType(ValueTypeFlags ValueType) const
+bool ResourceFormatInfo::SupportsValueType(ResourceFormatValueFlags ValueType) const
 {
 	if (IsSupported())
 	{
@@ -64,7 +65,7 @@ bool ResourceFormatInfo::SupportsValueType(ValueTypeFlags ValueType) const
 	return false;
 }
 
-bool ResourceFormatInfo::SupportsUsage(ValueTypeFlags ValueType, ResourceFormatUsageFlags Usage) const
+bool ResourceFormatInfo::SupportsUsage(ResourceFormatValueFlags ValueType, ResourceFormatUsageFlags Usage) const
 {
 	if (IsSupported())
 	{
@@ -78,8 +79,9 @@ bool ResourceFormatInfo::SupportsUsage(ValueTypeFlags ValueType, ResourceFormatU
 	return false;
 }
 
-std::optional<std::uint32_t> ResourceFormatInfo::GetAPIEnumValue(ValueTypeFlags ValueType) const
+std::optional<std::uint32_t> ResourceFormatInfo::GetAPIEnumValue(ResourceFormatValueFlags ValueType) const
 {
+	// TODO : assert only one flag is set or create a new enum that isn't flags
 	if (IsSupported())
 	{
 		const ResourceFormatInfo::SupportInfo support_info{ GetSupportInfo().value() };
@@ -92,12 +94,12 @@ std::optional<std::uint32_t> ResourceFormatInfo::GetAPIEnumValue(ValueTypeFlags 
 	return std::nullopt;
 }
 
-ResourceFormatInfo::SupportInfo::SupportInfo(std::uint8_t BytesPerBlock, std::uint8_t BlockSizeX, std::uint8_t BlockSizeY, std::uint8_t BlockSizeZ, const std::map<ValueTypeFlags, std::pair<ResourceFormatUsageFlags, std::uint32_t>>& ValueSupport) : BytesPerBlock{BytesPerBlock}, BlockSizeX{BlockSizeX}, BlockSizeY{BlockSizeY}, BlockSizeZ{BlockSizeZ}, PlatformAPIFormatPerValueType{ ValueSupport }
+ResourceFormatInfo::SupportInfo::SupportInfo(std::uint8_t BytesPerBlock, std::uint8_t BlockSizeX, std::uint8_t BlockSizeY, std::uint8_t BlockSizeZ, const std::map<ResourceFormatValueFlags, std::pair<ResourceFormatUsageFlags, std::uint32_t>>& ValueSupport) : BytesPerBlock{BytesPerBlock}, BlockSizeX{BlockSizeX}, BlockSizeY{BlockSizeY}, BlockSizeZ{BlockSizeZ}, PlatformAPIFormatPerValueType{ ValueSupport }
 {
 	ASSERT(!PlatformAPIFormatPerValueType.empty());
 	for (const auto& [value_type, support] : PlatformAPIFormatPerValueType)
 	{
 		TypeCompatibility |= value_type;
 	}
-	ASSERT(TypeCompatibility != ValueTypeFlags::UNKNOWN);
+	ASSERT(TypeCompatibility != ResourceFormatValueFlags::UNKNOWN);
 }

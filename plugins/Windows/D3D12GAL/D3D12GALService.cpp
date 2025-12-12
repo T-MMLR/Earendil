@@ -352,6 +352,17 @@ std::shared_ptr<Earendil::Graphics::ISwapChain> Earendil::D3D12GAL::D3D12GALServ
 	const Earendil::Graphics::ResourceFormatUsageFlags resource_usage_flags{ resource_format_support->second.first };
 	ASSERT(resource_usage_flags & Earendil::Graphics::ResourceFormatUsageFlags::DISPLAYABLE);
 
+	if (Earendil::Graphics::SwapChainPresentTypeHelper::IsPresentTypeFlip(Settings.PresentType))
+	{
+		LOG_WARN(::D3D12GAL::D3D12GAL_LOGGER, "Requested swap chain present type is a not a flip mode. This might be less performant.");
+	}
+
+	if (Settings.ScreenState == Earendil::Graphics::ScreenMode::FULLSCREEN_EXCLUSIVE)
+	{
+		LOG_WARN(::D3D12GAL::D3D12GAL_LOGGER, "Creating a fullscreen exclusive swapchain is not recommended (see https://learn.microsoft.com/en-us/windows/win32/api/dxgi/nf-dxgi-idxgiswapchain-setfullscreenstate#remarks).");
+	}
+
+	// We need to create a mutable copy, so that some extra flags can be added/removed automatically
 	Earendil::Graphics::SwapChainCreationSettings settings_copy{ Settings };
 
 #if DXGI_MAX_VERSION >= 2
@@ -373,25 +384,45 @@ std::shared_ptr<Earendil::Graphics::ISwapChain> Earendil::D3D12GAL::D3D12GALServ
 	if (settings_copy.CreationFlags & static_cast<std::underlying_type_t<SwapChainCreationFlags>>(SwapChainCreationFlags::OVERLAY))
 	{
 		const Earendil::Graphics::IGraphicsDevice& logical_device{ D3D12Device->GetUnderlyingGraphicsDevice() };
-		bool all_support_overlay{ false };
-		for (std::size_t output_index{ 0 }; output_index < logical_device.GetGraphicsOutputDevicesCount(); ++output_index)
+		bool output_support_overlay{ false };
+		// If provided restricted output, just check this one
+		if (!settings_copy.RestrictedOutput.expired())
 		{
-			std::shared_ptr<Earendil::D3D12GAL::DXGIOutputDevice> dxgi_output{ std::dynamic_pointer_cast<Earendil::D3D12GAL::DXGIOutputDevice>(logical_device.GetGraphicsOutputDeviceByIndex(output_index)) };
+			std::shared_ptr<Earendil::D3D12GAL::DXGIOutputDevice> dxgi_output{ std::dynamic_pointer_cast<Earendil::D3D12GAL::DXGIOutputDevice>(settings_copy.RestrictedOutput.lock()) };
 			ASSERT_N_EQUAL(dxgi_output, nullptr);
 
-			
+
 			if (!dxgi_output->SupportsHardwareMultiplaneOverlayComposition())
 			{
-				all_support_overlay = false;
-				break;
+				output_support_overlay = false;
 			}
-			else if (!all_support_overlay)
+			else if (!output_support_overlay)
 			{
-				all_support_overlay = true;
+				output_support_overlay = true;
+			}
+		}
+		else
+		{
+			// Check all outputs
+			for (std::size_t output_index{ 0 }; output_index < logical_device.GetGraphicsOutputDevicesCount(); ++output_index)
+			{
+				std::shared_ptr<Earendil::D3D12GAL::DXGIOutputDevice> dxgi_output{ std::dynamic_pointer_cast<Earendil::D3D12GAL::DXGIOutputDevice>(logical_device.GetGraphicsOutputDeviceByIndex(output_index)) };
+				ASSERT_N_EQUAL(dxgi_output, nullptr);
+
+
+				if (!dxgi_output->SupportsHardwareMultiplaneOverlayComposition())
+				{
+					output_support_overlay = false;
+					break;
+				}
+				else if (!output_support_overlay)
+				{
+					output_support_overlay = true;
+				}
 			}
 		}
 
-		if (all_support_overlay)
+		if (output_support_overlay)
 		{
 			// TODO : create swap chain with CreateSwapChainForCoreWindow
 		}
@@ -799,7 +830,7 @@ void Earendil::D3D12GAL::D3D12GALService::InitializeDXGIFactory()
 		ComPtr<IDXGIFactory5> factory_5{ nullptr };
 		if (SUCCEEDED(Factory->QueryInterface(IID_PPV_ARGS(factory_5.GetAddressOf()))))
 		{
-			BOOL supports_tearing{ false };
+			::BOOL supports_tearing{ false };
 			if (FAILED(factory_5->CheckFeatureSupport(DXGI_FEATURE_PRESENT_ALLOW_TEARING, &supports_tearing, sizeof(supports_tearing))))
 			{
 				LOG_ERROR_BREAK(::D3D12GAL::D3D12GAL_LOGGER, "Could not check for tearing support on IDXGIFactory5 : '{}'.", Earendil::Windows::GetLastErrorCodeString());
@@ -1498,17 +1529,17 @@ void Earendil::D3D12GAL::D3D12GALService::InitializeResourceFormats()
 			return supported_format_usage;
 		};
 
-		auto supports_value = [&get_format_support](ValueTypeFlags Flag, DXGI_FORMAT Format) -> std::pair<ValueTypeFlags, std::pair<ResourceFormatUsageFlags, DXGI_FORMAT>>
+		auto supports_value = [&get_format_support](ResourceFormatValueFlags Flag, DXGI_FORMAT Format) -> std::pair<ResourceFormatValueFlags, std::pair<ResourceFormatUsageFlags, DXGI_FORMAT>>
 		{
 			return std::make_pair(Flag, std::make_pair(get_format_support(Format), Format));
 		};
 
 #define D3D12GAL_DEFINE_SUPPORT(EnumValue, BytesPerBlock, BlockX, BlockY, BlockZ, ...) SetFormatSupport((EnumValue), Earendil::Graphics::ResourceFormatInfo::SupportInfo{ (BytesPerBlock), (BlockX), (BlockY), (BlockZ), { __VA_ARGS__ } })
 
-	D3D12GAL_DEFINE_SUPPORT(ResourceFormat::R8, 1, 1, 1, 1, supports_value(ValueTypeFlags::TYPELESS, DXGI_FORMAT_R8_TYPELESS), supports_value(ValueTypeFlags::UNORM, DXGI_FORMAT_R8_UNORM), supports_value(ValueTypeFlags::SNORM, DXGI_FORMAT_R8_SNORM), supports_value(ValueTypeFlags::SINT, DXGI_FORMAT_R8_SINT), supports_value(ValueTypeFlags::UINT, DXGI_FORMAT_R8_UINT));
-	D3D12GAL_DEFINE_SUPPORT(ResourceFormat::R32G32B32A32, 16, 1, 1, 1, supports_value(ValueTypeFlags::TYPELESS, DXGI_FORMAT_R32G32B32A32_TYPELESS), supports_value(ValueTypeFlags::FLOAT, DXGI_FORMAT_R32G32B32A32_FLOAT), supports_value(ValueTypeFlags::SINT, DXGI_FORMAT_R32G32B32A32_SINT), supports_value(ValueTypeFlags::UINT, DXGI_FORMAT_R32G32B32A32_UINT));
-	D3D12GAL_DEFINE_SUPPORT(ResourceFormat::R16G16B16A16, 8, 1, 1, 1, supports_value(ValueTypeFlags::TYPELESS, DXGI_FORMAT_R16G16B16A16_TYPELESS), supports_value(ValueTypeFlags::FLOAT, DXGI_FORMAT_R16G16B16A16_FLOAT), supports_value(ValueTypeFlags::UINT, DXGI_FORMAT_R16G16B16A16_UINT), supports_value(ValueTypeFlags::SINT, DXGI_FORMAT_R16G16B16A16_SINT), supports_value(ValueTypeFlags::UNORM, DXGI_FORMAT_R16G16B16A16_UNORM), supports_value(ValueTypeFlags::SNORM, DXGI_FORMAT_R16G16B16A16_SNORM));
-	D3D12GAL_DEFINE_SUPPORT(ResourceFormat::R8G8B8A8, 4, 1, 1, 1, supports_value(ValueTypeFlags::TYPELESS, DXGI_FORMAT_R8G8B8A8_TYPELESS), supports_value(ValueTypeFlags::UINT, DXGI_FORMAT_R8G8B8A8_UINT), supports_value(ValueTypeFlags::SINT, DXGI_FORMAT_R8G8B8A8_SINT), supports_value(ValueTypeFlags::UNORM, DXGI_FORMAT_R8G8B8A8_UNORM), supports_value(ValueTypeFlags::SNORM, DXGI_FORMAT_R8G8B8A8_SNORM), supports_value(ValueTypeFlags::SRGB, DXGI_FORMAT_R8G8B8A8_UNORM_SRGB));
+	D3D12GAL_DEFINE_SUPPORT(ResourceFormatLayout::R8, 1, 1, 1, 1, supports_value(ResourceFormatValueFlags::TYPELESS, DXGI_FORMAT_R8_TYPELESS), supports_value(ResourceFormatValueFlags::UNORM, DXGI_FORMAT_R8_UNORM), supports_value(ResourceFormatValueFlags::SNORM, DXGI_FORMAT_R8_SNORM), supports_value(ResourceFormatValueFlags::SINT, DXGI_FORMAT_R8_SINT), supports_value(ResourceFormatValueFlags::UINT, DXGI_FORMAT_R8_UINT));
+	D3D12GAL_DEFINE_SUPPORT(ResourceFormatLayout::R32G32B32A32, 16, 1, 1, 1, supports_value(ResourceFormatValueFlags::TYPELESS, DXGI_FORMAT_R32G32B32A32_TYPELESS), supports_value(ResourceFormatValueFlags::FLOAT, DXGI_FORMAT_R32G32B32A32_FLOAT), supports_value(ResourceFormatValueFlags::SINT, DXGI_FORMAT_R32G32B32A32_SINT), supports_value(ResourceFormatValueFlags::UINT, DXGI_FORMAT_R32G32B32A32_UINT));
+	D3D12GAL_DEFINE_SUPPORT(ResourceFormatLayout::R16G16B16A16, 8, 1, 1, 1, supports_value(ResourceFormatValueFlags::TYPELESS, DXGI_FORMAT_R16G16B16A16_TYPELESS), supports_value(ResourceFormatValueFlags::FLOAT, DXGI_FORMAT_R16G16B16A16_FLOAT), supports_value(ResourceFormatValueFlags::UINT, DXGI_FORMAT_R16G16B16A16_UINT), supports_value(ResourceFormatValueFlags::SINT, DXGI_FORMAT_R16G16B16A16_SINT), supports_value(ResourceFormatValueFlags::UNORM, DXGI_FORMAT_R16G16B16A16_UNORM), supports_value(ResourceFormatValueFlags::SNORM, DXGI_FORMAT_R16G16B16A16_SNORM));
+	D3D12GAL_DEFINE_SUPPORT(ResourceFormatLayout::R8G8B8A8, 4, 1, 1, 1, supports_value(ResourceFormatValueFlags::TYPELESS, DXGI_FORMAT_R8G8B8A8_TYPELESS), supports_value(ResourceFormatValueFlags::UINT, DXGI_FORMAT_R8G8B8A8_UINT), supports_value(ResourceFormatValueFlags::SINT, DXGI_FORMAT_R8G8B8A8_SINT), supports_value(ResourceFormatValueFlags::UNORM, DXGI_FORMAT_R8G8B8A8_UNORM), supports_value(ResourceFormatValueFlags::SNORM, DXGI_FORMAT_R8G8B8A8_SNORM), supports_value(ResourceFormatValueFlags::SRGB, DXGI_FORMAT_R8G8B8A8_UNORM_SRGB));
 
 #undef D3D12GAL_DEFINE_SUPPORT
 }

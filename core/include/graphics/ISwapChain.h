@@ -4,7 +4,7 @@
 #define EARENDIL_CORE_GRAPHICS_IGRAPHICS_SWAP_CHAIN_H
 
 #include <common/EarendilExport.h> // EARENDIL_API
-#include <graphics/DisplayMode.h> // ScreenMode
+#include <graphics/DisplayMode.h> // ScreenMode, RefreshRate
 #include <graphics/ResourceFormat.h>
 
 #include <memory> // std::shared_ptr, std::weak_ptr
@@ -25,6 +25,7 @@ namespace Earendil::Graphics
 	 * For D3D, flip model swap chains only support : DXGI_FORMAT_R16G16B16A16_FLOAT, DXGI_FORMAT_B8G8R8A8_UNORM, DXGI_FORMAT_R8G8B8A8_UNORM, DXGI_FORMAT_R10G10B10A2_UNORM*
 	 * 
 	 * Useful resource for Vulkan : https://www.intel.com/content/dam/develop/external/us/en/documents/api-without-secrets-introduction-to-vulkan-part-2-623623.pdf
+	 * See DXGI recommendations : https://learn.microsoft.com/en-us/windows/win32/direct3ddxgi/for-best-performance--use-dxgi-flip-model
 	 * 
 	 * Flip modes are generally more performant and support multiplane/overlay composition.
 	 */
@@ -34,13 +35,17 @@ namespace Earendil::Graphics
 		 * @brief Bit-block transfer, discard backbuffer content after Present (even if multiple backbuffers).
 		 * This should be the most efficient bit-block transfer on most platforms.
 		 * HDR content will be clipped to [0 ; 1] SDR.
+		 * 
+		 * Bit-block swap present types are slower than flip and don't support HDR.
 		 */
 		SWAP_BITBLT_DISCARD_BACK,
 		/**
 		 * @brief Bit-block transfer, keep backbuffer content after Present.
 		 * This may not be the most efficient bit-block transfer on most platforms.
-		 * This will ensure that all backbuffers will be presented in order.
+		 * This will ensure that all backbuffers will be presented in order, like a slideshow. This introduces more latency.
 		 * HDR content will be clipped to [0 ; 1] SDR.
+		 * 
+		 * Bit-block swap present types are slower than flip and don't support HDR.
 		 * 
 		 * Vulkan
 		 */
@@ -50,7 +55,6 @@ namespace Earendil::Graphics
 		 * efficient to Present than bit-block equivalents.
 		 * Flip models will correctly display HDR if possible.
 		 * Displays first and discard all backbuffer content after Present (even if multiple backbuffers).
-		 * It basically ignores all other queued images.
 		 *
 		 * D3D12 : equivalent to DXGI_SWAP_EFFECT_FLIP_DISCARD
 		 * Vulkan : equivalent to VK_PRESENT_MODE_IMMEDIATE_KHR (doesn't wait for vblank, presents immediately, may introduce tearing)
@@ -69,6 +73,28 @@ namespace Earendil::Graphics
 		 * VK_PRESENT_MODE_MAILBOX_KHR (waits for vblank, may drop frames to draw the latest backbuffer entry, no tearing)
 		 */
 		SWAP_FLIP_PERSIST_BACK
+	};
+
+	namespace SwapChainPresentTypeHelper
+	{
+
+		[[nodiscard]] constexpr bool IsPresentTypeFlip(SwapChainPresentType Type)
+		{
+			return Type == SwapChainPresentType::SWAP_FLIP_DISCARD_BACK || Type == SwapChainPresentType::SWAP_FLIP_PERSIST_BACK;
+		}
+
+		[[nodiscard]] constexpr SwapChainPresentType GetMatchingFlipPresentType(SwapChainPresentType Type)
+		{
+			switch (Type)
+			{
+			case Earendil::Graphics::SwapChainPresentType::SWAP_BITBLT_DISCARD_BACK:
+				return SwapChainPresentType::SWAP_FLIP_DISCARD_BACK;
+			case Earendil::Graphics::SwapChainPresentType::SWAP_BITBLT_PERSIST_BACK:
+				return SwapChainPresentType::SWAP_FLIP_PERSIST_BACK;
+			default:
+				return Type;
+			}
+		}
 	};
 
 	/**
@@ -161,16 +187,16 @@ namespace Earendil::Graphics
 		/**
 		 * The resource format of all the buffers in the swap chain. Please check that it has the ResourceFormatUsageFlags::DISPLAYABLE.
 		 */
-		ResourceFormat Format;
+		ResourceFormatLayout Format;
 		/**
 		 * The resource format value (INT, UINT, UNORM, FLOAT, SRGB).
 		 */
-		ValueTypeFlags ResourceValue;
+		ResourceFormatValueFlags ResourceValue;
 
 	public:
 		constexpr bool IsValid() const
 		{
-			return Width > 0 && Height > 0 && BufferCount > 0 && Format != ResourceFormat::NUM && ResourceValue != ValueTypeFlags::UNKNOWN;
+			return Width > 0 && Height > 0 && BufferCount > 0 && Format != ResourceFormatLayout::NUM && ResourceValue != ResourceFormatValueFlags::UNKNOWN;
 		}
 	};
 
@@ -260,8 +286,8 @@ namespace Earendil::Graphics
 		SwapChainBufferSettings BufferSettings;
 		// TODO : multisample settings (for bitblt only)
 		// TODO : backbuffer(s) usage flags
-		std::pair<std::uint32_t, std::uint32_t> RefreshRateRational{ 60u, 1u };
-		bool Windowed;
+		RefreshRate RefreshRateRational{ 60u, 1u };
+		ScreenMode ScreenState;
 		SwapChainScalingMode Scaling;
 		SwapChainPresentType PresentType;
 		std::optional<SwapChainAlphaMode> Alpha;
@@ -288,23 +314,26 @@ namespace Earendil::Graphics
 		virtual ScreenMode GetFullScreenState() const = 0;
 		/**
 		 * @brief Gets the output device that contains the majority of the window (if the window covers several outputs).
-		 * @return The output device, or nullptr if the currently rendering to an offscreen composition surface.
+		 * @return The output device, or nullptr if the currently rendering to an off-screen composition surface.
 		 */
-		virtual std::weak_ptr<IGraphicsOutputDevice> GetCurrentMajorOutputDevice() const = 0;
+		virtual IGraphicsOutputDevice* GetCurrentMajorOutputDevice() const = 0;
+		virtual IGraphicsOutputDevice* GetCurrentRestrictedOutput() const = 0;
 
 		/**
 		 * @return The number of times Present has been called.
 		 */
 		virtual std::size_t GetPresentCount() const = 0;
 
-		virtual void SetMonitorRotation(MonitorRotation NewRotation) = 0;
+		virtual bool IsRotationSupported() const = 0;
 
-		virtual MonitorRotation GetMonitorRotation() = 0;
+		virtual void SetRotation(MonitorRotation NewRotation) = 0;
+
+		virtual MonitorRotation GetRotation() = 0;
 
 		virtual std::size_t GetBackbufferIndex() const = 0;
 
 		/**
-		 * @return The window being rendered to or nullptr if rendering to an offscreen composition surface.
+		 * @return The window being rendered to or nullptr if rendering to an off-screen composition surface.
 		 */
 		virtual Earendil::App::WindowHandle GetAssociatedWindow() const = 0;
 
@@ -313,7 +342,7 @@ namespace Earendil::Graphics
 		 */
 		virtual bool IsRenderingDirectlyToOutput() const
 		{
-			return !GetCurrentMajorOutputDevice().expired() || GetAssociatedWindow() == nullptr;
+			return GetCurrentMajorOutputDevice() == nullptr || GetAssociatedWindow() == nullptr;
 		}
 
 		virtual void ResizeSwapChain(const SwapChainBufferSettings& NewSettings) = 0;

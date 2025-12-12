@@ -5,10 +5,15 @@
 
 #include <common/EarendilExport.h> // EARENDIL_API
 #include <common/Asserts.h> // ASSERT
+#include <graphics/ResourceFormat.h> // ResourceFormat
+
 #include <cstdint> // uint32_t, uint8_t
+#include <utility> // std::pair
 
 namespace Earendil::Graphics
 {
+	using RefreshRate = std::pair<std::uint32_t, std::uint32_t>;
+
 	enum class ScanlineMode
 	{
 		UNKNOWN,
@@ -23,9 +28,26 @@ namespace Earendil::Graphics
 		INTERLACED_LOWER_FIRST,
 	};
 
+	/**
+	 * @brief Swapchain fullscreen or windowed mode.
+	 */
 	enum class ScreenMode
 	{
+		/**
+		 * The most optimized fullscreen display mode available. It might be fullscreen exclusive or borderless windowed.
+		 * Recommended value for setting fullscreen.
+		 */
 		FULLSCREEN,
+		/**
+		 * Fullscreen exclusive, will usually be optimized by bypassing the OS's display system (windows : DWM) and outputting directly to the monitor.
+		 * Modern OSes generally perform the same kind of optimizations with borderless fullscreen windows.
+		 * Use with care.
+		 * Abbreviation : FSE.
+		 */
+		FULLSCREEN_EXCLUSIVE,
+		/**
+		 * Windowed mode, might not cover the entirety of the screen.
+		 */
 		WINDOWED
 	};
 
@@ -70,8 +92,9 @@ namespace Earendil::Graphics
 	using MonitorHandle = void *;
 
 	/**
-	 * @brief POD representing an IGraphicsOutputDevice supported display mode.
+	 * @brief POD representing an IGraphicsOutputDevice supported fullscreen display mode.
 	 * Corresponding DXGI struct : DXGI_MODE_DESC.
+	 * Vulkan : VkDisplayModeParametersKHR with VK_KHR_display extension
 	 */
 	struct EARENDIL_API DisplayMode final
 	{
@@ -85,9 +108,13 @@ namespace Earendil::Graphics
 		 */
 		uint32_t Height;
 
-		// TODO : add texture format here
-
 		ScanlineMode Scanline;
+
+		RefreshRate RefreshRateRational;
+
+		ResourceFormat Format;
+
+		// TODO : add scaling and rename SwapChainScalingMode to DisplayScaling mode
 
 
 		constexpr float GetAspectRatio() const
