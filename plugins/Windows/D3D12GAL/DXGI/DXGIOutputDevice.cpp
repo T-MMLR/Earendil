@@ -5,7 +5,6 @@
 #include "DXGIConstants.h" // DXGIConstants
 #include <common/Utils_Windows.h> // WCharStrToString
 #include <common/Asserts.h> // ASSERT_N_EQUAL
-#include <graphics/IGraphicsService.h> // IGraphicsService
 
 #include <utility> // std::move
 
@@ -13,7 +12,6 @@
 using Microsoft::WRL::ComPtr;
 using namespace Earendil::D3D12GAL;
 using namespace Earendil::Graphics;
-using namespace Earendil::Service;
 
 // TODO : use IDXGIOutput6::CheckHardwareCompositionSupport to get suppor^ted presentation modes
 

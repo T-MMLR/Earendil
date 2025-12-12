@@ -16,7 +16,7 @@ using namespace Earendil::Service;
 namespace Earendil::D3D12GAL
 {
 
-	DXGI_SWAP_CHAIN_DESC SwapChainCreationSettingsToDXGI(const SwapChainCreationSettings& Settings, Earendil::Graphics::WindowHandle Window)
+	DXGI_SWAP_CHAIN_DESC SwapChainCreationSettingsToDXGI(const SwapChainCreationSettings& Settings, WindowHandle Window)
 	{
 		DXGI_MODE_DESC mode_desc{ SwapChainCreationSettingsToDXGI_MODE_DESC(Settings) };
 

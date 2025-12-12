@@ -295,7 +295,7 @@ namespace Earendil::Graphics
 		std::underlying_type_t<SwapChainCreationFlags> CreationFlags;
 		std::weak_ptr<IGraphicsOutputDevice> RestrictedOutput;
 		// Must not be nullptr
-		Earendil::Graphics::WindowHandle Window{ nullptr };
+		WindowHandle Window{ nullptr };
 	};
 
 	/**
@@ -336,7 +336,7 @@ namespace Earendil::Graphics
 		/**
 		 * @return The window being rendered to or nullptr if rendering to an off-screen composition surface.
 		 */
-		virtual Earendil::Graphics::WindowHandle GetAssociatedWindow() const = 0;
+		virtual WindowHandle GetAssociatedWindow() const = 0;
 
 		/**
 		 * @return true if rendering to a valid output (screen), false if rendering to an offscreen composition surface.
