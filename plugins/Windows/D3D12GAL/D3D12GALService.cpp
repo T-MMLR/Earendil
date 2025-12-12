@@ -114,6 +114,10 @@ void Earendil::D3D12GAL::D3D12GALService::Deinitialize()
 	ASSERT_EQUAL(UsedAdapter, nullptr);
 	ASSERT_EQUAL(D3D12Device, nullptr);
 	ASSERT(Adapters.empty());
+#if DXGI_MAX_VERSION >= 2
+	ASSERT_EQUAL(WindowOcclusionEvent, INVALID_HANDLE_VALUE);
+	ASSERT_EQUAL(WindowOcclusionEventToken, 0);
+#endif
 #if DXGI_MAX_VERSION >= 6
 	ASSERT_EQUAL(AdaptersChangedEvent, INVALID_HANDLE_VALUE);
 	ASSERT_EQUAL(AdaptersChangedEventToken, 0);
@@ -132,9 +136,59 @@ std::shared_ptr<Earendil::Graphics::IGraphicsDevice> Earendil::D3D12GAL::D3D12GA
 
 std::shared_ptr<Earendil::Graphics::IGraphicsDevice> Earendil::D3D12GAL::D3D12GALService::GetSoftwareGraphicsDevice() const
 {
-	LOG_ERROR_BREAK(::D3D12GAL::D3D12GAL_LOGGER, "Not implemented.");
-	// TODO : lazily create WARP device (if (SoftwareDevice == nullptr) Adapter->EnumWARPAdapter(...)) or Factory->CreateSoftwareAdapter
-	return std::shared_ptr<Earendil::Graphics::IGraphicsDevice>();
+	if (SoftwareAdapter)
+	{
+		return SoftwareAdapter;
+	}
+
+	if (!Adapters.empty())
+	{
+		for (std::size_t i{ 0 }; i < GetGraphicsDevicesCount(); ++i)
+		{
+			if (std::shared_ptr<Earendil::Graphics::IGraphicsDevice> device{ GetGraphicsDeviceByIndex(i) }; device && device->GetDeviceType() == Earendil::Graphics::GraphicsDeviceType::SOFTWARE)
+			{
+				SoftwareAdapter = std::dynamic_pointer_cast<Earendil::D3D12GAL::DXGIGraphicsDevice>(device);
+				return SoftwareAdapter;
+			}
+		}
+	}
+#if DXGI_MAX_VERSION >= 4
+	ASSERT_N_EQUAL(Factory, nullptr);
+	
+
+	ComPtr<IDXGIFactory4> factory_4{ nullptr };
+	if (SUCCEEDED(Factory->QueryInterface(IID_PPV_ARGS(factory_4.GetAddressOf()))))
+	{
+		ComPtr<IDXGIAdapter> warp_adapter{ nullptr };
+		if (SUCCEEDED(factory_4->EnumWarpAdapter(IID_PPV_ARGS(warp_adapter.GetAddressOf()))))
+		{
+			ComPtr<IDXGIAdapter1> warp_adapter_1{ nullptr };
+			if (SUCCEEDED(warp_adapter->QueryInterface(warp_adapter_1.GetAddressOf())))
+			{
+				SoftwareAdapter = std::make_shared<DXGIGraphicsDevice>(warp_adapter_1);
+				return SoftwareAdapter;
+			}
+			else
+			{
+				LOG_ERROR_BREAK(::D3D12GAL::D3D12GAL_LOGGER, "Could not get get WARP IDXGIAdapter1 from WARP IDXGIAdapter : '{}'.", Earendil::Windows::GetLastErrorCodeString());
+				return nullptr;
+			}
+		}
+		else
+		{
+			LOG_ERROR_BREAK(::D3D12GAL::D3D12GAL_LOGGER, "Could not get get WARP adapter from IDXGIFactory4 : '{}'.", Earendil::Windows::GetLastErrorCodeString());
+			return nullptr;
+		}
+	}
+	else
+	{
+		LOG_ERROR_BREAK(::D3D12GAL::D3D12GAL_LOGGER, "Could not get IDXGIFactory4 from IDXGIfactory1 : '{}'.", Earendil::Windows::GetLastErrorCodeString());
+		return nullptr;
+	}
+#endif
+
+	LOG_DEBUG(::D3D12GAL::D3D12GAL_LOGGER, "Software graphics device is not supported.");
+	return nullptr;
 }
 
 std::size_t Earendil::D3D12GAL::D3D12GALService::GetGraphicsDevicesCount() const
@@ -298,6 +352,17 @@ std::shared_ptr<Earendil::Graphics::ISwapChain> Earendil::D3D12GAL::D3D12GALServ
 	const Earendil::Graphics::ResourceFormatUsageFlags resource_usage_flags{ resource_format_support->second.first };
 	ASSERT(resource_usage_flags & Earendil::Graphics::ResourceFormatUsageFlags::DISPLAYABLE);
 
+	if (Earendil::Graphics::SwapChainPresentTypeHelper::IsPresentTypeFlip(Settings.PresentType))
+	{
+		LOG_WARN(::D3D12GAL::D3D12GAL_LOGGER, "Requested swap chain present type is a not a flip mode. This might be less performant.");
+	}
+
+	if (Settings.ScreenState == Earendil::Graphics::ScreenMode::FULLSCREEN_EXCLUSIVE)
+	{
+		LOG_WARN(::D3D12GAL::D3D12GAL_LOGGER, "Creating a fullscreen exclusive swapchain is not recommended (see https://learn.microsoft.com/en-us/windows/win32/api/dxgi/nf-dxgi-idxgiswapchain-setfullscreenstate#remarks).");
+	}
+
+	// We need to create a mutable copy, so that some extra flags can be added/removed automatically
 	Earendil::Graphics::SwapChainCreationSettings settings_copy{ Settings };
 
 #if DXGI_MAX_VERSION >= 2
@@ -319,25 +384,45 @@ std::shared_ptr<Earendil::Graphics::ISwapChain> Earendil::D3D12GAL::D3D12GALServ
 	if (settings_copy.CreationFlags & static_cast<std::underlying_type_t<SwapChainCreationFlags>>(SwapChainCreationFlags::OVERLAY))
 	{
 		const Earendil::Graphics::IGraphicsDevice& logical_device{ D3D12Device->GetUnderlyingGraphicsDevice() };
-		bool all_support_overlay{ false };
-		for (std::size_t output_index{ 0 }; output_index < logical_device.GetGraphicsOutputDevicesCount(); ++output_index)
+		bool output_support_overlay{ false };
+		// If provided restricted output, just check this one
+		if (!settings_copy.RestrictedOutput.expired())
 		{
-			std::shared_ptr<Earendil::D3D12GAL::DXGIOutputDevice> dxgi_output{ std::dynamic_pointer_cast<Earendil::D3D12GAL::DXGIOutputDevice>(logical_device.GetGraphicsOutputDeviceByIndex(output_index)) };
+			std::shared_ptr<Earendil::D3D12GAL::DXGIOutputDevice> dxgi_output{ std::dynamic_pointer_cast<Earendil::D3D12GAL::DXGIOutputDevice>(settings_copy.RestrictedOutput.lock()) };
 			ASSERT_N_EQUAL(dxgi_output, nullptr);
 
-			
+
 			if (!dxgi_output->SupportsHardwareMultiplaneOverlayComposition())
 			{
-				all_support_overlay = false;
-				break;
+				output_support_overlay = false;
 			}
-			else if (!all_support_overlay)
+			else if (!output_support_overlay)
 			{
-				all_support_overlay = true;
+				output_support_overlay = true;
+			}
+		}
+		else
+		{
+			// Check all outputs
+			for (std::size_t output_index{ 0 }; output_index < logical_device.GetGraphicsOutputDevicesCount(); ++output_index)
+			{
+				std::shared_ptr<Earendil::D3D12GAL::DXGIOutputDevice> dxgi_output{ std::dynamic_pointer_cast<Earendil::D3D12GAL::DXGIOutputDevice>(logical_device.GetGraphicsOutputDeviceByIndex(output_index)) };
+				ASSERT_N_EQUAL(dxgi_output, nullptr);
+
+
+				if (!dxgi_output->SupportsHardwareMultiplaneOverlayComposition())
+				{
+					output_support_overlay = false;
+					break;
+				}
+				else if (!output_support_overlay)
+				{
+					output_support_overlay = true;
+				}
 			}
 		}
 
-		if (all_support_overlay)
+		if (output_support_overlay)
 		{
 			// TODO : create swap chain with CreateSwapChainForCoreWindow
 		}
@@ -693,6 +778,31 @@ void Earendil::D3D12GAL::D3D12GALService::InitializeDXGIFactory()
 	{
 		Factory = factory;
 
+#if DXGI_MAX_VERSION >= 2
+		// RegisterOcclusionStatusWindow 
+		ComPtr<IDXGIFactory2> factory_2{ nullptr };
+		if (SUCCEEDED(Factory->QueryInterface(IID_PPV_ARGS(factory_2.GetAddressOf()))))
+		{
+			ASSERT_EQUAL(WindowOcclusionEvent, INVALID_HANDLE_VALUE);
+			// CreateEvent returns NULL on failure
+			WindowOcclusionEvent = CreateEvent(nullptr, FALSE, FALSE, nullptr);
+			if (WindowOcclusionEvent == NULL)
+			{
+				LOG_ERROR_BREAK(::D3D12GAL::D3D12GAL_LOGGER, "Could not create win32 Event for 'WindowOcclusionEvent' : '{}'.", Earendil::Windows::GetLastErrorCodeString());
+			}
+			else if (FAILED(factory_2->RegisterOcclusionStatusEvent(WindowOcclusionEvent, &WindowOcclusionEventToken)))
+			{
+				std::ignore = CloseHandle(WindowOcclusionEvent);
+				WindowOcclusionEvent = INVALID_HANDLE_VALUE;
+				LOG_ERROR_BREAK(::D3D12GAL::D3D12GAL_LOGGER, "Could not register 'WindowOcclusionEvent' on IDXGIFactory2 : '{}'.", Earendil::Windows::GetLastErrorCodeString());
+			}
+		}
+		else
+		{
+			LOG_ERROR_BREAK(::D3D12GAL::D3D12GAL_LOGGER, "Could not get IDXGIFactory2 in order to create event for RegisterOcclusionStatusWindow : '{}'.", Earendil::Windows::GetLastErrorCodeString());
+		}
+#endif
+
 #if DXGI_MAX_VERSION >= 6
 		ComPtr<IDXGIFactory7> factory_7 { nullptr };
 		if (SUCCEEDED(Factory->QueryInterface(IID_PPV_ARGS(factory_7.GetAddressOf()))))
@@ -708,6 +818,8 @@ void Earendil::D3D12GAL::D3D12GALService::InitializeDXGIFactory()
 			{
 				if (FAILED(factory_7->RegisterAdaptersChangedEvent(AdaptersChangedEvent, &AdaptersChangedEventToken)))
 				{
+					std::ignore = CloseHandle(AdaptersChangedEvent);
+					AdaptersChangedEvent = INVALID_HANDLE_VALUE;
 					LOG_ERROR_BREAK(::D3D12GAL::D3D12GAL_LOGGER, "Could not register 'AdaptersChangedEvent' on IDXGIFactory7 : '{}'.", Earendil::Windows::GetLastErrorCodeString());
 				}
 			}
@@ -718,7 +830,7 @@ void Earendil::D3D12GAL::D3D12GALService::InitializeDXGIFactory()
 		ComPtr<IDXGIFactory5> factory_5{ nullptr };
 		if (SUCCEEDED(Factory->QueryInterface(IID_PPV_ARGS(factory_5.GetAddressOf()))))
 		{
-			BOOL supports_tearing{ false };
+			::BOOL supports_tearing{ false };
 			if (FAILED(factory_5->CheckFeatureSupport(DXGI_FEATURE_PRESENT_ALLOW_TEARING, &supports_tearing, sizeof(supports_tearing))))
 			{
 				LOG_ERROR_BREAK(::D3D12GAL::D3D12GAL_LOGGER, "Could not check for tearing support on IDXGIFactory5 : '{}'.", Earendil::Windows::GetLastErrorCodeString());
@@ -996,10 +1108,26 @@ void Earendil::D3D12GAL::D3D12GALService::DeinitializeDXGIFactory()
 
 	if (Factory)
 	{
+		// Unregister DXGI 1.2 window occlusion event
+#if DXGI_MAX_VERSION >= 2
+		ComPtr<IDXGIFactory2> factory_2{ nullptr };
+		if (WindowOcclusionEventToken != 0 && WindowOcclusionEvent != INVALID_HANDLE_VALUE && SUCCEEDED(Factory->QueryInterface(IID_PPV_ARGS(factory_2.GetAddressOf()))))
+		{
+			// This method doesn't have error handling
+			factory_2->UnregisterOcclusionStatus(WindowOcclusionEventToken);
+			WindowOcclusionEventToken = 0;
+			if (!CloseHandle(WindowOcclusionEvent))
+			{
+				LOG_ERROR_BREAK(::D3D12GAL::D3D12GAL_LOGGER, "Close 'WindowOcclusionEvent' handle when deinitializing DXGI factory : '{}'.", Earendil::Windows::GetLastErrorCodeString());
+			}
+			WindowOcclusionEvent = INVALID_HANDLE_VALUE;
+		}
+#endif
+
 		// Unregister DXGI 1.6 adapters changed event
 #if DXGI_MAX_VERSION >= 6
 		ComPtr<IDXGIFactory7> factory_7{ nullptr };
-		if (AdaptersChangedEventToken != 0 && SUCCEEDED(Factory->QueryInterface(IID_PPV_ARGS(factory_7.GetAddressOf()))))
+		if (AdaptersChangedEventToken != 0 && AdaptersChangedEvent != INVALID_HANDLE_VALUE && SUCCEEDED(Factory->QueryInterface(IID_PPV_ARGS(factory_7.GetAddressOf()))))
 		{
 			if (FAILED(factory_7->UnregisterAdaptersChangedEvent(AdaptersChangedEventToken)))
 			{
@@ -1017,6 +1145,12 @@ void Earendil::D3D12GAL::D3D12GALService::DeinitializeDXGIFactory()
 		// Release the IDXGIFactory instance
 		Factory = nullptr;
 	}
+
+#if DXGI_MAX_VERSION >= 2
+	// If the Factory is nullptr, then the event token and event handle should have been correctly reset too
+	ASSERT_EQUAL(WindowOcclusionEventToken, 0);
+	ASSERT_EQUAL(WindowOcclusionEvent, INVALID_HANDLE_VALUE);
+#endif
 
 #if DXGI_MAX_VERSION >= 6
 	// If the Factory is nullptr, then the event token and event handle should have been correctly reset too
@@ -1183,7 +1317,7 @@ bool Earendil::D3D12GAL::D3D12GALService::QueryAdapterChanged()
 	if (AdaptersChangedEvent != INVALID_HANDLE_VALUE)
 	{
 		// Here, dwMilliseconds 0, it doesn't wait (and doesn't block the thread, this is immediate polling)
-		DWORD event_result = WaitForSingleObject(AdaptersChangedEvent, 0);
+		const DWORD event_result{ WaitForSingleObject(AdaptersChangedEvent, 0) };
 
 		// If event was signaled
 		if (event_result == WAIT_OBJECT_0)
@@ -1215,6 +1349,32 @@ bool Earendil::D3D12GAL::D3D12GALService::QueryAdapterChanged()
 
 	// The old way of signaling an application to re-enumerate adapters is when IsCurrent returns false, the factory should be re-created
 	return !Factory->IsCurrent();
+}
+
+bool Earendil::D3D12GAL::D3D12GALService::QueryWindowOcclusionChanged()
+{
+	ASSERT_N_EQUAL(Factory, nullptr);
+
+#if DXGI_MAX_VERSION >= 2
+	if (WindowOcclusionEvent != INVALID_HANDLE_VALUE)
+	{
+		// Here, dwMilliseconds 0, it doesn't wait (and doesn't block the thread, this is immediate polling)
+		const DWORD event_result{ WaitForSingleObject(WindowOcclusionEvent, 0) };
+
+		// If event was signaled
+		if (event_result == WAIT_OBJECT_0)
+		{
+			// TODO : check if in a multithreaded scenario, some listeners miss the even, and set the event to manual reset in CreateEvent and call reset here manually, using ResetEvent(WindowOcclusionEvent);
+			return true;
+		}
+		else
+		{
+			return false;
+		}
+	}
+#endif
+
+	return false;
 }
 
 bool Earendil::D3D12GAL::D3D12GALService::SupportsVariableRefreshRateTearingDisplay() const
@@ -1369,17 +1529,17 @@ void Earendil::D3D12GAL::D3D12GALService::InitializeResourceFormats()
 			return supported_format_usage;
 		};
 
-		auto supports_value = [&get_format_support](ValueTypeFlags Flag, DXGI_FORMAT Format) -> std::pair<ValueTypeFlags, std::pair<ResourceFormatUsageFlags, DXGI_FORMAT>>
+		auto supports_value = [&get_format_support](ResourceFormatValueFlags Flag, DXGI_FORMAT Format) -> std::pair<ResourceFormatValueFlags, std::pair<ResourceFormatUsageFlags, DXGI_FORMAT>>
 		{
 			return std::make_pair(Flag, std::make_pair(get_format_support(Format), Format));
 		};
 
 #define D3D12GAL_DEFINE_SUPPORT(EnumValue, BytesPerBlock, BlockX, BlockY, BlockZ, ...) SetFormatSupport((EnumValue), Earendil::Graphics::ResourceFormatInfo::SupportInfo{ (BytesPerBlock), (BlockX), (BlockY), (BlockZ), { __VA_ARGS__ } })
 
-	D3D12GAL_DEFINE_SUPPORT(ResourceFormat::R8, 1, 1, 1, 1, supports_value(ValueTypeFlags::TYPELESS, DXGI_FORMAT_R8_TYPELESS), supports_value(ValueTypeFlags::UNORM, DXGI_FORMAT_R8_UNORM), supports_value(ValueTypeFlags::SNORM, DXGI_FORMAT_R8_SNORM), supports_value(ValueTypeFlags::SINT, DXGI_FORMAT_R8_SINT), supports_value(ValueTypeFlags::UINT, DXGI_FORMAT_R8_UINT));
-	D3D12GAL_DEFINE_SUPPORT(ResourceFormat::R32G32B32A32, 16, 1, 1, 1, supports_value(ValueTypeFlags::TYPELESS, DXGI_FORMAT_R32G32B32A32_TYPELESS), supports_value(ValueTypeFlags::FLOAT, DXGI_FORMAT_R32G32B32A32_FLOAT), supports_value(ValueTypeFlags::SINT, DXGI_FORMAT_R32G32B32A32_SINT), supports_value(ValueTypeFlags::UINT, DXGI_FORMAT_R32G32B32A32_UINT));
-	D3D12GAL_DEFINE_SUPPORT(ResourceFormat::R16G16B16A16, 8, 1, 1, 1, supports_value(ValueTypeFlags::TYPELESS, DXGI_FORMAT_R16G16B16A16_TYPELESS), supports_value(ValueTypeFlags::FLOAT, DXGI_FORMAT_R16G16B16A16_FLOAT), supports_value(ValueTypeFlags::UINT, DXGI_FORMAT_R16G16B16A16_UINT), supports_value(ValueTypeFlags::SINT, DXGI_FORMAT_R16G16B16A16_SINT), supports_value(ValueTypeFlags::UNORM, DXGI_FORMAT_R16G16B16A16_UNORM), supports_value(ValueTypeFlags::SNORM, DXGI_FORMAT_R16G16B16A16_SNORM));
-	D3D12GAL_DEFINE_SUPPORT(ResourceFormat::R8G8B8A8, 4, 1, 1, 1, supports_value(ValueTypeFlags::TYPELESS, DXGI_FORMAT_R8G8B8A8_TYPELESS), supports_value(ValueTypeFlags::UINT, DXGI_FORMAT_R8G8B8A8_UINT), supports_value(ValueTypeFlags::SINT, DXGI_FORMAT_R8G8B8A8_SINT), supports_value(ValueTypeFlags::UNORM, DXGI_FORMAT_R8G8B8A8_UNORM), supports_value(ValueTypeFlags::SNORM, DXGI_FORMAT_R8G8B8A8_SNORM), supports_value(ValueTypeFlags::SRGB, DXGI_FORMAT_R8G8B8A8_UNORM_SRGB));
+	D3D12GAL_DEFINE_SUPPORT(ResourceFormatLayout::R8, 1, 1, 1, 1, supports_value(ResourceFormatValueFlags::TYPELESS, DXGI_FORMAT_R8_TYPELESS), supports_value(ResourceFormatValueFlags::UNORM, DXGI_FORMAT_R8_UNORM), supports_value(ResourceFormatValueFlags::SNORM, DXGI_FORMAT_R8_SNORM), supports_value(ResourceFormatValueFlags::SINT, DXGI_FORMAT_R8_SINT), supports_value(ResourceFormatValueFlags::UINT, DXGI_FORMAT_R8_UINT));
+	D3D12GAL_DEFINE_SUPPORT(ResourceFormatLayout::R32G32B32A32, 16, 1, 1, 1, supports_value(ResourceFormatValueFlags::TYPELESS, DXGI_FORMAT_R32G32B32A32_TYPELESS), supports_value(ResourceFormatValueFlags::FLOAT, DXGI_FORMAT_R32G32B32A32_FLOAT), supports_value(ResourceFormatValueFlags::SINT, DXGI_FORMAT_R32G32B32A32_SINT), supports_value(ResourceFormatValueFlags::UINT, DXGI_FORMAT_R32G32B32A32_UINT));
+	D3D12GAL_DEFINE_SUPPORT(ResourceFormatLayout::R16G16B16A16, 8, 1, 1, 1, supports_value(ResourceFormatValueFlags::TYPELESS, DXGI_FORMAT_R16G16B16A16_TYPELESS), supports_value(ResourceFormatValueFlags::FLOAT, DXGI_FORMAT_R16G16B16A16_FLOAT), supports_value(ResourceFormatValueFlags::UINT, DXGI_FORMAT_R16G16B16A16_UINT), supports_value(ResourceFormatValueFlags::SINT, DXGI_FORMAT_R16G16B16A16_SINT), supports_value(ResourceFormatValueFlags::UNORM, DXGI_FORMAT_R16G16B16A16_UNORM), supports_value(ResourceFormatValueFlags::SNORM, DXGI_FORMAT_R16G16B16A16_SNORM));
+	D3D12GAL_DEFINE_SUPPORT(ResourceFormatLayout::R8G8B8A8, 4, 1, 1, 1, supports_value(ResourceFormatValueFlags::TYPELESS, DXGI_FORMAT_R8G8B8A8_TYPELESS), supports_value(ResourceFormatValueFlags::UINT, DXGI_FORMAT_R8G8B8A8_UINT), supports_value(ResourceFormatValueFlags::SINT, DXGI_FORMAT_R8G8B8A8_SINT), supports_value(ResourceFormatValueFlags::UNORM, DXGI_FORMAT_R8G8B8A8_UNORM), supports_value(ResourceFormatValueFlags::SNORM, DXGI_FORMAT_R8G8B8A8_SNORM), supports_value(ResourceFormatValueFlags::SRGB, DXGI_FORMAT_R8G8B8A8_UNORM_SRGB));
 
 #undef D3D12GAL_DEFINE_SUPPORT
 }
@@ -1421,5 +1581,20 @@ void Earendil::D3D12GAL::D3D12GALService::BeforeRenderFrame()
 		// The factory is then re-created (first calling DeinitializeDXGIFactory), and the new adapters are enumerated.
 		// All the previous adapters (including PreferredAdapter) are freed.
 		InitializeD3DState();
+	}
+
+	if (QueryWindowOcclusionChanged())
+	{
+		LOG_INFO(::D3D12GAL::D3D12GAL_LOGGER, "Window occlusion changed (occlusion/minimization/maximization/monitor connect).");
+
+		for (std::shared_ptr<DXGIGraphicsDevice> adapter : Adapters)
+		{
+			adapter->InitializeOutputDevices();
+		}
+
+		if (SoftwareAdapter)
+		{
+			SoftwareAdapter->InitializeOutputDevices();
+		}
 	}
 }

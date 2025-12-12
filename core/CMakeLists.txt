@@ -91,8 +91,8 @@ generate_export_header(Earendil EXPORT_MACRO_NAME "EARENDIL_API" EXPORT_FILE_NAM
 
 target_link_libraries(Earendil PUBLIC spdlog::spdlog)
 
-target_compile_options(Earendil PRIVATE -fsanitize=address)
-target_link_options(Earendil PRIVATE -fsanitize=address)
+target_compile_options(Earendil PRIVATE $<$<CONFIG:Debug>:-fsanitize=address>)
+target_link_options(Earendil PRIVATE $<$<CONFIG:Debug>:-fsanitize=address>)
 
 include_directories(Earendil PRIVATE
     $<BUILD_INTERFACE:${CMAKE_SOURCE_DIR}/core/include

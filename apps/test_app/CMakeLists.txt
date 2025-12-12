@@ -27,8 +27,8 @@ set_target_properties(TestApp PROPERTIES
     BUILD_WITH_INSTALL_RPATH ON
 )
 
-target_compile_options(TestApp PRIVATE -fsanitize=address)
-target_link_options(TestApp PRIVATE -fsanitize=address)
+target_compile_options(TestApp PRIVATE $<$<CONFIG:Debug>:-fsanitize=address>)
+target_link_options(TestApp PRIVATE $<$<CONFIG:Debug>:-fsanitize=address>)
 
 if(EARENDIL_PLATFORM_WINDOWS)
     # If DX12-Agility target exists

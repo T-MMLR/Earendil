@@ -16,6 +16,7 @@
 #include <cstddef> // std::size_t
 #include <array> // std::array
 #include <optional> // std::optional
+#include <unordered_map> // std::unordered_map
 
 namespace Earendil::Graphics
 {
@@ -34,7 +35,7 @@ namespace Earendil::Graphics
 		// 4th : Known VendorId
 		std::optional<GraphicsDeviceVendor> Vendor;
 		// 5th : performance/energy saving
-		// NOT IMPLEMENTED
+		// TODO : NOT IMPLEMENTED
 		// 6th : HW/SW or keep to default (UNKNOWN) if you want to ignore
 		GraphicsDeviceType DeviceType{ GraphicsDeviceType::UNKNOWN };
 	};
@@ -100,11 +101,11 @@ namespace Earendil::Graphics
 		 * The "constant" part of the format info (string name and number of components) is initialized in IGraphisService constructor and mustn't change (that's why they are private).
 		 * The "runtime" part can be initialized by each implementation (derived class) and can also be unset to indicate lack of support.
 		 * 
-		 * @param Format The resource format identifier enum. Can be converted to an array index.
+		 * @param FormatLayout The resource format identifier enum. Can be converted to an array index.
 		 * @return The ResourceFormatInfo const ref associated with the provided format.
 		 */
-		[[nodiscard]] EARENDIL_API const Earendil::Graphics::ResourceFormatInfo& GetFormatInfo(Earendil::Graphics::ResourceFormat Format) const;
-
+		[[nodiscard]] EARENDIL_API const Earendil::Graphics::ResourceFormatInfo& GetFormatInfo(Earendil::Graphics::ResourceFormatLayout Format) const;
+		[[nodiscard]] EARENDIL_API Earendil::Graphics::ResourceFormat GetFormatFromAPIEnumValue(std::uint32_t APIEnumValue) const;
 
 		[[nodiscard]] static inline constexpr const std::string_view GetServiceUniqueName()
 		{
@@ -112,14 +113,15 @@ namespace Earendil::Graphics
 		}
 
 	protected:
-		EARENDIL_API void SetFormatSupport(Earendil::Graphics::ResourceFormat Format, const Earendil::Graphics::ResourceFormatInfo::SupportInfo& SupportInfo);
+		EARENDIL_API void SetFormatSupport(Earendil::Graphics::ResourceFormatLayout FormatLayout, const Earendil::Graphics::ResourceFormatInfo::SupportInfo& SupportInfo);
 		EARENDIL_API void ResetAllFormatSupports();
 	private:
 		/**
 		 * @brief Stores all the information for each format (identified by the enum ResourceFormat).
 		 * Enum values are guaranteed to be contiguous and to start at 0, making them valid indices.
 		 */
-		std::array<ResourceFormatInfo, static_cast<std::size_t>(ResourceFormat::NUM)> ResourceFormats;
+		std::array<ResourceFormatInfo, static_cast<std::size_t>(ResourceFormatLayout::NUM)> ResourceFormats;
+		std::unordered_map<std::uint32_t, ResourceFormat> APIEnumValueToResourceFormat;
 	};
 }
 

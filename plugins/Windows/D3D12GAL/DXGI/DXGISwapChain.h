@@ -4,10 +4,11 @@
 #define EARENDIL_PLUGINS_D3D12_GAL_DXGI_SWAP_CHAIN_H
 
 #include <graphics/ISwapChain.h> // ISwapChain
-
-#include <dxgi.h> // IDXGISwapChain
+#include <common/Result.h> // Result
 
 #include <wrl/client.h> // ComPtr
+
+#include "DXGIVersion.h" // IDXGISwapChain,DXGI_SWAP_CHAIN_DESC1
 
 
 namespace Earendil::D3D12GAL
@@ -15,26 +16,45 @@ namespace Earendil::D3D12GAL
 	class DXGISwapChain final : public Earendil::Graphics::ISwapChain
 	{
 	public:
-		explicit DXGISwapChain(Microsoft::WRL::ComPtr<IDXGISwapChain> SwapChain);
+		explicit DXGISwapChain(Microsoft::WRL::ComPtr<IDXGISwapChain> SwapChain, const Earendil::Graphics::SwapChainCreationSettings& Settings);
 
 		// Inherited via ISwapChain
 		void SetFullScreenState(Earendil::Graphics::ScreenMode FullScreenMode, std::shared_ptr<Earendil::Graphics::IGraphicsOutputDevice> TargetDevice) override;
 		[[nodiscard]] Earendil::Graphics::ScreenMode GetFullScreenState() const override;
-		[[nodiscard]] std::weak_ptr<Earendil::Graphics::IGraphicsOutputDevice> GetCurrentMajorOutputDevice() const override;
+		[[nodiscard]] Earendil::Graphics::IGraphicsOutputDevice* GetCurrentMajorOutputDevice() const override;
+		Earendil::Graphics::IGraphicsOutputDevice* GetCurrentRestrictedOutput() const override;
 		[[nodiscard]] std::size_t GetPresentCount() const override;
-		void SetMonitorRotation(Earendil::Graphics::MonitorRotation NewRotation) override;
-		[[nodiscard]] Earendil::Graphics::MonitorRotation GetMonitorRotation() override;
+		bool IsRotationSupported() const override;
+		void SetRotation(Earendil::Graphics::MonitorRotation NewRotation) override;
+		[[nodiscard]] Earendil::Graphics::MonitorRotation GetRotation() override;
 		[[nodiscard]] std::size_t GetBackbufferIndex() const override;
 		[[nodiscard]] Earendil::App::WindowHandle GetAssociatedWindow() const override;
+		/**
+		 * Resizes the backbuffer. The front buffer resizing is handled by DXGI.
+		 * Call this when reacting to WM_SIZE message.
+		 * This calls IDXGISwapChain::ResizeBuffers.
+		 * @param NewSettings 
+		 */
 		void ResizeSwapChain(const Earendil::Graphics::SwapChainBufferSettings& NewSettings) override;
 
 
 		[[nodiscard]] Microsoft::WRL::ComPtr<IDXGISwapChain> GetDXGISwapChain() const;
+		[[nodiscard]] Microsoft::WRL::ComPtr<IDXGIOutput> GetDXGIRestrictedOutput() const;
+		[[nodiscard]] Microsoft::WRL::ComPtr<IDXGIOutput> GetDXGIRestrictedOutputFromCreationSettings() const;
+
+	private:
+		void SetScreenStateWindowed(std::size_t Width, std::size_t Height);
+		void SetScreenStateFullscreenExclusive();
+		void SetScreenStateFullscreenWindowed();
+
+#if DXGI_MAX_VERSION >= 2
+		Earendil::Result<DXGI_SWAP_CHAIN_DESC1, std::string> GetSwapChainDesc() const;
+		Earendil::Result< DXGI_SWAP_CHAIN_FULLSCREEN_DESC, std::string> GetSwapChainFullScreenDesc() const;
+#endif
 
 	private:
 		Microsoft::WRL::ComPtr<IDXGISwapChain> SwapChain{ nullptr };
-
-		
+		Earendil::Graphics::SwapChainCreationSettings CurrentCreationSettings;
 	};
 }
 

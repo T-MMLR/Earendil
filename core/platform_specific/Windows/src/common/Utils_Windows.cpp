@@ -62,7 +62,7 @@ EARENDIL_API Earendil::EmptyResult<std::string> Earendil::Windows::BindStdHandle
         return Earendil::Error<std::string>("CreateFile failed on CONIN$.");
     }
 
-    BOOL success;
+    ::BOOL success;
 
     success = SetStdHandle(STD_OUTPUT_HANDLE, hStdout);
 

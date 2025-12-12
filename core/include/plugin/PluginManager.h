@@ -11,12 +11,12 @@
 #include <unordered_map> // std::unordered_map
 #include <set> // std::set
 #include <string> // std::string
-#include <cstdint> // int8_t
+#include <cstdint> // std::int8_t
 #include <filesystem> // std::filesystem::path
 
 namespace Earendil::Plugin
 {
-	enum class EARENDIL_API PluginState : int8_t
+	enum class EARENDIL_API PluginState : std::int8_t
 	{
 		/**
 		 * @brief No plugin with that name is registered in the plugin manager.

@@ -25,7 +25,7 @@ namespace Earendil::Graphics
 	};
 
 	/**
-	 * @brief Some known common device vendors. If the IGraphicsDevice instance doesn't have a known vendor,
+	 * @brief Some known common device vendors (IHV : Independent Hardware Vendor). If the IGraphicsDevice instance doesn't have a known vendor,
 	 * use GraphicsDeviceVendor::UNKNOWN. Platform agnostic, the integer values do  not correspond to actual VendorId
 	 * values (such as in DXGI_ADAPTER_DESC). Each IGraphicsService implementation should translate their own VendorId values
 	 * to this enum.
@@ -43,12 +43,64 @@ namespace Earendil::Graphics
 		APPLE
 	};
 
+	struct ProcessGraphicsDeviceMemory
+	{
+	public:
+		std::size_t ProcessMaxMemory{ 0 };
+		std::size_t ProcessUsedMemory{ 0 };
+		std::size_t ProcessMaxMemoryForReservation{ 0 };
+		std::size_t ProcessUsedMemoryForReservation{ 0 };
+	};
+
+	/**
+	 * D3D : DXGI_QUERY_VIDEO_MEMORY_INFO
+	 * Vulkan : VkPhysicalDeviceMemoryProperties
+	 */
+	struct GraphicsDeviceMemory
+	{
+	public:
+		// Common memory info for Graphics Device
+
+		/**
+		 * The amount of dedicated on device (VRAM) memory, in bytes. Doesn't take into account whether that memory is free or not.
+		 * For discrete GPUs this is the VRAM size, this is the fastest memory.
+		 * For UMA systems, this value can be 0 as there is no "dedicated" memory for graphics.
+		 * 
+		 * D3D : DXGI_ADAPTER_DESC::DedicatedVideoMemory
+		 */
+		std::size_t DedicatedDeviceMemory{ 0 };
+
+		/**
+		 * The amount of dedicated main system memory (CPU RAM) exclusively for graphics, like a VRAM extension, in bytes. Doesn't take into account whether that memory is free or not.
+		 * This is a legacy, on most system it is always 0 (discrete GPU or UMA). This is slow memory.
+		 * 
+		 * D3D : DXGI_ADAPTER_DESC::DedicatedSystemMemory
+		 */
+		std::size_t ReservedSystemMemory{ 0 };
+
+		/**
+		 * The amount of dedicated main system memory (CPU RAM) shared dynamically between CPU and graphics, in bytes. Doesn't take into account whether that memory is free or not.
+		 * Slower than dedicated device memory (VRAM).
+		 * 
+		 * D3D : DXGI_ADAPTER_DESC::SharedSystemMemory
+		 */
+		std::size_t SharedSystemMemory{ 0 };
+
+		/**
+		 * Should match GraphicsDeviceFeatures::IsUMA.
+		 */
+		bool IsUMA{ false };
+
+		std::optional<ProcessGraphicsDeviceMemory> DeviceLocalMemorySegmentInfo;
+		std::optional<ProcessGraphicsDeviceMemory> SystemSharedMemorySegmentInfo;
+	};
+
 	using DeviceLUID = std::uint64_t;
 
 	constexpr inline DeviceLUID INVALID_LUID{ static_cast<DeviceLUID>(0) };
 
 	/**
-	 * @brief Represents a device : a physical hardware video card/GPU or a virtual device capable of rendering and outputing images.
+	 * @brief Represents a device : a physical hardware video card/GPU or a virtual device capable of rendering and outputting images.
 	 * DXGI : IDXGIAdapterX
 	 * Vulkan : vk::PhysicalDevice
 	 */
@@ -62,6 +114,7 @@ namespace Earendil::Graphics
 		[[nodiscard]] virtual GraphicsDeviceType GetDeviceType() const = 0;
 		[[nodiscard]] virtual std::string GetDeviceDescription() const = 0;
 		[[nodiscard]] virtual const Earendil::Graphics::GraphicsDeviceFeatures& GetDeviceFeatures() const = 0;
+		[[nodiscard]] virtual Earendil::Graphics::GraphicsDeviceMemory GetCurrentMemoryInfo() const = 0;
 		/**
 		 * @brief Getter for the vendor ID, if it is among the known vendor enum.
 		 * @return The vendor enum value, or GraphicsDeviceVendor::UNKNOWN.

@@ -16,6 +16,9 @@
     {
       "name": "glfw3",
       "platform": "linux"
+    },
+    {
+      "name": "shader-slang"
     }
   ]
 }
