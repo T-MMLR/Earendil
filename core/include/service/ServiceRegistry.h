@@ -30,7 +30,7 @@ namespace Earendil::Service
 	{
 		// Allows GetInstance to use std::make_unique to create a ServiceRegistry instance, although ServiceRegistry's default constructor is private
 		// Another option would be to create a std::unique_ptr<ServiceRegistry>(new ServiceRegistry()) directly within GetInstance, as we can access the private constructor
-		friend std::unique_ptr<ServiceRegistry> std::make_unique<ServiceRegistry>();
+		friend constexpr std::unique_ptr<ServiceRegistry> std::make_unique<ServiceRegistry>();
 
 	public:
 		/**
