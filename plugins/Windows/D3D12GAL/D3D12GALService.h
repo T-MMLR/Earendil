@@ -35,6 +35,7 @@ namespace Earendil::D3D12GAL
 		[[nodiscard]] std::shared_ptr<Earendil::Graphics::IGraphicsDevice> GetGraphicsDeviceByIndex(std::size_t Index) const override;
 		[[nodiscard]] std::shared_ptr<Earendil::Graphics::IGraphicsDevice> GetSoftwareGraphicsDevice() const override;
 		[[nodiscard]] std::size_t GetGraphicsDevicesCount() const override;
+		[[nodiscard]] std::shared_ptr<Earendil::Graphics::IGraphicsDevice> GetUsedGraphicsDevice() const override;
 		[[nodiscard]] std::shared_ptr<Earendil::Graphics::IGraphicsDevice> FindBestMatchingDevice(const Earendil::Graphics::GraphicsDeviceFilter& Filter) const override;
 		std::weak_ptr<Earendil::Graphics::IGraphicsLogicalDevice> GetGraphicsLogicalDevice() const override;
 		void SetPreferredGraphicsDevice(std::shared_ptr<Earendil::Graphics::IGraphicsDevice> GraphicsDevice) override;

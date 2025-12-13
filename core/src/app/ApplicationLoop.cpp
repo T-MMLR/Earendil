@@ -86,6 +86,24 @@ EARENDIL_API void ApplicationLoop::OnApplicationLoopInitialize()
 
 		GAL->Initialize();
 
+		const std::shared_ptr<IGraphicsDevice> used_device{ GAL->GetUsedGraphicsDevice() };
+		if (used_device)
+		{
+			LOG_INFO(EARENDIL_LOGGER, "Used graphics device : '{}' (LUID : {}).", used_device->GetDeviceDescription(), used_device->GetLUID());
+			LOG_INFO(EARENDIL_LOGGER, "Outputs :");
+			const std::size_t output_count{ used_device->GetGraphicsOutputDevicesCount() };
+			for (std::size_t output_index{ 0 }; output_index < output_count; ++output_index)
+			{
+				std::shared_ptr<IGraphicsOutputDevice> output_device{ used_device->GetGraphicsOutputDeviceByIndex(output_index) };
+				ASSERT_N_EQUAL(output_device, nullptr);
+				LOG_INFO(EARENDIL_LOGGER, "\t[{}] {} (active on desktop : {}, supports overlay/composition : {})", output_index, output_device->GetName(), output_device->IsCurrentlyActive(), output_device->SupportsHardwareMultiplaneOverlayComposition());
+			}
+		}
+		else
+		{
+			LOG_WARN(EARENDIL_LOGGER, "After initialization, no graphics device was selected.");
+		}
+
 		const WindowHandle window{ GetPlatformApplication().GetWindowHandle() };
 		ASSERT_N_EQUAL(window, nullptr);
 

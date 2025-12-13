@@ -69,6 +69,12 @@ namespace Earendil::Graphics
 		[[nodiscard]] virtual std::shared_ptr<IGraphicsDevice> GetGraphicsDeviceByIndex(std::size_t Index) const = 0;
 		[[nodiscard]] virtual std::shared_ptr<IGraphicsDevice> GetSoftwareGraphicsDevice() const = 0;
 		[[nodiscard]] virtual std::size_t GetGraphicsDevicesCount() const = 0;
+		/**
+		 * @brief After the initialization process, the service has chosen a graphics device. Use
+		 * this method to query it.
+		 * @return The used graphics device. Can be nullptr if called too early (before initialization process).
+		 */
+		[[nodiscard]] virtual std::shared_ptr<IGraphicsDevice> GetUsedGraphicsDevice() const = 0;
 
 		/**
 		 * @brief Searches through the known graphics device for the first one that matches the search criteria.

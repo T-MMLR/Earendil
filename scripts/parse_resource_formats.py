@@ -839,6 +839,10 @@ def generate_format_info(parsed_data: dict[str, dict[API, SupportInfo]], enum_na
         generated += f"DEFINE_FORMAT_INFO({enum_name}::{name}, {find_number_of_components(name)}, {' | '.join([VALUE_TYPE_NAMES[value_type] for value_type in reference_value_types_set]) if reference_value_types_set else 'ValueTypeFlags::UNKNOWN'});\n"
     
     return generated
+
+     
+
+
     
 if __name__ == "__main__":
     parsed = run_parse()

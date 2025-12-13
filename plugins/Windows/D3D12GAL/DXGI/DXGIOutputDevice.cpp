@@ -23,19 +23,27 @@ DXGIOutputDevice::DXGIOutputDevice(ComPtr<IDXGIOutput> Output) : Output{Output}
 
 void DXGIOutputDevice::InitializeOutputProperties()
 {
+	ASSERT_N_EQUAL(Output, nullptr);
+
+	// Reset all properties
+	this->OutputName = {};
+	this->OutputDesktopRect = DesktopRect{ 0, 0, 0, 0 };
+	this->Active = false;
+	this->OutputMonitor = nullptr;
+	this->OutputDisplayRotation = MonitorRotation::ROTATION_IDENTITY;
+	this->SupportsMPOHardwareComposition = false;
+
 #if DXGI_MAX_VERSION >= 6
 	ComPtr<IDXGIOutput6> output_6{ nullptr };
 	if (SUCCEEDED(Output->QueryInterface(IID_PPV_ARGS(output_6.GetAddressOf()))))
 	{
-		SupportsMPOHardwareComposition = output_6->SupportsOverlays();
+		this->SupportsMPOHardwareComposition = output_6->SupportsOverlays();
 
 		DXGI_OUTPUT_DESC1 desc_1{};
 		if (SUCCEEDED(output_6->GetDesc1(&desc_1)))
 		{
 			this->OutputName = Earendil::Windows::WCharStrToString(desc_1.DeviceName);
-			this->OutputMonitor = desc_1.Monitor;
-			this->OutputDisplayRotation = DXGIRotationToMonitorRotation(desc_1.Rotation);
-			// TODO : determine if desc_1.AttachedToDesktop is of any use
+
 			/*
 			desc_1.AttachedToDesktop can be false :
 			- if the monitor is physically connected but disabled in display settings.
@@ -46,10 +54,25 @@ void DXGIOutputDevice::InitializeOutputProperties()
 			Trying to set a swapchain to fullscreen exclusive on a monitor that isn't attached to desktop with IDXGISwapChain::SetFullscreenState(true, ...) will result in DXGI_ERROR_NOT_CURRENTLY_AVAILABLE.
 
 			*/
-
-
-
-
+			if (desc_1.AttachedToDesktop)
+			{
+				// See : https://learn.microsoft.com/en-us/windows/win32/gdi/window-coordinate-system
+				// Windows coordinates increase left to right and top to bottom
+				this->OutputDesktopRect = DesktopRect{
+					.MinCornerX = desc_1.DesktopCoordinates.left,
+					.MinCornerY = desc_1.DesktopCoordinates.top,
+					.MaxCornerX = desc_1.DesktopCoordinates.right,
+					.MaxCornerY = desc_1.DesktopCoordinates.bottom
+				};
+				this->Active = true;
+			}
+			else
+			{
+				this->OutputDesktopRect = DesktopRect{ 0, 0, 0, 0 };
+				this->Active = false;
+			}
+			this->OutputMonitor = desc_1.Monitor;
+			this->OutputDisplayRotation = DXGIRotationToMonitorRotation(desc_1.Rotation);
 			return;
 		}
 		else
@@ -70,20 +93,25 @@ void DXGIOutputDevice::InitializeOutputProperties()
 		// If AttachedToDesktop is false, desc.DesktopCoordinates are undefined
 		if (desc.AttachedToDesktop)
 		{
+			// See : https://learn.microsoft.com/en-us/windows/win32/gdi/window-coordinate-system
+			// Windows coordinates increase left to right and top to bottom
 			this->OutputDesktopRect = DesktopRect{
-				desc.DesktopCoordinates.left,
-				desc.DesktopCoordinates.bottom,
-				desc.DesktopCoordinates.right,
-				desc.DesktopCoordinates.top
+				.MinCornerX = desc.DesktopCoordinates.left,
+				.MinCornerY = desc.DesktopCoordinates.top,
+				.MaxCornerX = desc.DesktopCoordinates.right,
+				.MaxCornerY = desc.DesktopCoordinates.bottom
 			};
+			this->Active = true;
 		}
 		else
 		{
 			this->OutputDesktopRect = DesktopRect{ 0, 0, 0, 0 };
+			this->Active = false;
 		}
-		this->Active = desc.AttachedToDesktop;
 		this->OutputMonitor = desc.Monitor;
 		this->OutputDisplayRotation = DXGIRotationToMonitorRotation(desc.Rotation);
+		// Don't set SupportsMPOHardwareComposition, as it has already been reset to false at the beginning of the method
+		// and could have been set by IDXGIOutput6 (if available but later call to GetDesc1 failed).
 	}
 	else
 	{
@@ -155,12 +183,13 @@ Earendil::Result<DisplayMode, std::string> DXGIOutputDevice::GetMatchingSupporte
 	ASSERT_N_EQUAL(Output, nullptr);
 
 	
-
+	// TODO : implement
 	// return Earendil::Result<Earendil::Graphics::DisplayMode, std::string>();
 }
 
 bool DXGIOutputDevice::IsCurrentlyActive() const
 {
+	ASSERT(OutputDesktopRect.GetArea() > 0);
 	return Active;
 }
 
@@ -173,6 +202,7 @@ std::optional<DesktopRect> DXGIOutputDevice::GetDesktopRect() const
 {
 	if (IsCurrentlyActive())
 	{
+		ASSERT(OutputDesktopRect.GetArea() > 0);
 		return OutputDesktopRect;
 	}
 	else

@@ -65,6 +65,10 @@ namespace Earendil::Graphics
 
 	/**
 	 * @brief In platform-specific units, which might depend on DPI.
+	 * 
+	 * Windows : https://learn.microsoft.com/en-us/windows/win32/gdi/window-coordinate-system
+	 * Corresponding type : RECT
+	 * Origin is (0, 0), and is in the upper left corner
 	 */
 	struct DesktopRect
 	{
