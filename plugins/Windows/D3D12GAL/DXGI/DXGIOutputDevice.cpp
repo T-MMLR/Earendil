@@ -37,6 +37,12 @@ void DXGIOutputDevice::InitializeOutputProperties()
 	ComPtr<IDXGIOutput6> output_6{ nullptr };
 	if (SUCCEEDED(Output->QueryInterface(IID_PPV_ARGS(output_6.GetAddressOf()))))
 	{
+		// TODO : use CheckOverlaySupport if available
+		// SupportsOverlays : Checks whether the output supports multiplane overlays (MPO) at all
+		// CheckOverlaySupport : Checks whether the output supports MPO (and scaling) for a specific format
+		// - DXGI_OVERLAY_SUPPORT_FLAG_DIRECT : MPO is supported for this format, 1:1 display resolution
+		// - DXGI_OVERLAY_SUPPORT_FLAG_SCALING : MPO is supported for this format, with scaling/stretching if resolutions not matching
+		// TODO : only require IDXGIOutput2
 		this->SupportsMPOHardwareComposition = output_6->SupportsOverlays();
 
 		DXGI_OUTPUT_DESC1 desc_1{};

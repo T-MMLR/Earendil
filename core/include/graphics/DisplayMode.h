@@ -106,17 +106,17 @@ namespace Earendil::Graphics
 		/**
 		 * @brief Resolution width, in pixels.
 		 */
-		uint32_t Width;
+		uint32_t Width{ 0u };
 		/**
 		 * @brief Resolution height, in pixels.
 		 */
-		uint32_t Height;
+		uint32_t Height{ 0u };
 
-		ScanlineMode Scanline;
+		ScanlineMode Scanline{ ScanlineMode::UNKNOWN };
 
-		RefreshRate RefreshRateRational;
+		RefreshRate RefreshRateRational{ 0u, 0u };
 
-		ResourceFormat Format;
+		ResourceFormat Format{};
 
 		// TODO : add scaling and rename SwapChainScalingMode to DisplayScaling mode
 

@@ -444,8 +444,15 @@ std::shared_ptr<Earendil::Graphics::ISwapChain> Earendil::D3D12GAL::D3D12GALServ
 		if (output_support_overlay)
 		{
 			// TODO : see https://learn.microsoft.com/en-us/windows/uwp/gaming/multisampling--scaling--and-overlay-swap-chain
-			factory_2->CreateSwapChainForCoreWindow(D3D12Device->GetDirectQueue().GetD3D12CommandQueue().Get(), static_cast<IUnknown*>(settings_copy.Window), &desc1, restricted_output ? restricted_output->GetDXGIOutput().Get() : nullptr, swap_chain1.GetAddressOf());
-			// TODO : create swap chain with CreateSwapChainForCoreWindow
+			// factory_2->CreateSwapChainForCoreWindow(D3D12Device->GetDirectQueue().GetD3D12CommandQueue().Get(), static_cast<IUnknown*>(settings_copy.Window), &desc1, restricted_output ? restricted_output->GetDXGIOutput().Get() : nullptr, swap_chain1.GetAddressOf());
+			
+			// TODO : only IDXGIFactory1 is needed
+
+			// See : https://learn.microsoft.com/en-us/windows/win32/api/dxgi1_2/nf-dxgi1_2-idxgifactory2-createswapchainforcomposition
+			// DirectComposition only supports FLIP types
+			ASSERT(Earendil::Graphics::SwapChainPresentTypeHelper::IsPresentTypeFlip(settings_copy.PresentType));
+			factory_2->CreateSwapChainForComposition(D3D12Device->GetDirectQueue().GetD3D12CommandQueue().Get(), &desc1, restricted_output ? restricted_output->GetDXGIOutput().Get() : nullptr, swap_chain1.GetAddressOf());
+			// TODO : is it really useful to support CoreWindow, as it is UWP only
 		}
 		else if (FAILED(factory_2->CreateSwapChainForHwnd(D3D12Device->GetDirectQueue().GetD3D12CommandQueue().Get(), static_cast<HWND>(Settings.Window), &desc1, &fullscreen_desc, restricted_output ? restricted_output->GetDXGIOutput().Get() : nullptr, swap_chain1.GetAddressOf())))
 		{
