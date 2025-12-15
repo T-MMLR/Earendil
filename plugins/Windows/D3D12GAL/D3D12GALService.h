@@ -43,10 +43,11 @@ namespace Earendil::D3D12GAL
 		void ResetPreferredGraphicsDevice() override;
 		[[nodiscard]] std::shared_ptr<Earendil::Graphics::ISwapChain> CreateSwapChain(const Earendil::Graphics::SwapChainCreationSettings& Settings) override;
 		[[nodiscard]] bool IsDebugEnabled() const override;
-
 		// TODO : test with DXGIAdapterRemovalSupportTest (https://github.com/microsoft/DirectX-Graphics-Samples/tree/master/Tools/DXGIAdapterRemovalSupportTest)
 		[[nodiscard]] bool SupportsRuntimeDeviceRemoval() const override;
 		[[nodiscard]] bool SupportsVariableRefreshRateTearingDisplay() const override;
+
+		Microsoft::WRL::ComPtr<ID3D12Device> GetD3D12LogicalDevice() const;
 
 		static D3D12GALService* GetInstance();
 

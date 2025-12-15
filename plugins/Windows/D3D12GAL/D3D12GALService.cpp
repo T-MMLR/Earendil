@@ -13,6 +13,7 @@
 #include <dxgidebug.h> // IDXGIInfoQueue
 
 #include <initializer_list> // std::initializer_list
+#include <utility> // std::to_underlying
 
 using namespace Microsoft::WRL;
 
@@ -348,12 +349,12 @@ std::shared_ptr<Earendil::Graphics::ISwapChain> Earendil::D3D12GAL::D3D12GALServ
 	// The window handle must be valid whether we are using CreateSwapChainForHwnd or CreateSwapChain
 	ASSERT_N_EQUAL(Settings.Window, nullptr);
 	
-	const Earendil::Graphics::ResourceFormatInfo& format_info{ GetFormatInfo(Settings.BufferSettings.Format) };
+	const Earendil::Graphics::ResourceFormatInfo& format_info{ GetFormatInfo(Settings.BufferSettings.Format.FormatLayout) };
 	ASSERT(format_info.IsSupported());
 
 	// TODO : make utility functions in ResourceFormatInfo
 	const Earendil::Graphics::ResourceFormatInfo::SupportInfo support_info{ format_info.GetSupportInfo().value() };
-	auto resource_format_support{ support_info.PlatformAPIFormatPerValueType.find(Settings.BufferSettings.ResourceValue) };
+	auto resource_format_support{ support_info.PlatformAPIFormatPerValueType.find(Settings.BufferSettings.Format.ValueType) };
 	ASSERT(resource_format_support != support_info.PlatformAPIFormatPerValueType.end());
 	const Earendil::Graphics::ResourceFormatUsageFlags resource_usage_flags{ resource_format_support->second.first };
 	ASSERT(resource_usage_flags & Earendil::Graphics::ResourceFormatUsageFlags::DISPLAYABLE);
@@ -371,28 +372,36 @@ std::shared_ptr<Earendil::Graphics::ISwapChain> Earendil::D3D12GAL::D3D12GALServ
 	// We need to create a mutable copy, so that some extra flags can be added/removed automatically
 	Earendil::Graphics::SwapChainCreationSettings settings_copy{ Settings };
 
-#if DXGI_MAX_VERSION >= 2
-	Microsoft::WRL::ComPtr<IDXGIFactory2> factory_2{ nullptr };
-	Microsoft::WRL::ComPtr<IDXGISwapChain1> swap_chain1{ nullptr };
-
-	Factory->QueryInterface(IID_PPV_ARGS(factory_2.GetAddressOf()));
+	// If any alpha mode other than SwapChainAlphaMode::IGNORE_ALPHA is set, check that the swapchain has the OVERLAY creation flag.
+	// These flags are not allowed for HWND swapchains (only for DirectComposition or CoreWindow swapchain).
+	if (settings_copy.Alpha.has_value() && settings_copy.Alpha.value() != Earendil::Graphics::SwapChainAlphaMode::IGNORE_ALPHA)
+	{
+		ASSERT(settings_copy.CreationFlags & std::to_underlying(SwapChainCreationFlags::OVERLAY));
+	}
 
 	// If tearing/VRR is requested but not supported
-	if (settings_copy.CreationFlags & static_cast<std::underlying_type_t<SwapChainCreationFlags>>(SwapChainCreationFlags::ALLOW_TEARING_IF_SUPPORTED))
+	if (settings_copy.CreationFlags & std::to_underlying(SwapChainCreationFlags::ALLOW_TEARING_IF_SUPPORTED))
 	{
 		if (!DXGISupportsTearing)
 		{
 			LOG_ERROR_BREAK(::D3D12GAL::D3D12GAL_LOGGER, "Requested tearing for swap chain creation but tearing is not supported on this graphics device : '{}'.", UsedAdapter->GetDeviceDescription());
 		}
 
-		settings_copy.CreationFlags &= ~static_cast<std::underlying_type_t<SwapChainCreationFlags>>(SwapChainCreationFlags::ALLOW_TEARING_IF_SUPPORTED);
+		// Remove the flag
+		settings_copy.CreationFlags &= ~std::to_underlying(SwapChainCreationFlags::ALLOW_TEARING_IF_SUPPORTED);
 	}
 
-	bool output_support_overlay{ false };
+#if DXGI_MAX_VERSION >= 2
+	Microsoft::WRL::ComPtr<IDXGIFactory2> factory_2{ nullptr };
+	Microsoft::WRL::ComPtr<IDXGISwapChain1> swap_chain1{ nullptr };
 
-	// Support for MPO/Overlay
-	if (settings_copy.CreationFlags & static_cast<std::underlying_type_t<SwapChainCreationFlags>>(SwapChainCreationFlags::OVERLAY))
+	Factory->QueryInterface(IID_PPV_ARGS(factory_2.GetAddressOf()));
+
+	// Support for overlay composited swapchain, hardware accelerated with MPO if available
+	if (settings_copy.CreationFlags & std::to_underlying(SwapChainCreationFlags::OVERLAY))
 	{
+		bool output_support_overlay{ false };
+
 		const Earendil::Graphics::IGraphicsDevice& logical_device{ D3D12Device->GetUnderlyingGraphicsDevice() };
 		// If provided restricted output, just check this one
 		if (!settings_copy.RestrictedOutput.expired())
@@ -400,8 +409,8 @@ std::shared_ptr<Earendil::Graphics::ISwapChain> Earendil::D3D12GAL::D3D12GALServ
 			std::shared_ptr<Earendil::D3D12GAL::DXGIOutputDevice> dxgi_output{ std::dynamic_pointer_cast<Earendil::D3D12GAL::DXGIOutputDevice>(settings_copy.RestrictedOutput.lock()) };
 			ASSERT_N_EQUAL(dxgi_output, nullptr);
 
-
-			if (!dxgi_output->SupportsHardwareMultiplaneOverlayComposition())
+			// TODO : this is just for performance recommendation but overlay should be created either way
+			if (!dxgi_output->SupportsHardwareMultiplaneOverlayComposition(settings_copy.BufferSettings.Format))
 			{
 				output_support_overlay = false;
 			}
@@ -419,7 +428,7 @@ std::shared_ptr<Earendil::Graphics::ISwapChain> Earendil::D3D12GAL::D3D12GALServ
 				ASSERT_N_EQUAL(dxgi_output, nullptr);
 
 
-				if (!dxgi_output->SupportsHardwareMultiplaneOverlayComposition())
+				if (!dxgi_output->SupportsHardwareMultiplaneOverlayComposition(settings_copy.BufferSettings.Format))
 				{
 					output_support_overlay = false;
 					break;
@@ -435,24 +444,32 @@ std::shared_ptr<Earendil::Graphics::ISwapChain> Earendil::D3D12GAL::D3D12GALServ
 	if (factory_2)
 	{
 		DXGI_SWAP_CHAIN_DESC1 desc1{ Earendil::D3D12GAL::SwapChainCreationSettingsToDXGI1(settings_copy) };
+		// DXGI_SWAP_CHAIN_FLAG_FOREGROUND_LAYER shouldn't be used, even for overlay, as it is only used by CoreWindow (UWP).
+		// For DirectComposition and win32, this shouldn't be set.
 		DXGI_SWAP_CHAIN_FULLSCREEN_DESC fullscreen_desc{ Earendil::D3D12GAL::SwapChainCreationSettingsToDXGI_SWAP_CHAIN_FULLSCREEN_DESC(settings_copy) };
 
 		std::shared_ptr<DXGIOutputDevice> restricted_output{ std::dynamic_pointer_cast<DXGIOutputDevice>(settings_copy.RestrictedOutput.lock()) };
 
+		// This flag shouldn't be set, see above
+		ASSERT_EQUAL(desc1.Flags & DXGI_SWAP_CHAIN_FLAG_FOREGROUND_LAYER, 0);
+
 		// D3D11 and previous would take the ID3D12Device as the 1st parameter for CreateSwapChainXXX. For D3D12, it is the direct command queue.
 
-		if (output_support_overlay)
+		// If overlay swapchain is needed, create it to be compatible with DirectComposition
+		if (settings_copy.CreationFlags & std::to_underlying(SwapChainCreationFlags::OVERLAY))
 		{
-			// TODO : see https://learn.microsoft.com/en-us/windows/uwp/gaming/multisampling--scaling--and-overlay-swap-chain
-			// factory_2->CreateSwapChainForCoreWindow(D3D12Device->GetDirectQueue().GetD3D12CommandQueue().Get(), static_cast<IUnknown*>(settings_copy.Window), &desc1, restricted_output ? restricted_output->GetDXGIOutput().Get() : nullptr, swap_chain1.GetAddressOf());
 			
-			// TODO : only IDXGIFactory1 is needed
+			// See https://learn.microsoft.com/en-us/windows/uwp/gaming/multisampling--scaling--and-overlay-swap-chain
+			// Don't use CreateSwapChainForCoreWindow as it is for CoreWindow (UWP) only, use DirectComposition
 
 			// See : https://learn.microsoft.com/en-us/windows/win32/api/dxgi1_2/nf-dxgi1_2-idxgifactory2-createswapchainforcomposition
 			// DirectComposition only supports FLIP types
 			ASSERT(Earendil::Graphics::SwapChainPresentTypeHelper::IsPresentTypeFlip(settings_copy.PresentType));
-			factory_2->CreateSwapChainForComposition(D3D12Device->GetDirectQueue().GetD3D12CommandQueue().Get(), &desc1, restricted_output ? restricted_output->GetDXGIOutput().Get() : nullptr, swap_chain1.GetAddressOf());
-			// TODO : is it really useful to support CoreWindow, as it is UWP only
+			if (FAILED(factory_2->CreateSwapChainForComposition(D3D12Device->GetDirectQueue().GetD3D12CommandQueue().Get(), &desc1, restricted_output ? restricted_output->GetDXGIOutput().Get() : nullptr, swap_chain1.GetAddressOf())))
+			{
+				LOG_ERROR_BREAK(::D3D12GAL::D3D12GAL_LOGGER, "Could not create DXGI2.0 DirectComposition overlay swap chain : '{}'.", Earendil::Windows::GetLastErrorCodeString());
+				return nullptr;
+			}
 		}
 		else if (FAILED(factory_2->CreateSwapChainForHwnd(D3D12Device->GetDirectQueue().GetD3D12CommandQueue().Get(), static_cast<HWND>(Settings.Window), &desc1, &fullscreen_desc, restricted_output ? restricted_output->GetDXGIOutput().Get() : nullptr, swap_chain1.GetAddressOf())))
 		{
@@ -460,7 +477,7 @@ std::shared_ptr<Earendil::Graphics::ISwapChain> Earendil::D3D12GAL::D3D12GALServ
 			return nullptr;
 		}
 	
-		if (settings_copy.CreationFlags & static_cast<std::underlying_type_t<SwapChainCreationFlags>>(SwapChainCreationFlags::WAIT_FOR_PRESENT))
+		if (settings_copy.CreationFlags & std::to_underlying(SwapChainCreationFlags::WAIT_FOR_PRESENT))
 		{
 			// TODO : IDXGISwapChain2::SetMaximumFrameLatency and IDXGISwapChain2::GetFrameLatencyWaitableObject
 			// IDXGISwapChain2::SetMaximumFrameLatency can only be called on a swap chain created with DXGI_SWAP_CHAIN_FLAG_FRAME_LATENCY_WAITABLE_OBJECT,
@@ -483,12 +500,29 @@ std::shared_ptr<Earendil::Graphics::ISwapChain> Earendil::D3D12GAL::D3D12GALServ
 
 		return std::make_shared<DXGISwapChain>(swap_chain1, settings_copy);
 	}
+#else
+	
+	// If execution reaches this point, either DXGI2.0 isn't available or getting the IDXGIFactory2 failed, an overlay swapchain can't be created
+	if (settings_copy.CreationFlags & std::to_underlying(SwapChainCreationFlags::OVERLAY))
+	{
+		LOG_WARN(::D3D12GAL::D3D12GAL_LOGGER, "Swapchain was requested for OVERLAY but it isn't supported.");
+		// Remove the flag
+		settings_copy.CreationFlags &= ~std::to_underlying(SwapChainCreationFlags::OVERLAY);
+	}
+
 #endif
-	// Fallback method :
+	// Fallback method if DXGI2.0+ is not available or if any of the methods above failed
+
+	ASSERT_EQUAL(settings_copy.CreationFlags& std::to_underlying(SwapChainCreationFlags::OVERLAY), 0);
+
+	if (!settings_copy.RestrictedOutput.expired())
+	{
+		LOG_WARN(::D3D12GAL::D3D12GAL_LOGGER, "Fallback to DXGI1.0 CreateSwapChain. The provided output ({}) to restrict content to could not be used.", Settings.RestrictedOutput.lock()->GetName());
+	}
 
 	// Since D3D 11.3 DXGIFactory::CreateSwapChain is not recommended anymore
 	Microsoft::WRL::ComPtr<IDXGISwapChain> swap_chain{ nullptr };
-	DXGI_SWAP_CHAIN_DESC desc{ Earendil::D3D12GAL::SwapChainCreationSettingsToDXGI(settings_copy, Settings.Window) };
+	DXGI_SWAP_CHAIN_DESC desc{ Earendil::D3D12GAL::SwapChainCreationSettingsToDXGI(settings_copy, Settings.Window) };	
 
 	// D3D11 and previous would take the ID3D12Device as the 1st parameter. For D3D12, it is the direct command queue.
 	if (FAILED(Factory->CreateSwapChain(D3D12Device->GetDirectQueue().GetD3D12CommandQueue().Get(), &desc, swap_chain.GetAddressOf())))
@@ -501,11 +535,6 @@ std::shared_ptr<Earendil::Graphics::ISwapChain> Earendil::D3D12GAL::D3D12GALServ
 	if (FAILED(Factory->MakeWindowAssociation(static_cast<HWND>(Settings.Window), 0)))
 	{
 		LOG_ERROR_BREAK(::D3D12GAL::D3D12GAL_LOGGER, "Could not associate DXGI factory with window : '{}'.", Earendil::Windows::GetLastErrorCodeString());
-	}
-
-	if (!settings_copy.RestrictedOutput.expired())
-	{
-		LOG_WARN(::D3D12GAL::D3D12GAL_LOGGER, "Fallback to D3D11.1 CreateSwapChain. The provided output ({}) to restrict content to could not be used.", Settings.RestrictedOutput.lock()->GetName());
 	}
 
 	return std::make_shared<DXGISwapChain>(swap_chain, settings_copy);
@@ -1398,6 +1427,17 @@ bool Earendil::D3D12GAL::D3D12GALService::SupportsVariableRefreshRateTearingDisp
 	// This shouldn't be called while the factory isn't created yet
 	ASSERT_N_EQUAL(Factory, nullptr);
 	return DXGISupportsTearing;
+}
+
+Microsoft::WRL::ComPtr<ID3D12Device> Earendil::D3D12GAL::D3D12GALService::GetD3D12LogicalDevice() const
+{
+	// This shouldn't be called while the factory isn't created yet
+	ASSERT_N_EQUAL(Factory, nullptr);
+	if (D3D12Device)
+	{
+		return D3D12Device->GetD3D12Device();
+	}
+	return nullptr;
 }
 
 Earendil::D3D12GAL::D3D12GALService* Earendil::D3D12GAL::D3D12GALService::GetInstance()

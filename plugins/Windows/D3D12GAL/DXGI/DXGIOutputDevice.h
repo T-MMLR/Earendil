@@ -29,10 +29,10 @@ namespace Earendil::D3D12GAL
 		[[nodiscard]] Earendil::Graphics::MonitorHandle GetConnectedMonitor() const override;
 		[[nodiscard]] Earendil::Graphics::MonitorRotation GetMonitorRotation() const override;
 		void WaitForVBlank() const override;
-		[[nodiscard]] bool SupportsHardwareMultiplaneOverlayComposition() const override;
+		[[nodiscard]] bool SupportsHardwareMultiplaneOverlayComposition(std::optional<Earendil::Graphics::ResourceFormat> QueryFormat) const override;
 		[[nodiscard]] std::optional<Earendil::Graphics::DesktopRect> GetDesktopRect() const override;
 		[[nodiscard]] bool IsCurrentlyActive() const override;
-		[[nodiscard]] std::vector<Earendil::Graphics::DisplayMode> GetSupportedDisplayModes(Earendil::Graphics::ResourceFormatLayout Format, Earendil::Graphics::ResourceFormatValueFlags FormatValueType) const override;
+		[[nodiscard]] std::vector<Earendil::Graphics::DisplayMode> GetSupportedDisplayModes(Earendil::Graphics::ResourceFormat Format) const override;
 		[[nodiscard]] Earendil::Result<Earendil::Graphics::DisplayMode, std::string> GetMatchingSupportedMode(const Earendil::Graphics::DisplayMode& Mode) const override;
 
 		[[nodiscard]] Microsoft::WRL::ComPtr<IDXGIOutput> GetDXGIOutput() const;
@@ -46,6 +46,10 @@ namespace Earendil::D3D12GAL
 		bool Active{ false };
 		Earendil::Graphics::MonitorHandle OutputMonitor{ nullptr };
 		Earendil::Graphics::MonitorRotation OutputDisplayRotation{ Earendil::Graphics::MonitorRotation::ROTATION_IDENTITY };
+		/**
+		 * Generic, coarse test for hardware accelerated composition. Set in InitializeOutputProperties.
+		 * SupportsHardwareMultiplaneOverlayComposition will use this cached value if no query parameters are provided or if DXGI3.0 and above isn't supported.
+		 */
 		bool SupportsMPOHardwareComposition{ false };
 	};
 }

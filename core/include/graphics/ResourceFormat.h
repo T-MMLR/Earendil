@@ -1281,7 +1281,7 @@ namespace Earendil::Graphics
 	public:
 		[[nodiscard]] constexpr bool IsValid() const
 		{
-			return ResourceFormatHelpers::IsSingleValueTypeValid(ValueType);
+			return FormatLayout != ResourceFormatLayout::NUM && ResourceFormatHelpers::IsSingleValueTypeValid(ValueType);
 		}
 	};
 

@@ -39,7 +39,7 @@ namespace Earendil::D3D12GAL
 		D3D12GALService* instance{ D3D12GALService::GetInstance() };
 		ASSERT_N_EQUAL(instance, nullptr);
 
-		const Result<DXGI_FORMAT, std::string> format{ ResourceFormatToDXGI_FORMAT(Settings.BufferSettings.Format, Settings.BufferSettings.ResourceValue) };
+		const Result<DXGI_FORMAT, std::string> format{ ResourceFormatToDXGI_FORMAT(Settings.BufferSettings.Format) };
 		if (format.IsError())
 		{
 			LOG_ERROR_BREAK(::D3D12GAL::D3D12GAL_LOGGER, format.ErrorValue());
@@ -102,7 +102,7 @@ namespace Earendil::D3D12GAL
 		D3D12GALService* instance{ D3D12GALService::GetInstance() };
 		ASSERT_N_EQUAL(instance, nullptr);
 
-		const ResourceFormatInfo& info{ instance->GetFormatInfo(Settings.BufferSettings.Format) };
+		const ResourceFormatInfo& info{ instance->GetFormatInfo(Settings.BufferSettings.Format.FormatLayout) };
 		if (!info.IsSupported())
 		{
 			LOG_ERROR_BREAK(::D3D12GAL::D3D12GAL_LOGGER, "Resource format {} not supported for swapchain creation.", info.GetName());
@@ -113,8 +113,8 @@ namespace Earendil::D3D12GAL
 		mode_desc.Height = static_cast<UINT>(Settings.BufferSettings.Height);
 		ASSERT(Settings.RefreshRateRational.second > 0);
 		mode_desc.RefreshRate = DXGI_RATIONAL(Settings.RefreshRateRational.first, Settings.RefreshRateRational.second);
-		ASSERT(info.SupportsValueType(Settings.BufferSettings.ResourceValue));
-		mode_desc.Format = static_cast<DXGI_FORMAT>(info.GetAPIEnumValue(Settings.BufferSettings.ResourceValue).value());
+		ASSERT(info.SupportsValueType(Settings.BufferSettings.Format.ValueType));
+		mode_desc.Format = static_cast<DXGI_FORMAT>(info.GetAPIEnumValue(Settings.BufferSettings.Format.ValueType).value());
 		mode_desc.ScanlineOrdering = DXGI_MODE_SCANLINE_ORDER_UNSPECIFIED;
 		mode_desc.Scaling = SwapChainScalingModeToDXGI_MODE_SCALING(Settings.Scaling);
 		return mode_desc;
@@ -229,6 +229,11 @@ namespace Earendil::D3D12GAL
 		}
 
 		return dxgi_flags;
+	}
+
+	Earendil::Result<DXGI_FORMAT, std::string> ResourceFormatToDXGI_FORMAT(const Earendil::Graphics::ResourceFormat& Format)
+	{
+		return ResourceFormatToDXGI_FORMAT(Format.FormatLayout, Format.ValueType);
 	}
 
 	Result<DXGI_FORMAT, std::string> ResourceFormatToDXGI_FORMAT(Earendil::Graphics::ResourceFormatLayout Format, Earendil::Graphics::ResourceFormatValueFlags ValueType)

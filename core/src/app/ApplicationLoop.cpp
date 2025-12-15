@@ -96,7 +96,7 @@ EARENDIL_API void ApplicationLoop::OnApplicationLoopInitialize()
 			{
 				std::shared_ptr<IGraphicsOutputDevice> output_device{ used_device->GetGraphicsOutputDeviceByIndex(output_index) };
 				ASSERT_N_EQUAL(output_device, nullptr);
-				LOG_INFO(EARENDIL_LOGGER, "\t[{}] {} (active on desktop : {}, supports overlay/composition : {})", output_index, output_device->GetName(), output_device->IsCurrentlyActive(), output_device->SupportsHardwareMultiplaneOverlayComposition());
+				LOG_INFO(EARENDIL_LOGGER, "\t[{}] {} (active on desktop : {}, supports hardware overlay/composition : {})", output_index, output_device->GetName(), output_device->IsCurrentlyActive(), output_device->SupportsHardwareMultiplaneOverlayComposition());
 			}
 		}
 		else

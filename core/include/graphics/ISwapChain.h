@@ -78,7 +78,11 @@ namespace Earendil::Graphics
 
 	namespace SwapChainPresentTypeHelper
 	{
-
+		/**
+		 *  
+		 * @param Type Candidate swap chain present type. 
+		 * @return true if SWAP_FLIP_DISCARD_BACK or SWAP_FLIP_PERSIST_BACK, false otherwise.
+		 */
 		[[nodiscard]] constexpr bool IsPresentTypeFlip(SwapChainPresentType Type)
 		{
 			return Type == SwapChainPresentType::SWAP_FLIP_DISCARD_BACK || Type == SwapChainPresentType::SWAP_FLIP_PERSIST_BACK;
@@ -188,16 +192,12 @@ namespace Earendil::Graphics
 		/**
 		 * The resource format of all the buffers in the swap chain. Please check that it has the ResourceFormatUsageFlags::DISPLAYABLE.
 		 */
-		ResourceFormatLayout Format;
-		/**
-		 * The resource format value (INT, UINT, UNORM, FLOAT, SRGB).
-		 */
-		ResourceFormatValueFlags ResourceValue;
+		ResourceFormat Format;
 
 	public:
 		constexpr bool IsValid() const
 		{
-			return Width > 0 && Height > 0 && BufferCount > 0 && Format != ResourceFormatLayout::NUM && ResourceValue != ResourceFormatValueFlags::UNKNOWN;
+			return Width > 0 && Height > 0 && BufferCount > 0 && Format.IsValid();
 		}
 	};
 
@@ -247,7 +247,10 @@ namespace Earendil::Graphics
 		 * @brief Create an overlay swap chain (in case of multi-plane rendering).
 		 * See IGraphicsOutputDevice::SupportsHardwareMultiplaneOverlayComposition
 		 * 
-		 * D3D : DXGI_SWAP_CHAIN_FLAG_FOREGROUND_LAYER, with CoreWindow, check support with IDXGIOutput2::SupportsOverlays
+		 * D3D : don't use DXGI_SWAP_CHAIN_FLAG_FOREGROUND_LAYER as it is only for with CoreWindow, 
+		         Check support with the coarse IDXGIOutput2::SupportsOverlays 
+				 Or the more precise IDXGIOutput3::CheckOverlaySupport for a specific format and IDXGIOutput4::CheckOverlayColorSpaceSupport for a specific format in a display color space
+				 IDXGIOutput6::CheckHardwareCompositionSupport
 		 */
 		OVERLAY = 1 << 5,
 		/**
@@ -291,6 +294,10 @@ namespace Earendil::Graphics
 		ScreenMode ScreenState;
 		SwapChainScalingMode Scaling;
 		SwapChainPresentType PresentType;
+		/**
+		 * If a swapchain is created with an alpha blended mode, it must be set to overlay.
+		 * Only SwapChainAlphaMode::IGNORE_ALPHA is always supported
+		 */
 		std::optional<SwapChainAlphaMode> Alpha;
 		std::underlying_type_t<SwapChainCreationFlags> CreationFlags;
 		std::weak_ptr<IGraphicsOutputDevice> RestrictedOutput;

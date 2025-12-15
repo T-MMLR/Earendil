@@ -3,7 +3,8 @@
 #include "DXGIVersion.h" // DXGI_MAX_VERSION
 #include "DXGIUtils.h" // ResourceFormatToDXGI_FORMAT
 #include "DXGIConstants.h" // DXGIConstants
-#include <common/Utils_Windows.h> // WCharStrToString
+#include "../D3D12GALService.h" // D3D12GALService
+#include <common/Utils_Windows.h> // WCharStrToString, GetLastErrorCodeString
 #include <common/Asserts.h> // ASSERT_N_EQUAL
 
 #include <utility> // std::move
@@ -33,18 +34,29 @@ void DXGIOutputDevice::InitializeOutputProperties()
 	this->OutputDisplayRotation = MonitorRotation::ROTATION_IDENTITY;
 	this->SupportsMPOHardwareComposition = false;
 
-#if DXGI_MAX_VERSION >= 6
-	ComPtr<IDXGIOutput6> output_6{ nullptr };
-	if (SUCCEEDED(Output->QueryInterface(IID_PPV_ARGS(output_6.GetAddressOf()))))
+	// TODO : use IDXGIOutput6::CheckHardwareCompositionSupport() to check for hardware-accelerated scaling/display without software blit in windowed or fullscreen
+	// This is not the same as SupportsMPOHardwareComposition
+
+#if DXGI_MAX_VERSION >= 2
+	ComPtr<IDXGIOutput2> output_2{ nullptr };
+	if (SUCCEEDED(Output->QueryInterface(IID_PPV_ARGS(output_2.GetAddressOf()))))
 	{
-		// TODO : use CheckOverlaySupport if available
 		// SupportsOverlays : Checks whether the output supports multiplane overlays (MPO) at all
 		// CheckOverlaySupport : Checks whether the output supports MPO (and scaling) for a specific format
 		// - DXGI_OVERLAY_SUPPORT_FLAG_DIRECT : MPO is supported for this format, 1:1 display resolution
 		// - DXGI_OVERLAY_SUPPORT_FLAG_SCALING : MPO is supported for this format, with scaling/stretching if resolutions not matching
-		// TODO : only require IDXGIOutput2
-		this->SupportsMPOHardwareComposition = output_6->SupportsOverlays();
+		this->SupportsMPOHardwareComposition = output_2->SupportsOverlays();
+	}
+	else
+	{
+		// TODO : log error but continue execution
+	}
+#endif
 
+#if DXGI_MAX_VERSION >= 6
+	ComPtr<IDXGIOutput6> output_6{ nullptr };
+	if (SUCCEEDED(Output->QueryInterface(IID_PPV_ARGS(output_6.GetAddressOf()))))
+	{
 		DXGI_OUTPUT_DESC1 desc_1{};
 		if (SUCCEEDED(output_6->GetDesc1(&desc_1)))
 		{
@@ -126,14 +138,14 @@ void DXGIOutputDevice::InitializeOutputProperties()
 	}
 }
 
-std::vector<DisplayMode> DXGIOutputDevice::GetSupportedDisplayModes(ResourceFormatLayout Format, ResourceFormatValueFlags FormatValueType) const
+std::vector<DisplayMode> DXGIOutputDevice::GetSupportedDisplayModes(ResourceFormat Format) const
 {
 	ASSERT_N_EQUAL(Output, nullptr);
 
-	Earendil::Result<DXGI_FORMAT, std::string> dxgi_format{ ResourceFormatToDXGI_FORMAT(Format, FormatValueType) };
+	Earendil::Result<DXGI_FORMAT, std::string> dxgi_format{ ResourceFormatToDXGI_FORMAT(Format) };
 	if (dxgi_format.IsError())
 	{
-		LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "Could not get DXGI_FORMAT for format {} with value type {} : '{}'.", fmt::underlying(Format), fmt::underlying(FormatValueType), dxgi_format.ErrorValue());
+		LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "Could not get DXGI_FORMAT for format {} with value type {} : '{}'.", fmt::underlying(Format.FormatLayout), fmt::underlying(Format.ValueType), dxgi_format.ErrorValue());
 		return {};
 	}
 
@@ -217,8 +229,67 @@ std::optional<DesktopRect> DXGIOutputDevice::GetDesktopRect() const
 	}
 }
 
-bool DXGIOutputDevice::SupportsHardwareMultiplaneOverlayComposition() const
+bool DXGIOutputDevice::SupportsHardwareMultiplaneOverlayComposition(std::optional<ResourceFormat> QueryFormat) const
 {
+	ASSERT_N_EQUAL(Output, nullptr);
+
+	// If no query parameters provided, return generic/coarse hardware MPO composition support
+	if (!QueryFormat.has_value())
+	{
+		return SupportsMPOHardwareComposition;
+	}
+
+#if DXGI_MAX_VERSION >= 3
+	ComPtr<IDXGIOutput3> output_3{ nullptr };
+	if (SUCCEEDED(Output->QueryInterface(IID_PPV_ARGS(output_3.GetAddressOf()))))
+	{
+		// SupportsOverlays : Checks whether the output supports multiplane overlays (MPO) at all
+		// CheckOverlaySupport : Checks whether the output supports MPO (and scaling) for a specific format
+		// - DXGI_OVERLAY_SUPPORT_FLAG_DIRECT : MPO is supported for this format, 1:1 display resolution
+		// - DXGI_OVERLAY_SUPPORT_FLAG_SCALING : MPO is supported for this format, with scaling/stretching if resolutions not matching
+		const ResourceFormat queried_format{ QueryFormat.value() };
+		const Earendil::Result<DXGI_FORMAT, std::string> dxgi_format{ ResourceFormatToDXGI_FORMAT(queried_format) };
+		if (dxgi_format.IsError())
+		{
+			LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, dxgi_format.ErrorValue());
+		}
+
+		const D3D12GALService* const instance{ D3D12GALService::GetInstance() };
+		ASSERT_N_EQUAL(instance, nullptr);
+		::ComPtr<ID3D12Device> d3d12_device{ instance->GetD3D12LogicalDevice() };
+
+		// DXGI_OVERLAY_SUPPORT_FLAG
+		UINT overlay_flags{ 0u };
+		if (FAILED(output_3->CheckOverlaySupport(dxgi_format.ValidValue(), d3d12_device.Get(), &overlay_flags)))
+		{
+			LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, Earendil::Windows::GetLastErrorCodeString());
+		}
+		// Any flag set, ignore whether DIRECT or SCALING or both
+		return overlay_flags > 0;
+	}
+	else
+	{
+		LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, Earendil::Windows::GetLastErrorCodeString());
+	}
+#endif
+
+
+/*#if DXGI_MAX_VERSION >= 4
+	::ComPtr<IDXGIOutput4> dxgi_output_4{ nullptr };
+	if (SUCCEEDED(Output->QueryInterface(IID_PPV_ARGS(dxgi_output_4.GetAddressOf()))))
+	{
+		Earendil::Result<DXGI_FORMAT, std::string> result{ ResourceFormatToDXGI_FORMAT(QueryFormat.value()) };
+		if (result.IsError())
+		{
+			LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, result.ErrorValue());
+		}
+		else
+		{
+			dxgi_output_4->CheckOverlayColorSpaceSupport(result.ValidValue(), DXGI_COLOR_SPACE_TYPE::DXGI_COLOR_SPACE_RGB_FULL_G22_NONE_P709);
+		}
+	}
+#endif*/
+
 	return SupportsMPOHardwareComposition;
 }
 
