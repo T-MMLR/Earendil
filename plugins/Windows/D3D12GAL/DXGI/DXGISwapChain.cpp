@@ -1,6 +1,6 @@
 #include "DXGISwapChain.h"
 
-#include <common/Asserts.h> // ASSERT_N_EQUAL
+#include <common/Asserts.h> // ASSERT_N_EQUAL, ASSERT, ASSERT_EQUAL
 #include <common/Utils_Windows.h> // WCharStrToString
 #include <common/Logger.h> // LOG_DEBUG, LOG_ERROR_BREAK
 #include <graphics/IGraphicsOutputDevice.h> // IGraphicsOutputDevice
@@ -289,8 +289,23 @@ MonitorRotation DXGISwapChain::GetRotation()
 
 std::size_t DXGISwapChain::GetBackbufferIndex() const
 {
+	ASSERT_N_EQUAL(SwapChain, nullptr);
+
 	// Return member backbuffer index, assert that equals IDXGISwapChain3::GetCurrentBackBufferIndex
-	return std::size_t();
+#if DXGI_MAX_VERSION >= 4
+	::ComPtr<IDXGISwapChain3> swap_chain_3{ nullptr };
+	if (SUCCEEDED(SwapChain->QueryInterface(IID_PPV_ARGS(swap_chain_3.GetAddressOf()))))
+	{
+		const UINT backbuffer_index{ swap_chain_3->GetCurrentBackBufferIndex() };
+		ASSERT(backbuffer_index >= 0);
+		ASSERT(backbuffer_index < CurrentCreationSettings.BufferSettings.BufferCount);
+		ASSERT_EQUAL(backbuffer_index, CurrentBackBufferIndex);
+
+		return backbuffer_index;
+	}
+#endif
+	// Return cached backbuffer index
+	return CurrentBackBufferIndex;
 }
 
 Earendil::Graphics::WindowHandle DXGISwapChain::GetAssociatedWindow() const

@@ -58,7 +58,7 @@ namespace Earendil::D3D12GAL
 		 * 
 		 * @return 
 		 */
-		[[nodiscard]] bool DXGIOutputSupportsMultiplaneOverlay() const;
+		[[nodiscard]] bool DXGIOutputSupportsHardwareMultiplaneOverlay() const;
 
 
 	private:

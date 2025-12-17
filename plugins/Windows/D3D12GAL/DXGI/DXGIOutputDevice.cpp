@@ -30,7 +30,7 @@ void DXGIOutputDevice::InitializeOutputProperties()
 	this->Active = false;
 	this->OutputMonitor = nullptr;
 	this->OutputDisplayRotation = MonitorRotation::ROTATION_IDENTITY;
-	this->SupportsMPOHardwareComposition = DXGIOutputSupportsMultiplaneOverlay();
+	this->SupportsMPOHardwareComposition = DXGIOutputSupportsHardwareMultiplaneOverlay();
 
 	// TODO : use IDXGIOutput6::CheckHardwareCompositionSupport() to check for hardware-accelerated scaling/display without software blit in windowed or fullscreen
 	// This is not the same as SupportsMPOHardwareComposition
@@ -125,7 +125,7 @@ void DXGIOutputDevice::InitializeOutputProperties()
 	}
 }
 
-bool Earendil::D3D12GAL::DXGIOutputDevice::DXGIOutputSupportsMultiplaneOverlay() const
+bool Earendil::D3D12GAL::DXGIOutputDevice::DXGIOutputSupportsHardwareMultiplaneOverlay() const
 {
 #if DXGI_MAX_VERSION >= 2
 	ComPtr<IDXGIOutput2> output_2{ nullptr };
