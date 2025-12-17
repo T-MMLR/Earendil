@@ -400,7 +400,7 @@ std::shared_ptr<Earendil::Graphics::ISwapChain> Earendil::D3D12GAL::D3D12GALServ
 	// Support for overlay composited swapchain, hardware accelerated with MPO if available
 	if (settings_copy.CreationFlags & std::to_underlying(SwapChainCreationFlags::OVERLAY))
 	{
-		bool output_support_overlay{ false };
+		bool hardware_overlay_support{ false };
 
 		const Earendil::Graphics::IGraphicsDevice& logical_device{ D3D12Device->GetUnderlyingGraphicsDevice() };
 		// If provided restricted output, just check this one
@@ -412,11 +412,11 @@ std::shared_ptr<Earendil::Graphics::ISwapChain> Earendil::D3D12GAL::D3D12GALServ
 			// TODO : this is just for performance recommendation but overlay should be created either way
 			if (!dxgi_output->SupportsHardwareMultiplaneOverlayComposition(settings_copy.BufferSettings.Format))
 			{
-				output_support_overlay = false;
+				hardware_overlay_support = false;
 			}
-			else if (!output_support_overlay)
+			else if (!hardware_overlay_support)
 			{
-				output_support_overlay = true;
+				hardware_overlay_support = true;
 			}
 		}
 		else
@@ -430,14 +430,19 @@ std::shared_ptr<Earendil::Graphics::ISwapChain> Earendil::D3D12GAL::D3D12GALServ
 
 				if (!dxgi_output->SupportsHardwareMultiplaneOverlayComposition(settings_copy.BufferSettings.Format))
 				{
-					output_support_overlay = false;
+					hardware_overlay_support = false;
 					break;
 				}
-				else if (!output_support_overlay)
+				else if (!hardware_overlay_support)
 				{
-					output_support_overlay = true;
+					hardware_overlay_support = true;
 				}
 			}
+		}
+
+		if (!hardware_overlay_support)
+		{
+			LOG_WARN(DXGIConstants::DXGI_LOGGER, "Tried to create an OVERLAY swapchain without hardware Multi-Plane Overlay (MPO) acceleration. It will be slower.")
 		}
 	}
 
