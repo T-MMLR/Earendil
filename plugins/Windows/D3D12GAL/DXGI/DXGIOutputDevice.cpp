@@ -14,8 +14,6 @@ using Microsoft::WRL::ComPtr;
 using namespace Earendil::D3D12GAL;
 using namespace Earendil::Graphics;
 
-// TODO : use IDXGIOutput6::CheckHardwareCompositionSupport to get suppor^ted presentation modes
-
 DXGIOutputDevice::DXGIOutputDevice(ComPtr<IDXGIOutput> Output) : Output{Output}
 {
 	ASSERT_N_EQUAL(Output, nullptr);
@@ -36,6 +34,7 @@ void DXGIOutputDevice::InitializeOutputProperties()
 
 	// TODO : use IDXGIOutput6::CheckHardwareCompositionSupport() to check for hardware-accelerated scaling/display without software blit in windowed or fullscreen
 	// This is not the same as SupportsMPOHardwareComposition
+	// CheckHardwareCompositionSupport just checks for fullscreen stretching
 
 #if DXGI_MAX_VERSION >= 2
 	ComPtr<IDXGIOutput2> output_2{ nullptr };
@@ -45,6 +44,11 @@ void DXGIOutputDevice::InitializeOutputProperties()
 		// CheckOverlaySupport : Checks whether the output supports MPO (and scaling) for a specific format
 		// - DXGI_OVERLAY_SUPPORT_FLAG_DIRECT : MPO is supported for this format, 1:1 display resolution
 		// - DXGI_OVERLAY_SUPPORT_FLAG_SCALING : MPO is supported for this format, with scaling/stretching if resolutions not matching
+		// CheckOverlayColorSpaceSupport : Checks whether the output supports MPO (and scaling) for a specific format and display color space
+
+		// Here, we only need SupportsOverlay to determine general/coarse MPO support
+		// The method SupportsHardwareMultiplaneOverlayComposition will use this if no query parameters are given
+		// Otherwise, it will use CheckOverlaySupport/CheckOverlayColorSpaceSupport for more precise support information
 		this->SupportsMPOHardwareComposition = output_2->SupportsOverlays();
 	}
 	else
@@ -60,7 +64,7 @@ void DXGIOutputDevice::InitializeOutputProperties()
 		DXGI_OUTPUT_DESC1 desc_1{};
 		if (SUCCEEDED(output_6->GetDesc1(&desc_1)))
 		{
-			this->OutputName = Earendil::Windows::WCharStrToString(desc_1.DeviceName);
+			this->OutputName = Earendil::Windows::WCharStrToString(desc_1.DeviceName);			
 
 			/*
 			desc_1.AttachedToDesktop can be false :
