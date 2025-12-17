@@ -472,13 +472,13 @@ std::shared_ptr<Earendil::Graphics::ISwapChain> Earendil::D3D12GAL::D3D12GALServ
 			ASSERT(Earendil::Graphics::SwapChainPresentTypeHelper::IsPresentTypeFlip(settings_copy.PresentType));
 			if (FAILED(factory_2->CreateSwapChainForComposition(D3D12Device->GetDirectQueue().GetD3D12CommandQueue().Get(), &desc1, restricted_output ? restricted_output->GetDXGIOutput().Get() : nullptr, swap_chain1.GetAddressOf())))
 			{
-				LOG_ERROR_BREAK(::D3D12GAL::D3D12GAL_LOGGER, "Could not create DXGI2.0 DirectComposition overlay swap chain : '{}'.", Earendil::Windows::GetLastErrorCodeString());
+				LOG_ERROR_BREAK(::D3D12GAL::D3D12GAL_LOGGER, "Could not create DXGI1.2 DirectComposition overlay swap chain : '{}'.", Earendil::Windows::GetLastErrorCodeString());
 				return nullptr;
 			}
 		}
 		else if (FAILED(factory_2->CreateSwapChainForHwnd(D3D12Device->GetDirectQueue().GetD3D12CommandQueue().Get(), static_cast<HWND>(Settings.Window), &desc1, &fullscreen_desc, restricted_output ? restricted_output->GetDXGIOutput().Get() : nullptr, swap_chain1.GetAddressOf())))
 		{
-			LOG_ERROR_BREAK(::D3D12GAL::D3D12GAL_LOGGER, "Could not create DXGI2.0 swap chain : '{}'.", Earendil::Windows::GetLastErrorCodeString());
+			LOG_ERROR_BREAK(::D3D12GAL::D3D12GAL_LOGGER, "Could not create DXGI1.2 swap chain : '{}'.", Earendil::Windows::GetLastErrorCodeString());
 			return nullptr;
 		}
 	
@@ -507,7 +507,7 @@ std::shared_ptr<Earendil::Graphics::ISwapChain> Earendil::D3D12GAL::D3D12GALServ
 	}
 #else
 	
-	// If execution reaches this point, either DXGI2.0 isn't available or getting the IDXGIFactory2 failed, an overlay swapchain can't be created
+	// If execution reaches this point, either DXGI1.2 isn't available or getting the IDXGIFactory2 failed, an overlay swapchain can't be created
 	if (settings_copy.CreationFlags & std::to_underlying(SwapChainCreationFlags::OVERLAY))
 	{
 		LOG_WARN(::D3D12GAL::D3D12GAL_LOGGER, "Swapchain was requested for OVERLAY but it isn't supported.");
@@ -516,7 +516,7 @@ std::shared_ptr<Earendil::Graphics::ISwapChain> Earendil::D3D12GAL::D3D12GALServ
 	}
 
 #endif
-	// Fallback method if DXGI2.0+ is not available or if any of the methods above failed
+	// Fallback method if DXGI1.2+ is not available or if any of the methods above failed
 
 	ASSERT_EQUAL(settings_copy.CreationFlags& std::to_underlying(SwapChainCreationFlags::OVERLAY), 0);
 

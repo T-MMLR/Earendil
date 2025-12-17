@@ -30,32 +30,15 @@ void DXGIOutputDevice::InitializeOutputProperties()
 	this->Active = false;
 	this->OutputMonitor = nullptr;
 	this->OutputDisplayRotation = MonitorRotation::ROTATION_IDENTITY;
-	this->SupportsMPOHardwareComposition = false;
+	this->SupportsMPOHardwareComposition = DXGIOutputSupportsMultiplaneOverlay();
 
 	// TODO : use IDXGIOutput6::CheckHardwareCompositionSupport() to check for hardware-accelerated scaling/display without software blit in windowed or fullscreen
 	// This is not the same as SupportsMPOHardwareComposition
 	// CheckHardwareCompositionSupport just checks for fullscreen stretching
 
-#if DXGI_MAX_VERSION >= 2
-	ComPtr<IDXGIOutput2> output_2{ nullptr };
-	if (SUCCEEDED(Output->QueryInterface(IID_PPV_ARGS(output_2.GetAddressOf()))))
-	{
-		// SupportsOverlays : Checks whether the output supports multiplane overlays (MPO) at all
-		// CheckOverlaySupport : Checks whether the output supports MPO (and scaling) for a specific format
-		// - DXGI_OVERLAY_SUPPORT_FLAG_DIRECT : MPO is supported for this format, 1:1 display resolution
-		// - DXGI_OVERLAY_SUPPORT_FLAG_SCALING : MPO is supported for this format, with scaling/stretching if resolutions not matching
-		// CheckOverlayColorSpaceSupport : Checks whether the output supports MPO (and scaling) for a specific format and display color space
+	// See: https://www.intel.cn/content/dam/develop/external/us/en/documents/tutorial-migrating-your-aps-to-directx-12-part-4-599498.pdf
 
-		// Here, we only need SupportsOverlay to determine general/coarse MPO support
-		// The method SupportsHardwareMultiplaneOverlayComposition will use this if no query parameters are given
-		// Otherwise, it will use CheckOverlaySupport/CheckOverlayColorSpaceSupport for more precise support information
-		this->SupportsMPOHardwareComposition = output_2->SupportsOverlays();
-	}
-	else
-	{
-		// TODO : log error but continue execution
-	}
-#endif
+
 
 #if DXGI_MAX_VERSION >= 6
 	ComPtr<IDXGIOutput6> output_6{ nullptr };
@@ -140,6 +123,23 @@ void DXGIOutputDevice::InitializeOutputProperties()
 		// TODO : log error
 		this->OutputName = "UNKNOWN OUTPUT";
 	}
+}
+
+bool Earendil::D3D12GAL::DXGIOutputDevice::DXGIOutputSupportsMultiplaneOverlay() const
+{
+#if DXGI_MAX_VERSION >= 2
+	ComPtr<IDXGIOutput2> output_2{ nullptr };
+	if (SUCCEEDED(Output->QueryInterface(IID_PPV_ARGS(output_2.GetAddressOf()))))
+	{
+		// SupportsOverlays : Checks whether the output supports multiplane overlays (MPO) at all
+		return output_2->SupportsOverlays();
+	}
+	else
+	{
+		// TODO : log error but continue execution
+	}
+#endif
+	return false;
 }
 
 std::vector<DisplayMode> DXGIOutputDevice::GetSupportedDisplayModes(ResourceFormat Format) const

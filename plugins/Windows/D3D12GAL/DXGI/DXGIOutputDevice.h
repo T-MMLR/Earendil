@@ -39,6 +39,28 @@ namespace Earendil::D3D12GAL
 	private:
 		void InitializeOutputProperties();
 
+		/**
+		 * General getter, used in InitializeOutputProperties to cache the return value to SupportsMPOHardwareComposition.
+		 * Performs a coarse test, doesn't check in detail for support for a specific format or color space.
+		 * Only available on DXGI1.2 and above, otherwise returns false.
+		 * 
+		 * Uses IDXGIOutput2::SupportsOverlays : Checks whether the output supports multiplane overlays (MPO) at all
+		 * 
+		 * Other related methods :
+		 * IDXGIOutput3::CheckOverlaySupport : Checks whether the output supports MPO (and scaling) for a specific format
+		 * - DXGI_OVERLAY_SUPPORT_FLAG_DIRECT : MPO is supported for this format, 1:1 display resolution
+		 * - DXGI_OVERLAY_SUPPORT_FLAG_SCALING : MPO is supported for this format, with scaling/stretching if resolutions not matching
+		 * IDXGIOutput4::CheckOverlayColorSpaceSupport : Checks whether the output supports MPO (and scaling) for a specific format and display color space
+		 * 
+		 * Here, we only need SupportsOverlay to determine general/coarse MPO support
+		 * The method SupportsHardwareMultiplaneOverlayComposition will use this if no query parameters are given
+		 * Otherwise, it will use CheckOverlaySupport/CheckOverlayColorSpaceSupport for more precise support information
+		 * 
+		 * @return 
+		 */
+		[[nodiscard]] bool DXGIOutputSupportsMultiplaneOverlay() const;
+
+
 	private:
 		Microsoft::WRL::ComPtr<IDXGIOutput> Output{ nullptr };
 		std::string OutputName{};
