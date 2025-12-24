@@ -8,7 +8,7 @@
 #include <graphics/DisplayMode.h> // MonitorRotation, MonitorHandle, DisplayMode
 #include <graphics/ResourceFormat.h> // ResourceFormat
 #include <string> // std::string
-#include <optional> // std::optional
+#include <optional> // std::optional, std::nullopt
 #include <vector> // std::vector
 
 
@@ -26,15 +26,18 @@ namespace Earendil::Graphics
 		[[nodiscard]] virtual MonitorRotation GetMonitorRotation() const = 0;
 		virtual void WaitForVBlank() const = 0;
 		/**
-		 * @brief Whether the output device supports hardware compositing of several layers of content (overlay, cursor, primary...),
+		 * @brief Whether the output device supports hardware accelerated compositing of several layers of content (overlay, cursor, primary...),
 		 * without doing the blending of the framebuffers in software.
+		 * This is not mandatory for a swapchain created with SwapChainCreationFlags::OVERLAY, but recommended for performance reasons.
+		 * D3D : If this returns false, avoid creating swap chains with DXGI_SWAP_CHAIN_FLAG_FOREGROUND_LAYER flag.
 		 * Often called "Multiplane Overlay"
 		 * See : https://learn.microsoft.com/en-us/windows-hardware/drivers/display/multiplane-overlay-support
 		 * See : https://learn.microsoft.com/en-us/windows/win32/api/dxgi1_3/nf-dxgi1_3-idxgioutput2-supportsoverlays
 		 * See : https://www.kernel.org/doc/html/next/gpu/amdgpu/display/mpo-overview.html
+		 * @param QueryFormat An optional specific format to test. Otherwise, if not provided it will just check general hardware MPO support.
 		 * @return true if multiplane composition/overlays is supported, false otherwise.
 		 */
-		[[nodiscard]] virtual bool SupportsHardwareMultiplaneOverlayComposition() const = 0;
+		[[nodiscard]] virtual bool SupportsHardwareMultiplaneOverlayComposition(std::optional<ResourceFormat> QueryFormat = std::nullopt) const = 0;
 		/**
 		 * @brief If this is true, the output device is connected to the desktop.
 		 * If false, it maybe in standby mode, or set inactive by the OS.
@@ -46,7 +49,7 @@ namespace Earendil::Graphics
 	 	 * D3D : IDXGIOutput::GetDisplayModeList, IDXGIOutput1::GetDisplayModeList1
 		 * @return 
 		 */
-		[[nodiscard]] virtual std::vector<Earendil::Graphics::DisplayMode> GetSupportedDisplayModes(ResourceFormatLayout Format, ResourceFormatValueFlags FormatValueType) const = 0;
+		[[nodiscard]] virtual std::vector<Earendil::Graphics::DisplayMode> GetSupportedDisplayModes(ResourceFormat Format) const = 0;
 		[[nodiscard]] virtual Earendil::Result<Earendil::Graphics::DisplayMode, std::string> GetMatchingSupportedMode(const Earendil::Graphics::DisplayMode& Mode) const = 0;
 	};
 }

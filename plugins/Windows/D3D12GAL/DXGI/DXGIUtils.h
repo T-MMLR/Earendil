@@ -4,7 +4,7 @@
 #define EARENDIL_PLUGINS_D3D12_GAL_DXGI_DXGI_UTILS_H
 
 #include <graphics/ISwapChain.h> // SwapChainCreationSettings, MonitorRotation
-#include <graphics/ResourceFormat.h> // ResourceFormat
+#include <graphics/ResourceFormat.h> // ResourceFormat, ResourceFormatLayout, ResourceFormatValueFlags
 #include <graphics/WindowManagement.h> // WindowHandle
 #include <common/Result.h> // Result
 
@@ -17,6 +17,7 @@ namespace Earendil::D3D12GAL
 	[[nodiscard]] DXGI_SWAP_CHAIN_DESC1 SwapChainCreationSettingsToDXGI1(const Earendil::Graphics::SwapChainCreationSettings& Settings);
 	[[nodiscard]] DXGI_SWAP_CHAIN_FULLSCREEN_DESC SwapChainCreationSettingsToDXGI_SWAP_CHAIN_FULLSCREEN_DESC(const Earendil::Graphics::SwapChainCreationSettings& Settings);
 	[[nodiscard]] DXGI_MODE_DESC SwapChainCreationSettingsToDXGI_MODE_DESC(const Earendil::Graphics::SwapChainCreationSettings& Settings);
+	[[nodiscard]] Earendil::Result<DXGI_FORMAT, std::string> ResourceFormatToDXGI_FORMAT(const Earendil::Graphics::ResourceFormat& Format);
 	[[nodiscard]] Earendil::Result<DXGI_FORMAT, std::string> ResourceFormatToDXGI_FORMAT(Earendil::Graphics::ResourceFormatLayout Format, Earendil::Graphics::ResourceFormatValueFlags ValueType);
 	[[nodiscard]] constexpr DXGI_MODE_SCALING SwapChainScalingModeToDXGI_MODE_SCALING(Earendil::Graphics::SwapChainScalingMode Mode);
 	[[nodiscard]] constexpr Earendil::Graphics::ScanlineMode DXGI_MODE_SCANLINE_ORDERToScanlineMode(DXGI_MODE_SCANLINE_ORDER Order);

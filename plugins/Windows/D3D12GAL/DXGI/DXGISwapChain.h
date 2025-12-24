@@ -55,6 +55,7 @@ namespace Earendil::D3D12GAL
 	private:
 		Microsoft::WRL::ComPtr<IDXGISwapChain> SwapChain{ nullptr };
 		Earendil::Graphics::SwapChainCreationSettings CurrentCreationSettings;
+		std::size_t CurrentBackBufferIndex{ 0 };
 	};
 }
 
