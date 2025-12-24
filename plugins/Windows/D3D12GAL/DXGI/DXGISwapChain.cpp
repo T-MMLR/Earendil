@@ -2,7 +2,7 @@
 
 #include <common/Asserts.h> // ASSERT_N_EQUAL
 #include <common/Utils_Windows.h> // WCharStrToString
-#include <common/Logger.h> // LOG_DEBUG, LOG_ERROR_BREAK
+#include <common/Logger.h> // LOG_DEBUG, LOG_ERROR_BREAK, LOG_WARN
 #include <graphics/IGraphicsOutputDevice.h> // IGraphicsOutputDevice
 #include "DXGIConstants.h" // Earendil::D3D12GAL::DXGIConstants namespace
 #include "DXGIOutputDevice.h" // DXGIOutputDevice
@@ -293,9 +293,38 @@ std::size_t DXGISwapChain::GetBackbufferIndex() const
 	return std::size_t();
 }
 
-Earendil::Graphics::WindowHandle DXGISwapChain::GetAssociatedWindow() const
+WindowHandle DXGISwapChain::GetAssociatedWindow() const
 {
-	return Earendil::Graphics::WindowHandle();
+	ASSERT_N_EQUAL(SwapChain, nullptr);
+
+#if DXGI_MAX_VERSION >= 2
+	::ComPtr<IDXGISwapChain1> swap_chain_1{ nullptr };
+	if (FAILED(SwapChain->QueryInterface(IID_PPV_ARGS(swap_chain_1.GetAddressOf()))))
+	{
+		LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "Could not get IDXGISwapChain1 : '{}'.", Earendil::Windows::GetLastErrorCodeString());
+		return nullptr;
+	}
+
+	// IDXGISwapChain1::GetHwnd fails with DXGI_ERROR_INVALID_CALL if the swapchain isn't based on a HWND
+	// This is the case for UWP CoreWindow swapchains (not supported) or composition swapchains.
+	if (CurrentCreationSettings.CreationFlags & std::to_underlying(SwapChainCreationFlags::OVERLAY))
+	{
+		LOG_WARN(DXGIConstants::DXGI_LOGGER, "Tried to get associated window on an overlay swapchain created for composition. Returned value is nullptr.")
+		return nullptr;
+	}
+
+	HWND associated_hwnd{ nullptr };
+	if (FAILED(swap_chain_1->GetHwnd(&associated_hwnd)))
+	{
+		LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "Could not get swapchain's associated window : '{}'.", Earendil::Windows::GetLastErrorCodeString());
+		return nullptr;
+	}
+
+	ASSERT_EQUAL(associated_hwnd, static_cast<HWND>(CurrentCreationSettings.Window));
+	return associated_hwnd;
+#endif
+
+	return CurrentCreationSettings.Window;
 }
 
 void DXGISwapChain::ResizeSwapChain(const SwapChainBufferSettings& NewSettings)
@@ -437,7 +466,7 @@ void Earendil::D3D12GAL::DXGISwapChain::SetScreenStateFullscreenExclusive()
 		SetRotation(MonitorRotation::ROTATION_IDENTITY);
 	}
 
-	DXGI_MODE_DESC mode_desc;
+	DXGI_MODE_DESC mode_desc{};
 
 	// If the error code is DXGI_STATUS_MODE_CHANGE_IN_PROGRESS :
 	// - Another fullscreen exclusive transition is already occurring
@@ -538,12 +567,14 @@ Earendil::Result<DXGI_SWAP_CHAIN_DESC1, std::string> Earendil::D3D12GAL::DXGISwa
 		DXGI_SWAP_CHAIN_DESC1 desc_1{};
 		if (FAILED(swap_chain_1->GetDesc1(&desc_1)))
 		{
+			// TODO : log error
 			return Earendil::Error(std::format(""));
 		}
 		return Earendil::Valid(desc_1);
 	}
 	else
 	{
+		// TODO : log error
 		return Earendil::Error(std::format(""));
 	}
 }

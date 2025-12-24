@@ -41,7 +41,7 @@ void DXGIOutputDevice::InitializeOutputProperties()
 		// SupportsOverlays : Checks whether the output supports multiplane overlays (MPO) at all
 		// CheckOverlaySupport : Checks whether the output supports MPO (and scaling) for a specific format
 		// - DXGI_OVERLAY_SUPPORT_FLAG_DIRECT : MPO is supported for this format, 1:1 display resolution
-		// - DXGI_OVERLAY_SUPPORT_FLAG_SCALING : MPO is supported for this format, with scaling/stretching if resolutions not matching
+		// - DXGI_OVERLAY_SUPPORT_FLAG_SCALING : MPO is supported for this format, with scaling/stretching if resolutions no
 		// TODO : only require IDXGIOutput2
 		this->SupportsMPOHardwareComposition = output_6->SupportsOverlays();
 

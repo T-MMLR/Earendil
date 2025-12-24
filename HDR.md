@@ -1,0 +1,436 @@
+# High Dynamic Range
+
+## What is the dynamic range of a signal ?
+
+In signal processing, the _dynamic range_ (*DR*) is the ratio between the largest and the smallest measurable values (intensity) of a signal processed by the system.
+
+-> It gives a measurement as to how well that system can handle that span from very weak to very intense values.
+-> Above the maximum level of intensity, values are usually clipped/clamped.
+-> Below the minimum threshold, values are meaningless and indistinguishable from noise.
+-> This defines the operating window of the system.
+-> It is a constant, a property of a given system configuration.
+
+$$ DR = \frac{A_{max}}{A_{min}} $$
+
+Although easy to understand, this definition through a bare ratio only works for linear quantities doesn't hold well for _power quantities_.
+These ratios can also get pretty extreme in values, making them hard to grasp and compare.
+
+Power (or root-power) quantities are physical signal values that are proportional to physical power (= amount of energy per unit of time, Watts in SI).
+Root-power quantities are physical signal values whose square are proportional to physical power (thus the name root power as their values need to be squared to behave like power quantities).
+
+When dealing with power (or root-power) quantities or when the Dynamic Range spans a large range, logarithmic formulations of the Dynamic Range are much more manageable.
+
+Many aspects of human perception respond logarithmically, these scales make more perceptive sense.
+
+Power quantities :
+- Electrical Power (SI : Watt)
+- Soud/Acoustic Power (SI : Watt)
+- Radiometric Radiant Flux (SI : Watt)
+- Photometric (human perceived) Luminous Flux (SI : cd.sr) (related to Radiant Flux)
+
+$$ DR =  10 \log_{10} \left(\frac{A_{max}}{A_{min}}\right) $$
+
+Where $ A $ is a signal that measures a power quantity.
+Dynamic Range is now expressed in bel *B* or decibel *dB*, which is a unitless, *base 10* relative power measurement in logarithmic scale. Bel and decibel are not part of the SI, it could work with any power or root-power quantity unit to indicate a relative change on a logarithmic scale.
+A change of 1 bel (10 decibels) value corresponds to a factor of 10 in power, logarithmic scales transforms additions into multiplications and powers into multiplications. We often use decibel dB, one tenth of bel, *thus the 10 factor in the formula, otherwise the output would be in bel*.
+
+Ex :
+- Gain of 10 : add 10 dB, multiply by 10 power
+
+
+Root-power quantities :
+- Voltage
+- Current (from the electrical power formula, we can easily see how these two relate to power)
+- Pixel intensity values
+
+In that case, the factor becomes 20, and the unit is still dB :
+
+$$ DR =  20 \log_{10} \left(\frac{A_{max}}{A_{min}}\right) $$
+
+Here, the factor is 20 instead of 10. If we reuse the formula for the Dynamic Range of a power quantity :
+
+$$ DR =  10 \log_{10} \left(\frac{P_{max}}{P_{min}}\right) $$
+
+If our signal $ A $ follows a root-power proportionality, we know that $ A^{2} \propto P $
+
+$$ DR =  10 \log_{10} \left(\frac{A_{max}^{2}}{A_{min}^{2}}\right) $$
+
+$$ DR =  10 \log_{10} \left(\left(\frac{A_{max}}{A_{min}}\right)^{2}\right) $$
+
+$$ DR =  10 \times 2 \log_{10} \left(\frac{A_{max}}{A_{min}}\right) $$
+
+In photography, *stops* is another non-standard unit (not recognized by SI), which is a *base 2* equivalent of bel for a power quantity. 1 stop corresponds to a factor 2 change of power.
+
+$$ DR = \log_{2} \left(\frac{A_{max}}{A_{min}}\right) $$
+
+When the signal values correspond to amplitudes, use the root-power formula with the 20 factor. When measuring power quantities directly (like a power spectral density/PSD from a Fourier Transform, noise power or optical power), use the power equivalent, with the 10 factor.
+
+## Stops VS EV in photography
+
+In photography, the *E*xposure *V*alue (EV) is a made-up unit that combines shutter speed and f-number.
+This way, all the possible combinations that produces the same exposure have the same EV in the same scene.
+
+$$ EV = \log_{2} \left(\frac{N^{2}}{t}\right) = 2 \times \log_{2}(N) - \log_{2}(t) $$
+
+With $ N $ the f-number and $ t $ the shutter speed in seconds.
+
+EV and stops are the same unit, but they are used in different context.
+
+A change of 1 EV is a change of 1 stop, effectively doubling or halving the exposure of the camera (either by affecting exposure time through shutter speed or exposure area through f-number).
+
+EV is absolute level, whereas stops are relative to the current settings, making EV suitable for describing the brightness of a scene or a color.
+
+## What about SNR ?
+
+SNR stands for *S*ignal to *N*oise *R*atio. It is the ratio between a single measured value of a signal and its noise floor (constant).
+The formula (and its power variants) is the same as the Dynamic Range : just replace $ A_{max} $ with a measure of signal $ A(t) $, and $ A_{min} $ with $ A_{noise} $.
+
+From this definition, we can see that SNR is not a constant (as it varies based on the real measured signal) as opposed to Dynamic Range.
+Dynamic Range uses extrema values, whereas SNR uses the actual given actual signal energy measurement.
+Higher SNR means cleaner signal (the noise denominator becomes less significant).
+
+We can infer that :
+$$ SNR(A(t)) \le DR(A) \forall t \forall A $$
+
+PSNR (Peak SNR) is used to measure compression and reconstruction quality of a digital content (sound, image, video), using normalization by the highest pixel value, allowing to compare different reconstructions of different images.
+
+## Optical transfer functions
+
+In order to process an image or a video (such as recording with a camera or displaying), several signals come into play :
+- The real scene's light (luminance)
+- An electrical signal
+- Emitted light for display
+
+A transfer function gives the response (output) for each possible input, when converting from one signal to another, because the transfer might not always be modeled as linear/proportional.
+-> Every time in our system an energy is converted into another one, a transfer function models the relationship in intensities between the two
+
+For the human vision system (our eyes), these transfer functions are particularly useful to define how we perceive light stimuli. Photometry is the branch of physics that studies light phenomenon with respect to the perceived brightness for the average human eye.
+
+We can identify 3 common cases :
+- When recording (scene light luminance -> electrical signal) : *O*pto-*E*lectronic *T*ransfer *F*unction (OETF)
+  Scene light is converted to a voltage level through a sensor (camera photodetector sensors, or the human eye's photoreceptor cells)
+- When displaying (electrical signal -> emitted light linear signal) : *E*lectro-*O*ptical *T*ransfer *F*unction (EOTF)
+- Combining both into a single system (scene light luminance -> electrical signal -> emitted light linear signal) : *O*pto-*O*ptical *T*ransfer *F*unction
+  This gives the full picture (pun intended) of the whole pipeline
+
+Common transfer function curves :
+- Linear (proportional), used by _raw_ formats when recording
+- Gamma
+- Logarithmic, used by _log_ formats on digital camera to help represent more of the dynamic range. Sony S-Log helps preserve both shadows and bright highlights without increasing format bit count.
+- Perceptual Quantizer (PQ), for HDR content (as part of standard Rec.2100)
+
+Rec.709 and sRGB are a mix of a small linear part, followed by a gamma curve.
+
+## Gamma transfer functions and gamma correction
+
+_Note : these functions use the term "gamma" as the name of the exponent parameter, but this has no relationship to the $ \Gamma $ function in mathematics._
+
+Gamma correction was initially created to compensate CRT display brightness response, although it now serves another visual purpose nowadays.
+
+The way humans perceive color and brightness is non-linear. The human vision system responds non-linearly to scene light stimuli, approximated by a power law function (https://en.wikipedia.org/wiki/Weber%E2%80%93Fechner_law).
+Notably, we are more sensitive to changes in darker tones than brighter highlights.
+
+The idea would be to transform our signal from a physically linear quantity to a perceptually linear representation that better fits our vision system while not increasing the number of bits.
+
+Gamma correction is a non-linear transformation applied to an image signal, in order to adjust and redistribute brightness values before encoding (for storage) or displaying.
+
+In digital systems, where the color and brightness information is quantized, this helps maximize brightness distribution within a fixed number of bits for better perceived brightness and contrast.
+If the signal was stored as linear, the bits that represent bright values would be wasted, and dark areas would exhibit banding.
+-> This helps improve perceived contrast and image quality efficiently without requiring more data storage size or bandwidth when transmitting images.
+
+Gamma encoding (compression) happens in cameras when recording (CMOS) and saving discrete quantized image data to the storage. Most image formats (JPEG, PNG) store gamma-encoded values, optionally with the gamma value stored in the file format's metadata.
+
+$$ A_{out} = c \times A_{in}^{\gamma} $$
+
+Here $ c $ is just a scaling constant for controlling the amplitude, usually $ c = 1 $ in normalized systems.
+- If $ \gamma \lt 1 $, this is an encoding operation (gamma compression). Brightens shadows.
+- If $ \gamma \ge 1 $, this is a decoding operation (gamma expansion). Darkens shadows. *This is applied automatically by the display hardware (monitor)*
+- As we saw earlier, a common value for encoding gamma is 2.2, matching the human eye's sensitivity function power law
+- All signal values should be between 0 and 1. You can map them to [0 ; 255] later for binary storage
+
+In details, we could also write it out :
+
+$$ A_{encoded} = A_{linear}^{\frac{1}{\gamma}} $$
+
+$$ A_{linear} = A_{encoded}^{\gamma} $$
+
+These formulas are just expansion of the same first formula, but with the emphasis put on encoding and decoding with the same gamma value.
+
+The common storage format 24-bits RGB (8 bits per channel) is gamma encoded (with a 2.2 gamma) :
+- RGB(128, 128, 128) is not halfway emitted brightness (50%), but only 22%. But to our eyes, it appears as the mid level grey.
+
+sRGB is specification with defines a color gamut along with a transfer function for encoding, which resembles a 2.2 gamma, with a linear heads.
+
+
+Any gamma-encoded image that is meant to be displayed as-is can be sent to the monitor.
+Any image operation that assumes linear properties of the pixel values must first be gamma decoded, to get values in linear space :
+- Blurring
+- Bi/tri-linear sampling
+- Blending
+- Resizing
+
+Afterward, the result can be encoded back using gamma.
+
+When building a 3D renderer, many texture maps support a sRGB flag :
+- Most color maps should have this on, ideally the underlying graphics API can automatically apply gamma decoding when sampling
+- Any kind of non color data (such as rougness/metalness for PBR BSDF, normal maps, opacity maps) shouldn't be gamma corrected, don't use sRGB
+- If the displayed render target has the sRGB flag, any value written to it is expected to be linear and will be gamma-encoded automatically during the write
+
+CRT displays don't perform any kind of processing.
+
+Modern LCD/OLED displays expect gamma-encoded signal, to which they apply their own EOTF :
+- SDR : gamma 2.2/2.4
+- HDR : PQ or HLG
+
+## What does HDR stands for ?
+
+HDR stands for *H*igh *D*ynamic *R*ange. This term, in the context of digital images, refers to a higher than usual
+dynamic range support in image color values authoring, storage or display.
+
+## What is SDR and how is it different from HDR ?
+
+HDR was coined in opposition to SDR (*S*tandard *D*ynamic *R*ange), which was retroactively named to describe color and brightness management of most video content authored, stored and displayed for decades.
+
+It corresponds to the characteristic of a cathode ray tube (CRT) display :
+- SDR relies on the classic gamma curve for its electro-optical transfer function (EOTF)
+- The maximum luminance is 100 cd/m²  = 100 nits
+- The minimum luminance (black level) is 0.1 cd/m² = 0.1 nits
+- The color gamut used is Rec.709/sRGB
+
+CRT display use an electron gun to emit a collimated (made of parallel rays) beam of electrons to hit a narrow spot on the phosphorescent screen.
+Electrons hitting the screen generate light thanks to the phosphor coating of the glass screen.
+
+There is a non linear relationship between the applied voltage as input of the electron gun and the beam's intensity. This is modeled with a gamma transfer function.
+ITU-R Recommendation BT.1886 describes the EOTF of SDR : a gamma 2.4 transfer function.
+A 2.2 gamma transfer function is sometimes also used.
+
+SDR provides 6 stops of Dynamic Range, whereas the human vision system can perceive around 14 stops.
+
+
+
+## Do these terms correspond to actual technologies or are they broad terms ?
+
+## HDR10 vs HDR10+ vs DolbyVision vs FreesyncHDR vs RTX HDR
+
+HDR10 and HDR10+ are open HDR content standards (created by Samsung, 20th Century Fox and Panasonic).
+They define that data can be represented and transmitted using 10 bits per channel (even up to 16 bits for HDR10+).
+HDR10 has a peak brightness of 1000 nits whereas HDR10+ is 4000 nits.
+
+HDR10 is the basic HDR format for UHD HDR content. It uses static metadata, meaning the same tonemapping transfer functions will be used for the entire runtime of your content.
+
+HDR10+ relies on dynamic metadata, allowing the tonemapping settings to change per frame.
+The EOTF is PQ.
+
+DolbyVision is a proprietary HDR format and standard, widely adopted. It supports up to 12 bits per channel 8K and 10000 nits max brightness with dynamic metadata. It uses the PQ EOTF.
+Everything is proprietary, you need a licence to build an app that supports DolbyVision. Most streaming services' apps support DolbyVision.
+It must be supported by the container file format at the monitor hardware (certified by Dolby). When available, Windows uses DolbyVision as its preferred HDR mode.
+
+FreeSync HDR is just an AMD certification for monitors it ensures that the display hardware supports :
+- Low latency in HDR-enabled mode
+- At least some minimal HDR support
+- Proper tonemapping pipeline
+- Variable Refresh Rate support (HDMI2.1, DisplayPort) : VESA Adaptive Sync open standard (AMD FreeSync is the implementation of VESA Adaptive Sync on their GPUs, NVidia GSync requires an extra chip on the monitor)
+
+NVidia RTX HDR is an NVidia-exclusive feature of RTX remix that uses AI to upgrades frames rendered in SDR to some kind of reconstructed HDR in realtime. Think of it for dynamic range as to what DLSS is to resolution.
+
+## EDID
+
+The *E*xtended *D*isplay *I*dentification *D*ata is a VESA standard which can be supported by a display hardware (monitor) so that it can provide identification data to the GPU.
+This monitor metadata can contain :
+- Manufacturer name
+- Serial number of the device
+- Manufacturing week and year
+- Chromaticity data CIE 1931 xy coordinates (and bit depth)
+- Display gamma
+- Supported timings
+- Display physical size (in centimeters)
+- Luminance range data
+
+E-EDID (Enhanced EDID) supports other fields.
+
+These information can be transferred through HDMI or DisplayPort.
+
+Source : [https://en.wikipedia.org/wiki/Extended_Display_Identification_Data](https://en.wikipedia.org/wiki/Extended_Display_Identification_Data)
+Also see : [https://learn.microsoft.com/en-us/windows-hardware/drivers/display/overriding-monitor-edids](https://learn.microsoft.com/en-us/windows-hardware/drivers/display/overriding-monitor-edids)
+
+### Windows EDID API to query HDR metadata
+
+You usually can't access the EDID metadata directly.
+
+You can use DXGI APIs :
+- [IDXGIOutput::GetDesc](https://learn.microsoft.com/en-us/windows/win32/api/dxgi/nf-dxgi-idxgioutput-getdesc)
+- [IDXGIOutput1::GetDesc1](https://learn.microsoft.com/fr-fr/windows/win32/api/dxgi/nf-dxgi-idxgiadapter1-getdesc1)
+
+| Field                   | Meaning                                                          | HDR Relevance                                     |
+|-------------------------|------------------------------------------------------------------|---------------------------------------------------|
+| **ColorSpace**          | A `DXGI_COLOR_SPACE_TYPE` enum describing the output color space | Determines whether the display is operating in HDR (e.g., `RGB_FULL_G2084_NONE_P2020`) |
+| **BitsPerColor**        | Number of bits per color channel                                 | HDR10 requires 10‑bit or higher                   |
+| **RedPrimary[2]**       | Chromaticity coordinates for red                                 | Defines the display’s color gamut                 |
+| **GreenPrimary[2]**     | Chromaticity coordinates for green                               | Defines the display’s color gamut                 |
+| **BluePrimary[2]**      | Chromaticity coordinates for blue                                | Defines the display’s color gamut                 |
+| **WhitePoint[2]**       | Chromaticity coordinates for white point                         | Defines the display’s white point                 |
+| **MinLuminance**        | Minimum luminance in nits                                        | Used for HDR tonemapping metadata                 |
+| **MaxLuminance**        | Peak luminance in nits                                           | Indicates HDR peak brightness capability          |
+| **MaxFullFrameLuminance** | Peak luminance for full‑screen white                             | Important for HDR tone‑mapping and calibration    |
+
+
+## HDR image formats
+
+Some file formats support HDR data for exchange and storage.
+
+### Radiance HDR - RGBE
+
+24 bits RGB (one byte per channel) mantissa and one byte of "exponent".
+- Another variant of the format uses the XYZ color space
+
+Commonly used for environment maps.
+
+Extensions : .hdr, .pic
+
+### OpenEXR - EXR
+
+The most versatile format out there. Open standard created by Industrial Light & Magic (ILM).
+
+Supports 16 bits and 32 bits integers or IEEE floating-point numbers.
+Can encode data in up to 64 channels, of different pixel sizes.
+Supports lossless and lossy compression schemes.
+
+Extremely useful for compositing (deep images, several "layers" of information, rich metadata).
+
+Extension : .exr
+
+### AV1 - AV2 - AVIF
+
+Open video coding format, supports SDR and HDR, 8/10/12 bits.
+
+Extension : .avif
+
+### TIFF
+
+## Windows (ICM, WCS, ACM)
+
+Microsoft introduced *I*mage *C*olor *M*anagement system (ICM) with Windows 2000/XP/Server 2003. It provides a basic framework and API to ensure correct color reproduction across acquisition and display devices.
+Image data can be converted between color spaces using ICC profiles provided by devices drivers or manually installed by the user.
+Scanners or digital cameras can output images and inform the OS about their native color space or request automatic sRGB conversion.
+
+ICM provides an API for user apps to perform color space conversions, which is useful for authoring content in a specific space (such as performing image transformations in linear space).
+ICM is fully integrated and compatible with Windows' Graphics Device Interface (GDI).
+
+
+
+From Windows Vista and onward, *W*indows *C*olor *S*ystem (WCS) 1.0 superseded ICM 2.0 completely.
+It provides automatic color calibration across devices, and supports higher bit depth (more than 32 bits per pixel), wider gamut, multichannel workflows (more than 3) and HDR (with BT.2100 signals).
+Under the hood, WCS, introduces the Color Infrastructure and Translation Engine (CITE). This newer processing pipeline also supports floating point color representation. The CITE engine ultimately applies a final color space translation when outputing to a display device, according to its configured color profile.
+The color profiles are defined in XML (CIECAM02) or ICC v4 while keeping backwards compatibility with ICM's ICC profiles.
+
+Windows often uses "Advanced Color" as an umbrella term for all of its operating system feature related to color management afterwards.
+
+In Windows 10 version 1703, HDR support was added (HDR10, BT.2100 signaling), at the kernel level. System composition (at DWM level) was improved :
+- It can now be performed using IEEE half precision floating-point (16 bits) instead of the usual (8 bits) depth.
+- It supports the wide-gamut, high dynamic range scRGB color space (created by Microsoft), instead of the standard sRGB. It has the same primaries and white point (D65) as sRGB but allows coordinates to go below or above [0 ; 1] : [-0.5 ; 7.5[. _Important : scRGB is linear, floating-point, and doesn't use gamma-encoding as opposed to sRGB, making it ideal for compositing and image operations_. It covers 80% of the visible color space but also introduces imaginary colors (coordinates that don't map to any valid visible color, that fall outside of the color triangle). The values > 1.0 allow for higher dynamic range. The values < 0.0 can represent colors outside of the sRGB gamut (WCG).
+- This is known as the Canonical Composition Color Space (CCCS), it's the internal, universal DWM working color space for all composition operations. It is not meant for display.
+- The BT.2100 ST.2084 color space is not supported as it is too expensive for realtime composition. scRGB is much cheaper and covers a larger gamut.
+- HDR signaling (BT.2100 standard) is done over DisplayPort or HDMI, using 10 bits per channel
+- The app's rendered color data is now correctly preserved by the OS pipeline and correctly displayed on HDR-compatible monitors
+- DWM converts the app's framebuffer from its provided color space to CCCS, performs all window/overlay blending operations
+- The display driver takes the DWM composited final buffer and transforms it from CCCS to the output color space (BT.2100 ST.2084), performing any enabled color calibration 
+
+With the Windows 10 version 2004 (20H1) update, Microsoft introduced a new GPU-accelerated color transformation pipeline for display.
+It provides better color accuracy over the previous much more basic GDI gamma ramp pipeline, along with adding support for HDR content output.
+This doesn't require any setup from the programmer's perspective, only compliance from the hardware and device driver manufacturers.
+- Color calibration is the process of ensuring that the display correctly matches its color space
+- Manufacturing errors can make the monitor's panel display colors inaccurately
+- Display manufacturers are responsible for making optical measurement of the panel's emitted light and generate a color transform that cancels out any inaccuracies. 
+- Windows, at runtime, loads that monitor metadata to apply the transform to the display framebuffer (using the GPU hardware if possible) and allow apps to access that metadata through a hardware-agnostic API
+
+
+Starting with the 2022 (22H2) update of Windows 11, Microsoft released another color compatibility system : Auto Color Management (ACM).
+This ensures that colors are displayed consistently for all apps, whether they manage their color manually or not.
+- This update adds advanced color management on SDR displays, to make it more unified with the HDR workflow
+- The DWM still performs composition in FP16/scRGB
+- If the output display is SDR, the display kernel supports wider gamut (but standard luminance dynamic range), through higher bit depth UINT10 (10 bits) channels and SDR signaling
+
+| DR  | Luminance Interpretation | Luminance value of 1.0                    |
+|-----|--------------------------|-------------------------------------------|
+| SDR | Display-referred         | Monitor white level                       |
+| HDR | Scene-referred           | Fixed : 80 nits (nominal reference white) |
+
+### Windows querying APIs
+
+#### AdvancedColorInfo
+
+Only available for UWP apps (which have a core window).
+Use [DisplayInformation::GetAdvancedColorInfo](https://learn.microsoft.com/en-us/uwp/api/windows.graphics.display.displayinformation.getadvancedcolorinfo?view=winrt-26100) to get a [AdvancedColorInfo](https://learn.microsoft.com/en-us/uwp/api/windows.graphics.display.advancedcolorinfo?view=winrt-26100) instance.
+Using its [AdvancedColorInfo::CurrentAdvancedColorKind](https://learn.microsoft.com/en-us/uwp/api/windows.graphics.display.advancedcolorinfo.currentadvancedcolorkind?view=winrt-26100) property, know what type of advanced color management is supported :
+- SDR (composition in RGB 24 bits, sRGB gamma)
+- WCG SDR (composition in FP16 scRGB), output as sRGB
+- HDR (composition in FP16 scRGB), output as BT.2100 ST.2084
+
+Some events are provided to respond to color capabilities changes.
+Returns info about the main display (= the display that contains the center of the window).
+
+#### IDXGIOutput6
+
+DXGI 1.6 and above.
+
+Supports regular and UWP apps, compatible with DirectX.
+Only supports HDR, no SDR with advanced color capabilities (like Windows 11 2022 auto color management).
+
+[IDXGIOutput6::GetDesc1](https://learn.microsoft.com/en-us/windows/win32/api/dxgi1_6/nf-dxgi1_6-idxgioutput6-getdesc1) returns a [DXGI_OUTPUT_DESC1](https://learn.microsoft.com/en-us/windows/win32/api/DXGI1_6/ns-dxgi1_6-dxgi_output_desc1) instance.
+Check the [DXGI_OUTPUT_DESC1::ColorSpace](https://learn.microsoft.com/en-us/windows/win32/api/dxgicommon/ne-dxgicommon-dxgi_color_space_type) property, determine which advanced color features are active :
+- DXGI_COLOR_SPACE_RGB_FULL_G22_NONE_P709 : standard SDR, standard gamut with no advanced color capabilities
+- DXGI_COLOR_SPACE_RGB_FULL_G2084_NONE_P2020 : HDR display with advanced color capabilities or SDR display with advanced color capabilities (no distinguishable)
+
+Returns info about the main display (= the display that contains the center of the window).
+
+DXGI_OUTPUT_DESC1 also contains min/max luminance, number of bits per channel, and color primaries.
+
+DXGI doesn't allow you to query for other supported but not active advanced color kinds.
+
+Check IDXGIFactory1::IsCurrent every frame, if FALSE, query a new DXGI_OUTPUT_DESC1 to get updated values.
+
+See the [Microsoft D3D12 HDR sample](https://github.com/Microsoft/DirectX-Graphics-Samples/tree/master/Samples/Desktop/D3D12HDR).
+
+Swapchain setup :
+- FLIP mode not BITBLT (otherwise not compatible with Advanced Color processing for DWM)
+- 1 : Use DXGI_FORMAT_R16G16B16A16_FLOAT (= FP16 scRGB, the CCCS of DWM). Floating points format is treated by default as DXGI_COLOR_SPACE_RGB_FULL_G10_NONE_P709 color space. Consumes 64 bits per RGBA pixel (beware of memory and bandwidth consumption). Works for all types of advanced color displays (SDR/WCG SDR/HDR).
+- 2 : Or use DXGI_FORMAT_R10G10B10A2_UNORM (HDR10) and manually specify the color space [IDXGISwapChain3::SetColorSpace1](https://learn.microsoft.com/en-us/windows/win32/api/dxgi1_4/nf-dxgi1_4-idxgiswapchain3-setcolorspace1), to DXGI_COLOR_SPACE_RGB_FULL_G2084_NONE_P2020 (HDR10 / BT.2100) instead of the default sRGB. Consumes 32 bits per pixel. *This is only for HDR display, the swapchain must not be using any kind of blending/transparency/overlay but is more performant, useful for video players*.
+
+If no advanced color features are supported, or your window overlaps two monitors with different configuration, the DWM will automatically clip anything outside of [0 ; 1].
+
+In an application that needs to draw both SDR and HDR content (like UI elements in a video game) :
+- Ensure that the SDR content looks consistent in HDR
+- Windows allows users to set the SDR white reference point (pure white RGB(1.0, 1.0, 1.0)) luminance if displayed in HDR. The default nominal white level is 80 nits (D2D1_SCENE_REFERRED_SDR_WHITE_LEVEL), but each HDR display can have a different one !!!
+- Allow the user to set this value in the game settings (first start screen) or get it from the Windows configuration set by the user
+
+[winuser.h QueryDisplayConfig](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-querydisplayconfig) an [DISPLAYCONFIG_SDR_WHITE_LEVEL](https://learn.microsoft.com/en-us/windows/win32/api/wingdi/ns-wingdi-displayconfig_sdr_white_level) to access the display's current white level.
+
+#### Tonemapping
+
+Most of the time the HDR content being rendered exceeds the gamut and dynamic range capabilities of the display (whether it is SDR/WCG SDR/HDR).
+
+Tonemap your rendered content to "compress" the range of colors to fit the representable colors on the display.
+Most tonemappers can be configured with a min and max luminance, which can be read from the display's information (see [DXGI_OUTPUT_DESC1](https://learn.microsoft.com/en-us/windows/win32/api/dxgi1_6/ns-dxgi1_6-dxgi_output_desc1)).
+If your rendered content is an HDR video, query its metadata to get the scene information, or run a realtime histogram analysis.
+
+Use a known tonemapper, like ACES.
+
+TODO : disambiguate cd/m² and nits
+
+https://blog.telestream.com/2022/11/transfer-functions-and-their-functions-in-high-dynamic-range-workflow/
+https://en.wikipedia.org/wiki/Transfer_functions_in_imaging
+https://pro.sony/ue_US/technology/s-log
+https://blog.johnnovak.net/2016/09/21/what-every-coder-should-know-about-gamma/
+
+https://learn.microsoft.com/en-us/windows/win32/wcs/windows-color-system
+https://learn.microsoft.com/en-us/windows/win32/gdi/icm-enabled-bitmap-functions
+https://learn.microsoft.com/en-us/windows-hardware/drivers/image/implementing-image-color-management
+https://devblogs.microsoft.com/directx/auto-color-management/
+
+https://learn.microsoft.com/en-us/windows/win32/wcs/display-calibration-mhc
+https://learn.microsoft.com/en-us/windows/win32/direct3darticles/high-dynamic-range
+https://github.com/microsoft/DirectXTK12/wiki/Using-HDR-rendering
+
+https://github.com/microsoft/DirectX-Graphics-Samples/tree/master/Samples/Desktop/D3D12HDR
+
+https://blogs.nvidia.com/blog/rtx-video-hdr-remix-studio-driver/

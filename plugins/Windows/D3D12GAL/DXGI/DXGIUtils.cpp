@@ -192,38 +192,38 @@ namespace Earendil::D3D12GAL
 	{
 		::UINT dxgi_flags{ 0u };
 
-		if (Flags & static_cast<std::underlying_type_t<SwapChainCreationFlags>>(SwapChainCreationFlags::ALLOW_TEARING_IF_SUPPORTED))
+		if (Flags & std::to_underlying(SwapChainCreationFlags::ALLOW_TEARING_IF_SUPPORTED))
 		{
 			dxgi_flags |= DXGI_SWAP_CHAIN_FLAG_ALLOW_TEARING;
 		}
 
-		if (Flags & static_cast<std::underlying_type_t<SwapChainCreationFlags>>(SwapChainCreationFlags::NO_FULLSCREEN_ROTATION))
+		if (Flags & std::to_underlying(SwapChainCreationFlags::NO_FULLSCREEN_ROTATION))
 		{
 			dxgi_flags |= DXGI_SWAP_CHAIN_FLAG_NONPREROTATED;
 		}
 
-		if (Flags & static_cast<std::underlying_type_t<SwapChainCreationFlags>>(SwapChainCreationFlags::ALLOW_CHANGE_FULLSCREEN_STATE))
+		if (Flags & std::to_underlying(SwapChainCreationFlags::ALLOW_CHANGE_FULLSCREEN_STATE))
 		{
 			dxgi_flags |= DXGI_SWAP_CHAIN_FLAG_ALLOW_MODE_SWITCH;
 		}
 
-		if (Flags & static_cast<std::underlying_type_t<SwapChainCreationFlags>>(SwapChainCreationFlags::USE_HARDWARE_PROTECTION))
+		if (Flags & std::to_underlying(SwapChainCreationFlags::USE_HARDWARE_PROTECTION))
 		{
 			// DXGI_SWAP_CHAIN_FLAG_HW_PROTECTED can only be used with DXGI_SWAP_EFFECT_FLIP_SEQUENTIAL
 			dxgi_flags |= DXGI_SWAP_CHAIN_FLAG_RESTRICTED_CONTENT | DXGI_SWAP_CHAIN_FLAG_HW_PROTECTED;
 		}
 
-		if (Flags & static_cast<std::underlying_type_t<SwapChainCreationFlags>>(SwapChainCreationFlags::DISALLOW_DUPLICATION))
+		if (Flags & std::to_underlying(SwapChainCreationFlags::DISALLOW_DUPLICATION))
 		{
 			dxgi_flags |= DXGI_SWAP_CHAIN_FLAG_DISPLAY_ONLY;
 		}
 
-		if (Flags & static_cast<std::underlying_type_t<SwapChainCreationFlags>>(SwapChainCreationFlags::WAIT_FOR_PRESENT))
+		if (Flags & std::to_underlying(SwapChainCreationFlags::WAIT_FOR_PRESENT))
 		{
 			dxgi_flags |= DXGI_SWAP_CHAIN_FLAG_FRAME_LATENCY_WAITABLE_OBJECT;
 		}
 
-		if (Flags & static_cast<std::underlying_type_t<SwapChainCreationFlags>>(SwapChainCreationFlags::OVERLAY))
+		if (Flags & std::to_underlying(SwapChainCreationFlags::OVERLAY))
 		{
 			dxgi_flags |= DXGI_SWAP_CHAIN_FLAG_FOREGROUND_LAYER;
 		}

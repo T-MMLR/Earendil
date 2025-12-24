@@ -451,6 +451,12 @@ std::shared_ptr<Earendil::Graphics::ISwapChain> Earendil::D3D12GAL::D3D12GALServ
 			// See : https://learn.microsoft.com/en-us/windows/win32/api/dxgi1_2/nf-dxgi1_2-idxgifactory2-createswapchainforcomposition
 			// DirectComposition only supports FLIP types
 			ASSERT(Earendil::Graphics::SwapChainPresentTypeHelper::IsPresentTypeFlip(settings_copy.PresentType));
+			// TODO : log error
+
+			// See windows documentation : https://learn.microsoft.com/fr-fr/windows/win32/api/dxgi1_2/nf-dxgi1_2-idxgifactory2-createswapchainforcomposition
+			// A composition swapchain should use DXGI_SWAP_EFFECT_FLIP_SEQUENTIAL (what about FLIP_DISCARD)
+			// A composition swapchain should use DXGI_SCALING_STRETCH
+			// TODO : check
 			factory_2->CreateSwapChainForComposition(D3D12Device->GetDirectQueue().GetD3D12CommandQueue().Get(), &desc1, restricted_output ? restricted_output->GetDXGIOutput().Get() : nullptr, swap_chain1.GetAddressOf());
 			// TODO : is it really useful to support CoreWindow, as it is UWP only
 		}
