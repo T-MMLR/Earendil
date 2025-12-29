@@ -51,7 +51,7 @@ Here, the factor is 20 instead of 10. If we reuse the formula for the Dynamic Ra
 
 $$ DR =  10 \log_{10} \left(\frac{P_{max}}{P_{min}}\right) $$
 
-If our signal $ A $ follows a root-power proportionality, we know that $ A^{2} \propto P $
+If our signal $` A `$ follows a root-power proportionality, we know that $` A^{2} \propto P `$
 
 $$ DR =  10 \log_{10} \left(\frac{A_{max}^{2}}{A_{min}^{2}}\right) $$
 
@@ -72,7 +72,7 @@ This way, all the possible combinations that produces the same exposure have the
 
 $$ EV = \log_{2} \left(\frac{N^{2}}{t}\right) = 2 \times \log_{2}(N) - \log_{2}(t) $$
 
-With $ N $ the f-number and $ t $ the shutter speed in seconds.
+With $` N `$ the f-number and $` t `$ the shutter speed in seconds.
 
 EV and stops are the same unit, but they are used in different context.
 

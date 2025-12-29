@@ -6,7 +6,7 @@
 - /core/src/ : private header and cpp files
 - /core/include/ : public headers to distribute for plugin makers
 - /plugins/ : plugins root
-- /plugin/<plugin name>/ : specific plugin root
+- /plugins/plugin name/ : specific plugin root
 
 See : https://github.com/nuclex-shared/build-system/blob/b603ba603037d8156cab03a7b3202460abdf0680/cmake/cplusplus.cmake
 See : https://developer.unigine.com/docs/latest/code/cpp/plugins/
