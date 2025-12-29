@@ -7,6 +7,9 @@
 #include "DXGIConstants.h" // Earendil::D3D12GAL::DXGIConstants namespace
 #include "DXGIOutputDevice.h" // DXGIOutputDevice
 #include "DXGIUtils.h" // MonitorRotationToDXGI_MODE_ROTATION, DXGI_MODE_ROTATIONToMonitorRotation
+#include "../D3D12GALService.h" // D3D12GALService
+
+#include <memory> // std::dynamic_pointer_cast
 
 using Microsoft::WRL::ComPtr;
 using namespace Earendil::D3D12GAL;
@@ -167,11 +170,60 @@ ScreenMode DXGISwapChain::GetFullScreenState() const
 
 IGraphicsOutputDevice* DXGISwapChain::GetCurrentMajorOutputDevice() const
 {
-	UNREACHEABLE();
-	return nullptr;
+	ASSERT_N_EQUAL(SwapChain, nullptr);
+
+	// IDXGISwapChain::GetContainingOutput can't be used with composition (overlay) swapchains or UWP CoreWindow swap chains (unsupported)
+	// See : https://learn.microsoft.com/en-us/windows/win32/api/dxgi/nf-dxgi-idxgiswapchain-getcontainingoutput
+
+	if (CurrentCreationSettings.CreationFlags & std::to_underlying(SwapChainCreationFlags::OVERLAY))
+	{
+		LOG_WARN(DXGIConstants::DXGI_LOGGER, "Tried to get major output device on an overlay swapchain created for composition. Returned value is nullptr.")
+		return nullptr;
+	}
+
+	::ComPtr<IDXGIOutput> major_output{ nullptr };
+	if (FAILED(SwapChain->GetContainingOutput(major_output.GetAddressOf())))
+	{
+		LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "Failed to get containing major output on swap chain : '{}'.", Earendil::Windows::GetLastErrorCodeString());
+		return nullptr;
+	}
+
+	D3D12GALService *const instance{ D3D12GALService::GetInstance() };
+	ASSERT_N_EQUAL(instance, nullptr);
+	std::shared_ptr<IGraphicsDevice> graphics_device{ instance->GetUsedGraphicsDevice() };
+	ASSERT_N_EQUAL(graphics_device, nullptr);
+
+	std::shared_ptr<IGraphicsOutputDevice> matching_output_device{ nullptr };
+
+	for (std::size_t i{ 0 }; i < graphics_device->GetGraphicsOutputDevicesCount(); ++i)
+	{
+		std::shared_ptr<IGraphicsOutputDevice> output_device{ graphics_device->GetGraphicsOutputDeviceByIndex(i) };
+		ASSERT_N_EQUAL(output_device, nullptr);
+		std::shared_ptr<DXGIOutputDevice> dxgi_output{ std::dynamic_pointer_cast<DXGIOutputDevice>(output_device) };
+		ASSERT_N_EQUAL(dxgi_output, nullptr);
+
+		if (dxgi_output->GetDXGIOutput() == major_output)
+		{
+			matching_output_device = output_device;
+			break;
+		}
+	}
+
+	if (!CurrentCreationSettings.RestrictedOutput.expired())
+	{
+		ASSERT_EQUAL(CurrentCreationSettings.RestrictedOutput.lock(), matching_output_device);
+	}
+
+	if (!matching_output_device)
+	{
+		LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "Couldn't get IGraphicsOutputDevice on device '{}' that corresponds to the IDXGIOutput value of the major output.", graphics_device->GetDeviceDescription());
+		return nullptr;
+	}
+
+	return matching_output_device.get();
 }
 
-IGraphicsOutputDevice* Earendil::D3D12GAL::DXGISwapChain::GetCurrentRestrictedOutput() const
+IGraphicsOutputDevice* DXGISwapChain::GetCurrentRestrictedOutput() const
 {
 	ASSERT_N_EQUAL(SwapChain, nullptr);
 
@@ -179,10 +231,12 @@ IGraphicsOutputDevice* Earendil::D3D12GAL::DXGISwapChain::GetCurrentRestrictedOu
 
 #if DXGI_MAX_VERSION >= 2
 
-	// Assert that restricted output queried from swapchain matches the creation settings
-	::ComPtr<IDXGIOutput> actual_restricted_output{ GetDXGIRestrictedOutput() };
+	{
+		// Assert that restricted output queried from swapchain matches the creation settings
+		::ComPtr<IDXGIOutput> actual_restricted_output{ GetDXGIRestrictedOutput() };
 
-	ASSERT_EQUAL(actual_restricted_output.Get(), GetDXGIRestrictedOutputFromCreationSettings().Get());
+		ASSERT_EQUAL(actual_restricted_output.Get(), GetDXGIRestrictedOutputFromCreationSettings().Get());
+	}
 
 #endif
 
@@ -200,7 +254,7 @@ std::size_t DXGISwapChain::GetPresentCount() const
 	return static_cast<std::size_t>(present_count);
 }
 
-bool Earendil::D3D12GAL::DXGISwapChain::IsRotationSupported() const
+bool DXGISwapChain::IsRotationSupported() const
 {
 	ASSERT_N_EQUAL(SwapChain, nullptr);
 
@@ -217,7 +271,6 @@ bool Earendil::D3D12GAL::DXGISwapChain::IsRotationSupported() const
 		return true;
 	}
 #endif
-	
 
 	return false;
 }
