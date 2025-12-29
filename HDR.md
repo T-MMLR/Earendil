@@ -30,7 +30,7 @@ Power quantities :
 
 $$ DR =  10 \log_{10} \left(\frac{A_{max}}{A_{min}}\right) $$
 
-Where $ A $ is a signal that measures a power quantity.
+Where $` A `$ is a signal that measures a power quantity.
 Dynamic Range is now expressed in bel *B* or decibel *dB*, which is a unitless, *base 10* relative power measurement in logarithmic scale. Bel and decibel are not part of the SI, it could work with any power or root-power quantity unit to indicate a relative change on a logarithmic scale.
 A change of 1 bel (10 decibels) value corresponds to a factor of 10 in power, logarithmic scales transforms additions into multiplications and powers into multiplications. We often use decibel dB, one tenth of bel, *thus the 10 factor in the formula, otherwise the output would be in bel*.
 
@@ -83,7 +83,7 @@ EV is absolute level, whereas stops are relative to the current settings, making
 ## What about SNR ?
 
 SNR stands for *S*ignal to *N*oise *R*atio. It is the ratio between a single measured value of a signal and its noise floor (constant).
-The formula (and its power variants) is the same as the Dynamic Range : just replace $ A_{max} $ with a measure of signal $ A(t) $, and $ A_{min} $ with $ A_{noise} $.
+The formula (and its power variants) is the same as the Dynamic Range : just replace $` A_{max} `$ with a measure of signal $` A(t) `$, and $` A_{min} `$ with $` A_{noise} `$.
 
 From this definition, we can see that SNR is not a constant (as it varies based on the real measured signal) as opposed to Dynamic Range.
 Dynamic Range uses extrema values, whereas SNR uses the actual given actual signal energy measurement.
@@ -123,7 +123,7 @@ Rec.709 and sRGB are a mix of a small linear part, followed by a gamma curve.
 
 ## Gamma transfer functions and gamma correction
 
-_Note : these functions use the term "gamma" as the name of the exponent parameter, but this has no relationship to the $ \Gamma $ function in mathematics._
+_Note : these functions use the term "gamma" as the name of the exponent parameter, but this has no relationship to the $` \Gamma `$ function in mathematics._
 
 Gamma correction was initially created to compensate CRT display brightness response, although it now serves another visual purpose nowadays.
 
@@ -142,9 +142,9 @@ Gamma encoding (compression) happens in cameras when recording (CMOS) and saving
 
 $$ A_{out} = c \times A_{in}^{\gamma} $$
 
-Here $ c $ is just a scaling constant for controlling the amplitude, usually $ c = 1 $ in normalized systems.
-- If $ \gamma \lt 1 $, this is an encoding operation (gamma compression). Brightens shadows.
-- If $ \gamma \ge 1 $, this is a decoding operation (gamma expansion). Darkens shadows. *This is applied automatically by the display hardware (monitor)*
+Here $` c `$ is just a scaling constant for controlling the amplitude, usually $` c = 1 `$ in normalized systems.
+- If $` \gamma \lt 1 `$, this is an encoding operation (gamma compression). Brightens shadows.
+- If $` \gamma \ge 1 `$, this is a decoding operation (gamma expansion). Darkens shadows. *This is applied automatically by the display hardware (monitor)*
 - As we saw earlier, a common value for encoding gamma is 2.2, matching the human eye's sensitivity function power law
 - All signal values should be between 0 and 1. You can map them to [0 ; 255] later for binary storage
 
