@@ -216,6 +216,26 @@ Earendil::Result<DisplayMode, std::string> DXGIOutputDevice::GetMatchingSupporte
 	// return Earendil::Result<Earendil::Graphics::DisplayMode, std::string>();
 }
 
+Earendil::Graphics::ColorSpace Earendil::D3D12GAL::DXGIOutputDevice::GetDisplayColorSpace() const
+{
+	ASSERT_N_EQUAL(Output, nullptr);
+
+#if DXGI_MAX_VERSION >= 6
+	::ComPtr<IDXGIOutput6> output_6{ nullptr };
+	if (SUCCEEDED(Output->QueryInterface(IID_PPV_ARGS(output_6.GetAddressOf()))))
+	{
+		DXGI_OUTPUT_DESC1 desc_1{};
+		if (FAILED(output_6->GetDesc1(&desc_1)))
+		{
+
+		}
+		return DXGIColorSpaceToColorSpace(desc_1.ColorSpace);
+	}
+#else
+
+#endif
+}
+
 bool DXGIOutputDevice::IsCurrentlyActive() const
 {
 	ASSERT(OutputDesktopRect.GetArea() > 0);

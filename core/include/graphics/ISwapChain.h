@@ -37,7 +37,9 @@ namespace Earendil::Graphics
 		 * This should be the most efficient bit-block transfer on most platforms.
 		 * HDR content will be clipped to [0 ; 1] SDR.
 		 * 
-		 * Bit-block swap present types are slower than flip and don't support HDR.
+		 * @deprecated Bit-block swap present types are slower than flip and don't support HDR.
+		 * 
+		 * D3D : DXGI_SWAP_EFFECT::DXGI_SWAP_EFFECT_DISCARD
 		 */
 		SWAP_BITBLT_DISCARD_BACK,
 		/**
@@ -46,8 +48,9 @@ namespace Earendil::Graphics
 		 * This will ensure that all backbuffers will be presented in order, like a slideshow. This introduces more latency.
 		 * HDR content will be clipped to [0 ; 1] SDR.
 		 * 
-		 * Bit-block swap present types are slower than flip and don't support HDR.
+		 * @deprecated Bit-block swap present types are slower than flip and don't support HDR.
 		 * 
+		 * D3D : DXGI_SWAP_EFFECT::DXGI_SWAP_EFFECT_SEQUENTIAL
 		 * Vulkan
 		 */
 		SWAP_BITBLT_PERSIST_BACK,

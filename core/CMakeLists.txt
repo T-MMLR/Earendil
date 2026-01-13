@@ -86,7 +86,8 @@ add_library(Earendil SHARED
     "include/common/Utils.h"
     "include/common/CommonMacros.h"
     "include/common/Bitflag.h"
-    "include/graphics/WindowManagement.h")
+    "include/graphics/WindowManagement.h"
+    "include/graphics/ColorSpace.h")
 
 generate_export_header(Earendil EXPORT_MACRO_NAME "EARENDIL_API" EXPORT_FILE_NAME "${CMAKE_CURRENT_SOURCE_DIR}/include/common/EarendilExport.h")
 

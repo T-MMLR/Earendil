@@ -221,7 +221,7 @@ HDR10 is the basic HDR format for UHD HDR content. It uses static metadata, mean
 HDR10+ relies on dynamic metadata, allowing the tonemapping settings to change per frame.
 The EOTF is PQ.
 
-DolbyVision is a proprietary HDR format and standard, widely adopted. It supports up to 12 bits per channel 8K and 10000 nits max brightness with dynamic metadata. It uses the PQ EOTF.
+DolbyVision is a proprietary HDR format and standard, widely adopted. It supports up to 12 bits per channel 8K and 10000 nits max brightness with dynamic metadata. The encoding differs from HDR10. It uses the PQ EOTF.
 Everything is proprietary, you need a licence to build an app that supports DolbyVision. Most streaming services' apps support DolbyVision.
 It must be supported by the container file format at the monitor hardware (certified by Dolby). When available, Windows uses DolbyVision as its preferred HDR mode.
 
@@ -231,6 +231,7 @@ FreeSync HDR is just an AMD certification for monitors it ensures that the displ
 - Proper tonemapping pipeline
 - Variable Refresh Rate support (HDMI2.1, DisplayPort) : VESA Adaptive Sync open standard (AMD FreeSync is the implementation of VESA Adaptive Sync on their GPUs, NVidia GSync requires an extra chip on the monitor)
 
+GSync HDR needs dedicated hardware (licenced by NVidia) in the monitor. It usually supports at least 1000 nits and DXI-P3 color gamut.
 NVidia RTX HDR is an NVidia-exclusive feature of RTX remix that uses AI to upgrades frames rendered in SDR to some kind of reconstructed HDR in realtime. Think of it for dynamic range as to what DLSS is to resolution.
 
 ## EDID
@@ -272,6 +273,14 @@ You can use DXGI APIs :
 | **MinLuminance**        | Minimum luminance in nits                                        | Used for HDR tonemapping metadata                 |
 | **MaxLuminance**        | Peak luminance in nits                                           | Indicates HDR peak brightness capability          |
 | **MaxFullFrameLuminance** | Peak luminance for full‑screen white                             | Important for HDR tone‑mapping and calibration    |
+
+The DXGI_COLOR_SPACE_TYPE enum encodes several information (look at the [doc](https://learn.microsoft.com/fr-fr/windows/win32/api/dxgicommon/ne-dxgicommon-dxgi_color_space_type) for more information) :
+- Color model (RGB or Ycbcr)
+- Transfer function (gamma 1.0/linear, 2.2, ST.2084 PQ)
+- Channel values encoding range (FULL = [0 ; 255], STUDIO = [16 ; 235] for video content)
+- Siting/chroma subsampling (NONE or LEFT), usually only useful for video display
+- Color primaries (Rec.709, Rec.2020)
+
 
 
 ## HDR image formats
@@ -369,6 +378,10 @@ Using its [AdvancedColorInfo::CurrentAdvancedColorKind](https://learn.microsoft.
 Some events are provided to respond to color capabilities changes.
 Returns info about the main display (= the display that contains the center of the window).
 
+#### IDXGIOutput4
+
+[IDXGIOutput4::CheckOverlayColorSpaceSupport](https://learn.microsoft.com/en-us/windows/win32/api/dxgi1_4/nf-dxgi1_4-idxgioutput4-checkoverlaycolorspacesupport) checks that a specific image format supports a specific display color space on this display for composition swapchains (overlays).
+
 #### IDXGIOutput6
 
 DXGI 1.6 and above.
@@ -393,7 +406,8 @@ See the [Microsoft D3D12 HDR sample](https://github.com/Microsoft/DirectX-Graphi
 
 Swapchain setup :
 - FLIP mode not BITBLT (otherwise not compatible with Advanced Color processing for DWM)
-- 1 : Use DXGI_FORMAT_R16G16B16A16_FLOAT (= FP16 scRGB, the CCCS of DWM). Floating points format is treated by default as DXGI_COLOR_SPACE_RGB_FULL_G10_NONE_P709 color space. Consumes 64 bits per RGBA pixel (beware of memory and bandwidth consumption). Works for all types of advanced color displays (SDR/WCG SDR/HDR).
+- If not FLIP mode, it will only work on FULLSCREEN EXLUSIVE or be clamped otherwise
+- 1 (IDEAL) : Use DXGI_FORMAT_R16G16B16A16_FLOAT (= FP16 scRGB, the CCCS of DWM). Floating points format is treated by default as DXGI_COLOR_SPACE_RGB_FULL_G10_NONE_P709 color space. Consumes 64 bits per RGBA pixel (beware of memory and bandwidth consumption). Works for all types of advanced color displays (SDR/WCG SDR/HDR). Luminance of RGB(1,1,1) is 80 nits, 1000 nits white is RGB(12.5, 12.5, 12.5). Wide gamut uses negative values. 
 - 2 : Or use DXGI_FORMAT_R10G10B10A2_UNORM (HDR10) and manually specify the color space [IDXGISwapChain3::SetColorSpace1](https://learn.microsoft.com/en-us/windows/win32/api/dxgi1_4/nf-dxgi1_4-idxgiswapchain3-setcolorspace1), to DXGI_COLOR_SPACE_RGB_FULL_G2084_NONE_P2020 (HDR10 / BT.2100) instead of the default sRGB. Consumes 32 bits per pixel. *This is only for HDR display, the swapchain must not be using any kind of blending/transparency/overlay but is more performant, useful for video players*.
 
 If no advanced color features are supported, or your window overlaps two monitors with different configuration, the DWM will automatically clip anything outside of [0 ; 1].
@@ -405,6 +419,10 @@ In an application that needs to draw both SDR and HDR content (like UI elements 
 
 [winuser.h QueryDisplayConfig](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-querydisplayconfig) an [DISPLAYCONFIG_SDR_WHITE_LEVEL](https://learn.microsoft.com/en-us/windows/win32/api/wingdi/ns-wingdi-displayconfig_sdr_white_level) to access the display's current white level.
 
+#### IDXGISwapChain3
+
+[IDXGISwapChain3::CheckColorSpaceSupport](https://learn.microsoft.com/en-us/windows/win32/api/dxgi1_4/nf-dxgi1_4-idxgiswapchain3-checkcolorspacesupport) checks whether the current swapchain settings support being displayed to the specified color space. This can be useful to later call SetColorSpace1.
+
 #### Tonemapping
 
 Most of the time the HDR content being rendered exceeds the gamut and dynamic range capabilities of the display (whether it is SDR/WCG SDR/HDR).
@@ -414,6 +432,15 @@ Most tonemappers can be configured with a min and max luminance, which can be re
 If your rendered content is an HDR video, query its metadata to get the scene information, or run a realtime histogram analysis.
 
 Use a known tonemapper, like ACES.
+
+## Displays
+
+For good HDR you need local brightness control.
+LCD displays benefit from local dimming matrices. DHR LCD monitors can usually reach up to 1000 nits peak luminance.
+LCD displays with quantum dots can display wide color gamuts.
+
+OLED monitors allow each pixel to individually control its brightness, which is good for HDR and provides excellent black levels. Peak brightness is in the 600 nits.
+
 
 TODO : disambiguate cd/m² and nits
 
@@ -434,3 +461,7 @@ https://github.com/microsoft/DirectXTK12/wiki/Using-HDR-rendering
 https://github.com/microsoft/DirectX-Graphics-Samples/tree/master/Samples/Desktop/D3D12HDR
 
 https://blogs.nvidia.com/blog/rtx-video-hdr-remix-studio-driver/
+
+https://learn.microsoft.com/en-us/windows/win32/direct3darticles/high-dynamic-range#handling-dynamic-display-capabilities
+
+https://developer.download.nvidia.com/assets/gameworks/downloads/secure/GDC18_Slides/HDR_GDC2018.pdf?__token__=exp=1768348074~hmac=91483f1dd2e62dee72da323dd2c1c965da7854e1f087e30a0c4c50099052031a

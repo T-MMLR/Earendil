@@ -6,6 +6,7 @@
 #include <graphics/ISwapChain.h> // SwapChainCreationSettings, MonitorRotation
 #include <graphics/ResourceFormat.h> // ResourceFormat, ResourceFormatLayout, ResourceFormatValueFlags
 #include <graphics/WindowManagement.h> // WindowHandle
+#include <graphics/ColorSpace.h> // ColorSpace
 #include <common/Result.h> // Result
 
 #include "DXGIVersion.h" // DXGI_SWAP_CHAIN_DESC
@@ -62,6 +63,32 @@ namespace Earendil::D3D12GAL
 		default:
 			UNREACHEABLE();
 			return Earendil::Graphics::MonitorRotation::ROTATION_IDENTITY;
+		}
+	}
+
+	[[nodiscard]] constexpr Earendil::Graphics::ColorSpace DXGI_COLOR_SPACE_TYPEToColorSpace(DXGI_COLOR_SPACE_TYPE ColorSpaceType)
+	{
+		switch (ColorSpaceType)
+		{
+		case DXGI_COLOR_SPACE_RGB_FULL_G22_NONE_P709:
+			return Earendil::Graphics::ColorSpace::SRGB;
+		// This is what windows uses for compositing, ideal HDR format
+		case DXGI_COLOR_SPACE_RGB_FULL_G10_NONE_P709:
+			return Earendil::Graphics::ColorSpace::SCRGB;
+		// You can't create a Ycbcr render target or swap chain backbuffer. You can decode a video to a surface of this space or use it as a shader resource.
+		// Check with IDXGISwapChain3::CheckColorSpaceSupport for OS support.
+		// If supported (with the DXGI_SWAP_CHAIN_COLOR_SPACE_SUPPORT_FLAG_PRESENT flag), then you can present an RGB buffer and it will automatically be converted to Ycbcr.
+		case DXGI_COLOR_SPACE_YCBCR_FULL_G22_NONE_P709_X601:
+			return Earendil::Graphics::ColorSpace::YCBCR;
+		case DXGI_COLOR_SPACE_RGB_FULL_G22_NONE_P2020:
+			return Earendil::Graphics::ColorSpace::SRGB_REC_2020;
+		// ST.2084 PQ
+		case DXGI_COLOR_SPACE_RGB_FULL_G2084_NONE_P2020:
+
+		// The _STUDIO_ (instead of _FULL_) variants are for video content. Value range is usually [16 ; 235].
+		// Values outside of that range are considered super black and super white. Not needed here.
+		default:
+
 		}
 	}
 }
