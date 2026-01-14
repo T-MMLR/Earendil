@@ -14,6 +14,8 @@ See : https://github.com/n-c0d3r/NRE
 See : https://harrylovescode.gitbooks.io/vulkan-api/content/chap04/chap04-windows.html (cool tutorial about creating windows in win32 and X server for Linux)
 See : https://github.com/GPUOpen-LibrariesAndSDKs/FidelityFX-SDK/tree/main
 See : https://therealmjp.github.io/posts/ten-years-of-d3d12/
+See : https://github.com/NVIDIA-RTX/NRI
+
 Ideas for math library :
 - Swizzle (with OpenGL style 0 swizzle)
 - Builder pattern for transform matrices .translate(<...>).rotate(<...>)
@@ -24,6 +26,8 @@ GAL equivalent on Godot :
 - 4.0 : [RenderingServer](https://docs.godotengine.org/en/stable/classes/class_renderingserver.html)
 
 See : https://github.com/FlaxEngine/FlaxEngine/blob/master/Source/Engine/GraphicsDevice/DirectX/DX12/GPUDeviceDX12.cpp
+
+Integrate Khronos KTX texture format : https://github.com/KhronosGroup/KTX-Software
 
 Shader compiler architecture :
 - Each shader compiler is identified by a name, a platform support list, a graphics API, maybe a shader model

@@ -193,9 +193,12 @@ HDR was coined in opposition to SDR (*S*tandard *D*ynamic *R*ange), which was re
 
 It corresponds to the characteristic of a cathode ray tube (CRT) display :
 - SDR relies on the classic gamma curve for its electro-optical transfer function (EOTF)
-- The maximum luminance is 100 cd/m²  = 100 nits
+- The maximum luminance is 100 cd/m² = 100 nits
 - The minimum luminance (black level) is 0.1 cd/m² = 0.1 nits
 - The color gamut used is Rec.709/sRGB
+
+*Luminance* is expressed in candelas per square meter (cd/m²) in the SI. It is a photometric (relative to the perceived brightness of the human eye) unit of the luminous intensity	per unit area in a solid angle. The corresponding radiometric (physically objective and independent of the human perception) is radiance (unit Watts per steradian per square meter).
+The *nit* is more commonly used when dealing with display maximum/peak brightness but is not part of the SI. 1 nit = 1 cd/m².
 
 CRT display use an electron gun to emit a collimated (made of parallel rays) beam of electrons to hit a narrow spot on the phosphorescent screen.
 Electrons hitting the screen generate light thanks to the phosphor coating of the glass screen.
@@ -214,12 +217,20 @@ SDR provides 6 stops of Dynamic Range, whereas the human vision system can perce
 
 HDR10 and HDR10+ are open HDR content standards (created by Samsung, 20th Century Fox and Panasonic).
 They define that data can be represented and transmitted using 10 bits per channel (even up to 16 bits for HDR10+).
-HDR10 has a peak brightness of 1000 nits whereas HDR10+ is 4000 nits.
+HDR10 usually has a peak brightness of 1000 nits (the maximum theoretical limit is 10000 nits) whereas HDR10+ is 4000 nits.
+HDR10 is not backwards compatible with SDR signal, the encoding transmitted from the GPU to the monitor (through HDMI2.0 or newer, DisplayPort 1.4 or newer, USB-C with DisplayPort mode) differs.
+| HDMI Version           | HDR10 Support | Max Bandwidth | Typical Use                |
+|------------------------|---------------|----------------|-----------------------------|
+| HDMI 1.4               | ❌ No         | 10.2 Gbps      | 1080p, early 4K (no HDR)    |
+| HDMI 2.0 / 2.0a / 2.0b | ✔ Yes        | 18 Gbps        | 4K HDR10 at 60 Hz           |
+| HDMI 2.1               | ✔ Yes        | 48 Gbps        | 4K120, 8K, VRR, advanced HDR |
 
-HDR10 is the basic HDR format for UHD HDR content. It uses static metadata, meaning the same tonemapping transfer functions will be used for the entire runtime of your content.
 
-HDR10+ relies on dynamic metadata, allowing the tonemapping settings to change per frame.
-The EOTF is PQ.
+
+HDR10 is the basic HDR format for UHD HDR content. It uses *static* metadata, meaning the same tonemapping transfer functions will be used for the entire runtime of your content.
+HDR10's EOTF is Rec.2084, commonly called PQ (*P*erceptual *Q*uantizer). The color primaries are Rec.2020. The more recent HDR standard Rec.2100 still uses the same Rec.2020 primaries.
+
+HDR10+ relies on *dynamic* metadata, allowing the tonemapping settings to change per frame.
 
 DolbyVision is a proprietary HDR format and standard, widely adopted. It supports up to 12 bits per channel 8K and 10000 nits max brightness with dynamic metadata. The encoding differs from HDR10. It uses the PQ EOTF.
 Everything is proprietary, you need a licence to build an app that supports DolbyVision. Most streaming services' apps support DolbyVision.
@@ -441,9 +452,6 @@ LCD displays with quantum dots can display wide color gamuts.
 
 OLED monitors allow each pixel to individually control its brightness, which is good for HDR and provides excellent black levels. Peak brightness is in the 600 nits.
 
-
-TODO : disambiguate cd/m² and nits
-
 https://blog.telestream.com/2022/11/transfer-functions-and-their-functions-in-high-dynamic-range-workflow/
 https://en.wikipedia.org/wiki/Transfer_functions_in_imaging
 https://pro.sony/ue_US/technology/s-log
@@ -464,4 +472,8 @@ https://blogs.nvidia.com/blog/rtx-video-hdr-remix-studio-driver/
 
 https://learn.microsoft.com/en-us/windows/win32/direct3darticles/high-dynamic-range#handling-dynamic-display-capabilities
 
-https://developer.download.nvidia.com/assets/gameworks/downloads/secure/GDC18_Slides/HDR_GDC2018.pdf?__token__=exp=1768348074~hmac=91483f1dd2e62dee72da323dd2c1c965da7854e1f087e30a0c4c50099052031a
+https://developer.nvidia.com/hdr-gdc-2018
+
+http://asawicki.info/news_1703_programming_hdr_monitor_support_in_direct3d
+
+FreeSync and FreeSync HDR support : https://asawicki.info/news_1704_programming_freesync_2_support_in_direct3d.html
