@@ -193,9 +193,12 @@ HDR was coined in opposition to SDR (*S*tandard *D*ynamic *R*ange), which was re
 
 It corresponds to the characteristic of a cathode ray tube (CRT) display :
 - SDR relies on the classic gamma curve for its electro-optical transfer function (EOTF)
-- The maximum luminance is 100 cd/m²  = 100 nits
+- The maximum luminance is 100 cd/m² = 100 nits
 - The minimum luminance (black level) is 0.1 cd/m² = 0.1 nits
 - The color gamut used is Rec.709/sRGB
+
+*Luminance* is expressed in candelas per square meter (cd/m²) in the SI. It is a photometric (relative to the perceived brightness of the human eye) unit of the luminous intensity	per unit area in a solid angle. The corresponding radiometric (physically objective and independent of the human perception) is radiance (unit Watts per steradian per square meter).
+The *nit* is more commonly used when dealing with display maximum/peak brightness but is not part of the SI. 1 nit = 1 cd/m².
 
 CRT display use an electron gun to emit a collimated (made of parallel rays) beam of electrons to hit a narrow spot on the phosphorescent screen.
 Electrons hitting the screen generate light thanks to the phosphor coating of the glass screen.
@@ -212,18 +215,39 @@ SDR provides 6 stops of Dynamic Range, whereas the human vision system can perce
 
 ## HDR10 vs HDR10+ vs DolbyVision vs FreesyncHDR vs RTX HDR
 
+Rec.2100 is an international HDR television standard created in 2016 :
+- It uses a wide color gamut color space, the same as Rec.2020
+- It defines two HDR two transfer functions : PQ (*P*erceptual *Q*uantizer, also called ST.2084) and HLG (*H*ybrid *L*og *G*amma). They are described by their OETF, OOTF and EOTF.
+- HLG is backwards compatible (matches) with the traditional SDR gamma function within the [0 ; 1] range, but avoids clipping for higher intensity values.
+- PQ is not backwards compatible with SDR.
+- It defines a set of supported 16:9 resolutions, up to 8K UHD (7680x4320).
+- It defines a set of supported frale rates.
+- 10 or 12 bits per channel.
+- Wire signals in RGB, Ycbcr and Ictcp.
+
+While Rec.2100 is a recent, theoretical standard, several practical implementation exist : HDR10, HDR10+, DolbyVision, FreeSync HDR and G-Sync HDR.
+They can implement a subset of the Rec.2100 norm.
+
 HDR10 and HDR10+ are open HDR content standards (created by Samsung, 20th Century Fox and Panasonic).
 They define that data can be represented and transmitted using 10 bits per channel (even up to 16 bits for HDR10+).
-HDR10 has a peak brightness of 1000 nits whereas HDR10+ is 4000 nits.
+HDR10 usually has a peak brightness of 1000 nits (the maximum theoretical limit is 10000 nits) whereas HDR10+ typically supports a peak luminance of 4000 nits.
+HDR10 is not backwards compatible with SDR signal, the encoding transmitted from the GPU to the monitor (through HDMI2.0 or newer, DisplayPort 1.4 or newer, USB-C with DisplayPort mode) differs.
+| HDMI Version           | HDR10 Support | Max Bandwidth | Typical Use                |
+|------------------------|---------------|----------------|-----------------------------|
+| HDMI 1.4               | ❌ No         | 10.2 Gbps      | 1080p, early 4K (no HDR)    |
+| HDMI 2.0 / 2.0a / 2.0b | ✔ Yes        | 18 Gbps        | 4K HDR10 at 60 Hz           |
+| HDMI 2.1               | ✔ Yes        | 48 Gbps        | 4K120, 8K, VRR, advanced HDR |
 
-HDR10 is the basic HDR format for UHD HDR content. It uses static metadata, meaning the same tonemapping transfer functions will be used for the entire runtime of your content.
 
-HDR10+ relies on dynamic metadata, allowing the tonemapping settings to change per frame.
-The EOTF is PQ.
 
-DolbyVision is a proprietary HDR format and standard, widely adopted. It supports up to 12 bits per channel 8K and 10000 nits max brightness with dynamic metadata. The encoding differs from HDR10. It uses the PQ EOTF.
+HDR10 is the basic HDR format for UHD HDR content. It uses *static* metadata, meaning the same tonemapping transfer functions will be used for the entire runtime of your content.
+HDR10's EOTF is ST.2084/PQ (*P*erceptual *Q*uantizer). As said before, the signal is not backwards compatible with SDR signals, as opposed to HLG. The color primaries are Rec.2020.
+
+HDR10+ relies on *dynamic* metadata, allowing the tonemapping settings to change per frameor per scene.
+
+DolbyVision is a proprietary HDR format and standard, widely adopted. It supports up to 12 bits per channel 8K and 10000 nits max brightness with dynamic metadata. The encoding differs from HDR10, but it also uses the ST.2080/PQ EOTF with the Rec.2020 color space.
 Everything is proprietary, you need a licence to build an app that supports DolbyVision. Most streaming services' apps support DolbyVision.
-It must be supported by the container file format at the monitor hardware (certified by Dolby). When available, Windows uses DolbyVision as its preferred HDR mode.
+It must be supported by the container file format and the monitor hardware (certified by Dolby). When available, Windows uses DolbyVision as its preferred HDR mode. It is the premium option.
 
 FreeSync HDR is just an AMD certification for monitors it ensures that the display hardware supports :
 - Low latency in HDR-enabled mode
@@ -441,8 +465,22 @@ LCD displays with quantum dots can display wide color gamuts.
 
 OLED monitors allow each pixel to individually control its brightness, which is good for HDR and provides excellent black levels. Peak brightness is in the 600 nits.
 
+## Unreal Engine
 
-TODO : disambiguate cd/m² and nits
+See [this](https://dev.epicgames.com/documentation/en-us/unreal-engine/high-dynamic-range-display-output-in-unreal-engine) Epic Games documentation.
+
+Unreal Engine uses the ACES Viewing Transform.
+
+Several CVar control HDR support :
+- `r.AllowHDR` (0/1, default = 0), to enable HDR support. Can't be changed at runtime, only used at init time when creating SwapChain (set in DefaultEngine.ini)
+- `r.HDR.EnableHDROutput` (0/1, default = 0), to enable HDR at runtime. Requires `r.AllowHDR` to be enabled. When toggling at runtime, the SwapChain is recreated with the appropriate HDR requested support.
+- The `-hdr` and `-nodhr` command line arguments override `r.AllowHDR`
+- `r.HDR.Display.ColorGamut` sets the color gamut of the display. Don't override, it is set automatically by HDRConfigureCVars using FPlatformMisc::ChooseHDRDeviceAndColorGamut. For instance, in editor sRGB (D65) is used, while Rec.2020 (D65) is chosen for packaged games.
+- `r.HDR.Display.OutputDevice` specifies the format of the output encoding (SDR, Dolby, HDR10...). It is also set from the same function.
+
+In C++, use HDRHelper.h IsHDREnabled() to check everything.
+
+HDR is only supported in fullscreen exclusive mode (use the `fullscreen` command or ALT+ENTER). Borderless of windowed is not supported.
 
 https://blog.telestream.com/2022/11/transfer-functions-and-their-functions-in-high-dynamic-range-workflow/
 https://en.wikipedia.org/wiki/Transfer_functions_in_imaging
@@ -464,4 +502,8 @@ https://blogs.nvidia.com/blog/rtx-video-hdr-remix-studio-driver/
 
 https://learn.microsoft.com/en-us/windows/win32/direct3darticles/high-dynamic-range#handling-dynamic-display-capabilities
 
-https://developer.download.nvidia.com/assets/gameworks/downloads/secure/GDC18_Slides/HDR_GDC2018.pdf?__token__=exp=1768348074~hmac=91483f1dd2e62dee72da323dd2c1c965da7854e1f087e30a0c4c50099052031a
+https://developer.nvidia.com/hdr-gdc-2018
+
+http://asawicki.info/news_1703_programming_hdr_monitor_support_in_direct3d
+
+FreeSync and FreeSync HDR support : https://asawicki.info/news_1704_programming_freesync_2_support_in_direct3d.html
