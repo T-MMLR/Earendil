@@ -8,6 +8,8 @@ if(${EARENDIL_PLATFORM_WINDOWS})
    add_executable(TestApp WIN32 "src/ApplicationEntryPoint_Windows.cpp")
 elseif(${EARENDIL_PLATFORM_LINUX})
    add_executable(TestApp "src/ApplicationEntryPoint_Linux.cpp")
+   # target_link_libraries appends and doesn't replace
+   target_link_libraries(TestApp WindowsApp.lib)
 endif(${EARENDIL_PLATFORM_WINDOWS})
 
 add_dependencies(TestApp Earendil)

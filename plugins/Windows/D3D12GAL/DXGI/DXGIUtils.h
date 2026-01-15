@@ -11,6 +11,8 @@
 
 #include "DXGIVersion.h" // DXGI_SWAP_CHAIN_DESC
 
+#include <optional> // std::optional, std::nullopt
+
 namespace Earendil::D3D12GAL
 {
 	// Utility functions
@@ -66,7 +68,7 @@ namespace Earendil::D3D12GAL
 		}
 	}
 
-	[[nodiscard]] constexpr Earendil::Graphics::ColorSpace DXGI_COLOR_SPACE_TYPEToColorSpace(DXGI_COLOR_SPACE_TYPE ColorSpaceType)
+	[[nodiscard]] constexpr std::optional<Earendil::Graphics::ColorSpace> DXGI_COLOR_SPACE_TYPEToColorSpace(DXGI_COLOR_SPACE_TYPE ColorSpaceType)
 	{
 		switch (ColorSpaceType)
 		{
@@ -84,11 +86,11 @@ namespace Earendil::D3D12GAL
 			return Earendil::Graphics::ColorSpace::SRGB_REC_2020;
 		// ST.2084 PQ
 		case DXGI_COLOR_SPACE_RGB_FULL_G2084_NONE_P2020:
-
+			return Earendil::Graphics::ColorSpace::HDR10_REC_2020;
 		// The _STUDIO_ (instead of _FULL_) variants are for video content. Value range is usually [16 ; 235].
 		// Values outside of that range are considered super black and super white. Not needed here.
 		default:
-
+			return std::nullopt;
 		}
 	}
 }

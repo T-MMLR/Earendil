@@ -193,6 +193,7 @@ std::vector<DisplayMode> DXGIOutputDevice::GetSupportedDisplayModes(ResourceForm
 	DXGI_MODE_DESC* mode_desc{ nullptr };
 	if (SUCCEEDED(Output->GetDisplayModeList(dxgi_format.ValidValue(), modes_query_flags, &num_modes, mode_desc)))
 	{
+		ASSERT_N_EQUAL(mode_desc, nullptr);
 		std::vector<DisplayMode> display_modes(num_modes);
 		for (UINT i{ 0 }; i < num_modes; ++i)
 		{
@@ -216,10 +217,11 @@ Earendil::Result<DisplayMode, std::string> DXGIOutputDevice::GetMatchingSupporte
 	// return Earendil::Result<Earendil::Graphics::DisplayMode, std::string>();
 }
 
-Earendil::Graphics::ColorSpace Earendil::D3D12GAL::DXGIOutputDevice::GetDisplayColorSpace() const
+ColorSpace Earendil::D3D12GAL::DXGIOutputDevice::GetDisplayColorSpace() const
 {
 	ASSERT_N_EQUAL(Output, nullptr);
 
+	// Preferred way : IDXGIOutput6::GetDesc1
 #if DXGI_MAX_VERSION >= 6
 	::ComPtr<IDXGIOutput6> output_6{ nullptr };
 	if (SUCCEEDED(Output->QueryInterface(IID_PPV_ARGS(output_6.GetAddressOf()))))
@@ -227,13 +229,24 @@ Earendil::Graphics::ColorSpace Earendil::D3D12GAL::DXGIOutputDevice::GetDisplayC
 		DXGI_OUTPUT_DESC1 desc_1{};
 		if (FAILED(output_6->GetDesc1(&desc_1)))
 		{
-
+			LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "Could not get IDXGIOutput6's desc on output {} : '{}'.", GetName(), Earendil::Windows::GetLastErrorCodeString());
+			return {};
 		}
-		return DXGIColorSpaceToColorSpace(desc_1.ColorSpace);
+		std::optional<ColorSpace> color_space{ DXGI_COLOR_SPACE_TYPEToColorSpace(desc_1.ColorSpace) };
+		if (color_space.has_value())
+		{
+			return color_space.value();
+		}
+		else
+		{
+			LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "Could not get supported ColorSpace of output device {}.", GetName());
+			return {};
+		}
 	}
-#else
-
 #endif
+
+
+	return ColorSpace::SRGB;
 }
 
 bool DXGIOutputDevice::IsCurrentlyActive() const
@@ -330,7 +343,7 @@ void DXGIOutputDevice::WaitForVBlank() const
 	// TODO : in the future, use https://learn.microsoft.com/en-us/windows/win32/directcomp/compositor-clock/compositor-clock
 	if (FAILED(Output->WaitForVBlank()))
 	{
-		// TODO : log error from GetLastError
+		LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "Could not wait for vblank on output {} : '{}'.", GetName(), Earendil::Windows::GetLastErrorCodeString());
 	}
 }
 

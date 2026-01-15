@@ -74,12 +74,13 @@ namespace Earendil::Graphics
 		 */
 		SRGB_REC_2020,
 		/**
-		 * HDR10/Rec.2100
+		 * HDR10
+		 * Rec.2020 primaries.
 		 * High dynamic range.
 		 * 
 		 * ST.2084 PQ + HLG.
 		 */
-		HDR10_REC_2100,
+		HDR10_REC_2020,
 		/**
 		 * @brief An RGB color space with wide gamut support. It covers 53.6% of the CIE 1931 chromaticity diagram.
 		 * 

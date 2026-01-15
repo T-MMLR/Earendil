@@ -216,13 +216,14 @@ SDR provides 6 stops of Dynamic Range, whereas the human vision system can perce
 ## HDR10 vs HDR10+ vs DolbyVision vs FreesyncHDR vs RTX HDR
 
 Rec.2100 is an international HDR television standard created in 2016 :
-- It uses a wide color gamut color space, the same as Rec.2020
+- It uses a wide color gamut color space, *the same primaries as Rec.2020*
+- D65 white point
 - It defines two HDR two transfer functions : PQ (*P*erceptual *Q*uantizer, also called ST.2084) and HLG (*H*ybrid *L*og *G*amma). They are described by their OETF, OOTF and EOTF.
 - HLG is backwards compatible (matches) with the traditional SDR gamma function within the [0 ; 1] range, but avoids clipping for higher intensity values.
 - PQ is not backwards compatible with SDR.
 - It defines a set of supported 16:9 resolutions, up to 8K UHD (7680x4320).
 - It defines a set of supported frale rates.
-- 10 or 12 bits per channel.
+- 10 (mandatory) or 12 (optional) bits per channel.
 - Wire signals in RGB, Ycbcr and Ictcp.
 
 While Rec.2100 is a recent, theoretical standard, several practical implementation exist : HDR10, HDR10+, DolbyVision, FreeSync HDR and G-Sync HDR.

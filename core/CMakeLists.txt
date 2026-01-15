@@ -47,7 +47,7 @@ endif(CMAKE_BUILD_TYPE STREQUAL "Debug")
 configure_file("${CMAKE_CURRENT_SOURCE_DIR}/GeneratedPlatformDefines.h.in" "${CMAKE_CURRENT_SOURCE_DIR}/include/common/GeneratedPlatformDefines.h" @ONLY)
 
 add_library(Earendil SHARED 
-    $<$<PLATFORM_ID:Windows>:platform_specific/Windows/src/plugin/PluginManager_Windows.cpp platform_specific/Windows/src/app/Application_Windows.cpp platform_specific/Windows/src/common/Utils_Windows.cpp>
+    $<$<PLATFORM_ID:Windows>:platform_specific/Windows/src/plugin/PluginManager_Windows.cpp platform_specific/Windows/src/app/Application_Windows.cpp platform_specific/Windows/src/common/Utils_Windows.cpp platform_specific/Windows/src/graphics/Color_Windows.cpp>
     $<$<PLATFORM_ID:Linux>:platform_specific/Linux/src/plugin/PluginManager_Linux.cpp platform_specific/Linux/src/app/Application_Linux.cpp> 
     
     "include/plugin/CommonPlugin.h"

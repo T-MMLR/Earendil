@@ -92,6 +92,6 @@ See [ColorPicker docs](https://dev.epicgames.com/documentation/en-us/unreal-engi
 
 ### Unity
 
-The `[ColorUsageAttribute(true,true)]` attribute can be added to a `UnityEngine.Color` field. The first parameter enables HDR color picker.
+The `[ColorUsageAttribute(true,true)]` attribute can be added to a `UnityEngine.Color` field. The first parameter enables HDR color picker, the second one enables alpha in the color picker.
 
 See [HDR color picker docs](https://docs.unity3d.com/6000.3/Documentation/Manual/hdr-color-picker-reference.html).

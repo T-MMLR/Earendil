@@ -1,6 +1,8 @@
 #include <app/CommandLine.h> // CommandLine
 #include <app/Application_Windows.h> // WindowsApplication
 
+#include <graphics/Color_Windows.h>
+
 // Windows-specific headers and defines
 #ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN
@@ -15,6 +17,8 @@ extern "C" { _declspec(dllexport) extern const char *D3D12SDKPath = ".\\D3D12\\"
 
 _Use_decl_annotations_ int WinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE hPrevInstance, _In_ LPSTR lpCmdLine, _In_ int nShowCmd)
 {
+	Earendil::Windows::GetAdvancedColorInfo();
+
 	Earendil::App::WindowsApplication app{ Earendil::App::WindowsApplication::CreateWindowsApplications(hInstance) };
 
 	app.Run();
