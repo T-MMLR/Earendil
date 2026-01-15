@@ -443,9 +443,21 @@ In an application that needs to draw both SDR and HDR content (like UI elements 
 
 [winuser.h QueryDisplayConfig](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-querydisplayconfig) an [DISPLAYCONFIG_SDR_WHITE_LEVEL](https://learn.microsoft.com/en-us/windows/win32/api/wingdi/ns-wingdi-displayconfig_sdr_white_level) to access the display's current white level.
 
+RGB_FULL_G22_NONE_P709 is the default SDR sRGB Rec.709 gamma 2.2 color space. Usually, it uses R8G8B8A8_UNORM formats.
+RGB_FULL_G10_NONE_P709 is the default HDR color space.
+RGB_FULL_G2084_NONE_P2020 is not the default HDR color space. It is compatible with R8G8B8A8_UNORM and R10G10B10A2_UNORM (best, but forces a conversion to the OS'CCCS).
+
 #### IDXGISwapChain3
 
 [IDXGISwapChain3::CheckColorSpaceSupport](https://learn.microsoft.com/en-us/windows/win32/api/dxgi1_4/nf-dxgi1_4-idxgiswapchain3-checkcolorspacesupport) checks whether the current swapchain settings support being displayed to the specified color space. This can be useful to later call SetColorSpace1.
+
+#### IDXGISwapChain4
+
+[IDXGISwapChain4::SetHDRMetaData](https://learn.microsoft.com/en-us/windows/win32/api/dxgi1_5/nf-dxgi1_5-idxgiswapchain4-sethdrmetadata) is no longer recommended to call directly.
+
+It allows the app to set the HDR and WCG header matadata for HDR and HDR10+. Don't call it unless you know what you are doing. Only set the swapchain's color space and match your tonemapping to th edisplay's capabilities.
+
+See [this](https://learn.microsoft.com/en-us/windows/win32/direct3darticles/high-dynamic-range) for the more modern approach.
 
 #### Tonemapping
 
@@ -479,6 +491,8 @@ Several CVar control HDR support :
 - `r.HDR.Display.OutputDevice` specifies the format of the output encoding (SDR, Dolby, HDR10...). It is also set from the same function.
 
 In C++, use HDRHelper.h IsHDREnabled() to check everything.
+
+See FD3D12DynamicRHI::SetupDisplayHDRMetaData for the display HDR support testing (it uses IDXGIOutput6::GetDesc1 internally).
 
 HDR is only supported in fullscreen exclusive mode (use the `fullscreen` command or ALT+ENTER). Borderless of windowed is not supported.
 

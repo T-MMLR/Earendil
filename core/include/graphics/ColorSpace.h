@@ -80,6 +80,14 @@ namespace Earendil::Graphics
 		 * ST.2084 PQ + HLG.
 		 */
 		HDR10_REC_2100,
+		/**
+		 * @brief An RGB color space with wide gamut support. It covers 53.6% of the CIE 1931 chromaticity diagram.
+		 * 
+		 * The color primaries differ from sRGB/Rec.709, except for the blue one.
+		 * 
+		 * Color model : RGB
+		 */
+		DCI_P3,
 	};	
 
 	struct ColorSpaceProperties
