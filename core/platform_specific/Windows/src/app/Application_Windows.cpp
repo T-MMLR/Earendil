@@ -21,7 +21,7 @@ int Earendil::App::WindowsApplication::GetExitCode() const
     return ExitCode;
 }
 
-/* static */ LRESULT Earendil::App::WindowsApplication::WindowProcedure(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
+/* static */ LRESULT Earendil::App::WindowsApplication::WindowProcedure(::HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
     Earendil::App::WindowsApplication *app{ reinterpret_cast<Earendil::App::WindowsApplication*>(GetWindowLongPtr(hwnd, GWLP_USERDATA)) };
 

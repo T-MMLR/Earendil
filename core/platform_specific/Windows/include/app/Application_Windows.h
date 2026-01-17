@@ -44,13 +44,13 @@ namespace Earendil::App
 		static void DeclareDeviceRemovalSupport();
 
 	private:
-		static LRESULT CALLBACK WindowProcedure(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam);
+		static LRESULT CALLBACK WindowProcedure(::HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam);
 
 	private:
-		HINSTANCE CurrentApplicationHandle{ NULL };
+		::HINSTANCE CurrentApplicationHandle{ NULL };
 		int ExitCode{ EXIT_SUCCESS };
 		ApplicationLoop AppLoop;
-		HWND WindowHwnd{ NULL };
+		::HWND WindowHwnd{ NULL };
 
 		static inline const char *const WINDOWS_LOGGER{ "WindowsLog" };
 

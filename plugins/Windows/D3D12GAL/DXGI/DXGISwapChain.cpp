@@ -381,14 +381,14 @@ WindowHandle DXGISwapChain::GetAssociatedWindow() const
 		return nullptr;
 	}
 
-	HWND associated_hwnd{ nullptr };
+	::HWND associated_hwnd{ nullptr };
 	if (FAILED(swap_chain_1->GetHwnd(&associated_hwnd)))
 	{
 		LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "Could not get swapchain's associated window : '{}'.", Earendil::Windows::GetLastErrorCodeString());
 		return nullptr;
 	}
 
-	ASSERT_EQUAL(associated_hwnd, static_cast<HWND>(CurrentCreationSettings.Window));
+	ASSERT_EQUAL(associated_hwnd, static_cast<::HWND>(CurrentCreationSettings.Window));
 	return associated_hwnd;
 #endif
 
@@ -588,9 +588,9 @@ void Earendil::D3D12GAL::DXGISwapChain::SetScreenStateFullscreenWindowed()
 
 	if (monitor_width == 0 || monitor_height == 0)
 	{
-		HWND hwnd{ static_cast<HWND>(CurrentCreationSettings.Window) };
-		HMONITOR monitor{ MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST) };
-		MONITORINFO mi{ sizeof(mi) };
+		::HWND hwnd{ static_cast<::HWND>(CurrentCreationSettings.Window) };
+		::HMONITOR monitor{ MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST) };
+		::MONITORINFO mi{ sizeof(mi) };
 		GetMonitorInfo(monitor, &mi); // mi.rcMonitor
 
 		/*LONG_PTR style = GetWindowLongPtr(hwnd, GWL_STYLE);

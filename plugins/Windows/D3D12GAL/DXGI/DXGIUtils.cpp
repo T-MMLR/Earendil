@@ -28,7 +28,7 @@ namespace Earendil::D3D12GAL
 		desc.BufferUsage = DXGI_USAGE_RENDER_TARGET_OUTPUT;
 		desc.BufferCount = static_cast<UINT>(Settings.BufferSettings.BufferCount);
 		ASSERT(Window);
-		desc.OutputWindow = static_cast<HWND>(Window);
+		desc.OutputWindow = static_cast<::HWND>(Window);
 		// WINDOWED and FULLSCREEN modes use windowed for our implementation of D3D12 swap chains
 		desc.Windowed = Settings.ScreenState != ScreenMode::FULLSCREEN_EXCLUSIVE;
 		return desc;

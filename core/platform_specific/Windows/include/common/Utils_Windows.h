@@ -15,9 +15,49 @@
 #include <windows.h> // WCHAR
 
 #include <string> // std::string
+#include <cstdint> // std::uint32_t
 
 namespace Earendil::Windows
 {
+	struct WindowsVersionInfo
+	{
+	public:
+		std::uint32_t Major;
+		std::uint32_t Minor;
+		std::uint32_t SDKBuildNumber;
+	};
+
+	// See : https://www.gaijin.at/en/infos/windows-version-numbers
+	namespace Versions
+	{
+		constexpr WindowsVersionInfo WIN_95{ .Major = 4u, .Minor = 0u, .SDKBuildNumber = 950u };
+		constexpr WindowsVersionInfo WIN_98{ .Major = 4u, .Minor = 10u, .SDKBuildNumber = 1998u };
+		constexpr WindowsVersionInfo WIN_2000{ .Major = 5u, .Minor = 0u, .SDKBuildNumber = 2195u };
+		constexpr WindowsVersionInfo WIN_XP{ .Major = 5u, .Minor = 1u, .SDKBuildNumber = 2600u };
+		constexpr WindowsVersionInfo WIN_VISTA{ .Major = 6u, .Minor = 0u, .SDKBuildNumber = 6000u };
+		constexpr WindowsVersionInfo WIN_7{ .Major = 6u, .Minor = 1u, .SDKBuildNumber = 7600u };
+		constexpr WindowsVersionInfo WIN_8{ .Major = 6u, .Minor = 2u, .SDKBuildNumber = 9200u };
+		// Windows 10
+		constexpr WindowsVersionInfo WIN_10_1507{ .Major = 10u, .Minor = 0u, .SDKBuildNumber = 10240u };
+		constexpr WindowsVersionInfo WIN_10_1511{ .Major = 10u, .Minor = 0u, .SDKBuildNumber = 10586u };
+		constexpr WindowsVersionInfo WIN_10_1607{ .Major = 10u, .Minor = 0u, .SDKBuildNumber = 14393u };
+		constexpr WindowsVersionInfo WIN_10_1703{ .Major = 10u, .Minor = 0u, .SDKBuildNumber = 15063u };
+		constexpr WindowsVersionInfo WIN_10_1709{ .Major = 10u, .Minor = 0u, .SDKBuildNumber = 16299u };
+		constexpr WindowsVersionInfo WIN_10_1803{ .Major = 10u, .Minor = 0u, .SDKBuildNumber = 17134u };
+		constexpr WindowsVersionInfo WIN_10_1809{ .Major = 10u, .Minor = 0u, .SDKBuildNumber = 17763u };
+		constexpr WindowsVersionInfo WIN_10_1903{ .Major = 10u, .Minor = 0u, .SDKBuildNumber = 18362u };
+		constexpr WindowsVersionInfo WIN_10_1909{ .Major = 10u, .Minor = 0u, .SDKBuildNumber = 18363u };
+		constexpr WindowsVersionInfo WIN_10_2004{ .Major = 10u, .Minor = 0u, .SDKBuildNumber = 19041u };
+		constexpr WindowsVersionInfo WIN_10_20H2{ .Major = 10u, .Minor = 0u, .SDKBuildNumber = 19042u };
+		constexpr WindowsVersionInfo WIN_10_21H1{ .Major = 10u, .Minor = 0u, .SDKBuildNumber = 19043u };
+		constexpr WindowsVersionInfo WIN_10_21H2{ .Major = 10u, .Minor = 0u, .SDKBuildNumber = 19044u };
+		constexpr WindowsVersionInfo WIN_10_22H2{ .Major = 10u, .Minor = 0u, .SDKBuildNumber = 19045u };
+		// Windows 11
+		constexpr WindowsVersionInfo WIN_11_21H2{ .Major = 10u, .Minor = 0u, .SDKBuildNumber = 22000u };
+	}
+
+	[[nodiscard]] EARENDIL_API extern bool IsVersionGreaterOrEqual(WindowsVersionInfo Version);
+
 	[[nodiscard]] EARENDIL_API extern std::string WCharStrToString(const WCHAR *WStr);
 	[[nodiscard]] EARENDIL_API extern Earendil::EmptyResult<std::string> BindStdHandlesToConsole();
 	[[nodiscard]] EARENDIL_API extern std::string GetErrorCodeString(DWORD ErrorID);

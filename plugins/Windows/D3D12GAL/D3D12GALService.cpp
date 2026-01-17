@@ -501,7 +501,7 @@ std::shared_ptr<Earendil::Graphics::ISwapChain> Earendil::D3D12GAL::D3D12GALServ
 
 
 		// TODO : move to swapchain wrapper constructor
-		if (FAILED(Factory->MakeWindowAssociation(static_cast<HWND>(Settings.Window), 0)))
+		if (FAILED(Factory->MakeWindowAssociation(static_cast<::HWND>(Settings.Window), 0)))
 		{
 			LOG_ERROR_BREAK(::D3D12GAL::D3D12GAL_LOGGER, "Could not associate DXGI factory with window : '{}'.", Earendil::Windows::GetLastErrorCodeString());
 		}
@@ -540,7 +540,7 @@ std::shared_ptr<Earendil::Graphics::ISwapChain> Earendil::D3D12GAL::D3D12GALServ
 	}
 
 	// TODO : move to swapchain wrapper constructor
-	if (FAILED(Factory->MakeWindowAssociation(static_cast<HWND>(Settings.Window), 0)))
+	if (FAILED(Factory->MakeWindowAssociation(static_cast<::HWND>(Settings.Window), 0)))
 	{
 		LOG_ERROR_BREAK(::D3D12GAL::D3D12GAL_LOGGER, "Could not associate DXGI factory with window : '{}'.", Earendil::Windows::GetLastErrorCodeString());
 	}

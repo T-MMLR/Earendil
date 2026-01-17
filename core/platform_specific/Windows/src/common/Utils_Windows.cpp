@@ -1,6 +1,46 @@
 #include <common/Utils_Windows.h>
 
-EARENDIL_API std::string Earendil::Windows::WCharStrToString(const WCHAR *WStr)
+#include <common/Asserts.h> // ASSERT_N_EQUAL
+
+using RtlGetVersionPtr = LONG(*)(PRTL_OSVERSIONINFOW);
+
+
+bool Earendil::Windows::IsVersionGreaterOrEqual(Earendil::Windows::WindowsVersionInfo Version)
+{
+    // GetVersion and GetVersionEx have been deprecated in Windows 8
+    // VerifyVersionInfo (A/W) has been deprecated in Windows 10, along with macros like IsWindowsBuildOrGreater() from VersionHelpers.h
+    // To reliably get OS version info, without an app manifest, RtlGetVersion should be used. It is the kernel equivalent of GetVersionEx.
+    // https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/wdm/nf-wdm-rtlgetversion?redirectedfrom=MSDN
+
+    // See : https://learn.microsoft.com/en-us/windows/win32/sysinfo/targeting-your-application-at-windows-8-1
+    
+    // User mode face of the kernel
+    ::HMODULE kernel_module{ ::GetModuleHandleW(L"ntdll.dll") };
+    ASSERT_N_EQUAL(kernel_module, nullptr);
+
+    const ::FARPROC func{ ::GetProcAddress(kernel_module, "RtlGetVersion") };
+    if (!func)
+    {
+        // TODO : log error
+        return false;
+    }
+
+	RTL_OSVERSIONINFOW version_info{ 0 };
+    version_info.dwOSVersionInfoSize = sizeof(version_info);
+
+    // 0 == STATUS_SUCCESS
+    if (((RtlGetVersionPtr)(func))(&version_info) != 0)
+    {
+        return false;
+    }
+
+	return (version_info.dwMajorVersion > Version.Major) ||
+		(version_info.dwMajorVersion == Version.Major && version_info.dwBuildNumber >= 17134);
+}
+
+
+
+std::string Earendil::Windows::WCharStrToString(const WCHAR *WStr)
 {
 	if (WStr)
 	{
@@ -22,7 +62,7 @@ EARENDIL_API std::string Earendil::Windows::WCharStrToString(const WCHAR *WStr)
 }
 
 // https://gist.github.com/kingseva/a918ec66079a9475f19642ec31276a21
-EARENDIL_API Earendil::EmptyResult<std::string> Earendil::Windows::BindStdHandlesToConsole()
+Earendil::EmptyResult<std::string> Earendil::Windows::BindStdHandlesToConsole()
 {
     errno_t error;
     FILE *ignored = 0;
@@ -100,7 +140,7 @@ EARENDIL_API Earendil::EmptyResult<std::string> Earendil::Windows::BindStdHandle
     return Earendil::EmptyResult<std::string>();
 }
 
-EARENDIL_API std::string Earendil::Windows::GetErrorCodeString(DWORD ErrorID)
+std::string Earendil::Windows::GetErrorCodeString(DWORD ErrorID)
 {
     if (ErrorID == static_cast<DWORD>(0))
     {
@@ -119,7 +159,7 @@ EARENDIL_API std::string Earendil::Windows::GetErrorCodeString(DWORD ErrorID)
     return message;
 }
 
-EARENDIL_API std::string Earendil::Windows::GetLastErrorCodeString()
+std::string Earendil::Windows::GetLastErrorCodeString()
 {
     return GetErrorCodeString(::GetLastError());
 }

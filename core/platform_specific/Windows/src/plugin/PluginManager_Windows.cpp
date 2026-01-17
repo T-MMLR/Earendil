@@ -32,7 +32,7 @@ namespace Earendil::Plugin
 	{
 		if (LibraryHandle)
 		{
-			if (const FARPROC ProcAddress = ::GetProcAddress(static_cast<HMODULE>(LibraryHandle), SymbolName.data()))
+			if (const ::FARPROC ProcAddress = ::GetProcAddress(static_cast<HMODULE>(LibraryHandle), SymbolName.data()))
 			{
 				return Valid<Plugin::LibrarySymbolHandle>(ProcAddress);
 			}
