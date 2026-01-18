@@ -16,6 +16,12 @@
 
 namespace Earendil::Graphics
 {
+	struct GraphicsOutputColorInfo
+	{
+	public:
+
+	};
+
 	class EARENDIL_API IGraphicsOutputDevice
 	{
 	public:

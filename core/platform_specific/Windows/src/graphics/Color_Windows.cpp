@@ -1,6 +1,7 @@
 #include <graphics/Color_Windows.h>
 
 #include <common/Asserts.h> // ASSERT_N_EQUAL
+#include <common/Utils_Windows.h> // WCharStrToString
 
 #include <winrt/Windows.Foundation.h>
 #include <winrt/Windows.Foundation.Collections.h>
@@ -8,7 +9,7 @@
 #include <winrt/Windows.Graphics.DirectX.h>
 #include <windows.devices.display.core.interop.h>
 #include <wrl.h> // ComPtr
-#include <winuser.h> // GetDisplayConfigBufferSizes
+#include <winuser.h> // GetDisplayConfigBufferSizes, QueryDisplayConfig, DisplayConfigGetDeviceInfo, GetMonitorInfoW
 
 #include <Windows.Graphics.Display.Interop.h> // IDisplayInformationStaticsInterop
 #include <winrt/Windows.Graphics.Display.h>
@@ -74,11 +75,28 @@ DisplayInformation Earendil::Windows::GetDisplayInformation(::HMONITOR monitor)
 	return display_info;
 }
 
-static void Test()
+void Earendil::Windows::GetDisplayInformation2(::HMONITOR Monitor)
+{
+	ASSERT_N_EQUAL(Monitor, nullptr);
+
+	::MONITORINFOEXW mi{};
+	mi.cbSize = sizeof(mi);
+
+	if (::GetMonitorInfoW(Monitor, &mi)) {
+		// ::MONITORINFOEXW::szDevice matches DXGI_OUTPUT_DESC1::DeviceName
+		// mi.szDevice contains display name, like "\\.\DISPLAY1"
+		std::string monitor_name{ Earendil::Windows::WCharStrToString(mi.szDevice) };
+		return Earendil::Windows::GetDisplayInformation2(monitor_name);
+	}
+	// TODO : log error could not get monitor info
+	return;
+}
+
+void Earendil::Windows::GetDisplayInformation2(const std::string& DisplayName)
 {
 	::LONG result{ 0 };
-	std::vector<DISPLAYCONFIG_PATH_INFO> paths{};
-	std::vector<DISPLAYCONFIG_MODE_INFO> modes{};
+	std::vector<::DISPLAYCONFIG_PATH_INFO> paths{};
+	std::vector<::DISPLAYCONFIG_MODE_INFO> modes{};
 
 	// Between the call to GetDisplayConfigBufferSizes and QueryDisplayConfig, the display topology (and num_paths or num_modes) could change.
 	// Calling in a loop ensures that the results are coherent.
@@ -98,22 +116,77 @@ static void Test()
 		// QDC_INCLUDE_HMD : include HMD in the active paths (only for QDC_ONLY_ACTIVE_PATHS)
 		// QDC_VIRTUAL_REFRESH_RATE_AWARE : Windows 11+, support for virtual refresh rate, makes the application see the virtual refresh rate instead of the monintor EDID information (VRR/FreeSync/G-Sync, Dynamic Refresh Rate power modes)
 		// See documentation : https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-querydisplayconfig
-		
+
 		const ::UINT32 flags{ QDC_ONLY_ACTIVE_PATHS };
-		result = GetDisplayConfigBufferSizes(flags, &num_paths, &num_modes);
+		result = ::GetDisplayConfigBufferSizes(flags, &num_paths, &num_modes);
 		if (result == ERROR_SUCCESS) {
 			paths.resize(num_paths);
 			modes.resize(num_modes);
-			result = QueryDisplayConfig(flags, &num_paths, paths.data(), &num_modes, modes.data(), nullptr);
+			result = ::QueryDisplayConfig(flags, &num_paths, paths.data(), &num_modes, modes.data(), nullptr);
 		}
-	}
-	while (result == ERROR_INSUFFICIENT_BUFFER);
+	} while (result == ERROR_INSUFFICIENT_BUFFER);
 
 	if (result != ERROR_SUCCESS)
 	{
 		return;
 	}
 
+	// https://github.com/Aleksoid1978/VideoRenderer/blob/master/Source/DisplayConfig.cpp
+	// https://github.com/Codectory/AutoActions/blob/main/Source/HDRController/HDRController/HDRController.cpp
+
+	for (const ::DISPLAYCONFIG_PATH_INFO& path : paths)
+	{
+		// Windows logical desktop display path (like \\.\DISPLAY1)
+		// The output image from the GPU (often called graphics adapter)
+		::DISPLAYCONFIG_SOURCE_DEVICE_NAME source = {
+			.header = { DISPLAYCONFIG_DEVICE_INFO_GET_SOURCE_NAME, sizeof(source), path.sourceInfo.adapterId, path.sourceInfo.id },
+			.viewGdiDeviceName = {},
+		};
+
+		// Hardware physical monitor info
+		// Connected to the computer using cables (HDMI, DisplayPort, USB-C) or remote desktop
+		::DISPLAYCONFIG_TARGET_DEVICE_NAME target = {
+			.header = { DISPLAYCONFIG_DEVICE_INFO_GET_TARGET_NAME, sizeof(target), path.targetInfo.adapterId, path.targetInfo.id },
+		};
+
+		// The source display gets routed to one or several targets (physical output).
+		// The paths encode that routing information.
+		// One source -> multiple targets = duplication/mirroring
+
+		if (::DisplayConfigGetDeviceInfo(&source.header) != ERROR_SUCCESS)
+		{
+			continue;
+		}
+
+		if (::DisplayConfigGetDeviceInfo(&target.header) != ERROR_SUCCESS)
+		{
+			continue;
+		}
+
+		// std::wstring a(source.viewGdiDeviceName);
+		std::string target_display_name{ Earendil::Windows::WCharStrToString(target.monitorDevicePath) };
+		// Alternatively use a string comparison function like _wcsicmp and check if != 0
+		if (DisplayName != target_display_name)
+		{
+			continue;
+		}
+		
+		// Display found
+		DISPLAYCONFIG_GET_ADVANCED_COLOR_INFO acInfo = {};
+		acInfo.header.type = DISPLAYCONFIG_DEVICE_INFO_GET_ADVANCED_COLOR_INFO;
+		acInfo.header.size = sizeof(acInfo);
+		acInfo.header.adapterId = path.targetInfo.adapterId;
+		acInfo.header.id = path.targetInfo.id;
+
+		if (DisplayConfigGetDeviceInfo(&acInfo.header) == ERROR_SUCCESS)
+		{
+			bool hdr_supported = acInfo.advancedColorSupported;
+			bool hdr_enabled = acInfo.advancedColorEnabled;
+			bool wide_gamut = acInfo.wideColorEnforced;
+		}
+
+		return;
+	}
 }
 
 /*

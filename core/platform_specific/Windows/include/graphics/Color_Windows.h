@@ -15,11 +15,16 @@
 
 #include <windows.h> // HWND, HMONITOR
 
+#include <string> // std::string
+
 namespace Earendil::Windows
 {
 	// WinRT querying of DisplayInformation (not through CoreWindow/UWP)
-	[[nodiscard]] extern EARENDIL_API winrt::Windows::Graphics::Display::DisplayInformation GetDisplayInformation(::HWND window);
-	[[nodiscard]] extern EARENDIL_API winrt::Windows::Graphics::Display::DisplayInformation GetDisplayInformation(::HMONITOR monitor);
+	[[nodiscard]] extern EARENDIL_API winrt::Windows::Graphics::Display::DisplayInformation GetDisplayInformation(::HWND Window);
+	[[nodiscard]] extern EARENDIL_API winrt::Windows::Graphics::Display::DisplayInformation GetDisplayInformation(::HMONITOR Monitor);
+	[[nodiscard]] extern EARENDIL_API void GetDisplayInformation2(::HMONITOR Monitor);
+	[[nodiscard]] extern EARENDIL_API void GetDisplayInformation2(const std::string& DisplayName);
+	extern EARENDIL_API void Test();
 }
 
 #endif // EARENDIL_COMMON_COLOR_WINDOWS_H
