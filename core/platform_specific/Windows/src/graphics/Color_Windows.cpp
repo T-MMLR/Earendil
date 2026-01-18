@@ -8,9 +8,13 @@
 #include <winrt/Windows.Graphics.DirectX.h>
 #include <windows.devices.display.core.interop.h>
 #include <wrl.h> // ComPtr
+#include <winuser.h> // GetDisplayConfigBufferSizes
 
 #include <Windows.Graphics.Display.Interop.h> // IDisplayInformationStaticsInterop
 #include <winrt/Windows.Graphics.Display.h>
+
+#include <vector> // std::vector
+
 using namespace winrt::Windows::Graphics::Display;
 
 using namespace winrt::Windows::Graphics::Display;
@@ -68,6 +72,48 @@ DisplayInformation Earendil::Windows::GetDisplayInformation(::HMONITOR monitor)
 	);
 
 	return display_info;
+}
+
+static void Test()
+{
+	::LONG result{ 0 };
+	std::vector<DISPLAYCONFIG_PATH_INFO> paths{};
+	std::vector<DISPLAYCONFIG_MODE_INFO> modes{};
+
+	// Between the call to GetDisplayConfigBufferSizes and QueryDisplayConfig, the display topology (and num_paths or num_modes) could change.
+	// Calling in a loop ensures that the results are coherent.
+	do {
+		// Number of DISPLAYCONFIG_PATH_INFO entries to allocate
+		::UINT num_paths{ 0 };
+		// Number of DISPLAYCONFIG_MODE_INFO entries to allocate
+		::UINT num_modes{ 0 };
+
+		// Queries Windows display topology, supported flags :
+		// QDC_ALL_PATHS : all possible combinations of display <-> targets paths, including inactive ones (most expensive flag)
+		// QDC_ONLY_ACTIVE_PATHS : only active displays 
+		// QDC_DATABASE_CURRENT : active paths, as stored in the persistent CCD (Connecting and Configuring Displays) database
+		// ^ These three flags should be mutally exclusive (or else ERROR_INVALID_PARAMETER will be returned)
+		// The following extra flags can also be toggled :
+		// QDC_VIRTUAL_MODE_AWARE : Windows 10+, support for virtual display modes (different than monitor hardxare resolution, because of OS settings like DPI scaling, remote displays, internal composition modes...). Using this flag, the DISPLAYCONFIG_PATH_INFO may contain information about the virtual mode and not the actual monitor EDID properties.
+		// QDC_INCLUDE_HMD : include HMD in the active paths (only for QDC_ONLY_ACTIVE_PATHS)
+		// QDC_VIRTUAL_REFRESH_RATE_AWARE : Windows 11+, support for virtual refresh rate, makes the application see the virtual refresh rate instead of the monintor EDID information (VRR/FreeSync/G-Sync, Dynamic Refresh Rate power modes)
+		// See documentation : https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-querydisplayconfig
+		
+		const ::UINT32 flags{ QDC_ONLY_ACTIVE_PATHS };
+		result = GetDisplayConfigBufferSizes(flags, &num_paths, &num_modes);
+		if (result == ERROR_SUCCESS) {
+			paths.resize(num_paths);
+			modes.resize(num_modes);
+			result = QueryDisplayConfig(flags, &num_paths, paths.data(), &num_modes, modes.data(), nullptr);
+		}
+	}
+	while (result == ERROR_INSUFFICIENT_BUFFER);
+
+	if (result != ERROR_SUCCESS)
+	{
+		return;
+	}
+
 }
 
 /*

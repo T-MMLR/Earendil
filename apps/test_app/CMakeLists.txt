@@ -6,8 +6,6 @@ endif(EARENDIL_PLATFORM_WINDOWS)
 
 if(${EARENDIL_PLATFORM_WINDOWS})
    add_executable(TestApp WIN32 "src/ApplicationEntryPoint_Windows.cpp")
-   # target_link_libraries appends and doesn't replace
-   target_link_libraries(TestApp WindowsApp.lib)
 elseif(${EARENDIL_PLATFORM_LINUX})
    add_executable(TestApp "src/ApplicationEntryPoint_Linux.cpp")
 endif(${EARENDIL_PLATFORM_WINDOWS})

@@ -93,6 +93,12 @@ generate_export_header(Earendil EXPORT_MACRO_NAME "EARENDIL_API" EXPORT_FILE_NAM
 
 target_link_libraries(Earendil PUBLIC spdlog::spdlog)
 
+
+if(${EARENDIL_PLATFORM_WINDOWS})
+   # target_link_libraries appends and doesn't replace
+   target_link_libraries(Earendil PRIVATE WindowsApp.lib)
+endif(${EARENDIL_PLATFORM_WINDOWS})
+
 target_compile_options(Earendil PRIVATE $<$<CONFIG:Debug>:-fsanitize=address>)
 target_link_options(Earendil PRIVATE $<$<CONFIG:Debug>:-fsanitize=address>)
 
