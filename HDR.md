@@ -307,6 +307,14 @@ The DXGI_COLOR_SPACE_TYPE enum encodes several information (look at the [doc](ht
 - Color primaries (Rec.709, Rec.2020)
 
 
+*Disambiguating MaxLuminance and MaxFullFrameLuminance* :
+- In Win RT API, these correspond, respectively to AdvancedColorInfo::MaxLuminanceInNits and AdvancedColorInfo::cccc
+- The Dolby documentation explains this in more details [here](https://professionalsupport.dolby.com/s/article/Calculation-of-MaxFALL-and-MaxCLL-metadata?language=en_US)
+- MaxLuminance is also called MaxCLL (*Maximum* *C*ontent *L*ight *L*evel) in HDR signal static metadata. It is the maximum luminance (in nits) which can be displayed for a single pixel (or small areas covering the screen). This is the "advertised" peak brightness (like 2000 or 1000 nits).
+- MaxAverageFullFrameLuminanceInNits is also called MaxFALL (*Maximum* *F*rame *A*verage *L*ight *L*evel) in HDR signal static metadata. Because the peak brightness can not be sustained for the whole display on a large area, this is the practical max brightness if the whole display was set to the brightest color.
+- ABL (*A*uto *B*rightness *L*imiter) for OLED displays reduces overall brightness when large areas of the screen are too bright. It helps avoid burn-in and reduce power consumption.
+- This is a HDR10 static metadata, while DolbyVision allows these values to be dynamic metadata (per scene or per frame).
+
 
 ## HDR image formats
 
