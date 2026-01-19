@@ -164,7 +164,10 @@ void Earendil::Windows::GetDisplayInformation2(const std::string& DisplayName)
 		}
 
 		// std::wstring a(source.viewGdiDeviceName);
-		std::string target_display_name{ Earendil::Windows::WCharStrToString(target.monitorDevicePath) };
+		// target.monitorDevicePath is a complex path like \\?\DISPLAY#HWP3279#5&464316f&0&UID135429#{e6f07b5f-ee97-4a90-b076-33f57bf4eaa7}
+		// target.monitorFriendlyDeviceName is a user friendly name like HP E232
+		// source.viewGdiDeviceName is the display root path name like \\.\DISPLAY3
+		std::string target_display_name{ Earendil::Windows::WCharStrToString(source.viewGdiDeviceName) };
 		// Alternatively use a string comparison function like _wcsicmp and check if != 0
 		if (DisplayName != target_display_name)
 		{

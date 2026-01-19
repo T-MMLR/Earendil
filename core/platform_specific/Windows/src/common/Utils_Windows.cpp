@@ -46,13 +46,16 @@ std::string Earendil::Windows::WCharStrToString(const WCHAR *WStr)
 	{
 		// Convert wide char windows string (null-terminated, hence the "-1" input size parameter) to UTF-8 multibyte char string
 		// By specifying a 0 size output, the function returns the number of chars needed (including null character)
-		int NumCharsIncludingNull = ::WideCharToMultiByte(CP_UTF8, 0, WStr, -1, NULL, 0, NULL, NULL);
+        const int NumCharsIncludingNull{ ::WideCharToMultiByte(CP_UTF8, 0, WStr, -1, NULL, 0, NULL, NULL) };
+        const int NumCharsWithoutNull{ NumCharsIncludingNull - 1 };
+        if (NumCharsWithoutNull <= 0)
+        {
+            return std::string{};
+        }
+		// Create a string from an empty buffer, with NumCharsWithoutNull characters reserved, as we don't want the terminating NULL character
+		std::string str(static_cast<size_t>(NumCharsWithoutNull), 0);
 
-		// Create a string from an empty buffer, with NumCharsIncludingNull characters reserved
-		std::string str(static_cast<size_t>(NumCharsIncludingNull), 0);
-
-		::WideCharToMultiByte(CP_UTF8, 0, WStr, -1, str.data(), NumCharsIncludingNull, NULL, NULL);
-
+		::WideCharToMultiByte(CP_UTF8, 0, WStr, -1, str.data(), NumCharsWithoutNull, NULL, NULL);
 		return str;
 	}
 	else

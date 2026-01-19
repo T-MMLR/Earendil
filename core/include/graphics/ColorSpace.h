@@ -96,6 +96,13 @@ namespace Earendil::Graphics
 	public:
 		std::string_view Name;
 		ColorModel UnderlyingColorModel;
+		float RedPrimary[2];
+		float GreenPrimary[2];
+		float BluePrimary[2];
+		/**
+		 * Chromaticity of the white point. Usually D65 illuminant.
+		 */
+		float WhitePoint[2];
 	};
 }
 
