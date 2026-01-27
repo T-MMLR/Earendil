@@ -7,7 +7,7 @@
 #include <common/Result.h> // Result
 #include <graphics/DisplayMode.h> // MonitorRotation, MonitorHandle, DisplayMode
 #include <graphics/ResourceFormat.h> // ResourceFormat
-#include <graphics/ColorSpace.h> // ColorSpace
+#include <graphics/ColorSpace.h> // ColorSpace, DisplayColorProperties
 #include <string> // std::string
 #include <optional> // std::optional, std::nullopt
 #include <vector> // std::vector
@@ -80,8 +80,10 @@ namespace Earendil::Graphics
 		[[nodiscard]] virtual Earendil::Result<Earendil::Graphics::DisplayMode, std::string> GetMatchingSupportedMode(const Earendil::Graphics::DisplayMode& Mode) const = 0;
 		/**
 		 * D3D : IDXGIOutput6::GetDesc1 -> DXGI_OUTPUT_DESC1::ColorSpace member
+		 * TODO : remove as it is useless since GetDisplayColorProperties was added
 		 */
 		[[nodiscard]] virtual Earendil::Graphics::ColorSpace GetDisplayColorSpace() const = 0;
+		[[nodiscard]] virtual Earendil::Graphics::DisplayColorProperties GetDisplayColorProperties() const = 0;
 		// TODO : using this method, add a getter IsHDRDisplaySupported
 	};
 }

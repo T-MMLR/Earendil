@@ -308,7 +308,7 @@ The DXGI_COLOR_SPACE_TYPE enum encodes several information (look at the [doc](ht
 
 
 *Disambiguating MaxLuminance and MaxFullFrameLuminance* :
-- In Win RT API, these correspond, respectively to AdvancedColorInfo::MaxLuminanceInNits and AdvancedColorInfo::cccc
+- In Win RT API, these correspond, respectively to AdvancedColorInfo::MaxLuminanceInNits and AdvancedColorInfo::MaxAverageFullFrameLuminanceInNits
 - The Dolby documentation explains this in more details [here](https://professionalsupport.dolby.com/s/article/Calculation-of-MaxFALL-and-MaxCLL-metadata?language=en_US)
 - MaxLuminance is also called MaxCLL (*Maximum* *C*ontent *L*ight *L*evel) in HDR signal static metadata. It is the maximum luminance (in nits) which can be displayed for a single pixel (or small areas covering the screen). This is the "advertised" peak brightness (like 2000 or 1000 nits).
 - MaxAverageFullFrameLuminanceInNits is also called MaxFALL (*Maximum* *F*rame *A*verage *L*ight *L*evel) in HDR signal static metadata. Because the peak brightness can not be sustained for the whole display on a large area, this is the practical max brightness if the whole display was set to the brightest color.
@@ -392,10 +392,10 @@ This ensures that colors are displayed consistently for all apps, whether they m
 - The DWM still performs composition in FP16/scRGB
 - If the output display is SDR, the display kernel supports wider gamut (but standard luminance dynamic range), through higher bit depth UINT10 (10 bits) channels and SDR signaling
 
-| DR  | Luminance Interpretation | Luminance value of 1.0                    |
-|-----|--------------------------|-------------------------------------------|
-| SDR | Display-referred         | Monitor white level                       |
-| HDR | Scene-referred           | Fixed : 80 nits (nominal reference white) |
+| DR  | Luminance Interpretation | Luminance value of 1.0                            |
+|-----|--------------------------|---------------------------------------------------|
+| SDR | Display-referred         | Monitor white level                               |
+| HDR | Scene-referred           | Fixed : 80 nits (nominal reference white in sRGB) |
 
 ### Windows querying APIs
 

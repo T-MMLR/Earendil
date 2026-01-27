@@ -221,6 +221,14 @@ ColorSpace Earendil::D3D12GAL::DXGIOutputDevice::GetDisplayColorSpace() const
 {
 	ASSERT_N_EQUAL(Output, nullptr);
 
+
+	return ColorSpace::SRGB;
+}
+
+DisplayColorProperties Earendil::D3D12GAL::DXGIOutputDevice::GetDisplayColorProperties() const
+{
+	ASSERT_N_EQUAL(Output, nullptr);
+
 	// Preferred way : IDXGIOutput6::GetDesc1
 #if DXGI_MAX_VERSION >= 6
 	::ComPtr<IDXGIOutput6> output_6{ nullptr };
@@ -232,10 +240,23 @@ ColorSpace Earendil::D3D12GAL::DXGIOutputDevice::GetDisplayColorSpace() const
 			LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "Could not get IDXGIOutput6's desc on output {} : '{}'.", GetName(), Earendil::Windows::GetLastErrorCodeString());
 			return {};
 		}
+
 		std::optional<ColorSpace> color_space{ DXGI_COLOR_SPACE_TYPEToColorSpace(desc_1.ColorSpace) };
 		if (color_space.has_value())
 		{
-			return color_space.value();
+
+			DisplayColorProperties properties{};
+			// TODO : set correct color model from color space
+			properties.UnderlyingColorModel = ColorModel::RGB;
+			properties.DisplayColorSpace = color_space.value();
+			properties.Gamut.RedPrimary = CIExyPoint(desc_1.RedPrimary);
+			properties.Gamut.GreenPrimary = CIExyPoint(desc_1.GreenPrimary);
+			properties.Gamut.BluePrimary = CIExyPoint(desc_1.BluePrimary);
+			properties.Gamut.WhitePoint = CIExyPoint(desc_1.WhitePoint);
+			properties.MinLuminanceNits = desc_1.MinLuminance;
+			properties.MaxCLLNits = desc_1.MaxLuminance;
+			properties.MaxFALLNits = desc_1.MaxFullFrameLuminance;
+			properties.BitsPerChannel = desc_1.BitsPerColor;
 		}
 		else
 		{
@@ -245,8 +266,7 @@ ColorSpace Earendil::D3D12GAL::DXGIOutputDevice::GetDisplayColorSpace() const
 	}
 #endif
 
-
-	return ColorSpace::SRGB;
+	return Earendil::Graphics::DisplayColorProperties();
 }
 
 bool DXGIOutputDevice::IsCurrentlyActive() const

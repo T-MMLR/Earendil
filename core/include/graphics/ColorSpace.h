@@ -5,6 +5,7 @@
 
 #include <common/EarendilExport.h> // EARENDIL_API
 #include <common/Asserts.h> // ASSERT
+#include <cstdint> // std::uint32_t
 
 /*
   See : https://docs.blender.org/manual/en/latest/render/color_management/color_spaces.html
@@ -89,20 +90,83 @@ namespace Earendil::Graphics
 		 * Color model : RGB
 		 */
 		DCI_P3,
-	};	
+	};
 
+	/**
+	 * CIE xy chromaticity color point.
+	 * Also called CIE Yxy or CIE xyY
+	 * 
+	 * CIE XYZ -> CIE xy :
+	 * x = X / (X + Y + Z) if (X + Y + Z) > 0 or 0
+	 * y = Y / (X + Y + Z) if (X + Y + Z) > 0 or 0
+	 * 
+	 * x + y + z = 1
+	 * We can only store x and y and recompute z.
+	 */
+	struct CIExyPoint
+	{
+	public:
+		float x;
+		float y;
+
+		[[nodiscard]] explicit CIExyPoint(float xy[2]) noexcept : x{ xy[0] }, y{ xy[1] }
+		{
+
+		}
+
+		[[nodiscard]] CIExyPoint() noexcept = default;
+
+		[[nodiscard]] constexpr float GetZ() const
+		{
+			// TODO : assert z in [0 ; 1]
+			const float z{ 1.0f - x - y };
+			return z;
+		}
+	};
+
+	/**
+	 * A RGB color space gamut, expressed in CIE xy coordinates model.
+	 * 
+	 * Defined by R, G and B primaries and the reference white point.
+	 */
+	struct ColorGamut
+	{
+	public:
+		CIExyPoint RedPrimary;
+		CIExyPoint GreenPrimary;
+		CIExyPoint BluePrimary;
+		/**
+		 * Chromaticity of the reference white point. Usually D65 illuminant.
+		 */
+		CIExyPoint WhitePoint;
+	};
+
+	/**
+	 * This identifies a known color space.
+	 * The enum field UnderlyingColorModel also serves as a key in a registry to find that ColorSpaceProperties instance.
+	 */
 	struct ColorSpaceProperties
 	{
 	public:
 		std::string_view Name;
 		ColorModel UnderlyingColorModel;
-		float RedPrimary[2];
-		float GreenPrimary[2];
-		float BluePrimary[2];
+		ColorGamut TheoreticalGamut;
+	};
+
+	struct DisplayColorProperties
+	{
+	public:
+		ColorModel UnderlyingColorModel;
+		ColorSpace DisplayColorSpace;
 		/**
-		 * Chromaticity of the white point. Usually D65 illuminant.
+		 * Even though a ColorSpace enum was provided (DisplayColorSpace), the actual gamut might slightly differ from
+		 * the color space's theoretical one.
 		 */
-		float WhitePoint[2];
+		ColorGamut Gamut;
+		float MinLuminanceNits;
+		float MaxCLLNits;
+		float MaxFALLNits;
+		std::uint32_t BitsPerChannel;
 	};
 }
 
