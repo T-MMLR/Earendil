@@ -15,6 +15,7 @@ See : https://harrylovescode.gitbooks.io/vulkan-api/content/chap04/chap04-window
 See : https://github.com/GPUOpen-LibrariesAndSDKs/FidelityFX-SDK/tree/main
 See : https://therealmjp.github.io/posts/ten-years-of-d3d12/
 See : https://github.com/NVIDIA-RTX/NRI
+See : https://www.intel.com/content/www/us/en/developer/articles/code-sample/sample-application-for-direct3d-12-flip-model-swap-chains.html
 
 Ideas for math library :
 - Swizzle (with OpenGL style 0 swizzle)

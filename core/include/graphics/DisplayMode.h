@@ -114,6 +114,9 @@ namespace Earendil::Graphics
 
 		ScanlineMode Scanline{ ScanlineMode::UNKNOWN };
 
+		/**
+		 * Check validity with IsRefreshRateValid.
+		 */
 		RefreshRate RefreshRateRational{ 0u, 0u };
 
 		ResourceFormat Format{};
@@ -121,7 +124,7 @@ namespace Earendil::Graphics
 		// TODO : add scaling and rename SwapChainScalingMode to DisplayScaling mode
 
 
-		constexpr float GetAspectRatio() const
+		[[nodiscard]] constexpr float GetAspectRatio() const noexcept
 		{
 			ASSERT(Height > 0);
 			ASSERT(Width >= 0);
@@ -131,6 +134,11 @@ namespace Earendil::Graphics
 				return 0.0f;
 			}
 			return static_cast<float>(Width) / static_cast<float>(Height);
+		}
+
+		[[nodiscard]] constexpr bool IsRefreshRateValid() const noexcept
+		{
+			return RefreshRateRational.second > 0 && RefreshRateRational.first > 0;
 		}
 	};
 }

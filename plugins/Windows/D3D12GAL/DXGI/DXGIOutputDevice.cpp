@@ -5,6 +5,7 @@
 #include "DXGIConstants.h" // DXGIConstants
 #include "../D3D12GALService.h" // D3D12GALService
 #include <common/Utils_Windows.h> // WCharStrToString, GetLastErrorCodeString
+#include <graphics/Color_Windows.h> // GetDisplayInformation2
 #include <common/Asserts.h> // ASSERT_N_EQUAL
 
 #include <utility> // std::move
@@ -83,6 +84,8 @@ void DXGIOutputDevice::InitializeOutputProperties()
 				this->OutputDesktopRect = DesktopRect{ 0, 0, 0, 0 };
 				this->Active = false;
 			}
+			// Cached windows monitor handle, will become invalid after WM_DISPLAYCHANGE is received
+			// Can be nullptr if no monitor is connected to the GPU (headless rendering), disabled from the OS settings, or when using WARP or reference software rasterizer (the virtual output has no HMONITOR valid value)
 			this->OutputMonitor = desc_1.Monitor;
 			this->OutputDisplayRotation = DXGIRotationToMonitorRotation(desc_1.Rotation);
 			return;
@@ -120,6 +123,8 @@ void DXGIOutputDevice::InitializeOutputProperties()
 			this->OutputDesktopRect = DesktopRect{ 0, 0, 0, 0 };
 			this->Active = false;
 		}
+		// Cached windows monitor handle, will become invalid after WM_DISPLAYCHANGE is received
+		// Can be nullptr if no monitor is connected to the GPU (headless rendering), disabled from the OS settings, or when using WARP or reference software rasterizer (the virtual output has no HMONITOR valid value)
 		this->OutputMonitor = desc.Monitor;
 		this->OutputDisplayRotation = DXGIRotationToMonitorRotation(desc.Rotation);
 		// Don't set SupportsMPOHardwareComposition, as it has already been reset to false at the beginning of the method
@@ -152,6 +157,14 @@ bool Earendil::D3D12GAL::DXGIOutputDevice::DXGIOutputSupportsHardwareMultiplaneO
 std::vector<DisplayMode> DXGIOutputDevice::GetSupportedDisplayModes(ResourceFormat Format) const
 {
 	ASSERT_N_EQUAL(Output, nullptr);
+
+	// Before calling GetDisplayModeList, ensure that monitor is valid and AttachedToDesktop (= Active) is true
+	// Equivalent : if (GetConnectedMonitor() == nullptr || !IsCurrentlyActive())
+	if (IsValidForDisplay())
+	{
+		LOG_WARN(DXGIConstants::DXGI_LOGGER, "Tried to get supported display modes list on output '{}' that is not connected to an active monitor.", GetName());
+		return {};
+	}
 
 	Earendil::Result<DXGI_FORMAT, std::string> dxgi_format{ ResourceFormatToDXGI_FORMAT(Format) };
 	if (dxgi_format.IsError())
@@ -215,18 +228,10 @@ Earendil::Result<DisplayMode, std::string> DXGIOutputDevice::GetMatchingSupporte
 
 	
 	// TODO : implement
-	// return Earendil::Result<Earendil::Graphics::DisplayMode, std::string>();
+	return Earendil::Error<std::string>("Not implemented.");
 }
 
-ColorSpace Earendil::D3D12GAL::DXGIOutputDevice::GetDisplayColorSpace() const
-{
-	ASSERT_N_EQUAL(Output, nullptr);
-
-
-	return ColorSpace::SRGB;
-}
-
-DisplayColorProperties Earendil::D3D12GAL::DXGIOutputDevice::GetDisplayColorProperties() const
+DisplayColorProperties DXGIOutputDevice::GetDisplayColorProperties() const
 {
 	ASSERT_N_EQUAL(Output, nullptr);
 
@@ -247,19 +252,23 @@ DisplayColorProperties Earendil::D3D12GAL::DXGIOutputDevice::GetDisplayColorProp
 		{
 
 			DisplayColorProperties properties{};
-			// TODO : set correct color model from color space
-			properties.UnderlyingColorModel = ColorModel::RGB;
+			// Color model can be inferred using : GetColorSpaceProperties(color_space.value()).UnderlyingColorModel;
+			// GetColorSpaceProperties is a free standing constexpr function that comes from ColorSpace.h
 			properties.DisplayColorSpace = color_space.value();
-			properties.Gamut.RedPrimary = CIExyPoint(desc_1.RedPrimary);
-			properties.Gamut.GreenPrimary = CIExyPoint(desc_1.GreenPrimary);
-			properties.Gamut.BluePrimary = CIExyPoint(desc_1.BluePrimary);
-			properties.Gamut.WhitePoint = CIExyPoint(desc_1.WhitePoint);
+			properties.BitsPerChannel = desc_1.BitsPerColor;
+			const ColorGamut gamut{
+				.RedPrimary = CIExyPoint(desc_1.RedPrimary),
+				.GreenPrimary = CIExyPoint(desc_1.GreenPrimary),
+				.BluePrimary = CIExyPoint(desc_1.BluePrimary),
+				.WhitePoint = CIExyPoint(desc_1.WhitePoint)
+			};
+			properties.Gamut = gamut;
 			properties.MinLuminanceNits = desc_1.MinLuminance;
 			properties.MaxCLLNits = desc_1.MaxLuminance;
 			properties.MaxFALLNits = desc_1.MaxFullFrameLuminance;
-			properties.BitsPerChannel = desc_1.BitsPerColor;
 			properties.HighDynamicRangeEnabled = DXGI_COLOR_SPACE_TYPEIsHDR(desc_1.ColorSpace);
 			properties.WideColorGamutEnabled = DXGI_COLOR_SPACE_TYPEIsWCG_Any(desc_1.ColorSpace);
+			return properties;
 		}
 		else
 		{
@@ -269,24 +278,45 @@ DisplayColorProperties Earendil::D3D12GAL::DXGIOutputDevice::GetDisplayColorProp
 	}
 #endif
 
-	// Fallback to Color_Windows
+	// Fallback to Color_Windows.h
+	MonitorHandle monitor_handle{ GetConnectedMonitor() };
+	// Can be nullptr if no monitor is connected to the GPU (headless rendering), disabled from the OS settings, or when using WARP or reference software rasterizer (the virtual output has no HMONITOR valid value)
+	if (monitor_handle)
+	{
+		Earendil::Windows::GetDisplayInformation2(monitor_handle);
+	}
+	else
+	{
+		Earendil::Windows::GetDisplayInformation2(GetName());
+	}
+
 
 	return Earendil::Graphics::DisplayColorProperties();
 }
 
+bool DXGIOutputDevice::IsHDRDisplaySupported() const
+{
+	ASSERT_N_EQUAL(Output, nullptr);
+	const DisplayColorProperties color_properties{ GetDisplayColorProperties() };
+	return color_properties.HighDynamicRangeEnabled.value_or(false);
+}
+
 bool DXGIOutputDevice::IsCurrentlyActive() const
 {
+	ASSERT_N_EQUAL(Output, nullptr);
 	ASSERT(OutputDesktopRect.GetArea() > 0);
 	return Active;
 }
 
 ComPtr<IDXGIOutput> DXGIOutputDevice::GetDXGIOutput() const
 {
+	ASSERT_N_EQUAL(Output, nullptr);
 	return Output;
 }
 
 std::optional<DesktopRect> DXGIOutputDevice::GetDesktopRect() const
 {
+	ASSERT_N_EQUAL(Output, nullptr);
 	if (IsCurrentlyActive())
 	{
 		ASSERT(OutputDesktopRect.GetArea() > 0);
@@ -379,6 +409,7 @@ std::string DXGIOutputDevice::GetName() const
 
 MonitorHandle DXGIOutputDevice::GetConnectedMonitor() const
 {
+	// Can be nullptr if no monitor is connected to the GPU (headless rendering), disabled from the OS settings, or when using WARP or reference software rasterizer (the virtual output has no HMONITOR valid value)
 	return OutputMonitor;
 }
 

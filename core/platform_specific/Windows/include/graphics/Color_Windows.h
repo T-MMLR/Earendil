@@ -6,6 +6,7 @@
 #include <common/EarendilExport.h> // EARENDIL_API
 #include <common/Result.h> // Result
 #include <graphics/ColorSpace.h> // DisplayColorProperties
+#include <graphics/DisplayMode.h> // MonitorHandle
 
 #include <winrt/windows.graphics.display.h> // DisplayInformation, AdvancedColorInfo
 
@@ -41,6 +42,7 @@ namespace Earendil::Windows
 	// WinRT querying of DisplayInformation (not through CoreWindow/UWP)
 	[[nodiscard]] extern EARENDIL_API winrt::Windows::Graphics::Display::DisplayInformation GetDisplayInformation(::HWND Window);
 	[[nodiscard]] extern EARENDIL_API winrt::Windows::Graphics::Display::DisplayInformation GetDisplayInformation(::HMONITOR Monitor);
+	[[nodiscard]] extern EARENDIL_API Earendil::Result<Earendil::Graphics::DisplayColorProperties, std::string> GetDisplayInformation2(Earendil::Graphics::MonitorHandle Monitor);
 	[[nodiscard]] extern EARENDIL_API Earendil::Result<Earendil::Graphics::DisplayColorProperties, std::string> GetDisplayInformation2(::HMONITOR Monitor);
 	[[nodiscard]] extern EARENDIL_API Earendil::Result<Earendil::Graphics::DisplayColorProperties, std::string> GetDisplayInformation2(const std::string& DisplayName);
 }

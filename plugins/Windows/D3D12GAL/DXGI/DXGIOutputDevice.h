@@ -34,8 +34,8 @@ namespace Earendil::D3D12GAL
 		[[nodiscard]] bool IsCurrentlyActive() const override;
 		[[nodiscard]] std::vector<Earendil::Graphics::DisplayMode> GetSupportedDisplayModes(Earendil::Graphics::ResourceFormat Format) const override;
 		[[nodiscard]] Earendil::Result<Earendil::Graphics::DisplayMode, std::string> GetMatchingSupportedMode(const Earendil::Graphics::DisplayMode& Mode) const override;
-		[[nodiscard]] Earendil::Graphics::ColorSpace GetDisplayColorSpace() const override;
 		[[nodiscard]] Earendil::Graphics::DisplayColorProperties GetDisplayColorProperties() const override;
+		[[nodiscard]] bool IsHDRDisplaySupported() const override;
 
 
 		[[nodiscard]] Microsoft::WRL::ComPtr<IDXGIOutput> GetDXGIOutput() const;
@@ -69,6 +69,8 @@ namespace Earendil::D3D12GAL
 		std::string OutputName{};
 		Earendil::Graphics::DesktopRect OutputDesktopRect;
 		bool Active{ false };
+		// Cached windows monitor handle, will become invalid after WM_DISPLAYCHANGE is received
+		// Can be nullptr if no monitor is connected to the GPU (headless rendering), disabled from the OS settings, or when using WARP or reference software rasterizer (the virtual output has no HMONITOR valid value)
 		Earendil::Graphics::MonitorHandle OutputMonitor{ nullptr };
 		Earendil::Graphics::MonitorRotation OutputDisplayRotation{ Earendil::Graphics::MonitorRotation::ROTATION_IDENTITY };
 		/**

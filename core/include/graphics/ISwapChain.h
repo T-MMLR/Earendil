@@ -28,7 +28,23 @@ namespace Earendil::Graphics
 	 * Useful resource for Vulkan : https://www.intel.com/content/dam/develop/external/us/en/documents/api-without-secrets-introduction-to-vulkan-part-2-623623.pdf
 	 * See DXGI recommendations : https://learn.microsoft.com/en-us/windows/win32/direct3ddxgi/for-best-performance--use-dxgi-flip-model
 	 * 
-	 * Flip modes are generally more performant and support multiplane/overlay composition.
+	 * Flip modes are generally more performant and support multiplane/overlay composition, they also allow HDR content without clipping (like in BTBLT).
+	 * They allow windowed (and bordeless windowed) to be as effective as fullscreen exclusive, with faster ALT+TAB.
+	 * 
+	 * In modern Windows DWM (Desktop Window Manager), flip models can benefit from several optimization in different use cases :
+	 * - Direct FLIP : the swapchain buffers match exactly the screen resolution and the window covers the whole screen.
+	 *                 The swapchain presents to screen directly, bypassing DWM composition (minimal latency)
+	 * - Direct FLIP with panel fitters : the swapchain buffers resolution are within some scaling factor (hardware-dependent, like from 0.5x to 4x) of the screen and the window covers the whole screen.
+	 *                 The swapchain presents to screen directly, using the GPU scanout hardware to scale the image, bypassing DWM composition (minimal latency)
+	 *                 The cursor might end up being stretched (check with DXGI_HARDWARE_COMPOSITION_SUPPORT_FLAG_CURSOR_STRETCHED)
+	 * - Direct FLIP with MPO : the swapchain buffers resolution are within some scaling factor of the window size. The window doesn't have to cover the whole screen.
+	 *                          DWM can decide to selectively bypass compositing and present that rect directly to screen using GPU scanout hardware.
+	 *                          Limited number of these hardware overlay available
+     * Whatever Direct FLIP scenario is encountered, DWM has bypassed compositing.
+	 * If nothing else changes on the screen, the application will just continue bypassing DWM, outputting at maximum frequency and minimum latency, independently of DWM.
+	 * If another application updates other content on screen on top of our application, DWM will "wake up" and peform composition on top, also known as "reverse composition" or keep using MPO hardware.
+	 * - Reverse composition is possible, using DXGI_SWAP_EFFECT_FLIP_DISCARD, as DWM can reuse the buffer to draw the top content directly in place
+	 * This is known as Independent Direct FLIP.
 	 */
 	enum class SwapChainPresentType
 	{
@@ -286,6 +302,8 @@ namespace Earendil::Graphics
 	 * @brief Equivalent of DXGI_SWAP_CHAIN_DESC/DXGI_SWAP_CHAIN_DESC1 in D3D.
 	 * 
 	 * Stereo is not supported.
+	 * 
+	 * See : https://learn.microsoft.com/en-us/windows/uwp/gaming/reduce-latency-with-dxgi-1-3-swap-chains
 	 */
 	struct SwapChainCreationSettings
 	{

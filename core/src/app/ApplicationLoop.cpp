@@ -90,13 +90,15 @@ EARENDIL_API void ApplicationLoop::OnApplicationLoopInitialize()
 		if (used_device)
 		{
 			LOG_INFO(EARENDIL_LOGGER, "Used graphics device : '{}' (LUID : {}).", used_device->GetDeviceDescription(), used_device->GetLUID());
-			LOG_INFO(EARENDIL_LOGGER, "Outputs :");
+			LOG_INFO(EARENDIL_LOGGER, "Connected outputs :");
 			const std::size_t output_count{ used_device->GetGraphicsOutputDevicesCount() };
 			for (std::size_t output_index{ 0 }; output_index < output_count; ++output_index)
 			{
 				std::shared_ptr<IGraphicsOutputDevice> output_device{ used_device->GetGraphicsOutputDeviceByIndex(output_index) };
 				ASSERT_N_EQUAL(output_device, nullptr);
-				LOG_INFO(EARENDIL_LOGGER, "\t[{}] {} (active on desktop : {}, supports hardware overlay/composition : {})", output_index, output_device->GetName(), output_device->IsCurrentlyActive(), output_device->SupportsHardwareMultiplaneOverlayComposition());
+				LOG_INFO(EARENDIL_LOGGER, "\t[{}] {} (active on desktop : {}, supports hardware overlay/composition : {}, valid for display (monitor handle valid + active on desktop) : {})", output_index, output_device->GetName(), output_device->IsCurrentlyActive(), output_device->SupportsHardwareMultiplaneOverlayComposition(), output_device->IsValidForDisplay());
+				const DisplayColorProperties color_properties{ output_device->GetDisplayColorProperties() };
+				LOG_INFO(EARENDIL_LOGGER, "\t ColorSpace : {}, BitsPerChannel : {}, HDR : {}, WCG : {}", fmt::underlying(color_properties.DisplayColorSpace), color_properties.BitsPerChannel, color_properties.HighDynamicRangeEnabled.has_value() ? color_properties.HighDynamicRangeEnabled.value() : "UNKOWN", color_properties.WideColorGamutEnabled.has_value() ? color_properties.WideColorGamutEnabled.value() : "UNKNOWN");
 			}
 		}
 		else

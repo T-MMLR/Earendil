@@ -7,6 +7,7 @@
 #include <common/Asserts.h> // ASSERT
 #include <cstdint> // std::uint32_t, std::size_t
 #include <array> // std::array
+#include <optional> // std::optional
 #include <cstddef>
 
 /*
@@ -162,22 +163,26 @@ namespace Earendil::Graphics
 	struct DisplayColorProperties
 	{
 	public:
-		ColorModel UnderlyingColorModel;
+		// Mandatory
 		ColorSpace DisplayColorSpace;
+		// Mandatory
+		std::uint32_t BitsPerChannel;
+
 		/**
 		 * Even though a ColorSpace enum was provided (DisplayColorSpace), the actual gamut might slightly differ from
 		 * the color space's theoretical one.
+		 * 
+		 * Might not be obtained from display, thus std::optional.
 		 */
-		ColorGamut Gamut;
-		float MinLuminanceNits;
-		float MaxCLLNits;
-		float MaxFALLNits;
-		std::uint32_t BitsPerChannel;
-		bool HighDynamicRangeEnabled;
-		bool WideColorGamutEnabled;
+		std::optional<ColorGamut> Gamut;
+		std::optional<float> MinLuminanceNits;
+		std::optional<float> MaxCLLNits;
+		std::optional<float> MaxFALLNits;
+		std::optional<bool> HighDynamicRangeEnabled;
+		std::optional<bool> WideColorGamutEnabled;
 	};
 
-	constexpr std::array<ColorSpaceProperties, static_cast<std::size_t>(ColorSpace::NUM)> KnownColorSpaceProperies
+	constexpr std::array<ColorSpaceProperties, static_cast<std::size_t>(ColorSpace::NUM)> KnownColorSpaceProperties
 	{{
 		// SRGB
 		{.UnderlyingColorModel = ColorModel::RGB, .Name = "sRGB", .TheoreticalGamut = {}},
@@ -192,6 +197,22 @@ namespace Earendil::Graphics
 		// DCI_P3
 		{.UnderlyingColorModel = ColorModel::RGB, .Name = "DCI-P3", .TheoreticalGamut = {}},
 	}};
+
+	[[nodiscard]] constexpr std::size_t ColorSpaceToIndex(ColorSpace Space) noexcept
+	{
+		return static_cast<std::size_t>(Space);
+	}
+
+	[[nodiscard]] constexpr bool IsValidColorSpaceIndex(ColorSpace Space) noexcept
+	{
+		const std::size_t array_index{ ColorSpaceToIndex(Space) };
+		return array_index < KnownColorSpaceProperties.size();
+	}
+
+	[[nodiscard]] constexpr const ColorSpaceProperties& GetColorSpaceProperties(ColorSpace Space) noexcept
+	{
+		return KnownColorSpaceProperties[ColorSpaceToIndex(Space)];
+	}
 }
 
 #endif // EARENDIL_CORE_GRAPHICS_COLOR_SPACE_H

@@ -71,6 +71,7 @@ namespace Earendil::Graphics
 		 * @return true if the output device is currently connected and active.
 		 */
 		[[nodiscard]] virtual bool IsCurrentlyActive() const = 0;
+		[[nodiscard]] bool IsValidForDisplay() const noexcept { return GetConnectedMonitor() != nullptr && IsCurrentlyActive(); }
 		/**
 		 * This is usually a slow cal for graphics APIs, this is the responsibility of the implementation to cache the results.
 	 	 * D3D : IDXGIOutput::GetDisplayModeList, IDXGIOutput1::GetDisplayModeList1
@@ -78,13 +79,8 @@ namespace Earendil::Graphics
 		 */
 		[[nodiscard]] virtual std::vector<Earendil::Graphics::DisplayMode> GetSupportedDisplayModes(ResourceFormat Format) const = 0;
 		[[nodiscard]] virtual Earendil::Result<Earendil::Graphics::DisplayMode, std::string> GetMatchingSupportedMode(const Earendil::Graphics::DisplayMode& Mode) const = 0;
-		/**
-		 * D3D : IDXGIOutput6::GetDesc1 -> DXGI_OUTPUT_DESC1::ColorSpace member
-		 * TODO : remove as it is useless since GetDisplayColorProperties was added
-		 */
-		[[nodiscard]] virtual Earendil::Graphics::ColorSpace GetDisplayColorSpace() const = 0;
 		[[nodiscard]] virtual Earendil::Graphics::DisplayColorProperties GetDisplayColorProperties() const = 0;
-		// TODO : using this method, add a getter IsHDRDisplaySupported
+		[[nodiscard]] virtual bool IsHDRDisplaySupported() const = 0;
 	};
 }
 
