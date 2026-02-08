@@ -174,16 +174,19 @@ std::vector<DisplayMode> DXGIOutputDevice::GetSupportedDisplayModes(ResourceForm
 		return {};
 	}
 
+	// See : https://learn.microsoft.com/fr-fr/windows/win32/direct3ddxgi/dxgi-enum-modes
+	// Stereo not supported in this project
+	const ::UINT modes_query_flags{ DXGI_ENUM_MODES_INTERLACED | DXGI_ENUM_MODES_SCALING };
+
 #if DXGI_MAX_VERSION >= 2
 	ComPtr<IDXGIOutput1> dxgi_output_1{ nullptr };
 	if (SUCCEEDED(Output->QueryInterface(IID_PPV_ARGS(dxgi_output_1.GetAddressOf()))))
 	{
-		// See : https://learn.microsoft.com/fr-fr/windows/win32/direct3ddxgi/dxgi-enum-modes
-		const ::UINT modes_query_flags{ 0 };
 		::UINT num_modes{ 0 };
 
 		std::vector<DXGI_MODE_DESC1> mode_desc_1_vector{};
 
+		// First, get mode count
 		if (FAILED(dxgi_output_1->GetDisplayModeList1(dxgi_format.ValidValue(), modes_query_flags, &num_modes, nullptr)))
 		{
 			// TODO : log error
@@ -216,19 +219,33 @@ std::vector<DisplayMode> DXGIOutputDevice::GetSupportedDisplayModes(ResourceForm
 
 	}
 #endif
+	
+	::UINT num_modes{ 0 };
 
-	// See : https://learn.microsoft.com/fr-fr/windows/win32/direct3ddxgi/dxgi-enum-modes
-	// Stereo not supported
-	UINT modes_query_flags{ 0 };
-	UINT num_modes{ 0 };
-	DXGI_MODE_DESC* mode_desc{ nullptr };
-	if (SUCCEEDED(Output->GetDisplayModeList(dxgi_format.ValidValue(), modes_query_flags, &num_modes, mode_desc)))
+	std::vector<DXGI_MODE_DESC> mode_desc_vector{};
+
+	// First, get mode count
+	if (FAILED(Output->GetDisplayModeList(dxgi_format.ValidValue(), modes_query_flags, &num_modes, nullptr)))
 	{
-		ASSERT_N_EQUAL(mode_desc, nullptr);
+		// TODO : log error
+		return {};
+	}
+
+	if (num_modes == 0)
+	{
+		// Unsupported format
+		return {};
+	}
+
+	mode_desc_vector.resize(static_cast<std::size_t>(num_modes));
+
+	if (SUCCEEDED(Output->GetDisplayModeList(dxgi_format.ValidValue(), modes_query_flags, &num_modes, mode_desc_vector.data())))
+	{
+		ASSERT_N_EQUAL(mode_desc_vector.empty(), true);
 		std::vector<DisplayMode> display_modes(num_modes);
-		for (UINT i{ 0 }; i < num_modes; ++i)
+		for (::UINT i{ 0 }; i < num_modes; ++i)
 		{
-			display_modes.push_back(std::move(DXGI_MODE_DESCToDisplayMode(mode_desc[i])));
+			display_modes.push_back(std::move(DXGI_MODE_DESCToDisplayMode(mode_desc_vector[i])));
 		}
 		return display_modes;
 	}
@@ -242,6 +259,8 @@ std::vector<DisplayMode> DXGIOutputDevice::GetSupportedDisplayModes(ResourceForm
 Earendil::Result<DisplayMode, std::string> DXGIOutputDevice::GetMatchingSupportedMode(const DisplayMode& Mode) const
 {
 	ASSERT_N_EQUAL(Output, nullptr);
+
+
 
 	
 	// TODO : implement
@@ -435,7 +454,7 @@ MonitorRotation DXGIOutputDevice::GetMonitorRotation() const
 	return OutputDisplayRotation;
 }
 
-MonitorRotation  Earendil::D3D12GAL::DXGIRotationToMonitorRotation(DXGI_MODE_ROTATION DXGIRotation)
+MonitorRotation Earendil::D3D12GAL::DXGIRotationToMonitorRotation(DXGI_MODE_ROTATION DXGIRotation)
 {
 	switch (DXGIRotation)
 	{
