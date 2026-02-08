@@ -98,13 +98,23 @@ EARENDIL_API void ApplicationLoop::OnApplicationLoopInitialize()
 				ASSERT_N_EQUAL(output_device, nullptr);
 				LOG_INFO(EARENDIL_LOGGER, "\t[{}] {} (active on desktop : {}, supports hardware overlay/composition : {}, valid for display (monitor handle valid + active on desktop) : {})", output_index, output_device->GetName(), output_device->IsCurrentlyActive(), output_device->SupportsHardwareMultiplaneOverlayComposition(), output_device->IsValidForDisplay());
 				const DisplayColorProperties color_properties{ output_device->GetDisplayColorProperties() };
-				LOG_INFO(EARENDIL_LOGGER, "\t ColorSpace : {}, BitsPerChannel : {}, HDR : {}, WCG : {}", fmt::underlying(color_properties.DisplayColorSpace), color_properties.BitsPerChannel, color_properties.HighDynamicRangeEnabled.has_value() ? color_properties.HighDynamicRangeEnabled.value() : "UNKOWN", color_properties.WideColorGamutEnabled.has_value() ? color_properties.WideColorGamutEnabled.value() : "UNKNOWN");
-				auto display_format_modes_support = [output_device](ResourceFormatLayout format) -> void {
+				LOG_INFO(EARENDIL_LOGGER, "\t ColorSpace : {}, BitsPerChannel : {}, HDR : {}, WCG : {}", fmt::underlying(color_properties.DisplayColorSpace), color_properties.BitsPerChannel, color_properties.HighDynamicRangeEnabled.value_or(false), color_properties.WideColorGamutEnabled.value_or(false));
+				auto display_format_modes_support = [GAL, output_device](ResourceFormatLayout format) -> void {
+					LOG_INFO(EARENDIL_LOGGER, "Format : {}", GAL->GetFormatInfo(format).GetName());
 					for (const DisplayMode& mode : output_device->GetSupportedDisplayModes({ .FormatLayout = format, .ValueType = ResourceFormatValueFlags::SRGB }))
 					{
-						LOG_INFO(EARENDIL_LOGGER, "\t DisplayMode : {}x{} (ratio : {}), refresh rate {}/{}, scanline mode : {}", mode.Width, mode.Height, mode.GetAspectRatio(), mode.RefreshRateRational.first, mode.RefreshRateRational.second, fmt::underlying(mode.Scanline));
+						// Some graphics API or hardware drivers might return some display modes with invalid (= 0) resolutions or refresh rates
+						// This is just to indicate that the resource format is supported
+						if (mode.IsRefreshRateValid() && mode.IsResolutionValid())
+						{
+							LOG_INFO(EARENDIL_LOGGER, "\t\t DisplayMode : {}x{} (ratio : {}), refresh rate {}/{}, scanline mode : {}.", mode.Width, mode.Height, mode.GetAspectRatio(), mode.RefreshRateRational.first, mode.RefreshRateRational.second, fmt::underlying(mode.Scanline));
+						}
+						else
+						{
+							LOG_INFO(EARENDIL_LOGGER, "\t\t Dummy DisplayMode. Format supported.");
+						}
 					}
-					};
+				};
 				FOREACH_ResourceFormat(display_format_modes_support);
 			}
 		}

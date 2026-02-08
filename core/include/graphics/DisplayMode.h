@@ -123,11 +123,15 @@ namespace Earendil::Graphics
 
 		// TODO : add scaling and rename SwapChainScalingMode to DisplayScaling mode
 
+		[[nodiscard]] constexpr bool IsResolutionValid() const noexcept
+		{
+			return Height > 0 && Width > 0;
+		}
 
 		[[nodiscard]] constexpr float GetAspectRatio() const noexcept
 		{
-			ASSERT(Height > 0);
-			ASSERT(Width >= 0);
+			ASSERT(IsResolutionValid());
+
 			// Safe case
 			if (Height == 0)
 			{

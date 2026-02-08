@@ -74,7 +74,11 @@ namespace Earendil::Graphics
 		[[nodiscard]] bool IsValidForDisplay() const noexcept { return GetConnectedMonitor() != nullptr && IsCurrentlyActive(); }
 		/**
 		 * This is usually a slow call for graphics APIs, this is the responsibility of the implementation to cache the results.
+		 * Some display modes might have Height == 0 and Width == 0 (calling GetAspectRatio is invalid) or invalid refresh rate. This can happend :
+		 * - When the driver just wants to signal support of the format but doesn't provide any appropriate resolutions
+		 * 
 	 	 * D3D : IDXGIOutput::GetDisplayModeList, IDXGIOutput1::GetDisplayModeList1
+		 * 
 		 * @return 
 		 */
 		[[nodiscard]] virtual std::vector<Earendil::Graphics::DisplayMode> GetSupportedDisplayModes(ResourceFormat Format) const = 0;
