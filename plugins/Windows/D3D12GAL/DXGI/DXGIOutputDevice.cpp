@@ -261,10 +261,53 @@ Earendil::Result<DisplayMode, std::string> DXGIOutputDevice::GetMatchingSupporte
 	ASSERT_N_EQUAL(Output, nullptr);
 
 
-
+	// https://learn.microsoft.com/en-us/windows/win32/api/dxgi1_2/nf-dxgi1_2-idxgioutput1-findclosestmatchingmode1
+	// If either Width or Height is 0, both must be 0 to indicate unspecified
+	// RefreshRateRational can be 0/0 to indicate unspecified
 	
 	// TODO : implement
 	return Earendil::Error<std::string>("Not implemented.");
+}
+
+Earendil::Result<Earendil::Graphics::DisplayMode, std::string> DXGIOutputDevice::GetBestSupportedDisplayMode(ResourceFormat Format) const
+{
+	ASSERT_N_EQUAL(Output, nullptr);
+
+	const std::vector<DisplayMode> supported_display_modes{ GetSupportedDisplayModes(Format) };
+	if (supported_display_modes.empty())
+	{
+		return Earendil::Error<std::string>("No supported display modes found.");
+	}
+
+	DisplayMode best_display_mode{};
+	bool initialized = false;
+
+	for (const DisplayMode& mode : supported_display_modes)
+	{
+		// Don't check for IsResolutionValid, as we allow Width == 0 and Height == 0 resolutions
+		if (mode.Width > best_display_mode.Width && mode.Height > best_display_mode.Height)
+		{
+			best_display_mode = mode;
+			initialized = true;
+		}
+
+		const bool better_refresh_rate{ !best_display_mode.IsRefreshRateValid()
+			|| (mode.IsRefreshRateValid() && mode.GetRefreshRateRatio() > best_display_mode.GetRefreshRateRatio()) };
+
+		if (mode.Width >= best_display_mode.Width && mode.Height >= best_display_mode.Height && better_refresh_rate)
+		{
+			best_display_mode = mode;
+			initialized = true;
+		}
+	}
+
+	if (initialized)
+	{
+		return Earendil::Valid<DisplayMode>(best_display_mode);
+	}
+
+
+	return Earendil::Error<std::string>("Best DisplayMode not found.");
 }
 
 DisplayColorProperties DXGIOutputDevice::GetDisplayColorProperties() const

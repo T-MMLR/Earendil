@@ -106,11 +106,11 @@ namespace Earendil::Graphics
 		/**
 		 * @brief Resolution width, in pixels.
 		 */
-		uint32_t Width{ 0u };
+		std::uint32_t Width{ 0u };
 		/**
 		 * @brief Resolution height, in pixels.
 		 */
-		uint32_t Height{ 0u };
+		std::uint32_t Height{ 0u };
 
 		ScanlineMode Scanline{ ScanlineMode::UNKNOWN };
 
@@ -143,6 +143,12 @@ namespace Earendil::Graphics
 		[[nodiscard]] constexpr bool IsRefreshRateValid() const noexcept
 		{
 			return RefreshRateRational.second > 0 && RefreshRateRational.first > 0;
+		}
+
+		[[nodiscard]] constexpr float GetRefreshRateRatio() const noexcept
+		{
+			ASSERT(IsRefreshRateValid());
+			return static_cast<float>(RefreshRateRational.first) / static_cast<float>(RefreshRateRational.second);
 		}
 	};
 }

@@ -1362,6 +1362,8 @@ namespace Earendil::Graphics
          * - Size of one block in pixels
          * - Supported usages
          * - Supported value types
+         * 
+         * D3D : https://learn.microsoft.com/en-us/windows/win32/direct3ddxgi/hardware-support-for-direct3d-12-1-formats
 		 */
 		struct SupportInfo
 		{
