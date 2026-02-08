@@ -366,9 +366,21 @@ Under the hood, WCS, introduces the Color Infrastructure and Translation Engine 
 The color profiles are defined in XML (CIECAM02) or ICC v4 while keeping backwards compatibility with ICM's ICC profiles.
 
 Windows often uses "Advanced Color" as an umbrella term for all of its operating system feature related to color management afterwards.
+*Source : [https://learn.microsoft.com/en-us/windows/win32/wcs/advanced-color-icc-profiles](https://learn.microsoft.com/en-us/windows/win32/wcs/advanced-color-icc-profiles)*
+
+With Advanced Color not supported (or before it existed) :
+- Windows won't perform any kind of color transformation for the program's output, it just assumes SDR sRGB
+- If you want more advanced color reproduction, you have to do it yourself, implementing gamut mapping as part of your rendering pipeline
+
+Wide Color Gamut (WCG) refers to a color space with a larger color reproduction gamut than sRGB. It doesn't imply HDR, as the notion of dynamic range only applies to brightness levels.
+sRGB only covers about 35% of human visible color (the full spectral locus of CIExy chromaticity diagrams).
+
+Advanced Color, Auto Color Management and Auto HDR enable advanced color features for more modern display capabilities (HDR, WCG, high bit depth).
+Advanced Color does not directly imply HDR, it can also be a SDR display with wider color gamut for example.
 
 In Windows 10 version 1703, HDR support was added (HDR10, BT.2100 signaling), at the kernel level. System composition (at DWM level) was improved :
-- It can now be performed using IEEE half precision floating-point (16 bits) instead of the usual (8 bits) depth.
+- This is the first "Avanced Color" feature
+- It can now be performed using IEEE half precision floating-point (16 bits) instead of the usual (8 bits integer) depth.
 - It supports the wide-gamut, high dynamic range scRGB color space (created by Microsoft), instead of the standard sRGB. It has the same primaries and white point (D65) as sRGB but allows coordinates to go below or above [0 ; 1] : [-0.5 ; 7.5[. _Important : scRGB is linear, floating-point, and doesn't use gamma-encoding as opposed to sRGB, making it ideal for compositing and image operations_. It covers 80% of the visible color space but also introduces imaginary colors (coordinates that don't map to any valid visible color, that fall outside of the color triangle). The values > 1.0 allow for higher dynamic range. The values < 0.0 can represent colors outside of the sRGB gamut (WCG).
 - This is known as the Canonical Composition Color Space (CCCS), it's the internal, universal DWM working color space for all composition operations. It is not meant for display.
 - The BT.2100 ST.2084 color space is not supported as it is too expensive for realtime composition. scRGB is much cheaper and covers a larger gamut.
@@ -386,11 +398,17 @@ This doesn't require any setup from the programmer's perspective, only complianc
 - Windows, at runtime, loads that monitor metadata to apply the transform to the display framebuffer (using the GPU hardware if possible) and allow apps to access that metadata through a hardware-agnostic API
 
 
-Starting with the 2022 (22H2) update of Windows 11, Microsoft released another color compatibility system : Auto Color Management (ACM).
+Starting with the 2022 (22H2) update of Windows 11, Microsoft released another color compatibility system : Automatic Color Management (ACM).
 This ensures that colors are displayed consistently for all apps, whether they manage their color manually or not.
 - This update adds advanced color management on SDR displays, to make it more unified with the HDR workflow
 - The DWM still performs composition in FP16/scRGB
-- If the output display is SDR, the display kernel supports wider gamut (but standard luminance dynamic range), through higher bit depth UINT10 (10 bits) channels and SDR signaling
+- If the output display is SDR, the display kernel supports wider gamut (but standard luminance dynamic range), through higher bit depth UINT10+ (at least 10 bits) channels and SDR signaling
+- Advanced Color and ACM is now available for both HDR and SDR displays !
+
+Full Avanced Color support, the hardware should be at least :
+- AMD Radeon RX 400 series +
+- NVIDIA GeForce 10 series (Pascal) +
+- Intel Core 10th generation (Ice Lake) +
 
 | DR  | Luminance Interpretation | Luminance value of 1.0                            |
 |-----|--------------------------|---------------------------------------------------|
@@ -398,6 +416,64 @@ This ensures that colors are displayed consistently for all apps, whether they m
 | HDR | Scene-referred           | Fixed : 80 nits (nominal reference white in sRGB) |
 
 ### Windows querying APIs
+
+#### WinRT DisplayInformation
+
+Query from a HWND :
+
+````c++
+	auto factory{ winrt::get_activation_factory<DisplayInformation,
+		IDisplayInformationStaticsInterop>() };
+
+	// GetAdvancedColorInfo was added in Windows 10 version 1803 (SDK 17134)
+	// TODO : add test for this and don't define function
+	DisplayInformation display_info{ nullptr };
+
+	winrt::check_hresult(
+		factory->GetForWindow(
+			window,
+			winrt::guid_of<DisplayInformation>(),
+			winrt::put_abi(display_info)
+		)
+	);
+
+	return display_info;
+```
+
+Query from a HMONITOR :
+
+```c++
+	auto factory{ winrt::get_activation_factory<DisplayInformation,
+		IDisplayInformationStaticsInterop>() };
+
+	// GetAdvancedColorInfo was added in Windows 10 version 1803 (SDK 17134)
+	// TODO : add test for this and don't define function
+	DisplayInformation display_info{ nullptr };
+
+	winrt::check_hresult(
+		factory->GetForMonitor(
+			monitor,
+			winrt::guid_of<DisplayInformation>(),
+			winrt::put_abi(display_info)
+		)
+	);
+```
+
+For a UWP/CoreWindow app (not compatible with Win32) :
+
+```c++
+	// Not usable for win32, see : https://learn.microsoft.com/en-us/windows/apps/desktop/modernize/desktop-to-uwp-supported-api
+
+	auto factory{ winrt::get_activation_factory<DisplayInformation>() };
+	// Query the statics interface
+	IDisplayInformationStatics statics{ factory.as<IDisplayInformationStatics>() };
+	return statics.GetForCurrentView();
+```
+
+*DisplayInformation* members :
+- [https://learn.microsoft.com/fr-fr/uwp/api/windows.graphics.display.displayinformation?view=winrt-26100](https://learn.microsoft.com/fr-fr/uwp/api/windows.graphics.display.displayinformation?view=winrt-26100)
+- Get information about DPI, resolution scale, resolution
+- Use GetAdvancedColorInfo method to get a AdvancedColorInfo instance
 
 #### AdvancedColorInfo
 

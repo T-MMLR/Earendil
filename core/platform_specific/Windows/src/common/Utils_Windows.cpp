@@ -5,7 +5,7 @@
 using RtlGetVersionPtr = LONG(*)(PRTL_OSVERSIONINFOW);
 
 
-bool Earendil::Windows::IsVersionGreaterOrEqual(Earendil::Windows::WindowsVersionInfo Version)
+bool Earendil::Windows::IsRuntimeVersionGreaterOrEqual(Earendil::Windows::WindowsVersionInfo Version)
 {
     // GetVersion and GetVersionEx have been deprecated in Windows 8
     // VerifyVersionInfo (A/W) has been deprecated in Windows 10, along with macros like IsWindowsBuildOrGreater() from VersionHelpers.h

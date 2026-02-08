@@ -5,7 +5,9 @@
 
 #include <common/EarendilExport.h> // EARENDIL_API
 #include <common/Asserts.h> // ASSERT
-#include <cstdint> // std::uint32_t
+#include <cstdint> // std::uint32_t, std::size_t
+#include <array> // std::array
+#include <cstddef>
 
 /*
   See : https://docs.blender.org/manual/en/latest/render/color_management/color_spaces.html
@@ -31,10 +33,12 @@ namespace Earendil::Graphics
 		CIE_xy,
 		CIE_LAB,
 		YCBCR,
+		YCOCR,
+		YUV
 	};
 
 	/**
-	 * D3D : DXGI_COLOR_SPACE_TYPE
+	 * D3D : DXGI_COLOR_SPACE_TYPE, use DXGI_COLOR_SPACE_TYPEToColorSpace from DXGIUtils.h to convert
 	 * Vulkan : VkColorSpaceKHR
 	 */
 	enum class ColorSpace
@@ -76,7 +80,7 @@ namespace Earendil::Graphics
 		SRGB_REC_2020,
 		/**
 		 * HDR10
-		 * Rec.2020 primaries.
+		 * RGB Rec.2020 primaries.
 		 * High dynamic range.
 		 * 
 		 * ST.2084 PQ + HLG.
@@ -86,10 +90,12 @@ namespace Earendil::Graphics
 		 * @brief An RGB color space with wide gamut support. It covers 53.6% of the CIE 1931 chromaticity diagram.
 		 * 
 		 * The color primaries differ from sRGB/Rec.709, except for the blue one.
+		 * Gamma : 2.6
 		 * 
 		 * Color model : RGB
 		 */
 		DCI_P3,
+		NUM,
 	};
 
 	/**
@@ -148,8 +154,8 @@ namespace Earendil::Graphics
 	struct ColorSpaceProperties
 	{
 	public:
-		std::string_view Name;
 		ColorModel UnderlyingColorModel;
+		std::string_view Name;
 		ColorGamut TheoreticalGamut;
 	};
 
@@ -167,7 +173,25 @@ namespace Earendil::Graphics
 		float MaxCLLNits;
 		float MaxFALLNits;
 		std::uint32_t BitsPerChannel;
+		bool HighDynamicRangeEnabled;
+		bool WideColorGamutEnabled;
 	};
+
+	constexpr std::array<ColorSpaceProperties, static_cast<std::size_t>(ColorSpace::NUM)> KnownColorSpaceProperies
+	{{
+		// SRGB
+		{.UnderlyingColorModel = ColorModel::RGB, .Name = "sRGB", .TheoreticalGamut = {}},
+		// SCRGB
+		{.UnderlyingColorModel = ColorModel::RGB, .Name = "scRGB", .TheoreticalGamut = {}},
+		// YCBCR
+		{.UnderlyingColorModel = ColorModel::YCBCR, .Name = "YCbCr", .TheoreticalGamut = {}},
+		// SRGB_REC_2020
+		{.UnderlyingColorModel = ColorModel::RGB, .Name = "sRGB-Rec.2020", .TheoreticalGamut = {}},
+		// HDR10_REC_2020
+		{.UnderlyingColorModel = ColorModel::RGB, .Name = "HDR10-Rec.2020", .TheoreticalGamut = {}},
+		// DCI_P3
+		{.UnderlyingColorModel = ColorModel::RGB, .Name = "DCI-P3", .TheoreticalGamut = {}},
+	}};
 }
 
 #endif // EARENDIL_CORE_GRAPHICS_COLOR_SPACE_H

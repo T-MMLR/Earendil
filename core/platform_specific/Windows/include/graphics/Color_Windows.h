@@ -4,6 +4,8 @@
 #define EARENDIL_COMMON_COLOR_WINDOWS_H
 
 #include <common/EarendilExport.h> // EARENDIL_API
+#include <common/Result.h> // Result
+#include <graphics/ColorSpace.h> // DisplayColorProperties
 
 #include <winrt/windows.graphics.display.h> // DisplayInformation, AdvancedColorInfo
 
@@ -19,11 +21,28 @@
 
 namespace Earendil::Windows
 {
+	enum class WindowsColorFeatureSupport
+	{
+		NOT_SUPPORTED,
+		SUPPORTED_DISABLED_OS,
+		ENABLED
+	};
+
+	struct WindowsDisplayColorProperties
+	{
+	public:
+		WindowsColorFeatureSupport HDR;
+		WindowsColorFeatureSupport WCG;
+		WindowsColorFeatureSupport AdvancedColorManagement;
+		std::uint32_t BitsPerChannel;
+		Earendil::Graphics::ColorModel ColorEncodingModel;
+	};
+
 	// WinRT querying of DisplayInformation (not through CoreWindow/UWP)
 	[[nodiscard]] extern EARENDIL_API winrt::Windows::Graphics::Display::DisplayInformation GetDisplayInformation(::HWND Window);
 	[[nodiscard]] extern EARENDIL_API winrt::Windows::Graphics::Display::DisplayInformation GetDisplayInformation(::HMONITOR Monitor);
-	[[nodiscard]] extern EARENDIL_API void GetDisplayInformation2(::HMONITOR Monitor);
-	[[nodiscard]] extern EARENDIL_API void GetDisplayInformation2(const std::string& DisplayName);
+	[[nodiscard]] extern EARENDIL_API Earendil::Result<Earendil::Graphics::DisplayColorProperties, std::string> GetDisplayInformation2(::HMONITOR Monitor);
+	[[nodiscard]] extern EARENDIL_API Earendil::Result<Earendil::Graphics::DisplayColorProperties, std::string> GetDisplayInformation2(const std::string& DisplayName);
 }
 
 #endif // EARENDIL_COMMON_COLOR_WINDOWS_H

@@ -23,6 +23,8 @@ namespace Earendil::D3D12GAL
 		DXGI_SWAP_CHAIN_DESC desc;
 		desc.BufferDesc = mode_desc;
 		// Default sampler mode, no MSAA
+		// MSAA is not supported for creating swapchains in flip models D3D12
+		// The new way is to render to a multisampled render target and then resolve to the swapchain's current backbuffer (ID3D12GraphicsCommandList::ResolveSubresource)
 		desc.SampleDesc = DXGI_SAMPLE_DESC(1u, 0u);
 		// DXGI_USAGE_BACK_BUFFER is implicit and not mandatory when creating a swap chain
 		desc.BufferUsage = DXGI_USAGE_RENDER_TARGET_OUTPUT;
@@ -52,6 +54,8 @@ namespace Earendil::D3D12GAL
 		desc.Format = format.ValidValue();
 		desc.Stereo = false;
 		// Default sampler mode, no MSAA
+		// MSAA is not supported for creating swapchains in flip models D3D12
+		// The new way is to render to a multisampled render target and then resolve to the swapchain's current backbuffer (ID3D12GraphicsCommandList::ResolveSubresource)
 		desc.SampleDesc = DXGI_SAMPLE_DESC(1u, 0u);
 		// TODO : enable other flags based on settings
 		// DXGI_USAGE_BACK_BUFFER is implicit and not mandatory when creating a swap chain
@@ -115,6 +119,9 @@ namespace Earendil::D3D12GAL
 		mode_desc.RefreshRate = DXGI_RATIONAL(Settings.RefreshRateRational.first, Settings.RefreshRateRational.second);
 		ASSERT(info.SupportsValueType(Settings.BufferSettings.Format.ValueType));
 		mode_desc.Format = static_cast<DXGI_FORMAT>(info.GetAPIEnumValue(Settings.BufferSettings.Format.ValueType).value());
+		// Describe how the monitor is supposed to render the frame. This is usually not needed in modern applications. Most displays use a progressive mode, you could use another flag for interlaced displays
+		// In windowed mode, this is ignored as WDDM will handle composition and displaying the final composited image
+		// DXGI_MODE_SCANLINE_ORDER_UNSPECIFIED is the safest
 		mode_desc.ScanlineOrdering = DXGI_MODE_SCANLINE_ORDER_UNSPECIFIED;
 		mode_desc.Scaling = SwapChainScalingModeToDXGI_MODE_SCALING(Settings.Scaling);
 		return mode_desc;

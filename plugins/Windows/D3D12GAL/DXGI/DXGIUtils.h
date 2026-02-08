@@ -93,6 +93,74 @@ namespace Earendil::D3D12GAL
 			return std::nullopt;
 		}
 	}
+
+	[[nodiscard]] constexpr bool DXGI_COLOR_SPACE_TYPEIsHDR(DXGI_COLOR_SPACE_TYPE ColorSpaceType)
+	{
+		switch (ColorSpaceType)
+		{
+		// HDR10 (PQ + BT.2020)	
+		case DXGI_COLOR_SPACE_RGB_FULL_G2084_NONE_P2020:
+		// Studio variant
+		case DXGI_COLOR_SPACE_RGB_STUDIO_G2084_NONE_P2020:
+		// YCbCr variant
+		case DXGI_COLOR_SPACE_YCBCR_STUDIO_G2084_LEFT_P2020:
+		// YCbCr variant
+		case DXGI_COLOR_SPACE_YCBCR_STUDIO_G2084_TOPLEFT_P2020:
+		// YCbCr HLG curve
+		case DXGI_COLOR_SPACE_YCBCR_STUDIO_GHLG_TOPLEFT_P2020:
+		// YCbCr HLG curve
+		case DXGI_COLOR_SPACE_YCBCR_FULL_GHLG_TOPLEFT_P2020:
+			return true;
+		default:
+			return false;
+		}
+	}
+
+	/**
+	 * Checks whether the color space supports Wide Color Gamut (but not HDR).
+	 * Usually : BT.2020 primaries but non-HDR transfer functions (regular gamma).
+	 * @param ColorSpaceType 
+	 * @return 
+	 */
+	[[nodiscard]] constexpr bool DXGI_COLOR_SPACE_TYPEIsWCG_SDR(DXGI_COLOR_SPACE_TYPE ColorSpaceType)
+	{
+		switch (ColorSpaceType)
+		{
+		// SDR WCG BT.2020 primaries, gamma 2.2
+		case DXGI_COLOR_SPACE_RGB_FULL_G22_NONE_P2020:
+		// Studio variant
+		case DXGI_COLOR_SPACE_RGB_STUDIO_G22_NONE_P2020:
+		// Studio variant, gamma 2.4
+		case DXGI_COLOR_SPACE_RGB_STUDIO_G24_NONE_P2020:
+		// YCbCr, gamma 2.2
+		case DXGI_COLOR_SPACE_YCBCR_FULL_G22_LEFT_P2020:
+		// YCbCr, studio, gamma 2.2
+		case DXGI_COLOR_SPACE_YCBCR_STUDIO_G22_LEFT_P2020:
+		// YCbCr, studio, gamma 2.4
+		case DXGI_COLOR_SPACE_YCBCR_STUDIO_G24_LEFT_P2020:
+		// YCbCr, studio, gamma 2.4
+		case DXGI_COLOR_SPACE_YCBCR_STUDIO_G24_TOPLEFT_P2020:
+			return true;
+		default:
+			return false;
+		}
+	}
+
+	/**
+	 * Checks whether the color space supports Wide Color Gamut (HDR or SDR).
+	 * Usually : BT.2020 primaries.
+	 * @param ColorSpaceType
+	 * @return
+	 */
+	[[nodiscard]] constexpr bool DXGI_COLOR_SPACE_TYPEIsWCG_Any(DXGI_COLOR_SPACE_TYPE ColorSpaceType)
+	{
+		// DXGI HDR color spaces all use a wider color gamut (HDR10 : BT.2020)
+		if (DXGI_COLOR_SPACE_TYPEIsHDR(ColorSpaceType))
+		{
+			return true;
+		}
+		return DXGI_COLOR_SPACE_TYPEIsWCG_SDR(ColorSpaceType);
+	}
 }
 
 #endif // EARENDIL_PLUGINS_D3D12_GAL_DXGI_DXGI_UTILS_H

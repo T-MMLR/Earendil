@@ -28,6 +28,7 @@ namespace Earendil::Windows
 	};
 
 	// See : https://www.gaijin.at/en/infos/windows-version-numbers
+	// Runtime windows versions
 	namespace Versions
 	{
 		constexpr WindowsVersionInfo WIN_95{ .Major = 4u, .Minor = 0u, .SDKBuildNumber = 950u };
@@ -54,9 +55,13 @@ namespace Earendil::Windows
 		constexpr WindowsVersionInfo WIN_10_22H2{ .Major = 10u, .Minor = 0u, .SDKBuildNumber = 19045u };
 		// Windows 11
 		constexpr WindowsVersionInfo WIN_11_21H2{ .Major = 10u, .Minor = 0u, .SDKBuildNumber = 22000u };
+		constexpr WindowsVersionInfo WIN_11_22H2{ .Major = 10u, .Minor = 0u, .SDKBuildNumber = 22621u };
+		constexpr WindowsVersionInfo WIN_11_23H2{ .Major = 10u, .Minor = 0u, .SDKBuildNumber = 22631u };
+		constexpr WindowsVersionInfo WIN_11_24H2{ .Major = 10u, .Minor = 0u, .SDKBuildNumber = 26100u };
+		constexpr WindowsVersionInfo WIN_11_25H2{ .Major = 10u, .Minor = 0u, .SDKBuildNumber = 26200u };
 	}
 
-	[[nodiscard]] EARENDIL_API extern bool IsVersionGreaterOrEqual(WindowsVersionInfo Version);
+	[[nodiscard]] EARENDIL_API extern bool IsRuntimeVersionGreaterOrEqual(WindowsVersionInfo Version);
 
 	[[nodiscard]] EARENDIL_API extern std::string WCharStrToString(const WCHAR *WStr);
 	[[nodiscard]] EARENDIL_API extern Earendil::EmptyResult<std::string> BindStdHandlesToConsole();

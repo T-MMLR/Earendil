@@ -170,6 +170,7 @@ std::vector<DisplayMode> DXGIOutputDevice::GetSupportedDisplayModes(ResourceForm
 		DXGI_MODE_DESC1 *mode_desc_1{ nullptr };
 		if (SUCCEEDED(dxgi_output_1->GetDisplayModeList1(dxgi_format.ValidValue(), modes_query_flags, &num_modes, mode_desc_1)))
 		{
+			ASSERT_N_EQUAL(mode_desc_1, nullptr);
 			std::vector<DisplayMode> display_modes(num_modes);
 			for (UINT i{ 0 }; i < num_modes; ++i)
 			{
@@ -257,6 +258,8 @@ DisplayColorProperties Earendil::D3D12GAL::DXGIOutputDevice::GetDisplayColorProp
 			properties.MaxCLLNits = desc_1.MaxLuminance;
 			properties.MaxFALLNits = desc_1.MaxFullFrameLuminance;
 			properties.BitsPerChannel = desc_1.BitsPerColor;
+			properties.HighDynamicRangeEnabled = DXGI_COLOR_SPACE_TYPEIsHDR(desc_1.ColorSpace);
+			properties.WideColorGamutEnabled = DXGI_COLOR_SPACE_TYPEIsWCG_Any(desc_1.ColorSpace);
 		}
 		else
 		{
@@ -265,6 +268,8 @@ DisplayColorProperties Earendil::D3D12GAL::DXGIOutputDevice::GetDisplayColorProp
 		}
 	}
 #endif
+
+	// Fallback to Color_Windows
 
 	return Earendil::Graphics::DisplayColorProperties();
 }

@@ -20,6 +20,7 @@ _Use_decl_annotations_ int WinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE 
 	// TODO : if WinRT is available, call winrt::init_apartment();
 	Earendil::Windows::GetDisplayInformation2("\\\\.\\DISPLAY1");
 
+
 	Earendil::App::WindowsApplication app{ Earendil::App::WindowsApplication::CreateWindowsApplications(hInstance) };
 
 	app.Run();
