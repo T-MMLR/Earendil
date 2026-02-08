@@ -1241,6 +1241,7 @@ namespace Earendil::Graphics
     {
         [[nodiscard]] constexpr bool IsSingleValueTypeValid(ResourceFormatValueFlags Value)
         {
+            // First handle, specific individual values
             if (Value == ResourceFormatValueFlags::UNKNOWN || Value == ResourceFormatValueFlags::NUM_ValueTypeFlags)
             {
                 return false;

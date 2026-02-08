@@ -73,7 +73,7 @@ namespace Earendil::Graphics
 		[[nodiscard]] virtual bool IsCurrentlyActive() const = 0;
 		[[nodiscard]] bool IsValidForDisplay() const noexcept { return GetConnectedMonitor() != nullptr && IsCurrentlyActive(); }
 		/**
-		 * This is usually a slow cal for graphics APIs, this is the responsibility of the implementation to cache the results.
+		 * This is usually a slow call for graphics APIs, this is the responsibility of the implementation to cache the results.
 	 	 * D3D : IDXGIOutput::GetDisplayModeList, IDXGIOutput1::GetDisplayModeList1
 		 * @return 
 		 */

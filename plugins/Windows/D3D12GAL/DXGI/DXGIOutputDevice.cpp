@@ -6,7 +6,7 @@
 #include "../D3D12GALService.h" // D3D12GALService
 #include <common/Utils_Windows.h> // WCharStrToString, GetLastErrorCodeString
 #include <graphics/Color_Windows.h> // GetDisplayInformation2
-#include <common/Asserts.h> // ASSERT_N_EQUAL
+#include <common/Asserts.h> // ASSERT_N_EQUAL, ASSERT
 
 #include <utility> // std::move
 
@@ -157,10 +157,11 @@ bool Earendil::D3D12GAL::DXGIOutputDevice::DXGIOutputSupportsHardwareMultiplaneO
 std::vector<DisplayMode> DXGIOutputDevice::GetSupportedDisplayModes(ResourceFormat Format) const
 {
 	ASSERT_N_EQUAL(Output, nullptr);
+	ASSERT(Format.IsValid());
 
 	// Before calling GetDisplayModeList, ensure that monitor is valid and AttachedToDesktop (= Active) is true
 	// Equivalent : if (GetConnectedMonitor() == nullptr || !IsCurrentlyActive())
-	if (IsValidForDisplay())
+	if (!IsValidForDisplay())
 	{
 		LOG_WARN(DXGIConstants::DXGI_LOGGER, "Tried to get supported display modes list on output '{}' that is not connected to an active monitor.", GetName());
 		return {};
@@ -169,7 +170,7 @@ std::vector<DisplayMode> DXGIOutputDevice::GetSupportedDisplayModes(ResourceForm
 	Earendil::Result<DXGI_FORMAT, std::string> dxgi_format{ ResourceFormatToDXGI_FORMAT(Format) };
 	if (dxgi_format.IsError())
 	{
-		LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "Could not get DXGI_FORMAT for format {} with value type {} : '{}'.", fmt::underlying(Format.FormatLayout), fmt::underlying(Format.ValueType), dxgi_format.ErrorValue());
+		LOG_ERROR(DXGIConstants::DXGI_LOGGER, "Could not get DXGI_FORMAT for format {} with value type {} : '{}'. Unsupported format ?", fmt::underlying(Format.FormatLayout), fmt::underlying(Format.ValueType), dxgi_format.ErrorValue());
 		return {};
 	}
 
@@ -178,16 +179,32 @@ std::vector<DisplayMode> DXGIOutputDevice::GetSupportedDisplayModes(ResourceForm
 	if (SUCCEEDED(Output->QueryInterface(IID_PPV_ARGS(dxgi_output_1.GetAddressOf()))))
 	{
 		// See : https://learn.microsoft.com/fr-fr/windows/win32/direct3ddxgi/dxgi-enum-modes
-		UINT modes_query_flags{ 0 };
-		UINT num_modes{ 0 };
-		DXGI_MODE_DESC1 *mode_desc_1{ nullptr };
-		if (SUCCEEDED(dxgi_output_1->GetDisplayModeList1(dxgi_format.ValidValue(), modes_query_flags, &num_modes, mode_desc_1)))
+		const ::UINT modes_query_flags{ 0 };
+		::UINT num_modes{ 0 };
+
+		std::vector<DXGI_MODE_DESC1> mode_desc_1_vector{};
+
+		if (FAILED(dxgi_output_1->GetDisplayModeList1(dxgi_format.ValidValue(), modes_query_flags, &num_modes, nullptr)))
 		{
-			ASSERT_N_EQUAL(mode_desc_1, nullptr);
+			// TODO : log error
+			return {};
+		}
+
+		if (num_modes == 0)
+		{
+			// Unsupported format
+			return {};
+		}
+
+		mode_desc_1_vector.resize(static_cast<std::size_t>(num_modes));
+
+		if (SUCCEEDED(dxgi_output_1->GetDisplayModeList1(dxgi_format.ValidValue(), modes_query_flags, &num_modes, mode_desc_1_vector.data())))
+		{
+			ASSERT_N_EQUAL(mode_desc_1_vector.empty(), true);
 			std::vector<DisplayMode> display_modes(num_modes);
-			for (UINT i{ 0 }; i < num_modes; ++i)
+			for (::UINT i{ 0 }; i < num_modes; ++i)
 			{
-				display_modes.push_back(std::move(DXGI_MODE_DESC1ToDisplayMode(mode_desc_1[i])));
+				display_modes.push_back(std::move(DXGI_MODE_DESC1ToDisplayMode(mode_desc_1_vector[i])));
 			}
 			return display_modes;
 		}

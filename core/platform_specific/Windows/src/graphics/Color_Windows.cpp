@@ -197,16 +197,26 @@ Earendil::Result<DisplayColorProperties, std::string> Earendil::Windows::GetDisp
 
 		if (DisplayConfigGetDeviceInfo(&acInfo.header) == ERROR_SUCCESS)
 		{
+			// TODO : update logic for V2 API
 			const bool hdr_supported{ acInfo.advancedColorSupported };
 			const bool hdr_enabled{ acInfo.advancedColorEnabled };
 			const bool wide_gamut{ acInfo.wideColorEnforced };
 			const DISPLAYCONFIG_COLOR_ENCODING color_encoding{ acInfo.colorEncoding };
 
-			Earendil::Graphics::DisplayColorProperties display_properties
+			DisplayColorProperties display_properties
 			{
 				.DisplayColorSpace = color_encoding == DISPLAYCONFIG_COLOR_ENCODING::DISPLAYCONFIG_COLOR_ENCODING_RGB ? ColorSpace::SRGB : ColorSpace::YCBCR,
+				.BitsPerChannel = acInfo.bitsPerColorChannel,
+				.HighDynamicRangeEnabled = hdr_enabled,
+				.WideColorGamutEnabled = wide_gamut
+				// The rest stays at std::nullopt
 			};
-			return display_properties;
+
+			return Earendil::Valid<DisplayColorProperties>(display_properties);
+		}
+		else
+		{
+			return Earendil::Error<std::string>(std::format("Error while getting display config info, using V2 API : '{}'.", Earendil::Windows::GetLastErrorCodeString()));
 		}
 #endif
 		
@@ -235,6 +245,7 @@ Earendil::Result<DisplayColorProperties, std::string> Earendil::Windows::GetDisp
 				.BitsPerChannel = acInfo.bitsPerColorChannel,
 				.HighDynamicRangeEnabled = hdr_enabled,
 				.WideColorGamutEnabled = wide_gamut
+				// The rest stays at std::nullopt
 			};
 
 			return Earendil::Valid<DisplayColorProperties>(display_properties);
