@@ -359,7 +359,7 @@ std::shared_ptr<Earendil::Graphics::ISwapChain> Earendil::D3D12GAL::D3D12GALServ
 	const Earendil::Graphics::ResourceFormatUsageFlags resource_usage_flags{ resource_format_support->second.first };
 	ASSERT(resource_usage_flags & Earendil::Graphics::ResourceFormatUsageFlags::DISPLAYABLE);
 
-	if (Earendil::Graphics::SwapChainPresentTypeHelper::IsPresentTypeFlip(Settings.PresentType))
+	if (!Earendil::Graphics::SwapChainPresentTypeHelper::IsPresentTypeFlip(Settings.PresentType))
 	{
 		LOG_WARN(::D3D12GAL::D3D12GAL_LOGGER, "Requested swap chain present type is a not a flip mode. This might be less performant.");
 	}
