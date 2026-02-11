@@ -187,6 +187,9 @@ Earendil::Result<DisplayColorProperties, std::string> Earendil::Windows::GetDisp
 		// TODO : use DISPLAYCONFIG_DEVICE_INFO_GET_ADVANCED_COLOR_INFO_2 first, and if DisplayConfigGetDeviceInfo fails, use V1
 		// Was added in Windows SDK build >= 26100 (Windows 11), the macro DISPLAYCONFIG_DEVICE_INFO_GET_ADVANCED_COLOR_INFO_2 is available in  wingdi.h
 		// On my computer, I don't have this SDK version, but here is a copy of 26100 wingdi.h : https://github.com/xbmc/xbmc/blob/0acc159626054cdc66d452a5e8df0df74e87ba0b/xbmc/platform/win32/SDK_26100.h#L48
+		// Usage examples : https://github.com/SpecialKO/SpecialK/blob/a69d3a0d3a751decb065715bf3a95317de60c7df/src/render/render_backend.cpp#L5419
+		// https://github.com/Filoppi/Luma-Framework/blob/d626a59d80f66f8c02e787cd038c702529877054/Source/Core/utils/display.hpp#L750
+		// https://github.com/7gxycn08/PyAutoActions/blob/51fed9c8257cc131a95b52c7c526b37d36c7c779/HDRSwitch/HDRSwitch.cpp#L263
 #if defined(DISPLAYCONFIG_DEVICE_INFO_GET_ADVANCED_COLOR_INFO_2)
 		::DISPLAYCONFIG_GET_ADVANCED_COLOR_INFO_2 ac_info_2{};
 		// The header is the same in v1 and v2
@@ -198,9 +201,9 @@ Earendil::Result<DisplayColorProperties, std::string> Earendil::Windows::GetDisp
 		if (DisplayConfigGetDeviceInfo(&acInfo.header) == ERROR_SUCCESS)
 		{
 			// TODO : update logic for V2 API
-			const bool hdr_supported{ acInfo.advancedColorSupported };
-			const bool hdr_enabled{ acInfo.advancedColorEnabled };
-			const bool wide_gamut{ acInfo.wideColorEnforced };
+			const bool hdr_supported{ acInfo.advancedColorSupported && acInfo.highDynamicRangeSupported && !acInfo.advancedColorLimitedByPolicy };
+			const bool hdr_enabled{ hdr_supported && acInfo.advancedColorActive && acInfo.highDynamicRangeUserEnabled && acInfo.activeColorMode == DISPLAYCONFIG_ADVANCED_COLOR_MODE_HDR };
+			const bool wide_gamut{ acInfo.advancedColorSupported && acInfo.wideColorUserEnabled && !acInfo.advancedColorLimitedByPolicy && acInfo.activeColorMode == DISPLAYCONFIG_ADVANCED_COLOR_MODE_WCG };
 			const DISPLAYCONFIG_COLOR_ENCODING color_encoding{ acInfo.colorEncoding };
 
 			DisplayColorProperties display_properties
