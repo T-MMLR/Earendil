@@ -178,6 +178,8 @@ namespace Earendil::Graphics
 		std::optional<float> MinLuminanceNits;
 		std::optional<float> MaxCLLNits;
 		std::optional<float> MaxFALLNits;
+		// Usually 80 nits
+		std::optional<float> WhiteLevelLuminanceNits;
 		std::optional<bool> HighDynamicRangeEnabled;
 		std::optional<bool> WideColorGamutEnabled;
 	};

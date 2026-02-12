@@ -33,10 +33,7 @@ namespace Earendil::Graphics
 		MonitorRotation DisplayRotation;
 		std::uint32_t DisplayHeight;
 		std::uint32_t DisplayWidth;
-		float RedPrimary[2];
-		float GreenPrimary[2];
-		float BluePrimary[2];
-		float WhitePoint[2];
+		ColorGamut Gamut;
 		float MinDisplayLuminanceNits;
 		float MaxDisplayLuminanceNits;
 		float WhiteLevelLuminanceNits;
@@ -84,7 +81,7 @@ namespace Earendil::Graphics
 		[[nodiscard]] virtual std::vector<Earendil::Graphics::DisplayMode> GetSupportedDisplayModes(ResourceFormat Format) const = 0;
 		[[nodiscard]] virtual Earendil::Result<Earendil::Graphics::DisplayMode, std::string> GetMatchingSupportedMode(const Earendil::Graphics::DisplayMode& Mode) const = 0;
 		[[nodiscard]] virtual Earendil::Result<Earendil::Graphics::DisplayMode, std::string> GetBestSupportedDisplayMode(ResourceFormat Format) const = 0;
-		[[nodiscard]] virtual Earendil::Graphics::DisplayColorProperties GetDisplayColorProperties() const = 0;
+		[[nodiscard]] virtual Earendil::Result<Earendil::Graphics::DisplayColorProperties, std::string> GetDisplayColorProperties() const = 0;
 		[[nodiscard]] virtual bool IsHDRDisplaySupported() const = 0;
 	};
 }

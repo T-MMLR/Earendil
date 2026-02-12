@@ -78,13 +78,13 @@ DisplayInformation Earendil::Windows::GetDisplayInformation(::HMONITOR monitor)
 	return display_info;
 }
 
-Earendil::Result<DisplayColorProperties, std::string> Earendil::Windows::GetDisplayInformation2(Earendil::Graphics::MonitorHandle Monitor)
+std::vector<::DISPLAYCONFIG_PATH_INFO> Earendil::Windows::GetTargetDisplayPaths(MonitorHandle Monitor)
 {
 	ASSERT_N_EQUAL(Monitor, nullptr);
-	return GetDisplayInformation2(static_cast<::HMONITOR>(Monitor));
+	return GetTargetDisplayPaths(static_cast<::HMONITOR>(Monitor));
 }
 
-Earendil::Result<DisplayColorProperties, std::string> Earendil::Windows::GetDisplayInformation2(::HMONITOR Monitor)
+std::vector<::DISPLAYCONFIG_PATH_INFO> Earendil::Windows::GetTargetDisplayPaths(::HMONITOR Monitor)
 {
 	ASSERT_N_EQUAL(Monitor, nullptr);
 
@@ -96,13 +96,14 @@ Earendil::Result<DisplayColorProperties, std::string> Earendil::Windows::GetDisp
 		// mi.szDevice contains display name, like "\\.\DISPLAY1"
 		// Will be matched agains ::DISPLAYCONFIG_SOURCE_DEVICE_NAME::viewGdiDeviceName
 		std::string monitor_name{ Earendil::Windows::WCharStrToString(mi.szDevice) };
-		return Earendil::Windows::GetDisplayInformation2(monitor_name);
+		return Earendil::Windows::GetTargetDisplayPaths(monitor_name);
 	}
 
-	return Earendil::Error<std::string>("Could not get monitor info.");
+	// TODO : log error "Could not get monitor info."
+	return {};
 }
 
-Earendil::Result<DisplayColorProperties, std::string> Earendil::Windows::GetDisplayInformation2(const std::string& DisplayName)
+std::vector<::DISPLAYCONFIG_PATH_INFO> Earendil::Windows::GetTargetDisplayPaths(const std::string& DisplayName)
 {
 	::LONG result{ 0 };
 	std::vector<::DISPLAYCONFIG_PATH_INFO> paths{};
@@ -138,8 +139,12 @@ Earendil::Result<DisplayColorProperties, std::string> Earendil::Windows::GetDisp
 
 	if (result != ERROR_SUCCESS)
 	{
-		return Earendil::Error<std::string>("Could not get display config buffers.");
+		// TODO : log error "Could not get display config buffers."
+		return {};
 	}
+
+	std::vector<DISPLAYCONFIG_PATH_INFO> matching_paths{};
+	matching_paths.reserve(paths.size());
 
 	// https://github.com/Aleksoid1978/VideoRenderer/blob/master/Source/DisplayConfig.cpp
 	// https://github.com/Codectory/AutoActions/blob/main/Source/HDRController/HDRController/HDRController.cpp
@@ -182,82 +187,187 @@ Earendil::Result<DisplayColorProperties, std::string> Earendil::Windows::GetDisp
 		{
 			continue;
 		}
-		
+
 		// Display found
-		// TODO : use DISPLAYCONFIG_DEVICE_INFO_GET_ADVANCED_COLOR_INFO_2 first, and if DisplayConfigGetDeviceInfo fails, use V1
-		// Was added in Windows SDK build >= 26100 (Windows 11), the macro DISPLAYCONFIG_DEVICE_INFO_GET_ADVANCED_COLOR_INFO_2 is available in  wingdi.h
-		// On my computer, I don't have this SDK version, but here is a copy of 26100 wingdi.h : https://github.com/xbmc/xbmc/blob/0acc159626054cdc66d452a5e8df0df74e87ba0b/xbmc/platform/win32/SDK_26100.h#L48
-		// Usage examples : https://github.com/SpecialKO/SpecialK/blob/a69d3a0d3a751decb065715bf3a95317de60c7df/src/render/render_backend.cpp#L5419
-		// https://github.com/Filoppi/Luma-Framework/blob/d626a59d80f66f8c02e787cd038c702529877054/Source/Core/utils/display.hpp#L750
-		// https://github.com/7gxycn08/PyAutoActions/blob/51fed9c8257cc131a95b52c7c526b37d36c7c779/HDRSwitch/HDRSwitch.cpp#L263
-#if defined(DISPLAYCONFIG_DEVICE_INFO_GET_ADVANCED_COLOR_INFO_2)
-		::DISPLAYCONFIG_GET_ADVANCED_COLOR_INFO_2 ac_info_2{};
-		// The header is the same in v1 and v2
-		ac_info_2.header.type = DISPLAYCONFIG_DEVICE_INFO_GET_ADVANCED_COLOR_INFO_2;
-		ac_info_2.header.size = sizeof(ac_info_2);
-		ac_info_2.header.adapterId = path.targetInfo.adapterId;
-		ac_info_2.header.id = path.targetInfo.id;
-
-		if (DisplayConfigGetDeviceInfo(&acInfo.header) == ERROR_SUCCESS)
-		{
-			// TODO : update logic for V2 API
-			const bool hdr_supported{ acInfo.advancedColorSupported && acInfo.highDynamicRangeSupported && !acInfo.advancedColorLimitedByPolicy };
-			const bool hdr_enabled{ hdr_supported && acInfo.advancedColorActive && acInfo.highDynamicRangeUserEnabled && acInfo.activeColorMode == DISPLAYCONFIG_ADVANCED_COLOR_MODE_HDR };
-			const bool wide_gamut{ acInfo.advancedColorSupported && acInfo.wideColorUserEnabled && !acInfo.advancedColorLimitedByPolicy && acInfo.activeColorMode == DISPLAYCONFIG_ADVANCED_COLOR_MODE_WCG };
-			const DISPLAYCONFIG_COLOR_ENCODING color_encoding{ acInfo.colorEncoding };
-
-			DisplayColorProperties display_properties
-			{
-				.DisplayColorSpace = color_encoding == DISPLAYCONFIG_COLOR_ENCODING::DISPLAYCONFIG_COLOR_ENCODING_RGB ? ColorSpace::SRGB : ColorSpace::YCBCR,
-				.BitsPerChannel = acInfo.bitsPerColorChannel,
-				.HighDynamicRangeEnabled = hdr_enabled,
-				.WideColorGamutEnabled = wide_gamut
-				// The rest stays at std::nullopt
-			};
-
-			return Earendil::Valid<DisplayColorProperties>(display_properties);
-		}
-		else
-		{
-			return Earendil::Error<std::string>(std::format("Error while getting display config info, using V2 API : '{}'.", Earendil::Windows::GetLastErrorCodeString()));
-		}
-#endif
-		
-		::DISPLAYCONFIG_GET_ADVANCED_COLOR_INFO acInfo{};
-		acInfo.header.type = DISPLAYCONFIG_DEVICE_INFO_GET_ADVANCED_COLOR_INFO;
-		acInfo.header.size = sizeof(acInfo);
-		acInfo.header.adapterId = path.targetInfo.adapterId;
-		acInfo.header.id = path.targetInfo.id;
-
-		if (DisplayConfigGetDeviceInfo(&acInfo.header) == ERROR_SUCCESS)
-		{
-			// Is the monitor capable of HDR or WCG
-			const bool hdr_supported = acInfo.advancedColorSupported;
-			// Is the OS currently running in HDR or WCG on that monitor
-			const bool hdr_enabled = acInfo.advancedColorEnabled;
-			if (hdr_enabled)
-			{
-				ASSERT(hdr_supported);
-			}
-			const bool wide_gamut = acInfo.wideColorEnforced;
-			const DISPLAYCONFIG_COLOR_ENCODING color_encoding = acInfo.colorEncoding;
-
-			DisplayColorProperties display_properties
-			{
-				.DisplayColorSpace = color_encoding == DISPLAYCONFIG_COLOR_ENCODING::DISPLAYCONFIG_COLOR_ENCODING_RGB ? ColorSpace::SRGB : ColorSpace::YCBCR,
-				.BitsPerChannel = acInfo.bitsPerColorChannel,
-				.HighDynamicRangeEnabled = hdr_enabled,
-				.WideColorGamutEnabled = wide_gamut
-				// The rest stays at std::nullopt
-			};
-
-			return Earendil::Valid<DisplayColorProperties>(display_properties);
-			
-		}
-		else
-		{
-			return Earendil::Error<std::string>(std::format("Error while getting display config info : '{}'.", Earendil::Windows::GetLastErrorCodeString()));
-		}
+		matching_paths.push_back(path);
 	}
-	return Earendil::Error<std::string>(std::format("Could not find display with name : '{}'.", DisplayName));
+
+	if (matching_paths.empty())
+	{
+		// TODO : log error std::format("Could not find display with name : '{}'.", DisplayName)
+	}
+
+	return matching_paths;
+}
+
+Earendil::Result<float, std::string> Earendil::Windows::GetDisplayWhiteLevelLuminanceNits(MonitorHandle Monitor)
+{
+	ASSERT_N_EQUAL(Monitor, nullptr);
+	return GetDisplayWhiteLevelLuminanceNits(static_cast<::HMONITOR>(Monitor));
+}
+
+Earendil::Result<float, std::string> Earendil::Windows::GetDisplayWhiteLevelLuminanceNits(::HMONITOR Monitor)
+{
+	ASSERT_N_EQUAL(Monitor, nullptr);
+	
+	::MONITORINFOEXW mi{};
+	mi.cbSize = sizeof(mi);
+
+	if (::GetMonitorInfoW(Monitor, &mi)) {
+		// ::MONITORINFOEXW::szDevice matches DXGI_OUTPUT_DESC1::DeviceName
+		// mi.szDevice contains display name, like "\\.\DISPLAY1"
+		// Will be matched agains ::DISPLAYCONFIG_SOURCE_DEVICE_NAME::viewGdiDeviceName
+		std::string monitor_name{ Earendil::Windows::WCharStrToString(mi.szDevice) };
+		return Earendil::Windows::GetDisplayWhiteLevelLuminanceNits(monitor_name);
+	}
+
+	return Earendil::Error<std::string>("Could not get monitor info.");
+}
+
+Earendil::Result<float, std::string> Earendil::Windows::GetDisplayWhiteLevelLuminanceNits(const std::string& DisplayName)
+{
+	const std::vector<::DISPLAYCONFIG_PATH_INFO> paths{ Earendil::Windows::GetTargetDisplayPaths(DisplayName) };
+	if (paths.empty())
+	{
+		return Earendil::Error<std::string>(std::format("Could not find display with name : '{}'.", DisplayName));
+	}
+
+	return GetDisplayWhiteLevelLuminanceNits(paths[0]);
+}
+
+Earendil::Result<float, std::string> Earendil::Windows::GetDisplayWhiteLevelLuminanceNits(const ::DISPLAYCONFIG_PATH_INFO& DisplayPath)
+{
+	::DISPLAYCONFIG_SDR_WHITE_LEVEL white_level{};
+	white_level.header.type = DISPLAYCONFIG_DEVICE_INFO_GET_SDR_WHITE_LEVEL;
+	white_level.header.size = sizeof(white_level);
+	white_level.header.adapterId = DisplayPath.targetInfo.adapterId;
+	white_level.header.id = DisplayPath.targetInfo.id;
+	if (DisplayConfigGetDeviceInfo(&white_level.header) == ERROR_SUCCESS)
+	{
+		// ::DISPLAYCONFIG_SDR_WHITE_LEVEL::SDRWhiteLevel is a factor (in thousandths of nits, relative to the common SDR white luminance level 80 nits)
+		return Earendil::Valid<float>((white_level.SDRWhiteLevel / 1000.0f) * 80.0f);
+	}
+	else
+	{
+		return Earendil::Error<std::string>(std::format("Error while getting display config info for SDR white level : '{}'.", Earendil::Windows::GetLastErrorCodeString()));
+	}
+}
+
+
+Earendil::Result<DisplayColorProperties, std::string> Earendil::Windows::GetDisplayColorProperties(MonitorHandle Monitor)
+{
+	ASSERT_N_EQUAL(Monitor, nullptr);
+	return GetDisplayColorProperties(static_cast<::HMONITOR>(Monitor));
+}
+
+Earendil::Result<DisplayColorProperties, std::string> Earendil::Windows::GetDisplayColorProperties(::HMONITOR Monitor)
+{
+	ASSERT_N_EQUAL(Monitor, nullptr);
+
+	::MONITORINFOEXW mi{};
+	mi.cbSize = sizeof(mi);
+
+	if (::GetMonitorInfoW(Monitor, &mi)) {
+		// ::MONITORINFOEXW::szDevice matches DXGI_OUTPUT_DESC1::DeviceName
+		// mi.szDevice contains display name, like "\\.\DISPLAY1"
+		// Will be matched agains ::DISPLAYCONFIG_SOURCE_DEVICE_NAME::viewGdiDeviceName
+		std::string monitor_name{ Earendil::Windows::WCharStrToString(mi.szDevice) };
+		return Earendil::Windows::GetDisplayColorProperties(monitor_name);
+	}
+
+	return Earendil::Error<std::string>("Could not get monitor info.");
+}
+
+Earendil::Result<DisplayColorProperties, std::string> Earendil::Windows::GetDisplayColorProperties(const std::string& DisplayName)
+{
+	const std::vector<::DISPLAYCONFIG_PATH_INFO> paths{ Earendil::Windows::GetTargetDisplayPaths(DisplayName) };
+	if (paths.empty())
+	{
+		return Earendil::Error<std::string>(std::format("Could not find display with name : '{}'.", DisplayName));
+	}
+
+	return GetDisplayColorProperties(paths[0]);
+}
+
+Earendil::Result<Earendil::Graphics::DisplayColorProperties, std::string> Earendil::Windows::GetDisplayColorProperties(const ::DISPLAYCONFIG_PATH_INFO& DisplayPath)
+{
+	// Use DISPLAYCONFIG_DEVICE_INFO_GET_ADVANCED_COLOR_INFO_2 first, and if DisplayConfigGetDeviceInfo fails, use V1
+	// Was added in Windows SDK build >= 26100 (Windows 11), the macro DISPLAYCONFIG_DEVICE_INFO_GET_ADVANCED_COLOR_INFO_2 is available in  wingdi.h
+	// On my computer, I don't have this SDK version, but here is a copy of 26100 wingdi.h : https://github.com/xbmc/xbmc/blob/0acc159626054cdc66d452a5e8df0df74e87ba0b/xbmc/platform/win32/SDK_26100.h#L48
+	// Usage examples : https://github.com/SpecialKO/SpecialK/blob/a69d3a0d3a751decb065715bf3a95317de60c7df/src/render/render_backend.cpp#L5419
+	// https://github.com/Filoppi/Luma-Framework/blob/d626a59d80f66f8c02e787cd038c702529877054/Source/Core/utils/display.hpp#L750
+	// https://github.com/7gxycn08/PyAutoActions/blob/51fed9c8257cc131a95b52c7c526b37d36c7c779/HDRSwitch/HDRSwitch.cpp#L263
+#if defined(DISPLAYCONFIG_DEVICE_INFO_GET_ADVANCED_COLOR_INFO_2)
+	::DISPLAYCONFIG_GET_ADVANCED_COLOR_INFO_2 ac_info_2{};
+	// The header is the same in v1 and v2
+	ac_info_2.header.type = DISPLAYCONFIG_DEVICE_INFO_GET_ADVANCED_COLOR_INFO_2;
+	ac_info_2.header.size = sizeof(ac_info_2);
+	ac_info_2.header.adapterId = DisplayPath.targetInfo.adapterId;
+	ac_info_2.header.id = DisplayPath.targetInfo.id;
+
+	if (DisplayConfigGetDeviceInfo(&acInfo.header) == ERROR_SUCCESS)
+	{
+		// TODO : update logic for V2 API
+		const bool hdr_supported{ acInfo.advancedColorSupported && acInfo.highDynamicRangeSupported && !acInfo.advancedColorLimitedByPolicy };
+		const bool hdr_enabled{ hdr_supported && acInfo.advancedColorActive && acInfo.highDynamicRangeUserEnabled && acInfo.activeColorMode == DISPLAYCONFIG_ADVANCED_COLOR_MODE_HDR };
+		const bool wide_gamut{ acInfo.advancedColorSupported && acInfo.wideColorUserEnabled && !acInfo.advancedColorLimitedByPolicy && acInfo.activeColorMode == DISPLAYCONFIG_ADVANCED_COLOR_MODE_WCG };
+		const DISPLAYCONFIG_COLOR_ENCODING color_encoding{ acInfo.colorEncoding };
+
+		DisplayColorProperties display_properties
+		{
+			.DisplayColorSpace = color_encoding == DISPLAYCONFIG_COLOR_ENCODING::DISPLAYCONFIG_COLOR_ENCODING_RGB ? ColorSpace::SRGB : ColorSpace::YCBCR,
+			.BitsPerChannel = acInfo.bitsPerColorChannel,
+			.HighDynamicRangeEnabled = hdr_enabled,
+			.WideColorGamutEnabled = wide_gamut
+			// The rest stays at std::nullopt
+		};
+
+		return Earendil::Valid<DisplayColorProperties>(display_properties);
+	}
+	else
+	{
+		return Earendil::Error<std::string>(std::format("Error while getting display config info, using V2 API : '{}'.", Earendil::Windows::GetLastErrorCodeString()));
+	}
+#endif
+
+	::DISPLAYCONFIG_GET_ADVANCED_COLOR_INFO acInfo{};
+	acInfo.header.type = DISPLAYCONFIG_DEVICE_INFO_GET_ADVANCED_COLOR_INFO;
+	acInfo.header.size = sizeof(acInfo);
+	acInfo.header.adapterId = DisplayPath.targetInfo.adapterId;
+	acInfo.header.id = DisplayPath.targetInfo.id;
+
+	if (DisplayConfigGetDeviceInfo(&acInfo.header) == ERROR_SUCCESS)
+	{
+		// Is the monitor capable of HDR or WCG
+		const bool hdr_supported{ static_cast<bool>(acInfo.advancedColorSupported) };
+		// Is the OS currently running in HDR or WCG on that monitor
+		const bool hdr_enabled{ static_cast<bool>(acInfo.advancedColorEnabled) };
+		if (hdr_enabled)
+		{
+			ASSERT(hdr_supported);
+		}
+		const bool wide_gamut{ static_cast<bool>(acInfo.wideColorEnforced) };
+		const DISPLAYCONFIG_COLOR_ENCODING color_encoding{ acInfo.colorEncoding };
+
+		DisplayColorProperties display_properties
+		{
+			.DisplayColorSpace = color_encoding == DISPLAYCONFIG_COLOR_ENCODING::DISPLAYCONFIG_COLOR_ENCODING_RGB ? ColorSpace::SRGB : ColorSpace::YCBCR,
+			.BitsPerChannel = acInfo.bitsPerColorChannel,
+			.HighDynamicRangeEnabled = hdr_enabled,
+			.WideColorGamutEnabled = wide_gamut
+			// The rest stays at std::nullopt
+		};
+
+		return Earendil::Valid<DisplayColorProperties>(display_properties);
+
+	}
+	else
+	{
+		return Earendil::Error<std::string>(std::format("Error while getting display config info : '{}'.", Earendil::Windows::GetLastErrorCodeString()));
+	}
+}
+
+Earendil::EmptyResult<std::string> Earendil::Windows::SetDisplayInformation(const DisplayColorProperties& Properties)
+{
+	return {};
 }
