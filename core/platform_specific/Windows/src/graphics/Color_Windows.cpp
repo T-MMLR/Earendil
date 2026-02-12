@@ -291,6 +291,12 @@ Earendil::Result<DisplayColorProperties, std::string> Earendil::Windows::GetDisp
 
 Earendil::Result<Earendil::Graphics::DisplayColorProperties, std::string> Earendil::Windows::GetDisplayColorProperties(const ::DISPLAYCONFIG_PATH_INFO& DisplayPath)
 {
+	Earendil::Result<float, std::string> white_level_result{ GetDisplayWhiteLevelLuminanceNits(DisplayPath) };
+	if (white_level_result.IsError())
+	{
+		return Earendil::Error<std::string>(std::move(white_level_result.ErrorValue()));
+	}
+
 	// Use DISPLAYCONFIG_DEVICE_INFO_GET_ADVANCED_COLOR_INFO_2 first, and if DisplayConfigGetDeviceInfo fails, use V1
 	// Was added in Windows SDK build >= 26100 (Windows 11), the macro DISPLAYCONFIG_DEVICE_INFO_GET_ADVANCED_COLOR_INFO_2 is available in  wingdi.h
 	// On my computer, I don't have this SDK version, but here is a copy of 26100 wingdi.h : https://github.com/xbmc/xbmc/blob/0acc159626054cdc66d452a5e8df0df74e87ba0b/xbmc/platform/win32/SDK_26100.h#L48
@@ -317,6 +323,7 @@ Earendil::Result<Earendil::Graphics::DisplayColorProperties, std::string> Earend
 		{
 			.DisplayColorSpace = color_encoding == DISPLAYCONFIG_COLOR_ENCODING::DISPLAYCONFIG_COLOR_ENCODING_RGB ? ColorSpace::SRGB : ColorSpace::YCBCR,
 			.BitsPerChannel = acInfo.bitsPerColorChannel,
+			.WhiteLevelLuminanceNits = white_level_result.ValidValue(),
 			.HighDynamicRangeEnabled = hdr_enabled,
 			.WideColorGamutEnabled = wide_gamut
 			// The rest stays at std::nullopt
@@ -353,6 +360,7 @@ Earendil::Result<Earendil::Graphics::DisplayColorProperties, std::string> Earend
 		{
 			.DisplayColorSpace = color_encoding == DISPLAYCONFIG_COLOR_ENCODING::DISPLAYCONFIG_COLOR_ENCODING_RGB ? ColorSpace::SRGB : ColorSpace::YCBCR,
 			.BitsPerChannel = acInfo.bitsPerColorChannel,
+			.WhiteLevelLuminanceNits = white_level_result.ValidValue(),
 			.HighDynamicRangeEnabled = hdr_enabled,
 			.WideColorGamutEnabled = wide_gamut
 			// The rest stays at std::nullopt
