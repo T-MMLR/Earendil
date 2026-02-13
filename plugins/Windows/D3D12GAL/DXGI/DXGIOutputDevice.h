@@ -35,7 +35,7 @@ namespace Earendil::D3D12GAL
 		[[nodiscard]] std::vector<Earendil::Graphics::DisplayMode> GetSupportedDisplayModes(Earendil::Graphics::ResourceFormat Format) const override;
 		[[nodiscard]] Earendil::Result<Earendil::Graphics::DisplayMode, std::string> GetMatchingSupportedMode(const Earendil::Graphics::DisplayMode& Mode) const override;
 		[[nodiscard]] Earendil::Result<Earendil::Graphics::DisplayMode, std::string> GetBestSupportedDisplayMode(Earendil::Graphics::ResourceFormat Format) const override;
-		[[nodiscard]] Earendil::Graphics::DisplayColorProperties GetDisplayColorProperties() const override;
+		Earendil::Result<Earendil::Graphics::DisplayColorProperties, std::string> GetDisplayColorProperties() const override;
 		[[nodiscard]] bool IsHDRDisplaySupported() const override;
 
 

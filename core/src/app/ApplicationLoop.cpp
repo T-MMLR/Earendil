@@ -97,7 +97,7 @@ EARENDIL_API void ApplicationLoop::OnApplicationLoopInitialize()
 				std::shared_ptr<IGraphicsOutputDevice> output_device{ used_device->GetGraphicsOutputDeviceByIndex(output_index) };
 				ASSERT_N_EQUAL(output_device, nullptr);
 				LOG_INFO(EARENDIL_LOGGER, "\t[{}] {} (active on desktop : {}, supports hardware overlay/composition : {}, valid for display (monitor handle valid + active on desktop) : {})", output_index, output_device->GetName(), output_device->IsCurrentlyActive(), output_device->SupportsHardwareMultiplaneOverlayComposition(), output_device->IsValidForDisplay());
-				const DisplayColorProperties color_properties{ output_device->GetDisplayColorProperties() };
+				const DisplayColorProperties color_properties{ output_device->GetDisplayColorProperties().ValidValue() };
 				LOG_INFO(EARENDIL_LOGGER, "\t ColorSpace : {}, BitsPerChannel : {}, HDR : {}, WCG : {}", fmt::underlying(color_properties.DisplayColorSpace), color_properties.BitsPerChannel, color_properties.HighDynamicRangeEnabled.value_or(false), color_properties.WideColorGamutEnabled.value_or(false));
 				auto display_format_modes_support = [GAL, output_device](ResourceFormatLayout Layout) -> void {
 					LOG_INFO(EARENDIL_LOGGER, "Format : {}", GAL->GetFormatInfo(Layout).GetName());

@@ -4,11 +4,9 @@
 #define EARENDIL_COMMON_COLOR_WINDOWS_H
 
 #include <common/EarendilExport.h> // EARENDIL_API
-#include <common/Result.h> // Result
+#include <common/Result.h> // Result, EmptyResult
 #include <graphics/ColorSpace.h> // DisplayColorProperties
 #include <graphics/DisplayMode.h> // MonitorHandle
-
-#include <winrt/windows.graphics.display.h> // DisplayInformation, AdvancedColorInfo
 
 // Windows-specific headers and defines
 #ifndef WIN32_LEAN_AND_MEAN
@@ -17,8 +15,11 @@
 
 
 #include <windows.h> // HWND, HMONITOR
+#include <wingdi.h> // DISPLAYCONFIG_PATH_INFO
+#include <winrt/windows.graphics.display.h> // DisplayInformation, AdvancedColorInfo
 
 #include <string> // std::string
+#include <vector> // std::vector
 
 namespace Earendil::Windows
 {
@@ -45,9 +46,20 @@ namespace Earendil::Windows
 	// WinRT querying of DisplayInformation (not through CoreWindow/UWP)
 	[[nodiscard]] extern EARENDIL_API winrt::Windows::Graphics::Display::DisplayInformation GetDisplayInformation(::HWND Window);
 	[[nodiscard]] extern EARENDIL_API winrt::Windows::Graphics::Display::DisplayInformation GetDisplayInformation(::HMONITOR Monitor);
-	[[nodiscard]] extern EARENDIL_API Earendil::Result<Earendil::Graphics::DisplayColorProperties, std::string> GetDisplayInformation2(Earendil::Graphics::MonitorHandle Monitor);
-	[[nodiscard]] extern EARENDIL_API Earendil::Result<Earendil::Graphics::DisplayColorProperties, std::string> GetDisplayInformation2(::HMONITOR Monitor);
-	[[nodiscard]] extern EARENDIL_API Earendil::Result<Earendil::Graphics::DisplayColorProperties, std::string> GetDisplayInformation2(const std::string& DisplayName);
+	// wingdi API, display config
+	[[nodiscard]] extern EARENDIL_API std::vector<::DISPLAYCONFIG_PATH_INFO> GetTargetDisplayPaths(Earendil::Graphics::MonitorHandle Monitor);
+	[[nodiscard]] extern EARENDIL_API std::vector<::DISPLAYCONFIG_PATH_INFO> GetTargetDisplayPaths(::HMONITOR Monitor);
+	// TODO : use std::string_view
+	[[nodiscard]] extern EARENDIL_API std::vector<::DISPLAYCONFIG_PATH_INFO> GetTargetDisplayPaths(const std::string& DisplayName);
+	[[nodiscard]] extern EARENDIL_API Earendil::Result<float, std::string> GetDisplayWhiteLevelLuminanceNits(Earendil::Graphics::MonitorHandle Monitor);
+	[[nodiscard]] extern EARENDIL_API Earendil::Result<float, std::string> GetDisplayWhiteLevelLuminanceNits(::HMONITOR Monitor);
+	[[nodiscard]] extern EARENDIL_API Earendil::Result<float, std::string> GetDisplayWhiteLevelLuminanceNits(const std::string& DisplayName);
+	[[nodiscard]] extern EARENDIL_API Earendil::Result<float, std::string> GetDisplayWhiteLevelLuminanceNits(const ::DISPLAYCONFIG_PATH_INFO& DisplayPath);
+	[[nodiscard]] extern EARENDIL_API Earendil::Result<Earendil::Graphics::DisplayColorProperties, std::string> GetDisplayColorProperties(Earendil::Graphics::MonitorHandle Monitor);
+	[[nodiscard]] extern EARENDIL_API Earendil::Result<Earendil::Graphics::DisplayColorProperties, std::string> GetDisplayColorProperties(::HMONITOR Monitor);
+	[[nodiscard]] extern EARENDIL_API Earendil::Result<Earendil::Graphics::DisplayColorProperties, std::string> GetDisplayColorProperties(const std::string& DisplayName);
+	[[nodiscard]] extern EARENDIL_API Earendil::Result<Earendil::Graphics::DisplayColorProperties, std::string> GetDisplayColorProperties(const ::DISPLAYCONFIG_PATH_INFO& DisplayPath);
+	[[nodiscard]] extern EARENDIL_API Earendil::EmptyResult<std::string> SetDisplayInformation(const Earendil::Graphics::DisplayColorProperties& Properties);
 }
 
 #endif // EARENDIL_COMMON_COLOR_WINDOWS_H

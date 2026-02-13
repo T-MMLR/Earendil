@@ -5,10 +5,11 @@
 #include "DXGIConstants.h" // DXGIConstants
 #include "../D3D12GALService.h" // D3D12GALService
 #include <common/Utils_Windows.h> // WCharStrToString, GetLastErrorCodeString
-#include <graphics/Color_Windows.h> // GetDisplayInformation2
+#include <graphics/Color_Windows.h> // GetDisplayColorProperties
 #include <common/Asserts.h> // ASSERT_N_EQUAL, ASSERT
 
 #include <utility> // std::move
+#include <format> // std::format
 
 
 using Microsoft::WRL::ComPtr;
@@ -310,7 +311,7 @@ Earendil::Result<Earendil::Graphics::DisplayMode, std::string> DXGIOutputDevice:
 	return Earendil::Error<std::string>("Best DisplayMode not found.");
 }
 
-DisplayColorProperties DXGIOutputDevice::GetDisplayColorProperties() const
+Earendil::Result<DisplayColorProperties, std::string> DXGIOutputDevice::GetDisplayColorProperties() const
 {
 	ASSERT_N_EQUAL(Output, nullptr);
 
@@ -322,8 +323,7 @@ DisplayColorProperties DXGIOutputDevice::GetDisplayColorProperties() const
 		DXGI_OUTPUT_DESC1 desc_1{};
 		if (FAILED(output_6->GetDesc1(&desc_1)))
 		{
-			LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "Could not get IDXGIOutput6's desc on output {} : '{}'.", GetName(), Earendil::Windows::GetLastErrorCodeString());
-			return {};
+			return Earendil::Error<std::string>(std::format("Could not get IDXGIOutput6's desc on output {} : '{}'.", GetName(), Earendil::Windows::GetLastErrorCodeString()));
 		}
 
 		std::optional<ColorSpace> color_space{ DXGI_COLOR_SPACE_TYPEToColorSpace(desc_1.ColorSpace) };
@@ -347,36 +347,39 @@ DisplayColorProperties DXGIOutputDevice::GetDisplayColorProperties() const
 			properties.MaxFALLNits = desc_1.MaxFullFrameLuminance;
 			properties.HighDynamicRangeEnabled = DXGI_COLOR_SPACE_TYPEIsHDR(desc_1.ColorSpace);
 			properties.WideColorGamutEnabled = DXGI_COLOR_SPACE_TYPEIsWCG_Any(desc_1.ColorSpace);
-			return properties;
+			return Earendil::Valid<DisplayColorProperties>{properties};
 		}
 		else
 		{
-			LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "Could not get supported ColorSpace of output device {}.", GetName());
-			return {};
+			return Earendil::Error<std::string>(std::format("Could not get supported ColorSpace of output device {}.", GetName()));
 		}
 	}
 #endif
 
 	// Fallback to Color_Windows.h
-	MonitorHandle monitor_handle{ GetConnectedMonitor() };
+	const MonitorHandle monitor_handle{ GetConnectedMonitor() };
 	// Can be nullptr if no monitor is connected to the GPU (headless rendering), disabled from the OS settings, or when using WARP or reference software rasterizer (the virtual output has no HMONITOR valid value)
 	if (monitor_handle)
 	{
-		Earendil::Windows::GetDisplayInformation2(monitor_handle);
+		return Earendil::Windows::GetDisplayColorProperties(monitor_handle);
 	}
 	else
 	{
-		Earendil::Windows::GetDisplayInformation2(GetName());
+		return Earendil::Windows::GetDisplayColorProperties(GetName());
 	}
-
-
-	return Earendil::Graphics::DisplayColorProperties();
 }
 
 bool DXGIOutputDevice::IsHDRDisplaySupported() const
 {
 	ASSERT_N_EQUAL(Output, nullptr);
-	const DisplayColorProperties color_properties{ GetDisplayColorProperties() };
+
+	Earendil::Result<DisplayColorProperties, std::string> result{ GetDisplayColorProperties() };
+	if (result.IsError())
+	{
+		LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "%s", result.ErrorValue());
+		return false;
+	}
+	const DisplayColorProperties color_properties{ result.ValidValue() };
 	return color_properties.HighDynamicRangeEnabled.value_or(false);
 }
 
