@@ -30,6 +30,9 @@ namespace Earendil::Windows
 		ENABLED
 	};
 
+	/**
+	 * https://learn.microsoft.com/en-us/uwp/api/windows.graphics.display.displayinformation?view=winrt-26100
+	 */
 	struct WindowsDisplayColorProperties
 	{
 	public:

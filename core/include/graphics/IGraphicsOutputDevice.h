@@ -16,29 +16,6 @@
 
 namespace Earendil::Graphics
 {
-	/**
-	 * See : https://learn.microsoft.com/en-us/uwp/api/windows.graphics.display.displayinformation?view=winrt-26100
-	 */
-	struct GraphicsOutputDisplayInfo
-	{
-	public:
-		/**
-		 * @brief Color space hint.
-		 * Actual monitor primaries and brightness ranges can differ from this theoretical color space.
-		 */
-		ColorSpace ClosestDisplayColorSpace;
-		/**
-		 * @brief Monitor rotation.
-		 */
-		MonitorRotation DisplayRotation;
-		std::uint32_t DisplayHeight;
-		std::uint32_t DisplayWidth;
-		ColorGamut Gamut;
-		float MinDisplayLuminanceNits;
-		float MaxDisplayLuminanceNits;
-		float WhiteLevelLuminanceNits;
-	};
-
 	class EARENDIL_API IGraphicsOutputDevice
 	{
 	public:
