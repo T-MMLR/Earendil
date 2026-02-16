@@ -264,6 +264,8 @@ void DXGISwapChain::Present()
 #endif
 
 	// TODO : https://learn.microsoft.com/en-us/windows/win32/direct3ddxgi/variable-refresh-rate-displays
+
+	CurrentBackBufferIndex = -1;
 }
 
 std::size_t DXGISwapChain::GetPresentCount() const
@@ -420,6 +422,25 @@ WindowHandle DXGISwapChain::GetAssociatedWindow() const
 
 void DXGISwapChain::ResizeSwapChain(const SwapChainBufferSettings& NewSettings)
 {
+	ASSERT_N_EQUAL(SwapChain, nullptr);
+
+	// See this doc : https://learn.microsoft.com/en-us/windows/win32/direct3ddxgi/d3d10-graphics-programming-guide-dxgi#handling-window-resizing
+	// See this doc : https://learn.microsoft.com/en-us/windows/win32/api/DXGI/nf-dxgi-idxgiswapchain-resizebuffers
+
+	// Preserve existing buffers count, formats and swapchain flags
+	// If you created it using CreateSwapchainForComposition, this is forbidden
+	if (IsOverlaySwapchain())
+	{
+		ASSERT(NewSettings.Width > 0);
+		ASSERT(NewSettings.Height > 0);
+		// Specify explicit width and height
+		SwapChain->ResizeBuffers(0, NewSettings.Width, NewSettings.Height, DXGI_FORMAT_UNKNOWN, 0);
+	}
+	else
+	{
+		// Make width and height match HWND's client area
+		SwapChain->ResizeBuffers(0, 0, 0, DXGI_FORMAT_UNKNOWN, 0);
+	}
 }
 
 Microsoft::WRL::ComPtr<IDXGISwapChain> DXGISwapChain::GetDXGISwapChain() const
@@ -644,6 +665,18 @@ void Earendil::D3D12GAL::DXGISwapChain::SetScreenStateFullscreenWindowed()
 
 	ASSERT_EQUAL(GetFullScreenState(), ScreenMode::WINDOWED);
 	CurrentCreationSettings.ScreenState = ScreenMode::FULLSCREEN;
+}
+
+bool Earendil::D3D12GAL::DXGISwapChain::IsOverlaySwapchain() const
+{
+#if DXGI_MAX_VERSION >= 2
+	// CreateSwapChainForCompositon has been added in DXGI1.2
+	// This flag indicates that the swapchain was created for composition
+	return !!(CurrentCreationSettings.CreationFlags & std::to_underlying(SwapChainCreationFlags::OVERLAY));
+#else
+	// If < 1.2, regular HWND swapchain
+	return false;
+#endif
 }
 
 #if DXGI_MAX_VERSION >= 2

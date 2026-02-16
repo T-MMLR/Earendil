@@ -519,6 +519,19 @@ Swapchain setup :
 - 1 (IDEAL) : Use DXGI_FORMAT_R16G16B16A16_FLOAT (= FP16 scRGB, the CCCS of DWM). Floating points format is treated by default as DXGI_COLOR_SPACE_RGB_FULL_G10_NONE_P709 color space. Consumes 64 bits per RGBA pixel (beware of memory and bandwidth consumption). Works for all types of advanced color displays (SDR/WCG SDR/HDR). Luminance of RGB(1,1,1) is 80 nits, 1000 nits white is RGB(12.5, 12.5, 12.5). Wide gamut uses negative values. 
 - 2 : Or use DXGI_FORMAT_R10G10B10A2_UNORM (HDR10) and manually specify the color space [IDXGISwapChain3::SetColorSpace1](https://learn.microsoft.com/en-us/windows/win32/api/dxgi1_4/nf-dxgi1_4-idxgiswapchain3-setcolorspace1), to DXGI_COLOR_SPACE_RGB_FULL_G2084_NONE_P2020 (HDR10 / BT.2100) instead of the default sRGB. Consumes 32 bits per pixel. *This is only for HDR display, the swapchain must not be using any kind of blending/transparency/overlay but is more performant, useful for video players*.
 
+SetColorSpace1's support can be checked with :
+```c++
+::UINT ColorSpaceSupport{ 0 };
+HRESULT hr{ SwapChain4->CheckColorSpaceSupport(ColorSpace, &ColorSpaceSupport) };
+
+// ...
+
+if (SUCCEEDED(hr) && (ColorSpaceSupport & DXGI_SWAP_CHAIN_COLOR_SPACE_SUPPORT_FLAG_PRESENT) != 0)
+{
+    // Call SetColorSpace1
+}
+```
+
 If no advanced color features are supported, or your window overlaps two monitors with different configuration, the DWM will automatically clip anything outside of [0 ; 1].
 
 In an application that needs to draw both SDR and HDR content (like UI elements in a video game) :

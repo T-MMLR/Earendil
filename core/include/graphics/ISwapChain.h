@@ -348,6 +348,9 @@ namespace Earendil::Graphics
 		[[nodiscard]] virtual IGraphicsOutputDevice* GetCurrentMajorOutputDevice() const = 0;
 		[[nodiscard]] virtual IGraphicsOutputDevice* GetCurrentRestrictedOutput() const = 0;
 
+		/**
+		 * Can block.
+		 */
 		virtual void Present() = 0;
 
 		/**

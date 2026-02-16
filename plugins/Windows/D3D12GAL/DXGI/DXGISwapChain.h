@@ -48,6 +48,11 @@ namespace Earendil::D3D12GAL
 		void SetScreenStateFullscreenExclusive();
 		void SetScreenStateFullscreenWindowed();
 
+		/**
+		 * Is overlay/composition swapchain created with CreateSwapChainForComposition (DXGI1.2).
+		 */
+		[[nodiscard]] bool IsOverlaySwapchain() const;
+
 #if DXGI_MAX_VERSION >= 2
 		Earendil::Result<DXGI_SWAP_CHAIN_DESC1, std::string> GetSwapChainDesc() const;
 		Earendil::Result< DXGI_SWAP_CHAIN_FULLSCREEN_DESC, std::string> GetSwapChainFullScreenDesc() const;

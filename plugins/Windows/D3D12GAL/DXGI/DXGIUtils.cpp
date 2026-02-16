@@ -1,6 +1,6 @@
 #include "DXGIUtils.h"
 
-#include <common/Asserts.h> // ASSERT_N_EQUAL, UNREACHEABLE
+#include <common/Asserts.h> // ASSERT_N_EQUAL, ASSERT, UNREACHEABLE
 #include <common/Logger.h> // LOG_ERROR_BREAK, LOG_WARN
 #include <service/ServiceRegistry.h> // ServiceRegistry
 
@@ -18,7 +18,15 @@ namespace Earendil::D3D12GAL
 
 	DXGI_SWAP_CHAIN_DESC SwapChainCreationSettingsToDXGI(const SwapChainCreationSettings& Settings, WindowHandle Window)
 	{
-		DXGI_MODE_DESC mode_desc{ SwapChainCreationSettingsToDXGI_MODE_DESC(Settings) };
+		ASSERT(Settings.BufferSettings.IsValid());
+		std::size_t buffer_count{ Settings.BufferSettings.BufferCount };
+		if (buffer_count >= DXGI_MAX_SWAP_CHAIN_BUFFERS)
+		{
+			LOG_WARN(::D3D12GAL::D3D12GAL_LOGGER, "Tried to create a swapchain with {} total buffers (front + back), the limit is {}.", Settings.BufferSettings.BufferCount, DXGI_MAX_SWAP_CHAIN_BUFFERS);
+			buffer_count = DXGI_MAX_SWAP_CHAIN_BUFFERS;
+		}
+
+		const DXGI_MODE_DESC mode_desc{ SwapChainCreationSettingsToDXGI_MODE_DESC(Settings) };
 
 		DXGI_SWAP_CHAIN_DESC desc;
 		desc.BufferDesc = mode_desc;
@@ -28,7 +36,7 @@ namespace Earendil::D3D12GAL
 		desc.SampleDesc = DXGI_SAMPLE_DESC(1u, 0u);
 		// DXGI_USAGE_BACK_BUFFER is implicit and not mandatory when creating a swap chain
 		desc.BufferUsage = DXGI_USAGE_RENDER_TARGET_OUTPUT;
-		desc.BufferCount = static_cast<UINT>(Settings.BufferSettings.BufferCount);
+		desc.BufferCount = static_cast<::UINT>(buffer_count);
 		ASSERT(Window);
 		desc.OutputWindow = static_cast<::HWND>(Window);
 		// WINDOWED and FULLSCREEN modes use windowed for our implementation of D3D12 swap chains
@@ -40,6 +48,14 @@ namespace Earendil::D3D12GAL
 
 	DXGI_SWAP_CHAIN_DESC1 SwapChainCreationSettingsToDXGI1(const SwapChainCreationSettings& Settings)
 	{
+		ASSERT(Settings.BufferSettings.IsValid());
+		std::size_t buffer_count{ Settings.BufferSettings.BufferCount };
+		if (buffer_count >= DXGI_MAX_SWAP_CHAIN_BUFFERS)
+		{
+			LOG_WARN(::D3D12GAL::D3D12GAL_LOGGER, "Tried to create a swapchain with {} total buffers (front + back), the limit is {}.", Settings.BufferSettings.BufferCount, DXGI_MAX_SWAP_CHAIN_BUFFERS);
+			buffer_count = DXGI_MAX_SWAP_CHAIN_BUFFERS;
+		}
+
 		D3D12GALService* instance{ D3D12GALService::GetInstance() };
 		ASSERT_N_EQUAL(instance, nullptr);
 
@@ -51,8 +67,8 @@ namespace Earendil::D3D12GAL
 		}
 
 		DXGI_SWAP_CHAIN_DESC1 desc;
-		desc.Width = static_cast<UINT>(Settings.BufferSettings.Width);
-		desc.Height = static_cast<UINT>(Settings.BufferSettings.Height);
+		desc.Width = static_cast<::UINT>(Settings.BufferSettings.Width);
+		desc.Height = static_cast<::UINT>(Settings.BufferSettings.Height);
 		desc.Format = format.ValidValue();
 		desc.Stereo = false;
 		// Default sampler mode, no MSAA
@@ -62,7 +78,7 @@ namespace Earendil::D3D12GAL
 		// TODO : enable other flags based on settings
 		// DXGI_USAGE_BACK_BUFFER is implicit and not mandatory when creating a swap chain
 		desc.BufferUsage = DXGI_USAGE_RENDER_TARGET_OUTPUT;
-		desc.BufferCount = static_cast<UINT>(Settings.BufferSettings.BufferCount);
+		desc.BufferCount = static_cast<::UINT>(buffer_count);
 		desc.Scaling = SwapChainScalingModeToDXGI_SCALING(Settings.Scaling);
 		desc.SwapEffect = SwapChainPresentTypeToDXGI_SWAP_EFFECT(Settings.PresentType);
 		// Source : https://learn.microsoft.com/en-us/windows/win32/api/dxgi/ne-dxgi-dxgi_swap_effect

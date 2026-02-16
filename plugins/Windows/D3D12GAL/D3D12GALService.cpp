@@ -879,6 +879,7 @@ void Earendil::D3D12GAL::D3D12GALService::InitializeDXGIFactory()
 		}
 #endif
 
+		// Check for tearing support, required by VRR displays
 #if DXGI_MAX_VERSION >= 5
 		ComPtr<IDXGIFactory5> factory_5{ nullptr };
 		if (SUCCEEDED(Factory->QueryInterface(IID_PPV_ARGS(factory_5.GetAddressOf()))))
