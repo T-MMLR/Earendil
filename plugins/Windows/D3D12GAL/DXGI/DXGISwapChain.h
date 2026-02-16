@@ -23,6 +23,7 @@ namespace Earendil::D3D12GAL
 		[[nodiscard]] Earendil::Graphics::ScreenMode GetFullScreenState() const override;
 		[[nodiscard]] Earendil::Graphics::IGraphicsOutputDevice* GetCurrentMajorOutputDevice() const override;
 		Earendil::Graphics::IGraphicsOutputDevice* GetCurrentRestrictedOutput() const override;
+		void Present() override;
 		[[nodiscard]] std::size_t GetPresentCount() const override;
 		bool IsRotationSupported() const override;
 		void SetRotation(Earendil::Graphics::MonitorRotation NewRotation) override;

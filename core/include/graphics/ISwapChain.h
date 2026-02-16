@@ -340,41 +340,43 @@ namespace Earendil::Graphics
 		 * @param TargetDevice The target output device. If nullptr (default), it should use the current output device.
 		 */
 		virtual void SetFullScreenState(ScreenMode FullScreenMode, std::shared_ptr<IGraphicsOutputDevice> TargetDevice = nullptr) = 0;
-		virtual ScreenMode GetFullScreenState() const = 0;
+		[[nodiscard]] virtual ScreenMode GetFullScreenState() const = 0;
 		/**
 		 * @brief Gets the output device that contains the majority of the window (if the window covers several outputs).
 		 * @return The output device, or nullptr if the currently rendering to an off-screen composition surface.
 		 */
-		virtual IGraphicsOutputDevice* GetCurrentMajorOutputDevice() const = 0;
-		virtual IGraphicsOutputDevice* GetCurrentRestrictedOutput() const = 0;
+		[[nodiscard]] virtual IGraphicsOutputDevice* GetCurrentMajorOutputDevice() const = 0;
+		[[nodiscard]] virtual IGraphicsOutputDevice* GetCurrentRestrictedOutput() const = 0;
+
+		virtual void Present() = 0;
 
 		/**
 		 * @return The number of times Present has been called.
 		 */
-		virtual std::size_t GetPresentCount() const = 0;
+		[[nodiscard]] virtual std::size_t GetPresentCount() const = 0;
 
-		virtual bool IsRotationSupported() const = 0;
+		[[nodiscard]] virtual bool IsRotationSupported() const = 0;
 
 		virtual void SetRotation(MonitorRotation NewRotation) = 0;
 
-		virtual MonitorRotation GetRotation() = 0;
+		[[nodiscard]] virtual MonitorRotation GetRotation() = 0;
 
-		virtual std::size_t GetBackbufferIndex() const = 0;
+		[[nodiscard]] virtual std::size_t GetBackbufferIndex() const = 0;
 
 		/**
 		 * @return The window being rendered to or nullptr if rendering to an off-screen composition surface.
 		 */
-		virtual WindowHandle GetAssociatedWindow() const = 0;
+		[[nodiscard]] virtual WindowHandle GetAssociatedWindow() const = 0;
 
 		/**
 		 * @return true if rendering to a valid output (screen), false if rendering to an offscreen composition surface.
 		 */
-		virtual bool IsRenderingDirectlyToOutput() const
+		[[nodiscard]] virtual bool IsRenderingDirectlyToOutput() const
 		{
 			return GetCurrentMajorOutputDevice() == nullptr || GetAssociatedWindow() == nullptr;
 		}
 
-		virtual void ResizeSwapChain(const SwapChainBufferSettings& NewSettings) = 0;
+		[[nodiscard]] virtual void ResizeSwapChain(const SwapChainBufferSettings& NewSettings) = 0;
 
 		// TODO : add a getter for the nth buffer
 		// TODO : add a setter and getter for background color

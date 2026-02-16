@@ -5,8 +5,9 @@
 
 #include <common/EarendilExport.h> // EARENDIL_API
 #include <graphics/IGraphicsService.h> // IGraphicsService
+#include <graphics/ISwapChain.h> // ISwapChain
 
-#include <memory> // std::shared_ptr
+#include <memory> // std::shared_ptr, std::unique_ptr
 
 namespace Earendil::App
 {
@@ -46,7 +47,7 @@ namespace Earendil::App
 		 */
 		EARENDIL_API void OnApplicationLoopInitialize();
 		EARENDIL_API void OnBeforeRenderFrame();
-		EARENDIL_API void OnRenderFrame() {};
+		EARENDIL_API void OnRenderFrame();
 		EARENDIL_API void OnPostRenderFrame() {};
 		EARENDIL_API void OnResize(int NewWindowWidth, int NewWindowHeight, WindowResizeType ResizeType) {};
 		EARENDIL_API void OnGraphicsDeviceChanged() {};
@@ -68,6 +69,7 @@ namespace Earendil::App
 		// std::unique_ptr<IProject> Project{ nullptr };
 		IPlatformApplication& PlatformApp;
 		std::shared_ptr<Earendil::Service::ServiceData<Earendil::Graphics::IGraphicsService>> GraphicsService{ nullptr };
+		std::shared_ptr<Earendil::Graphics::ISwapChain> SwapChain{ nullptr };
 	};
 }
 

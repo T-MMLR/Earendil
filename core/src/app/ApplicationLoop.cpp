@@ -13,7 +13,7 @@ ApplicationLoop::ApplicationLoop(IPlatformApplication& OwningApplication) : Plat
 {
 }
 
-EARENDIL_API void ApplicationLoop::OnApplicationLoopInitialize()
+void ApplicationLoop::OnApplicationLoopInitialize()
 {
 	// This should only be called once
 	ASSERT_CALLED_ONCE();
@@ -157,7 +157,7 @@ EARENDIL_API void ApplicationLoop::OnApplicationLoopInitialize()
 			.Window = window
 		};
 
-		const std::shared_ptr<ISwapChain> swap_chain{ GAL->CreateSwapChain(Settings) };
+		SwapChain = GAL->CreateSwapChain(Settings);
 	}
 	else
 	{
@@ -167,7 +167,7 @@ EARENDIL_API void ApplicationLoop::OnApplicationLoopInitialize()
 	}
 }
 
-EARENDIL_API void ApplicationLoop::OnBeforeRenderFrame()
+void ApplicationLoop::OnBeforeRenderFrame()
 {
 	ASSERT_N_EQUAL(GraphicsService, nullptr);
 
@@ -179,7 +179,12 @@ EARENDIL_API void ApplicationLoop::OnBeforeRenderFrame()
 	}
 }
 
-EARENDIL_API void ApplicationLoop::OnApplicationLoopDeinitialize()
+void ApplicationLoop::OnRenderFrame()
+{
+	SwapChain->Present();
+}
+
+void ApplicationLoop::OnApplicationLoopDeinitialize()
 {
 	ASSERT_N_EQUAL(GraphicsService, nullptr);
 

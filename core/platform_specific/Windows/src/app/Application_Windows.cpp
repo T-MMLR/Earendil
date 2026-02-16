@@ -7,11 +7,11 @@
 #include <shellapi.h> // CommandLineToArgvW
 #include <vector> // std::vector
 
-Earendil::App::WindowsApplication::WindowsApplication(const CommandLine &CommandLineArguments, HINSTANCE AppHandle) : Earendil::App::IPlatformApplication{CommandLineArguments}, CurrentApplicationHandle{AppHandle}, AppLoop{*this}, WindowHwnd{ NULL }
+Earendil::App::WindowsApplication::WindowsApplication(const CommandLine &CommandLineArguments, ::HINSTANCE AppHandle) : Earendil::App::IPlatformApplication{CommandLineArguments}, CurrentApplicationHandle{AppHandle}, AppLoop{*this}, WindowHwnd{ NULL }
 {
 }
 
-HINSTANCE Earendil::App::WindowsApplication::GetApplicationHandle() const
+::HINSTANCE Earendil::App::WindowsApplication::GetApplicationHandle() const
 {
 	return CurrentApplicationHandle;
 }
@@ -21,7 +21,7 @@ int Earendil::App::WindowsApplication::GetExitCode() const
     return ExitCode;
 }
 
-/* static */ LRESULT Earendil::App::WindowsApplication::WindowProcedure(::HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
+/* static */ LRESULT Earendil::App::WindowsApplication::WindowProcedure(::HWND hwnd, ::UINT uMsg, ::WPARAM wParam, ::LPARAM lParam)
 {
     Earendil::App::WindowsApplication *app{ reinterpret_cast<Earendil::App::WindowsApplication*>(GetWindowLongPtr(hwnd, GWLP_USERDATA)) };
 
@@ -29,7 +29,7 @@ int Earendil::App::WindowsApplication::GetExitCode() const
     if (!app && uMsg != WM_CREATE)
     {
         LOG_INFO(WINDOWS_LOGGER, "Received message {} while WM_CREATE hasn't been received yet (app is nullptr : {}).", uMsg, app != nullptr);
-        return DefWindowProc(hwnd, uMsg, wParam, lParam);
+        return ::DefWindowProc(hwnd, uMsg, wParam, lParam);
     }
 
     // See all values : https://learn.microsoft.com/fr-fr/windows/win32/winmsg/window-notifications
@@ -38,14 +38,14 @@ int Earendil::App::WindowsApplication::GetExitCode() const
     {
     case WM_CLOSE: // Window or application should terminate.
     {
-        DestroyWindow(hwnd); // Sends WM_DESTROY (to this window and then all child windows) and WM_NCDESTROY once afterwards.
+        ::DestroyWindow(hwnd); // Sends WM_DESTROY (to this window and then all child windows) and WM_NCDESTROY once afterwards.
         LOG_INFO(WINDOWS_LOGGER, "Received message WM_CLOSE.");
         return 0;
     }
     case WM_DESTROY:
     {
-        CloseWindow(hwnd);
-        PostQuitMessage(0); // Triggers a WM_QUIT, which won't be received by this window procedure
+        ::CloseWindow(hwnd);
+        ::PostQuitMessage(0); // Triggers a WM_QUIT, which won't be received by this window procedure
         LOG_INFO(WINDOWS_LOGGER, "Received message WM_DESTROY.");
         return 0;
     }
@@ -56,12 +56,12 @@ int Earendil::App::WindowsApplication::GetExitCode() const
     case WM_CREATE: // Called after a CreateWindow/CreateWindowEx call, but before the window is visible.
     {
         LOG_INFO(WINDOWS_LOGGER, "Received message WM_CREATE.");
-        const LPCREATESTRUCT create_struct{ reinterpret_cast<LPCREATESTRUCT>(lParam) };
+        const ::LPCREATESTRUCT create_struct{ reinterpret_cast<::LPCREATESTRUCT>(lParam) };
         // SetWindowLongPtr returns the previous value or 0 in case of an error. A value of 0 can also be returned if it was the previous value.
         // First, clear last error
         SetLastError(0);
         // Then, call SetWindowLongPtr and if the return type is 0 and GetLastError() returns a non-zero value, then it failed
-        if (SetWindowLongPtr(hwnd, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(create_struct->lpCreateParams)) == 0 && GetLastError())
+        if (SetWindowLongPtr(hwnd, GWLP_USERDATA, reinterpret_cast<::LONG_PTR>(create_struct->lpCreateParams)) == 0 && GetLastError())
         {
 			LOG_ERROR_BREAK(WINDOWS_LOGGER, "Function SetWindowLongPtr failed : '{}'.", Earendil::Windows::GetLastErrorCodeString());
             return -1;
@@ -98,7 +98,7 @@ int Earendil::App::WindowsApplication::GetExitCode() const
         return 0;
     }
     default:
-        return DefWindowProc(hwnd, uMsg, wParam, lParam);
+        return ::DefWindowProc(hwnd, uMsg, wParam, lParam);
     }
 }
 
@@ -169,16 +169,16 @@ void Earendil::App::WindowsApplication::Run()
 
     DeclareDeviceRemovalSupport();
 
-    WNDCLASSEX window_class = { 0 };
-    window_class.cbSize = sizeof(WNDCLASSEX);
+    ::WNDCLASSEX window_class = { 0 };
+    window_class.cbSize = sizeof(::WNDCLASSEX);
     // https://learn.microsoft.com/fr-fr/windows/win32/winmsg/window-class-styles
     // Redraw the entire window on horizontal or vertical movement or size adjustment
     window_class.style = CS_HREDRAW | CS_VREDRAW;
     window_class.lpfnWndProc = WindowProcedure;
     window_class.hInstance = this->CurrentApplicationHandle;
-    window_class.hCursor = LoadCursor(NULL, IDC_ARROW);
+    window_class.hCursor = ::LoadCursor(NULL, IDC_ARROW);
     window_class.lpszClassName = "Earendil";
-    const ATOM class_id{ ::RegisterClassEx(&window_class) };
+    const ::ATOM class_id{ ::RegisterClassEx(&window_class) };
 
     if (class_id == 0)
     {
@@ -187,7 +187,7 @@ void Earendil::App::WindowsApplication::Run()
         return;
     }
 
-    RECT window_rect{ 0l, 0l, 100l, 100l };
+    ::RECT window_rect{ 0l, 0l, 100l, 100l };
     ::AdjustWindowRect(&window_rect, WS_OVERLAPPEDWINDOW, FALSE);
 
     // See : https://learn.microsoft.com/en-us/windows/win32/winmsg/window-styles
@@ -195,9 +195,9 @@ void Earendil::App::WindowsApplication::Run()
     // Other values can also be used :
     // - WS_EX_NOACTIVATE : prevents foreground activation by the system. Trigger it manually with SetForegroundWindow or SetActiveWindow
     // - WS_EX_COMPOSITED : all descendants of a window get painted in a bottom-to-top order (with double buffering)
-    constexpr DWORD window_style{ WS_OVERLAPPEDWINDOW };
+    constexpr ::DWORD window_style{ WS_OVERLAPPEDWINDOW };
 
-    const HWND window_hwnd{ ::CreateWindow(
+    const ::HWND window_hwnd{ ::CreateWindow(
         window_class.lpszClassName,
         "Earendil",
         window_style,
@@ -224,7 +224,7 @@ void Earendil::App::WindowsApplication::Run()
 
     AppLoop.OnApplicationLoopInitialize();
 
-    MSG msg = {};
+    ::MSG msg = {};
     while (msg.message != WM_QUIT)
     {
         // Process any messages in the queue.
@@ -245,7 +245,7 @@ void Earendil::App::WindowsApplication::Run()
     AppLoop.OnApplicationLoopDeinitialize();
 }
 
-EARENDIL_API void Earendil::App::WindowsApplication::RequestTermination(int ExitCode, bool Instant /* = false*/)
+void Earendil::App::WindowsApplication::RequestTermination(int ExitCode, bool Instant /* = false*/)
 {
     this->ExitCode = ExitCode;
     if (this->WindowHwnd && !Instant)
@@ -291,7 +291,7 @@ Earendil::App::WindowsApplication Earendil::App::WindowsApplication::CreateWindo
     return Earendil::App::WindowsApplication{ command_line, AppHandle };
 }
 
-EARENDIL_API Earendil::App::WindowResizeType Earendil::App::WindowsApplication::Win32ResizingParamToResizeType(WPARAM wParam)
+Earendil::App::WindowResizeType Earendil::App::WindowsApplication::Win32ResizingParamToResizeType(WPARAM wParam)
 {
     switch (wParam)
     {
@@ -304,7 +304,7 @@ EARENDIL_API Earendil::App::WindowResizeType Earendil::App::WindowsApplication::
     }
 }
 
-EARENDIL_API Earendil::Graphics::WindowHandle Earendil::App::WindowsApplication::GetWindowHandle() const
+Earendil::Graphics::WindowHandle Earendil::App::WindowsApplication::GetWindowHandle() const
 {
     return WindowHwnd;
 }

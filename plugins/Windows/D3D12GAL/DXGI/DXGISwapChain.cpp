@@ -243,6 +243,27 @@ IGraphicsOutputDevice* DXGISwapChain::GetCurrentRestrictedOutput() const
 	return restricted_output.get();
 }
 
+void DXGISwapChain::Present()
+{
+	ASSERT_N_EQUAL(SwapChain, nullptr);
+
+#if DXGI_MAX_VERSION >= 2
+	::ComPtr<IDXGISwapChain1> swapchain_1{ nullptr };
+	if (SUCCEEDED(SwapChain->QueryInterface(IID_PPV_ARGS(swapchain_1.GetAddressOf()))))
+	{
+		const UINT present_flags{ 0 };
+		DXGI_PRESENT_PARAMETERS dirty_rects
+		{
+			.DirtyRectsCount = 0,
+			.pDirtyRects = nullptr,
+			.pScrollRect = nullptr,
+			.pScrollOffset = nullptr,
+		};
+		swapchain_1->Present1(1, present_flags, &dirty_rects);
+	}
+#endif
+}
+
 std::size_t DXGISwapChain::GetPresentCount() const
 {
 	UINT present_count{ 0 };

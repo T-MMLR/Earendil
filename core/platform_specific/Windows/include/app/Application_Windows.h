@@ -26,25 +26,25 @@ namespace Earendil::App
 	class WindowsApplication final : public Earendil::App::IPlatformApplication
 	{
 	public:
-		EARENDIL_API WindowsApplication(const CommandLine &CommandLineArguments, HINSTANCE AppHandle);
+		EARENDIL_API WindowsApplication(const CommandLine &CommandLineArguments, ::HINSTANCE AppHandle);
 
 		// Inherited via IApplication
 		EARENDIL_API void Run() override;
 		EARENDIL_API void RequestTermination(int ExitCode, bool Instant = false) override;
 		[[nodiscard]] EARENDIL_API Earendil::Graphics::WindowHandle GetWindowHandle() const override;
 
-		[[nodiscard]] EARENDIL_API HINSTANCE GetApplicationHandle() const;
+		[[nodiscard]] EARENDIL_API ::HINSTANCE GetApplicationHandle() const;
 		[[nodiscard]] EARENDIL_API int GetExitCode() const;
 
-		[[nodiscard]] EARENDIL_API static WindowsApplication CreateWindowsApplications(HINSTANCE AppHandle);
+		[[nodiscard]] EARENDIL_API static WindowsApplication CreateWindowsApplications(::HINSTANCE AppHandle);
 
-		[[nodiscard]] EARENDIL_API static Earendil::App::WindowResizeType Win32ResizingParamToResizeType(WPARAM wParam);
+		[[nodiscard]] EARENDIL_API static Earendil::App::WindowResizeType Win32ResizingParamToResizeType(::WPARAM wParam);
 
 	private:
 		static void DeclareDeviceRemovalSupport();
 
 	private:
-		static LRESULT CALLBACK WindowProcedure(::HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam);
+		static LRESULT CALLBACK WindowProcedure(::HWND hwnd, ::UINT uMsg, ::WPARAM wParam, ::LPARAM lParam);
 
 	private:
 		::HINSTANCE CurrentApplicationHandle{ NULL };
