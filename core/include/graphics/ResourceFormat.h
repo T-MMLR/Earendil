@@ -1280,6 +1280,8 @@ namespace Earendil::Graphics
 		ResourceFormatValueFlags ValueType;
 
 	public:
+        auto operator<=>(const ResourceFormat&) const = default;
+
 		[[nodiscard]] constexpr bool IsValid() const
 		{
 			return FormatLayout != ResourceFormatLayout::NUM && ResourceFormatHelpers::IsSingleValueTypeValid(ValueType);

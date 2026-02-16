@@ -60,6 +60,8 @@ namespace Earendil::Graphics
 		[[nodiscard]] virtual Earendil::Result<Earendil::Graphics::DisplayMode, std::string> GetBestSupportedDisplayMode(ResourceFormat Format) const = 0;
 		[[nodiscard]] virtual Earendil::Result<Earendil::Graphics::DisplayColorProperties, std::string> GetDisplayColorProperties() const = 0;
 		[[nodiscard]] virtual bool IsHDRDisplaySupported() const = 0;
+
+		[[nodiscard]] std::vector<Earendil::Graphics::RefreshRate> GetAvailableRefreshRates(const Earendil::Graphics::DisplayMode& Mode) const ;
 	};
 }
 

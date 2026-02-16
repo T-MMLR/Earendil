@@ -155,6 +155,19 @@ namespace Earendil::Graphics
 			ASSERT(IsRefreshRateValid());
 			return static_cast<float>(RefreshRateRational.first) / static_cast<float>(RefreshRateRational.second);
 		}
+
+		[[nodiscard]] constexpr bool IsCompatible(const DisplayMode& Other) const noexcept
+		{
+			if (&Other == this)
+			{
+				return true;
+			}
+
+			const bool resolutions_compatible{ (Width == Other.Width && Height == Other.Height) || !IsResolutionValid() || !Other.IsResolutionValid() };
+
+			// Compare everything except RefreshRateRational
+			return resolutions_compatible && Scanline == Other.Scanline && Format == Other.Format;
+		}
 	};
 }
 
