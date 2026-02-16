@@ -119,6 +119,11 @@ namespace Earendil::Graphics
 		 */
 		RefreshRate RefreshRateRational{ 0u, 0u };
 
+		/**
+		 * D3D only supports UNORM.
+		 * 
+		 * Must have ResourceFormatUsageFlags::DISPLAYABLE flag.
+		 */
 		ResourceFormat Format{};
 
 		// TODO : add scaling and rename SwapChainScalingMode to DisplayScaling mode

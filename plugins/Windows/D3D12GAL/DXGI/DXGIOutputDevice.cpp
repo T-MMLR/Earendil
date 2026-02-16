@@ -171,7 +171,7 @@ std::vector<DisplayMode> DXGIOutputDevice::GetSupportedDisplayModes(ResourceForm
 	Earendil::Result<DXGI_FORMAT, std::string> dxgi_format{ ResourceFormatToDXGI_FORMAT(Format) };
 	if (dxgi_format.IsError())
 	{
-		LOG_ERROR(DXGIConstants::DXGI_LOGGER, "Could not get DXGI_FORMAT for format {} with value type {} : '{}'. Unsupported format ?", fmt::underlying(Format.FormatLayout), fmt::underlying(Format.ValueType), dxgi_format.ErrorValue());
+		// LOG_ERROR(DXGIConstants::DXGI_LOGGER, "Could not get DXGI_FORMAT for format {} with value type {} : '{}'. Unsupported format ?", fmt::underlying(Format.FormatLayout), fmt::underlying(Format.ValueType), dxgi_format.ErrorValue());
 		return {};
 	}
 
@@ -261,6 +261,10 @@ Earendil::Result<DisplayMode, std::string> DXGIOutputDevice::GetMatchingSupporte
 {
 	ASSERT_N_EQUAL(Output, nullptr);
 
+
+#if DXGI_MAX_VERSION >= 2
+
+#endif
 
 	// https://learn.microsoft.com/en-us/windows/win32/api/dxgi1_2/nf-dxgi1_2-idxgioutput1-findclosestmatchingmode1
 	// If either Width or Height is 0, both must be 0 to indicate unspecified

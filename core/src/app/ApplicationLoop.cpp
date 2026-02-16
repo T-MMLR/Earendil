@@ -102,7 +102,8 @@ EARENDIL_API void ApplicationLoop::OnApplicationLoopInitialize()
 				auto display_format_modes_support = [GAL, output_device](ResourceFormatLayout Layout) -> void {
 					LOG_INFO(EARENDIL_LOGGER, "Format : {}", GAL->GetFormatInfo(Layout).GetName());
 					const ResourceFormat format{ .FormatLayout = Layout, .ValueType = ResourceFormatValueFlags::SRGB };
-					for (const DisplayMode& mode : output_device->GetSupportedDisplayModes(format))
+					const std::vector<DisplayMode> display_modes{ output_device->GetSupportedDisplayModes(format) };
+					for (const DisplayMode& mode : display_modes)
 					{
 						// Some graphics API or hardware drivers might return some display modes with invalid (= 0) resolutions or refresh rates
 						// This is just to indicate that the resource format is supported
@@ -115,18 +116,22 @@ EARENDIL_API void ApplicationLoop::OnApplicationLoopInitialize()
 							LOG_INFO(EARENDIL_LOGGER, "\t\t Dummy DisplayMode. Format supported.");
 						}
 					}
-					Earendil::Result<DisplayMode, std::string> best_mode{ output_device->GetBestSupportedDisplayMode(format) };
-					if (best_mode.IsError())
+
+					if (!display_modes.empty())
 					{
-						LOG_ERROR(EARENDIL_LOGGER, "Could not get best supported DisplayMode : '{}'.", best_mode.ErrorValue());
-					}
-					else if (best_mode.ValidValue().IsRefreshRateValid() && best_mode.ValidValue().IsResolutionValid())
-					{
-						LOG_INFO(EARENDIL_LOGGER, "\t\t BEST DisplayMode : {}x{} (ratio : {}), refresh rate {}/{}, scanline mode : {}.", best_mode.ValidValue().Width, best_mode.ValidValue().Height, best_mode.ValidValue().GetAspectRatio(), best_mode.ValidValue().RefreshRateRational.first, best_mode.ValidValue().RefreshRateRational.second, fmt::underlying(best_mode.ValidValue().Scanline));
-					}
-					else
-					{
-						LOG_INFO(EARENDIL_LOGGER, "\t\t BEST Dummy DisplayMode. Format supported.");
+						Earendil::Result<DisplayMode, std::string> best_mode{ output_device->GetBestSupportedDisplayMode(format) };
+						if (best_mode.IsError())
+						{
+							LOG_ERROR(EARENDIL_LOGGER, "Could not get best supported DisplayMode : '{}'.", best_mode.ErrorValue());
+						}
+						else if (best_mode.ValidValue().IsRefreshRateValid() && best_mode.ValidValue().IsResolutionValid())
+						{
+							LOG_INFO(EARENDIL_LOGGER, "\t\t BEST DisplayMode : {}x{} (ratio : {}), refresh rate {}/{}, scanline mode : {}.", best_mode.ValidValue().Width, best_mode.ValidValue().Height, best_mode.ValidValue().GetAspectRatio(), best_mode.ValidValue().RefreshRateRational.first, best_mode.ValidValue().RefreshRateRational.second, fmt::underlying(best_mode.ValidValue().Scanline));
+						}
+						else
+						{
+							LOG_INFO(EARENDIL_LOGGER, "\t\t BEST Dummy DisplayMode. Format supported.");
+						}
 					}
 				};
 				FOREACH_ResourceFormat(display_format_modes_support);
