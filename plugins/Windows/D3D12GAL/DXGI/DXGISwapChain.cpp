@@ -262,6 +262,8 @@ void DXGISwapChain::Present()
 		swapchain_1->Present1(1, present_flags, &dirty_rects);
 	}
 #endif
+
+	// TODO : https://learn.microsoft.com/en-us/windows/win32/direct3ddxgi/variable-refresh-rate-displays
 }
 
 std::size_t DXGISwapChain::GetPresentCount() const

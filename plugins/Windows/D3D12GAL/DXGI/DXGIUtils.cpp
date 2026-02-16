@@ -33,6 +33,8 @@ namespace Earendil::D3D12GAL
 		desc.OutputWindow = static_cast<::HWND>(Window);
 		// WINDOWED and FULLSCREEN modes use windowed for our implementation of D3D12 swap chains
 		desc.Windowed = Settings.ScreenState != ScreenMode::FULLSCREEN_EXCLUSIVE;
+		desc.SwapEffect = SwapChainPresentTypeToDXGI_SWAP_EFFECT(Settings.PresentType);
+		desc.Flags = SwapChainCreationFlagsToDXGI_SWAP_CHAIN_FLAG(Settings.CreationFlags);
 		return desc;
 	}
 
@@ -79,12 +81,12 @@ namespace Earendil::D3D12GAL
 			desc.AlphaMode = DXGI_ALPHA_MODE_UNSPECIFIED;
 		}
 
-		desc.Flags = 0;
+		desc.Flags = SwapChainCreationFlagsToDXGI_SWAP_CHAIN_FLAG(Settings.CreationFlags);
 		if (desc.Flags & DXGI_SWAP_CHAIN_FLAG_HW_PROTECTED && desc.SwapEffect != DXGI_SWAP_EFFECT_FLIP_SEQUENTIAL)
 		{
 			// Force swap effect, as it is the only one compatible
 			desc.SwapEffect = DXGI_SWAP_EFFECT_FLIP_SEQUENTIAL;
-			LOG_WARN(::D3D12GAL::D3D12GAL_LOGGER, "Hardware proctection was requested for swap chain with incompatible swap effect, forcing DXGI_SWAP_EFFECT_FLIP_SEQUENTIAL.");
+			LOG_WARN(::D3D12GAL::D3D12GAL_LOGGER, "Hardware protection was requested for swap chain with incompatible swap effect, forcing DXGI_SWAP_EFFECT_FLIP_SEQUENTIAL.");
 		}
 		return desc;
 	}
