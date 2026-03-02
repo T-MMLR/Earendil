@@ -58,9 +58,9 @@ namespace Earendil::Plugin
 		std::unordered_map<std::string, PluginDescriptor> Plugins;
 		std::set<std::string> PluginSearchPaths;
 
-		static constexpr const char *const PLUGINS_DEFAULT_DIRECTORY{ "./plugins/" };
+		static constexpr inline const char *const PLUGINS_DEFAULT_DIRECTORY{ "./plugins/" };
 
-		static constexpr const char* const PLUGIN_MANAGER_LOGGER{ "LogPlugins" };
+		static constexpr inline const char* const PLUGIN_MANAGER_LOGGER{ "LogPlugins" };
 	};
 }
 

@@ -86,7 +86,6 @@ int Earendil::App::WindowsApplication::GetExitCode() const
     }
     case WM_SIZE:
     {
-        LOG_INFO(WINDOWS_LOGGER, "Received message WM_SIZE.");
         // wParam is the window resizing type :
         // - SIZE_MAXHIDE : window has been maximized, sent to all popups
         // - SIZE_MAXIMIZED : window has been maximized
@@ -94,7 +93,16 @@ int Earendil::App::WindowsApplication::GetExitCode() const
         // - SIZE_MINIMIZED : window has been minimized
         // - SIZE_RESTORED : any resize
         // lParam contains the new resolution. In the half low order bits is the horizontal resolution, the vertical resolution being in the high order bits.
-        app->AppLoop.OnResize(LOWORD(lParam), HIWORD(lParam), Win32ResizingParamToResizeType(wParam));
+        const int new_width{ LOWORD(lParam) };
+        const int new_height{ HIWORD(lParam) };
+        const Earendil::App::WindowResizeType resize_type{ Win32ResizingParamToResizeType(wParam) };
+        LOG_INFO(WINDOWS_LOGGER, "Received message WM_SIZE (new resolution : {}x{}). Resize type : {}.", new_width, new_height, fmt::underlying(resize_type));
+        app->AppLoop.OnResize(new_width, new_height, resize_type);
+        return 0;
+    }
+    case WM_SIZING: // Sent to a window being resized by user (dragging one of the edges)
+    {
+        LOG_INFO(WINDOWS_LOGGER, "Received message WM_SIZING.");
         return 0;
     }
     default:
@@ -195,7 +203,7 @@ void Earendil::App::WindowsApplication::Run()
     // Other values can also be used :
     // - WS_EX_NOACTIVATE : prevents foreground activation by the system. Trigger it manually with SetForegroundWindow or SetActiveWindow
     // - WS_EX_COMPOSITED : all descendants of a window get painted in a bottom-to-top order (with double buffering)
-    constexpr ::DWORD window_style{ WS_OVERLAPPEDWINDOW };
+    static constexpr ::DWORD window_style{ WS_OVERLAPPEDWINDOW };
 
     const ::HWND window_hwnd{ ::CreateWindow(
         window_class.lpszClassName,
@@ -293,6 +301,8 @@ Earendil::App::WindowsApplication Earendil::App::WindowsApplication::CreateWindo
 
 Earendil::App::WindowResizeType Earendil::App::WindowsApplication::Win32ResizingParamToResizeType(WPARAM wParam)
 {
+    // SIZE_MAXHIDE and SIZE_MAXSHOW are sent to popups
+    // Here we only have a window, we are safe
     switch (wParam)
     {
     case SIZE_MINIMIZED:

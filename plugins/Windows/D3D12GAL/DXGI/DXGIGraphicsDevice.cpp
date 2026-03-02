@@ -174,7 +174,7 @@ void DXGIGraphicsDevice::InitializeDeviceFeatures()
 	CachedDeviceFeatures.Reset();
 
 	// Start from the highest feature level
-	constexpr std::array<const D3D_FEATURE_LEVEL, 3> D3D12FeatureLevels{ D3D_FEATURE_LEVEL_12_2, D3D_FEATURE_LEVEL_12_1, D3D_FEATURE_LEVEL_12_0 };
+	static constexpr std::array<const D3D_FEATURE_LEVEL, 3> D3D12FeatureLevels{ D3D_FEATURE_LEVEL_12_2, D3D_FEATURE_LEVEL_12_1, D3D_FEATURE_LEVEL_12_0 };
 
 	// Reset
 	HighestSupportedD3D12FeatureLevel = std::nullopt;
@@ -359,7 +359,7 @@ void DXGIGraphicsDevice::InitializeVendorAndLUID()
 	DXGI_ADAPTER_DESC desc{};
 	if (SUCCEEDED(Adapter->GetDesc(&desc)))
 	{
-		static constexpr DWORD DWORD_MAX{ 0xFFFFFFFF };
+		static constexpr ::DWORD DWORD_MAX{ 0xFFFFFFFF };
 		LUID = (static_cast<DeviceLUID>(desc.AdapterLuid.LowPart) & DWORD_MAX) | (static_cast<DeviceLUID>(desc.AdapterLuid.HighPart) << (sizeof(desc.AdapterLuid.HighPart) * 8));
 		switch (static_cast<KnownDXGIVendorId>(desc.VendorId))
 		{

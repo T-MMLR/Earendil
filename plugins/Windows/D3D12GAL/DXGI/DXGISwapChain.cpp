@@ -434,7 +434,7 @@ void DXGISwapChain::ResizeSwapChain(const SwapChainBufferSettings& NewSettings)
 		ASSERT(NewSettings.Width > 0);
 		ASSERT(NewSettings.Height > 0);
 		// Specify explicit width and height
-		SwapChain->ResizeBuffers(0, NewSettings.Width, NewSettings.Height, DXGI_FORMAT_UNKNOWN, 0);
+		SwapChain->ResizeBuffers(0, static_cast<::UINT>(NewSettings.Width), static_cast<::UINT>(NewSettings.Height), DXGI_FORMAT_UNKNOWN, 0);
 	}
 	else
 	{

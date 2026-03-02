@@ -75,7 +75,7 @@ namespace Earendil::D3D12GAL
 		D3D12QueueType QueueType;
 		D3D12GraphicsLogicalDevice& Device;
 
-		static constexpr UINT NODE_MASK_DEFAULT{ 1 };
+		static constexpr inline UINT NODE_MASK_DEFAULT{ 1 };
 	};
 }
 

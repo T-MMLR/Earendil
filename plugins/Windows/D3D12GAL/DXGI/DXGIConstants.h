@@ -5,7 +5,7 @@
 
 namespace Earendil::D3D12GAL::DXGIConstants
 {
-	constexpr const char *const DXGI_LOGGER{ "LogDXGI" };	
+	constexpr inline const char *const DXGI_LOGGER{ "LogDXGI" };	
 
 	/**
 	 * @brief An enum of known VendorId values (for DXGI). These are actually common to many other graphics APIs
@@ -27,7 +27,7 @@ namespace Earendil::D3D12GAL::DXGIConstants
 	/**
 	 * @brief DeviceId of Microsoft Basic Render Driver.
 	 */
-	constexpr UINT DEVICE_ID_MICROSOFT_BASIC_RENDER_DRIVER{ 0x8C };
+	constexpr inline ::UINT DEVICE_ID_MICROSOFT_BASIC_RENDER_DRIVER{ 0x8C };
 }
 
 #endif // EARENDIL_PLUGINS_D3D12_GAL_DXGI_DXGI_CONSTANTS_H

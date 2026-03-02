@@ -342,7 +342,6 @@ Earendil::Result<Earendil::Graphics::DisplayColorProperties, std::string> Earend
 	acInfo.header.size = sizeof(acInfo);
 	acInfo.header.adapterId = DisplayPath.targetInfo.adapterId;
 	acInfo.header.id = DisplayPath.targetInfo.id;
-	DisplayPath.targetInfo.statusFlags
 
 	if (DisplayConfigGetDeviceInfo(&acInfo.header) == ERROR_SUCCESS)
 	{

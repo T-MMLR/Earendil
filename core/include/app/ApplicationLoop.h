@@ -49,9 +49,11 @@ namespace Earendil::App
 		EARENDIL_API void OnBeforeRenderFrame();
 		EARENDIL_API void OnRenderFrame();
 		EARENDIL_API void OnPostRenderFrame() {};
+		// Call after message WM_SIZE on Windows
 		EARENDIL_API void OnResize(int NewWindowWidth, int NewWindowHeight, WindowResizeType ResizeType) {};
 		EARENDIL_API void OnGraphicsDeviceChanged() {};
 		// Call after message WM_DISPLAYCHANGE on Windows
+		// TODO : what to do with D3D12 swapchain
 		EARENDIL_API void OnDisplayChanged() {};
 		EARENDIL_API void OnApplicationLoopDeinitialize();
 
