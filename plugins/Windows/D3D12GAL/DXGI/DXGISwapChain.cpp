@@ -427,6 +427,24 @@ void DXGISwapChain::ResizeSwapChain(const SwapChainBufferSettings& NewSettings)
 	// See this doc : https://learn.microsoft.com/en-us/windows/win32/direct3ddxgi/d3d10-graphics-programming-guide-dxgi#handling-window-resizing
 	// See this doc : https://learn.microsoft.com/en-us/windows/win32/api/DXGI/nf-dxgi-idxgiswapchain-resizebuffers
 
+	if (NewSettings.BufferCount >= D3D12GAL::D3D12GALService::GetInstance()->GetMaximumSupportedSwapchainBackBuffers())
+	{
+
+	}
+
+	const bool change_buffer_count = NewSettings.BufferCount > 0 && NewSettings.BufferCount != CurrentCreationSettings.BufferSettings.BufferCount;
+
+	if (change_buffer_count)
+	{
+		if (SwapChainPresentTypeHelper::IsPresentTypeFlip(CurrentCreationSettings.PresentType))
+		{
+			// If using FLIP mode, at least two buffers are needed
+			ASSERT(NewSettings.BufferCount >= 2);
+		}
+
+		LOG_INFO(DXGIConstants::DXGI_LOGGER, "Changing swapchain buffer count from {} to {}.", CurrentCreationSettings.BufferSettings.BufferCount, NewSettings.BufferCount);
+	}
+
 	// Preserve existing buffers count, formats and swapchain flags
 	// If you created it using CreateSwapchainForComposition, this is forbidden
 	if (IsOverlaySwapchain())

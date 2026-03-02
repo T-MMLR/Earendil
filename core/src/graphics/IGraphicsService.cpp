@@ -1,6 +1,7 @@
 #include <graphics/IGraphicsService.h>
 
 #include <common/Asserts.h> // ASSERT_EQUAL, ASSERT
+#include <graphics/GraphicsDeviceFeature.h> // GraphicsDeviceFeatures
 
 #include <utility> // std::move
 
@@ -172,6 +173,13 @@ IGraphicsService::IGraphicsService()
 	ASSERT_EQUAL_DEBUG(ResourceFormats.size(), insertions_count);
 	ASSERT_EQUAL(ResourceFormats.size(), static_cast<std::size_t>(ResourceFormatLayout::NUM));
 	ASSERT_EQUAL(APIEnumValueToResourceFormat.size(), 0);
+}
+
+std::size_t IGraphicsService::GetMaximumSupportedSwapchainBackBuffers() const
+{
+	std::shared_ptr<IGraphicsDevice> graphics_device{ GetUsedGraphicsDevice() };
+	ASSERT_N_EQUAL(graphics_device, nullptr);
+	return graphics_device->GetDeviceFeatures().MaxSwapChainBufferCount.GetValue().value_or(std::size_t(0));
 }
 
 const ResourceFormatInfo& IGraphicsService::GetFormatInfo(ResourceFormatLayout Format) const

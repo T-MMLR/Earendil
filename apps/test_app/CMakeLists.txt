@@ -20,6 +20,11 @@ target_include_directories(TestApp PUBLIC "${EARENDIL_INCLUDES_FOR_TEST_APP}")
 if (MSVC)
     # The /SUBSYSTEM option has no impact on a library as it only defines the entry point of an executable
     # target_link_options(TestApp PRIVATE "/SUBSYSTEM:WINDOWS")
+    # target_compile_options(TestApp PRIVATE $<$<CONFIG:Debug>:/fsanitize=address>)
+    # target_link_options(TestApp PRIVATE $<$<CONFIG:Debug>:/fsanitize=address>)
+else()
+    target_compile_options(TestApp PRIVATE $<$<CONFIG:Debug>:-fsanitize=address>)
+    target_link_options(TestApp PRIVATE $<$<CONFIG:Debug>:-fsanitize=address>)
 endif(MSVC)
 
 set_target_properties(TestApp PROPERTIES
@@ -27,8 +32,7 @@ set_target_properties(TestApp PROPERTIES
     BUILD_WITH_INSTALL_RPATH ON
 )
 
-target_compile_options(TestApp PRIVATE $<$<CONFIG:Debug>:-fsanitize=address>)
-target_link_options(TestApp PRIVATE $<$<CONFIG:Debug>:-fsanitize=address>)
+
 
 if(EARENDIL_PLATFORM_WINDOWS)
     # If DX12-Agility target exists

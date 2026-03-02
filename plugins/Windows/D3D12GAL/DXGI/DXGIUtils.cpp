@@ -20,10 +20,17 @@ namespace Earendil::D3D12GAL
 	{
 		ASSERT(Settings.BufferSettings.IsValid());
 		std::size_t buffer_count{ Settings.BufferSettings.BufferCount };
-		if (buffer_count >= DXGI_MAX_SWAP_CHAIN_BUFFERS)
+
+		std::size_t max_buffer_count{ DXGI_MAX_SWAP_CHAIN_BUFFERS };
+		if (const D3D12GALService *const service{ D3D12GALService::GetInstance() })
 		{
-			LOG_WARN(::D3D12GAL::D3D12GAL_LOGGER, "Tried to create a swapchain with {} total buffers (front + back), the limit is {}.", Settings.BufferSettings.BufferCount, DXGI_MAX_SWAP_CHAIN_BUFFERS);
-			buffer_count = DXGI_MAX_SWAP_CHAIN_BUFFERS;
+			max_buffer_count = service->GetMaximumSupportedSwapchainBackBuffers();
+		}
+
+		if (buffer_count >= max_buffer_count)
+		{
+			LOG_WARN(::D3D12GAL::D3D12GAL_LOGGER, "Tried to create a swapchain with {} total buffers (front + back), the limit is {}.", Settings.BufferSettings.BufferCount, max_buffer_count);
+			buffer_count = max_buffer_count;
 		}
 
 		const DXGI_MODE_DESC mode_desc{ SwapChainCreationSettingsToDXGI_MODE_DESC(Settings) };
@@ -50,10 +57,17 @@ namespace Earendil::D3D12GAL
 	{
 		ASSERT(Settings.BufferSettings.IsValid());
 		std::size_t buffer_count{ Settings.BufferSettings.BufferCount };
-		if (buffer_count >= DXGI_MAX_SWAP_CHAIN_BUFFERS)
+
+		std::size_t max_buffer_count{ DXGI_MAX_SWAP_CHAIN_BUFFERS };
+		if (const D3D12GALService* const service{ D3D12GALService::GetInstance() })
 		{
-			LOG_WARN(::D3D12GAL::D3D12GAL_LOGGER, "Tried to create a swapchain with {} total buffers (front + back), the limit is {}.", Settings.BufferSettings.BufferCount, DXGI_MAX_SWAP_CHAIN_BUFFERS);
-			buffer_count = DXGI_MAX_SWAP_CHAIN_BUFFERS;
+			max_buffer_count = service->GetMaximumSupportedSwapchainBackBuffers();
+		}
+
+		if (buffer_count >= max_buffer_count)
+		{
+			LOG_WARN(::D3D12GAL::D3D12GAL_LOGGER, "Tried to create a swapchain with {} total buffers (front + back), the limit is {}.", Settings.BufferSettings.BufferCount, max_buffer_count);
+			buffer_count = max_buffer_count;
 		}
 
 		D3D12GALService* instance{ D3D12GALService::GetInstance() };

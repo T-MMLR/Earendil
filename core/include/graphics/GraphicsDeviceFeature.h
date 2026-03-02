@@ -96,6 +96,11 @@ namespace Earendil::Graphics
 		 * See : https://learn.microsoft.com/en-us/windows/win32/api/d3d12/ns-d3d12-d3d12_feature_data_architecture#remarks
 		 */
 		GraphicsFeature<bool> IsUMA{ "Device Supports Unified Memory Access" };
+		/**
+		 * D3D : constant DXGI_MAX_SWAP_CHAIN_BUFFERS
+		 * Vulkan : vkGetPhysicalDeviceSurfaceCapabilitiesKHR and vkGetPhysicalDeviceSurfaceCapabilitiesKHR
+		 */
+		GraphicsFeature<std::size_t>MaxSwapChainBufferCount{ "Maximum Number of Swap Chain Backbuffer Supported (inclusive)" };
 	};
 
 	// TODO : look at this https://d3d12infodb.boolka.dev/

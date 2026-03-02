@@ -99,8 +99,16 @@ if(${EARENDIL_PLATFORM_WINDOWS})
    target_link_libraries(Earendil PRIVATE WindowsApp.lib)
 endif(${EARENDIL_PLATFORM_WINDOWS})
 
-target_compile_options(Earendil PRIVATE $<$<CONFIG:Debug>:-fsanitize=address>)
-target_link_options(Earendil PRIVATE $<$<CONFIG:Debug>:-fsanitize=address>)
+
+if (MSVC)
+    # The /SUBSYSTEM option has no impact on a library as it only defines the entry point of an executable
+    # target_link_options(TestApp PRIVATE "/SUBSYSTEM:WINDOWS")
+    # target_compile_options(Earendil PRIVATE $<$<CONFIG:Debug>:/fsanitize=address> /Zi)
+    # target_link_options(Earendil PRIVATE $<$<CONFIG:Debug>:/fsanitize=address> /INCREMENTAL:NO /DEBUG)
+else()
+    target_compile_options(Earendil PRIVATE $<$<CONFIG:Debug>:-fsanitize=address>)
+    target_link_options(Earendil PRIVATE $<$<CONFIG:Debug>:-fsanitize=address>)
+endif(MSVC)
 
 include_directories(Earendil PRIVATE
     $<BUILD_INTERFACE:${CMAKE_SOURCE_DIR}/core/include

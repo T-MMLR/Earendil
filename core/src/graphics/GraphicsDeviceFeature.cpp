@@ -11,4 +11,5 @@ void GraphicsDeviceFeatures::Reset()
 	SupportsShaderStencilRefAccess.Reset();
 	SupportsShaderTypedUAVLoad.Reset();
 	IsUMA.Reset();
+	MaxSwapChainBufferCount.Reset();
 }

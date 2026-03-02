@@ -363,6 +363,11 @@ std::shared_ptr<Earendil::Graphics::ISwapChain> Earendil::D3D12GAL::D3D12GALServ
 	{
 		LOG_WARN(::D3D12GAL::D3D12GAL_LOGGER, "Requested swap chain present type is a not a flip mode. This might be less performant.");
 	}
+	else
+	{
+		// If using FLIP mode, at least two buffers are needed
+		ASSERT(Settings.BufferSettings.BufferCount >= 2);
+	}
 
 	if (Settings.ScreenState == Earendil::Graphics::ScreenMode::FULLSCREEN_EXCLUSIVE)
 	{

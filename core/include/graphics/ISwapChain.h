@@ -379,7 +379,11 @@ namespace Earendil::Graphics
 			return GetCurrentMajorOutputDevice() == nullptr || GetAssociatedWindow() == nullptr;
 		}
 
-		[[nodiscard]] virtual void ResizeSwapChain(const SwapChainBufferSettings& NewSettings) = 0;
+		/**
+		 * Can change the number of buffers.
+		 * @param NewSettings
+		 */
+		virtual void ResizeSwapChain(const SwapChainBufferSettings& NewSettings) = 0;
 
 		// TODO : add a getter for the nth buffer
 		// TODO : add a setter and getter for background color

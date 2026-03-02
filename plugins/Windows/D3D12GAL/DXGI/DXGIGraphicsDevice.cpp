@@ -222,6 +222,7 @@ void DXGIGraphicsDevice::InitializeDeviceFeatures()
 			CachedDeviceFeatures.SupportsShaderStencilRefAccess.Set(FeatureSupport.PSSpecifiedStencilRefSupported());
 			CachedDeviceFeatures.SupportsShaderTypedUAVLoad.Set(FeatureSupport.TypedUAVLoadAdditionalFormats());
 			CachedDeviceFeatures.IsUMA.Set(FeatureSupport.UMA());
+			CachedDeviceFeatures.MaxSwapChainBufferCount.Set(DXGI_MAX_SWAP_CHAIN_BUFFERS);
 			// TODO : use FeatureSupport.MaxSupportedFeatureLevel()
 #endif
 			// TODO : maybe fallback to the old D3D-style CheckFeatureSupport
