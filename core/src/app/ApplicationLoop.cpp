@@ -170,12 +170,18 @@ void ApplicationLoop::OnApplicationLoopInitialize()
 void ApplicationLoop::OnBeforeRenderFrame()
 {
 	ASSERT_N_EQUAL(GraphicsService, nullptr);
+	static std::size_t tick{ 0 };
 
 	IGraphicsService *GAL{ ServiceRegistry::GetInstance().GetPreferredImplementation<IGraphicsService>() };
 
 	if (GAL)
 	{
 		GAL->BeforeRenderFrame();
+		if (SwapChain && (tick % 100) == 0)
+		{
+			SwapChain->SetFullScreenState(tick % 200 > 0 ? ScreenMode::FULLSCREEN : ScreenMode::WINDOWED, nullptr);
+		}
+		tick++;
 	}
 }
 

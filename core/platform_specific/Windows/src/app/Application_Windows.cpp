@@ -105,6 +105,13 @@ int Earendil::App::WindowsApplication::GetExitCode() const
         LOG_INFO(WINDOWS_LOGGER, "Received message WM_SIZING.");
         return 0;
     }
+    case WM_SYSKEYDOWN:
+    {
+        // Sent to the focused window when pressing F10 or ALT+another key.
+        // If no window has focus, the event gets sent to the active window.
+        // wParam is the key code of the second key being pressed in the ALT+key combination
+        return 0;
+    }
     default:
         return ::DefWindowProc(hwnd, uMsg, wParam, lParam);
     }

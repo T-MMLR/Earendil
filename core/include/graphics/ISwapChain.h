@@ -234,6 +234,16 @@ namespace Earendil::Graphics
 		/**
 		 * @brief Allow the swap chain to change the fullscreen state after creation.
 		 * 
+		 * See : https://developer.nvidia.com/blog/advanced-api-performance-swap-chains/ for performance recommendations
+		 * 
+		 * Use the DXGI_SWAP_CHAIN_FLAG_ALLOW_MODE_SWITCH flag consciously.
+		 * - The flag is not necessary to achieve unlimited frame rates (see earlier note) if your window size matches the current screen resolution
+		 * - If this flag is set, trying to change the resolution using ResizeTarget before calling SetFullScreenState(TRUE) works fine and the framerate will be unlimited
+		 * - If this flag is not set, trying to change resolution using ResizeTarget before calling SetFullScreenState(TRUE) results in no change of display resolution. Your target is stretched to the current resolution and the frame rate is limited.
+		 * 
+		 * See : https://learn.microsoft.com/en-us/windows/win32/direct3darticles/dxgi-best-practices#full-screen-issues
+		 * If DXGI_SWAP_CHAIN_FLAG_ALLOW_MODE_SWITCH, you can't use ResizeTarget to change target mode and DXGI defaults to screen resolution when creating fullscreen swapchain regardless of specified resolution.
+		 * 
 		 * D3D : DXGI_SWAP_CHAIN_FLAG_ALLOW_MODE_SWITCH
 		 */
 		ALLOW_CHANGE_FULLSCREEN_STATE = 1 << 1,

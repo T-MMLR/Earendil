@@ -45,8 +45,10 @@ namespace Earendil::D3D12GAL
 
 	private:
 		void SetScreenStateWindowed(std::size_t Width, std::size_t Height);
+		// Windowed to fullscreen
 		void SetScreenStateFullscreenExclusive();
 		void SetScreenStateFullscreenWindowed();
+		[[nodiscard]] bool CanSwitchFullscreenWindowed() const;
 
 		/**
 		 * Is overlay/composition swapchain created with CreateSwapChainForComposition (DXGI1.2).
