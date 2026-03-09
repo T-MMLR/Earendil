@@ -6,7 +6,7 @@
 #include <common/EarendilExport.h> // EARENDIL_API
 #include <graphics/DisplayMode.h> // ScreenMode, RefreshRate
 #include <graphics/ResourceFormat.h> // ResourceFormatLayout, ResourceFormatValueTypeFlags, ResourceFormat
-#include <graphics/WindowManagement.h> // WindowHandle
+#include <graphics/IPlatformWindow.h> // WindowHandle
 
 #include <memory> // std::shared_ptr, std::weak_ptr
 #include <cstddef> // std::size_t
@@ -15,7 +15,7 @@
 #include <utility> // std::pair
 #include <type_traits> // std::underlying_type_t
 
-#include <graphics/WindowManagement.h> // Earendil::App::WindowHandle
+#include <graphics/IPlatformWindow.h> // Earendil::App::WindowHandle
 
 
 namespace Earendil::Graphics

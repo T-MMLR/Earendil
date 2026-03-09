@@ -8,7 +8,7 @@
 #include <graphics/IGraphicsDevice.h> // IGraphicsDevice, Earendil::Graphics::DeviceLUID, Earendil::Graphics::INVALID_LUID
 #include <graphics/ResourceFormat.h> // ResourceFormatInfo, ResourceFormat
 #include <graphics/ISwapChain.h> // SwapChainCreationSettings, ISwapChain
-#include <graphics/WindowManagement.h> // WindowHandle
+#include <graphics/IPlatformWindow.h> // WindowHandle
 #include <common/Utils.h> // STRINGIFY
 
 #include <iostream> // std::cout

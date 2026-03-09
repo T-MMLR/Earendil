@@ -22,8 +22,10 @@ namespace Earendil::App
 	/**
 	 * @brief WindowsApplication is a platform-specific (Windows) implementation of IPlatformApplication.
 	 * It handles low-level initialization, and creating the ApplicationLoop.
+	 * 
+	 * TODO : rename to ApplicationWindows
 	 */
-	class WindowsApplication final : public Earendil::App::IPlatformApplication
+	class WindowsApplication final : public IPlatformApplication
 	{
 	public:
 		EARENDIL_API WindowsApplication(const CommandLine &CommandLineArguments, ::HINSTANCE AppHandle);

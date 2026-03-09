@@ -3,6 +3,8 @@
 #include <app/CommandLine.h> // CommandLine
 #include <common/Utils_Windows.h> // WCharStrToString
 #include <common/Logger.h> // LOG_ERROR_BREAK
+#include <graphics/Window_Windows.h> // WindowWindows
+
 #include <processenv.h> // GetCommandLineW
 #include <shellapi.h> // CommandLineToArgvW
 #include <vector> // std::vector
@@ -324,4 +326,14 @@ Earendil::App::WindowResizeType Earendil::App::WindowsApplication::Win32Resizing
 Earendil::Graphics::WindowHandle Earendil::App::WindowsApplication::GetWindowHandle() const
 {
     return WindowHwnd;
+}
+
+std::shared_ptr<Earendil::Graphics::IPlatformWindow> Earendil::App::PlatformMakeWindow(const Earendil::Graphics::WindowDesc& Desc, IPlatformApplication& OwningApp)
+{
+	return std::make_shared<Earendil::Graphics::WindowWindows>(Desc, OwningApp);
+}
+
+std::shared_ptr<Earendil::Graphics::IPlatformWindow> Earendil::App::PlatformMakeExternalWindow(Earendil::Graphics::WindowHandle Window, IPlatformApplication& OwningApp)
+{
+	return std::make_shared<Earendil::Graphics::WindowWindows>(Window, OwningApp);
 }

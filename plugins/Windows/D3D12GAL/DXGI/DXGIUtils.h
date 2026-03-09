@@ -5,7 +5,7 @@
 
 #include <graphics/ISwapChain.h> // SwapChainCreationSettings, MonitorRotation
 #include <graphics/ResourceFormat.h> // ResourceFormat, ResourceFormatLayout, ResourceFormatValueFlags
-#include <graphics/WindowManagement.h> // WindowHandle
+#include <graphics/IPlatformWindow.h> // WindowHandle
 #include <graphics/ColorSpace.h> // ColorSpace
 #include <common/Result.h> // Result
 

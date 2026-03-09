@@ -48,11 +48,16 @@ namespace Earendil::Service
 	/**
 	 * @brief Templated base class for storing a service (type T)'s data and implementations.
 	 * @tparam T The actual service implementation base class.
+	 * 
+	 * TODO : maybe rely on type erasure and std::any
 	 */
 	template<ServiceInterface T>
 	class ServiceData final : public IServiceData
 	{
 		friend class ServiceRegistry;
+
+	public:
+		using ServiceInterfaceType = T;
 
 	public:
 		virtual ~ServiceData() override;

@@ -24,7 +24,18 @@ namespace Earendil::Service
 {
 	/**
 	 * @brief This class is a singleton that holds all services types and their implementations, registered at runtime.
-	 * Access the unique service registry with ServiceRegistry::GetInstance (static method).
+	 * Access the unique service registry singleton with ServiceRegistry::GetInstance (static method).
+	 * 
+	 * See : https://johnfarrier.com/the-service-locator-pattern-a-robust-c-implementation/
+	 * -> IService is an abstract non-template class
+	 * -> Has a getTypeIndex method, which returns a std::type_index
+	 * -> Each service interface derives from IService and provides new pure abstract methods
+	 * -> Service implementations derive from ServiceBase<T>, where T is the service interface
+	 * -> Services are registered in a std::map<std::type_index, std::shared_ptr<IService>>
+	 * -> Single service implementation for each service interface
+	 * See : https://github.com/Seng3694/ServiceLocator
+	 * -> Uses RTTI (typeid), even though it doens't use the polymorphic version, some compilers might not allow typeid(<static type>) if RTTI is disabled
+	 * -> Lazy initialization of instances
 	 */
 	class ServiceRegistry final
 	{
