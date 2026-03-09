@@ -746,7 +746,7 @@ void Earendil::D3D12GAL::DXGISwapChain::SetScreenStateFullscreenWindowed()
 
 	if (monitor_width == 0 || monitor_height == 0)
 	{
-		::HWND hwnd{ static_cast<::HWND>(CurrentCreationSettings.Window) };
+		/*::HWND hwnd{static_cast<::HWND>(CurrentCreationSettings.Window)};
 		::HMONITOR monitor{ MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST) };
 		::MONITORINFO mi{ sizeof(mi) };
 		GetMonitorInfo(monitor, &mi); // mi.rcMonitor
@@ -768,7 +768,7 @@ void Earendil::D3D12GAL::DXGISwapChain::SetScreenStateFullscreenWindowed()
 			monitor_width,
 			monitor_height,
 			SWP_FRAMECHANGED | SWP_NOOWNERZORDER);
-		ShowWindow(hwnd, SW_SHOW);
+		ShowWindow(hwnd, SW_SHOW);*/
 	}
 
 	LOG_INFO(DXGIConstants::DXGI_LOGGER, "Switching to FULLSCREEN mode with screen resolution {}x{}.", monitor_width, monitor_height);

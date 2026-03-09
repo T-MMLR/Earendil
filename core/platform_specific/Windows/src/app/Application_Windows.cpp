@@ -189,6 +189,8 @@ void WindowsApplication::Run()
 
     DeclareDeviceRemovalSupport();
 
+    // Window class, common to all WindowWindows instances
+
     ::WNDCLASSEX window_class = { 0 };
     window_class.cbSize = sizeof(::WNDCLASSEX);
     // https://learn.microsoft.com/fr-fr/windows/win32/winmsg/window-class-styles
@@ -207,51 +209,61 @@ void WindowsApplication::Run()
         return;
     }
 
-    WindowInitialSettings desc
+    static constexpr bool use_window_wrapper{ true };
+    if constexpr (use_window_wrapper)
     {
-        .Title = "Earendil Window [Windows]",
-        .Width = 100,
-        .Height = 100,
-        .ShowOnCreate = true
-    };
 
-    std::shared_ptr<IPlatformWindow> window{ MakeWindow(desc) };
+        WindowInitialSettings desc
+        {
+            .Title = "Earendil Window [Windows]",
+            .Width = 100,
+            .Height = 100,
+            .ShowOnCreate = true
+        };
 
-    /*::RECT window_rect{0l, 0l, 100l, 100l};
-    // Calculate the required window size (based on provided style, which might take into account title bar and borders) from input client area
-    ::AdjustWindowRect(&window_rect, WS_OVERLAPPEDWINDOW, FALSE);
+        std::shared_ptr<IPlatformWindow> window{ MakeWindow(desc) };
 
-    // See : https://learn.microsoft.com/en-us/windows/win32/winmsg/window-styles
-    // See : https://learn.microsoft.com/en-us/windows/win32/winmsg/extended-window-styles
-    // Other values can also be used :
-    // - WS_EX_NOACTIVATE : prevents foreground activation by the system. Trigger it manually with SetForegroundWindow or SetActiveWindow
-    // - WS_EX_COMPOSITED : all descendants of a window get painted in a bottom-to-top order (with double buffering)
-    static constexpr ::DWORD window_style{ WS_OVERLAPPEDWINDOW };
-
-    const ::HWND window_hwnd{ ::CreateWindow(
-        window_class.lpszClassName,
-        "Earendil",
-        window_style,
-        CW_USEDEFAULT,
-        CW_USEDEFAULT,
-        window_rect.right - window_rect.left,
-        window_rect.bottom - window_rect.top,
-        nullptr, // No parent window.
-        nullptr, // No menus.
-        this->CurrentApplicationHandle,
-        this) };
-
-    if (window_hwnd == NULL)
+        WindowHwnd = static_cast<::HWND>(window->GetWindowHandle());
+    }
+    else
     {
-		LOG_ERROR_BREAK(WINDOWS_LOGGER, "CreateWindow failed : '{}'.", Earendil::Windows::GetLastErrorCodeString());
-        this->ExitCode = EXIT_FAILURE;
-        return;
-    }*/
 
-    WindowHwnd = static_cast<::HWND>(window->GetWindowHandle()); // window_hwnd;
+        ::RECT window_rect{ 0l, 0l, 100l, 100l };
+        // Calculate the required window size (based on provided style, which might take into account title bar and borders) from input client area
+        ::AdjustWindowRect(&window_rect, WS_OVERLAPPEDWINDOW, FALSE);
 
-    // TODO : passing SW_SHOW directly is ugly, get the one from WinMain
-    // ::ShowWindow(window_hwnd, SW_SHOW);
+        // See : https://learn.microsoft.com/en-us/windows/win32/winmsg/window-styles
+        // See : https://learn.microsoft.com/en-us/windows/win32/winmsg/extended-window-styles
+        // Other values can also be used :
+        // - WS_EX_NOACTIVATE : prevents foreground activation by the system. Trigger it manually with SetForegroundWindow or SetActiveWindow
+        // - WS_EX_COMPOSITED : all descendants of a window get painted in a bottom-to-top order (with double buffering)
+        static constexpr ::DWORD window_style{ WS_OVERLAPPEDWINDOW };
+
+        const ::HWND window_hwnd{ ::CreateWindow(
+            window_class.lpszClassName,
+            "Earendil",
+            window_style,
+            CW_USEDEFAULT,
+            CW_USEDEFAULT,
+            window_rect.right - window_rect.left,
+            window_rect.bottom - window_rect.top,
+            nullptr, // No parent window.
+            nullptr, // No menus.
+            this->CurrentApplicationHandle,
+            this) };
+
+        if (window_hwnd == NULL)
+        {
+            LOG_ERROR_BREAK(WINDOWS_LOGGER, "CreateWindow failed : '{}'.", Earendil::Windows::GetLastErrorCodeString());
+            this->ExitCode = EXIT_FAILURE;
+            return;
+        }
+
+        WindowHwnd = window_hwnd;
+
+        // TODO : passing SW_SHOW directly is ugly, get the one from WinMain
+        ::ShowWindow(window_hwnd, SW_SHOW);
+    }    
 
     AppLoop.OnApplicationLoopInitialize();
 
