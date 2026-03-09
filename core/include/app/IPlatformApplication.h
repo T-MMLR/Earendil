@@ -18,6 +18,7 @@ namespace Earendil::App
 	 * @brief Each platform has to provide a definition for this. It defines the low-level parts of the
 	 * application, and has the responsibility of creating the ApplicationLoop instance.
 	 * This class handles creating the plugin manager, needed for later uses.
+	 * It owns a reference to the command line arguments.
 	 */
 	class IPlatformApplication
 	{
@@ -26,7 +27,7 @@ namespace Earendil::App
 		/**
 		 * @brief Move constructor is not allowed.
 		 */
-		EARENDIL_API IPlatformApplication(IPlatformApplication&&) = default;
+		EARENDIL_API IPlatformApplication(IPlatformApplication&&) = delete;
 		/**
 		 * @brief Copy constructor is not allowed.
 		 */
@@ -45,7 +46,7 @@ namespace Earendil::App
 		[[nodiscard]] EARENDIL_API virtual Earendil::Plugin::PluginManager& GetPluginManager() { return PluginManager; };
 		[[nodiscard]] EARENDIL_API virtual const Earendil::Plugin::PluginManager& GetPluginManager() const { return PluginManager; };
 
-		[[nodiscard]] EARENDIL_API std::shared_ptr<Earendil::Graphics::IPlatformWindow> MakeWindow(const Earendil::Graphics::WindowDesc& Desc);
+		[[nodiscard]] EARENDIL_API std::shared_ptr<Earendil::Graphics::IPlatformWindow> MakeWindow(const Earendil::Graphics::WindowInitialSettings& Desc);
 		[[nodiscard]] EARENDIL_API std::shared_ptr<Earendil::Graphics::IPlatformWindow> RegisterExternalWindow(Earendil::Graphics::WindowHandle Window);
 		[[nodiscard]] EARENDIL_API std::shared_ptr<Earendil::Graphics::IPlatformWindow> GetWindow(Earendil::Graphics::WindowHandle Window) const;
 		EARENDIL_API void UnregisterAllWindows();
@@ -55,7 +56,7 @@ namespace Earendil::App
 		std::unordered_map<Earendil::Graphics::WindowHandle, std::shared_ptr<Earendil::Graphics::IPlatformWindow>> RegisteredWindows;
 	};
 
-	[[nodiscard]] EARENDIL_API extern std::shared_ptr<Earendil::Graphics::IPlatformWindow> PlatformMakeWindow(const Earendil::Graphics::WindowDesc& Desc, IPlatformApplication& OwningApp);
+	[[nodiscard]] EARENDIL_API extern std::shared_ptr<Earendil::Graphics::IPlatformWindow> PlatformMakeWindow(const Earendil::Graphics::WindowInitialSettings& Desc, IPlatformApplication& OwningApp);
 	[[nodiscard]] EARENDIL_API extern std::shared_ptr<Earendil::Graphics::IPlatformWindow> PlatformMakeExternalWindow(Earendil::Graphics::WindowHandle Window, IPlatformApplication& OwningApp);
 }
 

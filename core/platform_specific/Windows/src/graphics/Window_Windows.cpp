@@ -5,7 +5,7 @@
 
 using namespace Earendil::Graphics;
 
-WindowWindows::WindowWindows(const WindowDesc& Desc, Earendil::App::IPlatformApplication& OwningApp) : OwningApplication{ OwningApp }
+WindowWindows::WindowWindows(const WindowInitialSettings& Desc, Earendil::App::IPlatformApplication& OwningApp) : OwningApplication{ OwningApp }
 {
 	/*static constexpr ::DWORD window_style{WS_OVERLAPPEDWINDOW};
 

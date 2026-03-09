@@ -17,6 +17,9 @@ See : https://therealmjp.github.io/posts/ten-years-of-d3d12/
 See : https://github.com/NVIDIA-RTX/NRI
 See : https://www.intel.com/content/www/us/en/developer/articles/code-sample/sample-application-for-direct3d-12-flip-model-swap-chains.html
 
+Integrate AMD AGS : https://gpuopen.com/amd-gpu-services-ags-library/
+Integrate NVidia NVAPI : https://github.com/NVIDIA/nvapi/tree/main
+
 Ideas for math library :
 - Swizzle (with OpenGL style 0 swizzle)
 - Builder pattern for transform matrices .translate(<...>).rotate(<...>)

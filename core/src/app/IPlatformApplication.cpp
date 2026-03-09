@@ -10,7 +10,7 @@ IPlatformApplication::IPlatformApplication(const CommandLine& CommandLineArgumen
 {
 }
 
-std::shared_ptr<IPlatformWindow> IPlatformApplication::MakeWindow(const WindowDesc& Desc)
+std::shared_ptr<IPlatformWindow> IPlatformApplication::MakeWindow(const WindowInitialSettings& Desc)
 {
 	std::shared_ptr<IPlatformWindow> window{ PlatformMakeWindow(Desc, *this) };
 

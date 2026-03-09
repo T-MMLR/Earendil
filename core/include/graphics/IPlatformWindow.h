@@ -25,26 +25,25 @@ namespace Earendil::Graphics
 	using WindowHandle = void *;
 
 	/**
-	 * Initialization parameters of an IPlatformWindow.
+	 * Initialization parameters of an IPlatformWindow instance.
 	 */
-	struct WindowDesc
+	struct WindowInitialSettings
 	{
 	public:
 		/**
 		 * Window title. Optional.
-		 * TODO : what to use if empty ? Application name ?
+		 * If not provided, each platform implementation is free to provide a default title
+		 * or leave it blank if supported by the OS.
 		 */
 		std::optional<std::string> Title;
 		std::size_t Width;
 		std::size_t Height;
 	};
 
-	// See FGenericWindow from UnrealEngine
-	// See QWindow from Qt
 	/**
 	 * @brief Each platform has to provide a definition for this. It defines the low-level window managed by the OS.
 	 * 
-	 * Window coordinate system :
+	 * Window coordinate system follows Windows.
 	 * 
 	 * Windows :
 	 * - Pixel units
@@ -55,6 +54,10 @@ namespace Earendil::Graphics
 	 * 
 	 * Qt :
 	 * - Same as Windows
+	 * 
+	 * 
+	 * See FGenericWindow from UnrealEngine
+	 * See QWindow from Qt
 	 */
 	class IPlatformWindow
 	{

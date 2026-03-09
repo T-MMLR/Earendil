@@ -328,7 +328,7 @@ Earendil::Graphics::WindowHandle Earendil::App::WindowsApplication::GetWindowHan
     return WindowHwnd;
 }
 
-std::shared_ptr<Earendil::Graphics::IPlatformWindow> Earendil::App::PlatformMakeWindow(const Earendil::Graphics::WindowDesc& Desc, IPlatformApplication& OwningApp)
+std::shared_ptr<Earendil::Graphics::IPlatformWindow> Earendil::App::PlatformMakeWindow(const Earendil::Graphics::WindowInitialSettings& Desc, IPlatformApplication& OwningApp)
 {
 	return std::make_shared<Earendil::Graphics::WindowWindows>(Desc, OwningApp);
 }
