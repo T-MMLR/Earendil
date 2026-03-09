@@ -38,6 +38,8 @@ namespace Earendil::Graphics
 		std::optional<std::string> Title;
 		std::size_t Width;
 		std::size_t Height;
+
+		bool ShowOnCreate;
 	};
 
 	/**

@@ -12,7 +12,7 @@ IPlatformApplication::IPlatformApplication(const CommandLine& CommandLineArgumen
 
 std::shared_ptr<IPlatformWindow> IPlatformApplication::MakeWindow(const WindowInitialSettings& Desc)
 {
-	std::shared_ptr<IPlatformWindow> window{ PlatformMakeWindow(Desc, *this) };
+	std::shared_ptr<IPlatformWindow> window{ PlatformMakeWindow(Desc) };
 
 	if (!window)
 	{
@@ -43,7 +43,7 @@ std::shared_ptr<IPlatformWindow> IPlatformApplication::RegisterExternalWindow(Wi
 		return existing_window;
 	}
 
-	std::shared_ptr<IPlatformWindow> external_window{ PlatformMakeExternalWindow(Window, *this) };
+	std::shared_ptr<IPlatformWindow> external_window{ PlatformMakeExternalWindow(Window) };
 	if (!external_window)
 	{
 		// TODO : log error

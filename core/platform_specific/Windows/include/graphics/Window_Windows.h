@@ -17,7 +17,7 @@ namespace Earendil::Graphics
 	class WindowWindows final : public IPlatformWindow
 	{
 	public:
-		[[nodiscard]] EARENDIL_API explicit WindowWindows(const WindowInitialSettings& Desc, Earendil::App::IPlatformApplication& OwningApp);
+		[[nodiscard]] EARENDIL_API explicit WindowWindows(const WindowInitialSettings& Desc, ::LPCSTR WindowClassName, Earendil::App::IPlatformApplication& OwningApp);
 		[[nodiscard]] EARENDIL_API explicit WindowWindows(WindowHandle ExternalWindowHandle, Earendil::App::IPlatformApplication& OwningApp);
 
 		EARENDIL_API virtual void Deinitialize() override;

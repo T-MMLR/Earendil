@@ -42,6 +42,10 @@ namespace Earendil::App
 
 		[[nodiscard]] EARENDIL_API static Earendil::App::WindowResizeType Win32ResizingParamToResizeType(::WPARAM wParam);
 
+	protected:
+		[[nodiscard]] EARENDIL_API virtual std::shared_ptr<Earendil::Graphics::IPlatformWindow> PlatformMakeWindow(const Earendil::Graphics::WindowInitialSettings& Desc) override;
+		[[nodiscard]] EARENDIL_API virtual std::shared_ptr<Earendil::Graphics::IPlatformWindow> PlatformMakeExternalWindow(Earendil::Graphics::WindowHandle Window) override;
+
 	private:
 		static void DeclareDeviceRemovalSupport();
 
@@ -54,8 +58,10 @@ namespace Earendil::App
 		ApplicationLoop AppLoop;
 		::HWND WindowHwnd{ NULL };
 
+	public:
+		// Used in WNDCLASSEX
+		static inline ::LPCSTR WINDOWS_WINDOW_CLASS_NAME{ "Earendil" };
 		static inline const char *const WINDOWS_LOGGER{ "WindowsLog" };
-
 	};
 }
 

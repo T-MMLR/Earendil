@@ -50,14 +50,28 @@ namespace Earendil::App
 		[[nodiscard]] EARENDIL_API std::shared_ptr<Earendil::Graphics::IPlatformWindow> RegisterExternalWindow(Earendil::Graphics::WindowHandle Window);
 		[[nodiscard]] EARENDIL_API std::shared_ptr<Earendil::Graphics::IPlatformWindow> GetWindow(Earendil::Graphics::WindowHandle Window) const;
 		EARENDIL_API void UnregisterAllWindows();
+
+	protected:
+		/**
+		 * Protected method, used in MakeWindow.
+		 * 
+		 * Used to create a new IPlatformWindow instance.
+		 * Associates the message queue handling of this window to this app.
+		 */
+		[[nodiscard]] EARENDIL_API virtual std::shared_ptr<Earendil::Graphics::IPlatformWindow> PlatformMakeWindow(const Earendil::Graphics::WindowInitialSettings& Desc) = 0;
+		/**
+		 * Proctected method, used in RegisterExternalWindow.
+		 * 
+		 * Used to create a wrapper IPlatformWindow instance over an already existing OS window.
+		 * The message queue handling will be hooked to this app, overriding the window's existing message queu handling procedure.
+		 */
+		[[nodiscard]] EARENDIL_API virtual std::shared_ptr<Earendil::Graphics::IPlatformWindow> PlatformMakeExternalWindow(Earendil::Graphics::WindowHandle Window) = 0;
+
 	private:
 		const CommandLine& CommandLineArguments;
 		Earendil::Plugin::PluginManager PluginManager;
 		std::unordered_map<Earendil::Graphics::WindowHandle, std::shared_ptr<Earendil::Graphics::IPlatformWindow>> RegisteredWindows;
 	};
-
-	[[nodiscard]] EARENDIL_API extern std::shared_ptr<Earendil::Graphics::IPlatformWindow> PlatformMakeWindow(const Earendil::Graphics::WindowInitialSettings& Desc, IPlatformApplication& OwningApp);
-	[[nodiscard]] EARENDIL_API extern std::shared_ptr<Earendil::Graphics::IPlatformWindow> PlatformMakeExternalWindow(Earendil::Graphics::WindowHandle Window, IPlatformApplication& OwningApp);
 }
 
 #endif // EARENDIL_APP_IAPPLICATION_H

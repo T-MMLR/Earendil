@@ -9,28 +9,31 @@
 #include <shellapi.h> // CommandLineToArgvW
 #include <vector> // std::vector
 
-Earendil::App::WindowsApplication::WindowsApplication(const CommandLine &CommandLineArguments, ::HINSTANCE AppHandle) : Earendil::App::IPlatformApplication{CommandLineArguments}, CurrentApplicationHandle{AppHandle}, AppLoop{*this}, WindowHwnd{ NULL }
+using namespace Earendil::App;
+using namespace Earendil::Graphics;
+
+WindowsApplication::WindowsApplication(const CommandLine& CommandLineArguments, ::HINSTANCE AppHandle) : Earendil::App::IPlatformApplication{CommandLineArguments}, CurrentApplicationHandle{AppHandle}, AppLoop{*this}, WindowHwnd{ NULL }
 {
 }
 
-::HINSTANCE Earendil::App::WindowsApplication::GetApplicationHandle() const
+::HINSTANCE WindowsApplication::GetApplicationHandle() const
 {
 	return CurrentApplicationHandle;
 }
 
-int Earendil::App::WindowsApplication::GetExitCode() const
+int WindowsApplication::GetExitCode() const
 {
     return ExitCode;
 }
 
-/* static */ LRESULT Earendil::App::WindowsApplication::WindowProcedure(::HWND hwnd, ::UINT uMsg, ::WPARAM wParam, ::LPARAM lParam)
+/* static */ LRESULT WindowsApplication::WindowProcedure(::HWND hwnd, ::UINT uMsg, ::WPARAM wParam, ::LPARAM lParam)
 {
-    Earendil::App::WindowsApplication *app{ reinterpret_cast<Earendil::App::WindowsApplication*>(GetWindowLongPtr(hwnd, GWLP_USERDATA)) };
+    WindowsApplication *const app{ reinterpret_cast<WindowsApplication*>(GetWindowLongPtr(hwnd, GWLP_USERDATA)) };
 
     // We first initialize the user data window pointer when receiving the WM_CREATE message
     if (!app && uMsg != WM_CREATE)
     {
-        LOG_INFO(WINDOWS_LOGGER, "Received message {} while WM_CREATE hasn't been received yet (app is nullptr : {}).", uMsg, app != nullptr);
+        LOG_INFO(WINDOWS_LOGGER, "Received message {} while WM_CREATE hasn't been received yet (app is nullptr : {}).", uMsg, app == nullptr);
         return ::DefWindowProc(hwnd, uMsg, wParam, lParam);
     }
 
@@ -97,7 +100,7 @@ int Earendil::App::WindowsApplication::GetExitCode() const
         // lParam contains the new resolution. In the half low order bits is the horizontal resolution, the vertical resolution being in the high order bits.
         const int new_width{ LOWORD(lParam) };
         const int new_height{ HIWORD(lParam) };
-        const Earendil::App::WindowResizeType resize_type{ Win32ResizingParamToResizeType(wParam) };
+        const WindowResizeType resize_type{ Win32ResizingParamToResizeType(wParam) };
         LOG_INFO(WINDOWS_LOGGER, "Received message WM_SIZE (new resolution : {}x{}). Resize type : {}.", new_width, new_height, fmt::underlying(resize_type));
         app->AppLoop.OnResize(new_width, new_height, resize_type);
         return 0;
@@ -119,7 +122,7 @@ int Earendil::App::WindowsApplication::GetExitCode() const
     }
 }
 
-void Earendil::App::WindowsApplication::DeclareDeviceRemovalSupport()
+void WindowsApplication::DeclareDeviceRemovalSupport()
 {
     static const std::string DXGI_LIBRARY_NAME{ "dxgi.dll" };
     // DXGI 1.6 function
@@ -167,7 +170,7 @@ void Earendil::App::WindowsApplication::DeclareDeviceRemovalSupport()
     }
 }
 
-void Earendil::App::WindowsApplication::Run()
+void WindowsApplication::Run()
 {
     if (AllocConsole() == 0)
     {
@@ -194,17 +197,28 @@ void Earendil::App::WindowsApplication::Run()
     window_class.lpfnWndProc = WindowProcedure;
     window_class.hInstance = this->CurrentApplicationHandle;
     window_class.hCursor = ::LoadCursor(NULL, IDC_ARROW);
-    window_class.lpszClassName = "Earendil";
+    window_class.lpszClassName = WINDOWS_WINDOW_CLASS_NAME;
     const ::ATOM class_id{ ::RegisterClassEx(&window_class) };
 
     if (class_id == 0)
     {
-		LOG_ERROR_BREAK(WINDOWS_LOGGER, "RegisterClassEx for window class failed : '{}'.", Earendil::Windows::GetLastErrorCodeString());
+		LOG_ERROR_BREAK(WINDOWS_LOGGER, "RegisterClassEx for window class '{}' failed : '{}'.", WINDOWS_WINDOW_CLASS_NAME, Earendil::Windows::GetLastErrorCodeString());
         this->ExitCode = EXIT_FAILURE;
         return;
     }
 
-    ::RECT window_rect{ 0l, 0l, 100l, 100l };
+    WindowInitialSettings desc
+    {
+        .Title = "Earendil Window [Windows]",
+        .Width = 100,
+        .Height = 100,
+        .ShowOnCreate = true
+    };
+
+    std::shared_ptr<IPlatformWindow> window{ MakeWindow(desc) };
+
+    /*::RECT window_rect{0l, 0l, 100l, 100l};
+    // Calculate the required window size (based on provided style, which might take into account title bar and borders) from input client area
     ::AdjustWindowRect(&window_rect, WS_OVERLAPPEDWINDOW, FALSE);
 
     // See : https://learn.microsoft.com/en-us/windows/win32/winmsg/window-styles
@@ -232,12 +246,12 @@ void Earendil::App::WindowsApplication::Run()
 		LOG_ERROR_BREAK(WINDOWS_LOGGER, "CreateWindow failed : '{}'.", Earendil::Windows::GetLastErrorCodeString());
         this->ExitCode = EXIT_FAILURE;
         return;
-    }
+    }*/
 
-    WindowHwnd = window_hwnd;
+    WindowHwnd = static_cast<::HWND>(window->GetWindowHandle()); // window_hwnd;
 
     // TODO : passing SW_SHOW directly is ugly, get the one from WinMain
-    ::ShowWindow(window_hwnd, SW_SHOW);
+    // ::ShowWindow(window_hwnd, SW_SHOW);
 
     AppLoop.OnApplicationLoopInitialize();
 
@@ -323,17 +337,21 @@ Earendil::App::WindowResizeType Earendil::App::WindowsApplication::Win32Resizing
     }
 }
 
+std::shared_ptr<Earendil::Graphics::IPlatformWindow> Earendil::App::WindowsApplication::PlatformMakeWindow(const Earendil::Graphics::WindowInitialSettings& Desc)
+{
+    return std::make_shared<Earendil::Graphics::WindowWindows>(Desc, WINDOWS_WINDOW_CLASS_NAME, *this);
+}
+
+std::shared_ptr<Earendil::Graphics::IPlatformWindow> Earendil::App::WindowsApplication::PlatformMakeExternalWindow(Earendil::Graphics::WindowHandle Window)
+{
+    if (SetWindowLongPtr(static_cast<::HWND>(Window), GWLP_WNDPROC, (LONG_PTR)WindowProcedure) == 0)
+    {
+        // TODO : log error
+    }
+    return std::make_shared<Earendil::Graphics::WindowWindows>(Window, *this);
+}
+
 Earendil::Graphics::WindowHandle Earendil::App::WindowsApplication::GetWindowHandle() const
 {
     return WindowHwnd;
-}
-
-std::shared_ptr<Earendil::Graphics::IPlatformWindow> Earendil::App::PlatformMakeWindow(const Earendil::Graphics::WindowInitialSettings& Desc, IPlatformApplication& OwningApp)
-{
-	return std::make_shared<Earendil::Graphics::WindowWindows>(Desc, OwningApp);
-}
-
-std::shared_ptr<Earendil::Graphics::IPlatformWindow> Earendil::App::PlatformMakeExternalWindow(Earendil::Graphics::WindowHandle Window, IPlatformApplication& OwningApp)
-{
-	return std::make_shared<Earendil::Graphics::WindowWindows>(Window, OwningApp);
 }
