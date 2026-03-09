@@ -44,9 +44,43 @@ namespace Earendil::Graphics
 		EARENDIL_API virtual void SetVisible(bool Visible) override;
 
 	private:
+		void SetFullscreenBorderless();
+		void RestoreWindowed();
+
+		static constexpr ::DWORD GetFullscreenBorderlessStyle()
+		{
+			return WS_POPUP;
+		}
+
+		static constexpr ::DWORD GetWindowedStyle()
+		{
+			return WS_OVERLAPPEDWINDOW;
+		}
+
+		static constexpr ::DWORD GetStyle(ScreenMode Mode)
+		{
+			switch (Mode)
+			{
+			case ScreenMode::FULLSCREEN:
+				return GetFullscreenBorderlessStyle();
+			case ScreenMode::FULLSCREEN_EXCLUSIVE:
+				return GetFullscreenBorderlessStyle();
+			case ScreenMode::WINDOWED:
+				return GetWindowedStyle();
+			default:
+				UNREACHEABLE();
+				return 0;
+			}
+		}
+
+	private:
 		::HWND WindowsHwnd{};
 		bool IsExternalWindow{ false };
 		Earendil::App::IPlatformApplication& OwningApplication;
+
+		// Fullscreen <-> windowed restore data
+		::DWORD WindowedStyle;
+		ScreenMode CurrentScreenMode;
 	};
 }
 

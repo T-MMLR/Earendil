@@ -48,9 +48,7 @@ namespace Earendil::App
 
 	private:
 		static void DeclareDeviceRemovalSupport();
-
-	private:
-		static LRESULT CALLBACK WindowProcedure(::HWND hwnd, ::UINT uMsg, ::WPARAM wParam, ::LPARAM lParam);
+		static ::LRESULT CALLBACK WindowProcedure(::HWND hwnd, ::UINT uMsg, ::WPARAM wParam, ::LPARAM lParam);
 
 	private:
 		::HINSTANCE CurrentApplicationHandle{ NULL };

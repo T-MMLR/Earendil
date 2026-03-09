@@ -744,32 +744,38 @@ void Earendil::D3D12GAL::DXGISwapChain::SetScreenStateFullscreenWindowed()
 		}
 	}
 
+	const ::HWND hwnd{ static_cast<::HWND>(CurrentCreationSettings.Window) };
+
+	// If no restricted output provided, find the nearest monitor's resolution
 	if (monitor_width == 0 || monitor_height == 0)
 	{
-		/*::HWND hwnd{static_cast<::HWND>(CurrentCreationSettings.Window)};
+		/*
 		::HMONITOR monitor{ MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST) };
 		::MONITORINFO mi{ sizeof(mi) };
 		GetMonitorInfo(monitor, &mi); // mi.rcMonitor
 
-		// Set window borderless
+		monitor_width = mi.rcMonitor.right - mi.rcMonitor.left;
+		monitor_height = mi.rcMonitor.bottom - mi.rcMonitor.top;
+		*/
+	}
+
+	// Resize window
+
+	// Make it cover the monitor; SWP_FRAMECHANGED applies new non-client metrics
+	/* 
+	
+	// Set window borderless
 		::LONG_PTR style = GetWindowLongPtr(hwnd, GWL_STYLE);
 		style &= ~WS_OVERLAPPEDWINDOW;
 		style |= WS_POPUP; // Borderless approach
 		SetWindowLongPtr(hwnd, GWL_STYLE, style);
-
-		monitor_width = mi.rcMonitor.right - mi.rcMonitor.left;
-		monitor_height = mi.rcMonitor.bottom - mi.rcMonitor.top;
-
-		// Resize window
-		
-		// Make it cover the monitor; SWP_FRAMECHANGED applies new non-client metrics
-		SetWindowPos(hwnd, HWND_TOPMOST,
-			mi.rcMonitor.left, mi.rcMonitor.top,
-			monitor_width,
-			monitor_height,
-			SWP_FRAMECHANGED | SWP_NOOWNERZORDER);
-		ShowWindow(hwnd, SW_SHOW);*/
-	}
+	
+	SetWindowPos(hwnd, HWND_TOPMOST,
+		mi.rcMonitor.left, mi.rcMonitor.top,
+		monitor_width,
+		monitor_height,
+		SWP_FRAMECHANGED | SWP_NOOWNERZORDER);
+	ShowWindow(hwnd, SW_SHOW); */
 
 	LOG_INFO(DXGIConstants::DXGI_LOGGER, "Switching to FULLSCREEN mode with screen resolution {}x{}.", monitor_width, monitor_height);
 

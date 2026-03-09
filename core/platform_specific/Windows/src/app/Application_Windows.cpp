@@ -3,6 +3,7 @@
 #include <app/CommandLine.h> // CommandLine
 #include <common/Utils_Windows.h> // WCharStrToString
 #include <common/Logger.h> // LOG_ERROR_BREAK
+#include <common/Asserts.h> // ASSERT_CALLED_ONCE
 #include <graphics/Window_Windows.h> // WindowWindows
 
 #include <processenv.h> // GetCommandLineW
@@ -124,6 +125,8 @@ int WindowsApplication::GetExitCode() const
 
 void WindowsApplication::DeclareDeviceRemovalSupport()
 {
+    ASSERT_CALLED_ONCE();
+
     static const std::string DXGI_LIBRARY_NAME{ "dxgi.dll" };
     // DXGI 1.6 function
     // It doesn't matter which graphics API you use later (Vulkan, D3D).

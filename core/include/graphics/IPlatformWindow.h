@@ -40,6 +40,7 @@ namespace Earendil::Graphics
 		std::size_t Height;
 
 		bool ShowOnCreate;
+		ScreenMode InitialScreenMode;
 	};
 
 	/**
