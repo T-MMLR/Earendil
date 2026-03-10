@@ -1,9 +1,11 @@
 #pragma once
 
-#ifndef EARENDIL_COMMON_WINDOW_WINDOWS_H
-#define EARENDIL_COMMON_WINDOW_WINDOWS_H
+#ifndef EARENDIL_GRAPHICS_WINDOW_WINDOWS_H
+#define EARENDIL_GRAPHICS_WINDOW_WINDOWS_H
 
 #include <graphics/IPlatformWindow.h>
+
+#include <optional> // std::optional
 
 // Windows-specific headers and defines
 #ifndef WIN32_LEAN_AND_MEAN
@@ -25,6 +27,8 @@ namespace Earendil::Graphics
 		EARENDIL_API virtual void SetWindowPosition(std::size_t X, std::size_t Y) override;
 		EARENDIL_API virtual void SetWindowSize(std::size_t Width, std::size_t Height) override;
 		EARENDIL_API virtual void SetWindowSizeAndPosition(std::size_t X, std::size_t Y, std::size_t Width, std::size_t Height) override;
+		[[nodiscard]] EARENDIL_API virtual std::pair<std::size_t, std::size_t> GetWindowPosition() const override;
+		[[nodiscard]] EARENDIL_API virtual std::pair<std::size_t, std::size_t> GetWindowSize() const override;
 
 		/**
 		 * Bring a window to front, if other applications' windows are overlapping.
@@ -33,7 +37,8 @@ namespace Earendil::Graphics
 		 */
 		EARENDIL_API virtual void SetToFront() override;
 
-		EARENDIL_API virtual void SetScreenMode(ScreenMode NewScreenMode) override;
+		// TODO : don't resize in windowed mode if ResizeTarget can be used
+		EARENDIL_API virtual void SetScreenMode(ScreenMode NewScreenMode, bool ResizeWindow) override;
 		EARENDIL_API virtual ScreenMode GetScreenMode() const override;
 
 		EARENDIL_API virtual void SetTitle(const std::string& NewTitle) override;
@@ -44,44 +49,62 @@ namespace Earendil::Graphics
 		EARENDIL_API virtual void SetVisible(bool Visible) override;
 
 	private:
-		void SetFullscreenBorderless();
+		// Only useful for fullscreen bordeless windowed, for fullscreen exclusive DWM is bypassed
+		void SetFullscreenBorderless(std::optional<MonitorHandle> RestrictedMonitor);
 		void RestoreWindowed();
 
-		static constexpr ::DWORD GetFullscreenBorderlessStyle()
+		// Called once in constructor
+		static constexpr ::DWORD GetFullscreenBorderlessStyle(const WindowInitialSettings& Desc)
 		{
 			return WS_POPUP;
 		}
 
-		static constexpr ::DWORD GetWindowedStyle()
+
+		static constexpr ::DWORD GetWindowedStyle(const WindowInitialSettings& Desc)
 		{
-			return WS_OVERLAPPEDWINDOW;
+			// See : https://learn.microsoft.com/en-us/windows/win32/winmsg/window-styles
+
+			::DWORD style{ WS_OVERLAPPEDWINDOW };
+
+			if (!Desc.HasWindowedBorders)
+			{
+				// Thin visual border
+				style &= ~WS_BORDER;
+				// Resize handles border
+				style &= ~WS_THICKFRAME;
+			}
+
+			if (!Desc.HasWindowedTitle)
+			{
+				style &= ~WS_CAPTION;
+			}
+
+			return style;
 		}
 
-		static constexpr ::DWORD GetStyle(ScreenMode Mode)
-		{
-			switch (Mode)
-			{
-			case ScreenMode::FULLSCREEN:
-				return GetFullscreenBorderlessStyle();
-			case ScreenMode::FULLSCREEN_EXCLUSIVE:
-				return GetFullscreenBorderlessStyle();
-			case ScreenMode::WINDOWED:
-				return GetWindowedStyle();
-			default:
-				UNREACHEABLE();
-				return 0;
-			}
-		}
+		::RECT GetWantedWindowRect(ScreenMode NewScreenMode, ::RECT WindowedClientRect, std::optional<MonitorHandle> FullscreenRestrictedMonitor);
+
+
+		::DWORD GetWindowStyle(ScreenMode Mode) const;
+		::DWORD GetCurrentWindowStyle() const;
 
 	private:
 		::HWND WindowsHwnd{};
 		bool IsExternalWindow{ false };
 		Earendil::App::IPlatformApplication& OwningApplication;
 
-		// Fullscreen <-> windowed restore data
+		// Fullscreen <-> windowed styles. Initialized once in constructor.
 		::DWORD WindowedStyle;
+		::DWORD FullscreenBorderlessWindowedStyle;
+
+		// Pixel units, window coordinate system
+		::LONG WindowedXPos;
+		::LONG WindowedYPos;
+		::LONG WindowedWidth;
+		::LONG WindowedHeight;
+
 		ScreenMode CurrentScreenMode;
 	};
 }
 
-#endif // EARENDIL_COMMON_WINDOW_WINDOWS_H
+#endif // EARENDIL_GRAPHICS_WINDOW_WINDOWS_H

@@ -1,7 +1,7 @@
 #pragma once
 
-#ifndef EARENDIL_COMMON_COLOR_WINDOWS_H
-#define EARENDIL_COMMON_COLOR_WINDOWS_H
+#ifndef EARENDIL_GRAPHICS_COLOR_WINDOWS_H
+#define EARENDIL_GRAPHICS_COLOR_WINDOWS_H
 
 #include <common/EarendilExport.h> // EARENDIL_API
 #include <common/Result.h> // Result, EmptyResult
@@ -62,4 +62,4 @@ namespace Earendil::Windows
 	[[nodiscard]] extern EARENDIL_API Earendil::EmptyResult<std::string> SetDisplayInformation(const Earendil::Graphics::DisplayColorProperties& Properties);
 }
 
-#endif // EARENDIL_COMMON_COLOR_WINDOWS_H
+#endif // EARENDIL_GRAPHICS_COLOR_WINDOWS_H

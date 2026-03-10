@@ -130,6 +130,8 @@ namespace Earendil::Graphics
 		std::array<ResourceFormatInfo, static_cast<std::size_t>(ResourceFormatLayout::NUM)> ResourceFormats;
 		std::unordered_map<std::uint32_t, ResourceFormat> APIEnumValueToResourceFormat;
 	};
+
+	static_assert(Earendil::Service::ServiceInterface<IGraphicsService>);
 }
 
 #endif // EARENDIL_CORE_GRAPHICS_GRAPHICS_SERVICE_H

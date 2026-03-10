@@ -12,10 +12,15 @@
 #define WIN32_LEAN_AND_MEAN
 #endif // WIN32_LEAN_AND_MEAN
 
-#include <windows.h> // HINSTANCE, WPARAM, LPARAM, LRESULT, HWND
+#include <windows.h> // HINSTANCE, WPARAM, LPARAM, LRESULT, HWND, LPCSTR
 
 #include <cstdlib> // EXIT_SUCCESS
 #include <string> // std::string
+
+namespace Earendil::Graphics
+{
+	class WindowService_Windows;
+}
 
 namespace Earendil::App
 {
@@ -27,6 +32,8 @@ namespace Earendil::App
 	 */
 	class WindowsApplication final : public IPlatformApplication
 	{
+		friend Earendil::Graphics::WindowService_Windows;
+
 	public:
 		EARENDIL_API WindowsApplication(const CommandLine &CommandLineArguments, ::HINSTANCE AppHandle);
 

@@ -10,6 +10,7 @@
 #include <string> // std::string
 #include <optional> // std::optional
 #include <memory> // std::shared_ptr
+#include <utility> // std::pair
 
 namespace Earendil::App
 {
@@ -35,12 +36,16 @@ namespace Earendil::Graphics
 		 * If not provided, each platform implementation is free to provide a default title
 		 * or leave it blank if supported by the OS.
 		 */
-		std::optional<std::string> Title;
-		std::size_t Width;
-		std::size_t Height;
+		std::optional<std::string> Title{};
+		std::size_t Width{ 1920 };
+		std::size_t Height{ 1080 };
 
-		bool ShowOnCreate;
-		ScreenMode InitialScreenMode;
+		bool ShowOnCreate{ true };
+		ScreenMode InitialScreenMode{ ScreenMode::WINDOWED };
+
+		// Style options
+		bool HasWindowedBorders{ true };
+		bool HasWindowedTitle{ true };
 	};
 
 	/**
@@ -71,6 +76,9 @@ namespace Earendil::Graphics
 		EARENDIL_API virtual void SetWindowPosition(std::size_t X, std::size_t Y) = 0;
 		EARENDIL_API virtual void SetWindowSize(std::size_t Width, std::size_t Height) = 0;
 		EARENDIL_API virtual void SetWindowSizeAndPosition(std::size_t X, std::size_t Y, std::size_t Width, std::size_t Height) = 0;
+		[[nodiscard]] EARENDIL_API virtual std::pair<std::size_t, std::size_t> GetWindowPosition() const = 0;
+		[[nodiscard]] EARENDIL_API virtual std::pair<std::size_t, std::size_t> GetWindowSize() const = 0;
+
 
 		/**
 		 * Bring a window to front, if other applications' windows are overlapping.
@@ -79,7 +87,13 @@ namespace Earendil::Graphics
 		 */
 		EARENDIL_API virtual void SetToFront() = 0;
 
-		EARENDIL_API virtual void SetScreenMode(ScreenMode NewScreenMode) = 0;
+		/**
+		 * Changes window style to match expected screen mode.
+		 * Calling GetScreenMode afterwards should match NewScreenMode if succeded.
+		 * 
+		 * Use ResizeWindow to control if the window should be resized or just gets its style changed.
+		 */
+		EARENDIL_API virtual void SetScreenMode(ScreenMode NewScreenMode, bool ResizeWindow) = 0;
 		EARENDIL_API virtual ScreenMode GetScreenMode() const = 0;
 
 		EARENDIL_API virtual void SetTitle(const std::string& NewTitle) = 0;

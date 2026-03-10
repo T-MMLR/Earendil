@@ -92,6 +92,8 @@ DXGISwapChain::DXGISwapChain(ComPtr<IDXGISwapChain> SwapChain, const Earendil::G
 	// TODO : implement this as a strategy pattern
 }
 
+// TODO : in destructor, reset fullscreen state
+
 void DXGISwapChain::SetFullScreenState(ScreenMode NewFullScreenMode, std::shared_ptr<IGraphicsOutputDevice> TargetDevice)
 {
 	ASSERT_N_EQUAL(SwapChain, nullptr);
@@ -280,6 +282,7 @@ void DXGISwapChain::Present()
 	::ComPtr<IDXGISwapChain1> swapchain_1{ nullptr };
 	if (SUCCEEDED(SwapChain->QueryInterface(IID_PPV_ARGS(swapchain_1.GetAddressOf()))))
 	{
+		// TODO : set DXGI_PRESENT_RESTRICT_TO_OUTPUT if restricted output provided
 		const UINT present_flags{ 0 };
 		DXGI_PRESENT_PARAMETERS dirty_rects
 		{
@@ -627,6 +630,7 @@ void Earendil::D3D12GAL::DXGISwapChain::SetScreenStateWindowed(std::size_t Width
 			.Width = static_cast<UINT>(Width),
 			.Height = static_cast<UINT>(Height)
 		};
+		// Will resize window, without having to call SetWindowPos
 		SwapChain->ResizeTarget(&mode_desc);
 		// TODO : ResizeSwapChain()
 	}
@@ -749,33 +753,16 @@ void Earendil::D3D12GAL::DXGISwapChain::SetScreenStateFullscreenWindowed()
 	// If no restricted output provided, find the nearest monitor's resolution
 	if (monitor_width == 0 || monitor_height == 0)
 	{
-		/*
-		::HMONITOR monitor{ MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST) };
+		
+		::HMONITOR monitor{ ::MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST) };
 		::MONITORINFO mi{ sizeof(mi) };
-		GetMonitorInfo(monitor, &mi); // mi.rcMonitor
+		GetMonitorInfo(monitor, &mi);
 
 		monitor_width = mi.rcMonitor.right - mi.rcMonitor.left;
 		monitor_height = mi.rcMonitor.bottom - mi.rcMonitor.top;
-		*/
 	}
 
-	// Resize window
-
-	// Make it cover the monitor; SWP_FRAMECHANGED applies new non-client metrics
-	/* 
-	
-	// Set window borderless
-		::LONG_PTR style = GetWindowLongPtr(hwnd, GWL_STYLE);
-		style &= ~WS_OVERLAPPEDWINDOW;
-		style |= WS_POPUP; // Borderless approach
-		SetWindowLongPtr(hwnd, GWL_STYLE, style);
-	
-	SetWindowPos(hwnd, HWND_TOPMOST,
-		mi.rcMonitor.left, mi.rcMonitor.top,
-		monitor_width,
-		monitor_height,
-		SWP_FRAMECHANGED | SWP_NOOWNERZORDER);
-	ShowWindow(hwnd, SW_SHOW); */
+	// TODO : resize window
 
 	LOG_INFO(DXGIConstants::DXGI_LOGGER, "Switching to FULLSCREEN mode with screen resolution {}x{}.", monitor_width, monitor_height);
 
