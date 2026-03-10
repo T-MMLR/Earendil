@@ -1,7 +1,7 @@
 #include <graphics/Window_Windows.h>
 
 #include <common/Asserts.h> // ASSERT_N_EQUAL, ASSERT_EQUAL, UNREACHEABLE
-#include <common/Logger.h> // LOG_ERROR_BREAK, LOG_WARN
+#include <common/Logger.h> // LOG_ERROR_BREAK, LOG_WARN, LOG_INFO
 #include <app/IPlatformApplication.h> // IPlatformApplication
 #include <app/Application_Windows.h> // WindowsApplication
 #include <common/Utils_Windows.h> // GetLastErrorCodeString
@@ -37,12 +37,7 @@ WindowWindows::WindowWindows(const WindowInitialSettings& Desc, ::LPCSTR WindowC
 
 	const ::RECT adjusted_rect{ GetWantedWindowRect(Desc.InitialScreenMode, /*Ignored for fullscreen modes */ initial_rect, std::nullopt) };
 
-	/*::RECT window_rect{0l, 0l, static_cast<::LONG>(Desc.Width), static_cast<::LONG>(Desc.Height)};
-	// Calculate the required window size (based on provided style, which might take into account title bar and borders) from input client area
-	if (!::AdjustWindowRect(&window_rect, initial_window_style, FALSE))
-	{
-		LOG_ERROR_BREAK(WindowsApplication::WINDOWS_LOGGER, "AdjustWindowRect failed : '{}'.", Earendil::Windows::GetLastErrorCodeString());
-	}*/
+	LOG_INFO(WindowsApplication::WINDOWS_LOGGER, "Creating new window with adjusted rect for style (x : {}, y : {}, w : {}, h : {}).", adjusted_rect.left, adjusted_rect.top, adjusted_rect.right - adjusted_rect.left, adjusted_rect.bottom - adjusted_rect.top);
 
 	WindowsApplication& win_app{ dynamic_cast<WindowsApplication&>(OwningApplication) };
 
@@ -298,12 +293,7 @@ void WindowWindows::SetFullscreenBorderless(std::optional<MonitorHandle> Restric
 
 	// Make it cover the monitor; SWP_FRAMECHANGED applies new non-client metrics
 
-	// Set window borderless
-	WindowedStyle = static_cast<::DWORD>(GetWindowLongPtr(WindowsHwnd, GWL_STYLE));
-	::LONG_PTR new_style{ WindowedStyle };
-	new_style &= ~WS_OVERLAPPEDWINDOW;
-	new_style |= WS_POPUP;
-	SetWindowLongPtr(WindowsHwnd, GWL_STYLE, new_style);
+	SetWindowLongPtr(WindowsHwnd, GWL_STYLE, FullscreenBorderlessWindowedStyle);
 
 	// Resize window to cover screen
 
@@ -321,7 +311,7 @@ void WindowWindows::SetFullscreenBorderless(std::optional<MonitorHandle> Restric
 
 	ASSERT_N_EQUAL(monitor, nullptr);
 
-	::MONITORINFOEXW mi{};
+	::MONITORINFO mi{};
 	mi.cbSize = sizeof(mi);
 
 	if (!GetMonitorInfo(monitor, &mi)) {
@@ -332,12 +322,25 @@ void WindowWindows::SetFullscreenBorderless(std::optional<MonitorHandle> Restric
 	const ::LONG monitor_width{ mi.rcMonitor.right - mi.rcMonitor.left };
 	const ::LONG monitor_height{ mi.rcMonitor.bottom - mi.rcMonitor.top };
 
-
-	SetWindowSizeAndPosition(mi.rcMonitor.left, mi.rcMonitor.top,
+	
+	// Don't use as it will call AdjustClientRect, applying borders and unwanted offets. Use the raw monitor rect.
+	/*SetWindowSizeAndPosition(mi.rcMonitor.left, mi.rcMonitor.top,
 		monitor_width,
-		monitor_height);
+		monitor_height);*/
+
+	if (!::SetWindowPos(WindowsHwnd, HWND_TOPMOST,
+		mi.rcMonitor.left, mi.rcMonitor.top,
+		monitor_width,
+		monitor_height,
+		SWP_FRAMECHANGED | SWP_NOOWNERZORDER))
+	{
+		LOG_ERROR_BREAK(WindowsApplication::WINDOWS_LOGGER, "SetWindowPos failed : '{}'.", Earendil::Windows::GetLastErrorCodeString());
+		return;
+	}
 
 	::ShowWindow(WindowsHwnd, SW_SHOW);
+
+	CurrentScreenMode = ScreenMode::FULLSCREEN;
 }
 
 void WindowWindows::RestoreWindowed()

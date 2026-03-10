@@ -17,7 +17,7 @@ namespace Earendil::Graphics
 	public:
 		virtual ~IWindowService();
 
-		[[nodiscard]] EARENDIL_API std::shared_ptr<Earendil::Graphics::IPlatformWindow> CreateWindow(const Earendil::Graphics::WindowInitialSettings& Desc);
+		[[nodiscard]] EARENDIL_API std::shared_ptr<Earendil::Graphics::IPlatformWindow> CreateAndRegisterWindow(const Earendil::Graphics::WindowInitialSettings& Desc);
 		[[nodiscard]] EARENDIL_API std::shared_ptr<Earendil::Graphics::IPlatformWindow> RegisterExternalWindow(Earendil::Graphics::WindowHandle Window);
 		[[nodiscard]] EARENDIL_API std::shared_ptr<Earendil::Graphics::IPlatformWindow> GetWindow(Earendil::Graphics::WindowHandle Window) const;
 		EARENDIL_API void UnregisterAllWindows();
@@ -43,8 +43,12 @@ namespace Earendil::Graphics
 		 */
 		[[nodiscard]] EARENDIL_API virtual std::shared_ptr<Earendil::Graphics::IPlatformWindow> MakeExternalWindow(Earendil::Graphics::WindowHandle Window) = 0;
 
+
+	public:
+		static inline const char* const WINDOW_SERVICE_LOGGER{ "WindowServiceLog" };
+
 	private:
-		std::unordered_map<Earendil::Graphics::WindowHandle, std::shared_ptr<Earendil::Graphics::IPlatformWindow>> RegisteredWindows;
+		std::unordered_map<Earendil::Graphics::WindowHandle, std::shared_ptr<Earendil::Graphics::IPlatformWindow>> RegisteredWindows{};
 	};
 
 	static_assert(Earendil::Service::ServiceInterface<IWindowService>);

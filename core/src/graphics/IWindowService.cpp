@@ -1,6 +1,7 @@
 #include <graphics/IWindowService.h>
 
 #include <common/Asserts.h> // ASSERT_N_EQUAL, ASSERT_EQUAL
+#include <common/Logger.h> // LOG_ERROR_BREAK, LOG_INFO
 
 using namespace Earendil::Graphics;
 
@@ -9,8 +10,9 @@ IWindowService::~IWindowService()
 	UnregisterAllWindows();
 }
 
-std::shared_ptr<IPlatformWindow> IWindowService::CreateWindow(const WindowInitialSettings& Desc)
+std::shared_ptr<IPlatformWindow> IWindowService::CreateAndRegisterWindow(const WindowInitialSettings& Desc)
 {
+	LOG_INFO(WINDOW_SERVICE_LOGGER, "Creating new window (windowed size : {} x {}) with title '{}' in screen mode {}.", Desc.Width, Desc.Height, Desc.Title.value_or("<none>"), fmt::underlying(Desc.InitialScreenMode));
 	std::shared_ptr<IPlatformWindow> window{ MakeWindow(Desc) };
 
 	if (!window)
@@ -23,7 +25,7 @@ std::shared_ptr<IPlatformWindow> IWindowService::CreateWindow(const WindowInitia
 
 	if (RegisteredWindows.contains(handle))
 	{
-		// TODO : log error
+		LOG_ERROR_BREAK(WINDOW_SERVICE_LOGGER, "Tried to create new window, returned handle was '{}' which is already registered.", handle);
 		return nullptr;
 	}
 
@@ -38,14 +40,14 @@ std::shared_ptr<IPlatformWindow> IWindowService::RegisterExternalWindow(WindowHa
 
 	if (std::shared_ptr<IPlatformWindow> existing_window{ GetWindow(Window) })
 	{
-		// TODO : log error
+		LOG_ERROR_BREAK(WINDOW_SERVICE_LOGGER, "Tried to register external window, with handle '{}' which is already registered.", Window);
 		return existing_window;
 	}
 
 	std::shared_ptr<IPlatformWindow> external_window{ MakeExternalWindow(Window) };
 	if (!external_window)
 	{
-		// TODO : log error
+		LOG_ERROR_BREAK(WINDOW_SERVICE_LOGGER, "Tried to register external window, couldn't create IPlatformWindow instance for handle '{}'.", Window);
 		return nullptr;
 	}
 
@@ -70,6 +72,7 @@ std::shared_ptr<IPlatformWindow> IWindowService::GetWindow(WindowHandle Window) 
 
 void IWindowService::UnregisterAllWindows()
 {
+	LOG_INFO(WINDOW_SERVICE_LOGGER, "Unregistering all windows (count : {}).", RegisteredWindows.size());
 	for (const auto& [key, window] : RegisteredWindows)
 	{
 		window->Deinitialize();

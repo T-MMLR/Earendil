@@ -63,8 +63,11 @@ namespace Earendil::Graphics
 		static constexpr ::DWORD GetWindowedStyle(const WindowInitialSettings& Desc)
 		{
 			// See : https://learn.microsoft.com/en-us/windows/win32/winmsg/window-styles
+			// See : https://learn.microsoft.com/en-us/windows/win32/winmsg/extended-window-styles?redirectedfrom=MSDN
 
-			::DWORD style{ WS_OVERLAPPEDWINDOW };
+
+			// For CreateWindowEx : WS_EX_APPWINDOW
+			::DWORD style{ WS_OVERLAPPEDWINDOW | WS_CAPTION };
 
 			if (!Desc.HasWindowedBorders)
 			{

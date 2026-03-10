@@ -8,12 +8,15 @@
 #include "DXGIOutputDevice.h" // DXGIOutputDevice
 #include "DXGIUtils.h" // MonitorRotationToDXGI_MODE_ROTATION, DXGI_MODE_ROTATIONToMonitorRotation
 #include "../D3D12GALService.h" // D3D12GALService
+#include <service/ServiceRegistry.h> // ServiceRegistry
+#include <graphics/IWindowService.h> // IWindowService
 
 #include <memory> // std::dynamic_pointer_cast
 
 using Microsoft::WRL::ComPtr;
 using namespace Earendil::D3D12GAL;
 using namespace Earendil::Graphics;
+using namespace Earendil::Service;
 
 // IDXGISwapChain4 (dxgi1_5.h) adds SetHDRMetaData, which is deprecated because the metadata may be ignored, see recommended HDR https://learn.microsoft.com/en-us/windows/win32/direct3darticles/high-dynamic-range
 
@@ -575,6 +578,21 @@ void Earendil::D3D12GAL::DXGISwapChain::SetScreenStateWindowed(std::size_t Width
 		return;
 	}
 
+	ServiceRegistry& service_registry{ ServiceRegistry::GetInstance() };
+	if (IWindowService* const window_service{ service_registry.GetPreferredImplementation<IWindowService>() })
+	{
+		if (std::shared_ptr<IPlatformWindow> window{ window_service->GetWindow(CurrentCreationSettings.Window) })
+		{
+			// Don't resize, let ResizeTarget do it
+			window->SetScreenMode(ScreenMode::WINDOWED, false);
+		}
+		else
+		{
+			LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "Could not find any window with swapchain handle : '{}'.", CurrentCreationSettings.Window);
+			return;
+		}
+	}
+
 	// If current mode was FULLSCREEN_EXCLUSIVE correctly transition back to windowed
 	// If current mode was FULLSCREEN, then it was already windowed under the hood
 	if (current_screen_mode == ScreenMode::FULLSCREEN_EXCLUSIVE)
@@ -644,6 +662,8 @@ void Earendil::D3D12GAL::DXGISwapChain::SetScreenStateFullscreenExclusive()
 	// This method shouldn't be called on a swapchain that isn't associated with a window, even for fullscreen exclusive
 	ASSERT_N_EQUAL(CurrentCreationSettings.Window, nullptr);
 
+	// No need to resize window
+
 	// If already in FULLSCREEN_EXCLUSIVE mode and same settings, ignore and log warning
 	if (GetFullScreenState() == ScreenMode::FULLSCREEN_EXCLUSIVE)
 	{
@@ -705,7 +725,7 @@ void Earendil::D3D12GAL::DXGISwapChain::SetScreenStateFullscreenExclusive()
 	// Will trigger WM_SIZE which will be processed to call ResizeBuffers
 
 	// Set RefreshRate to 0, which is a no-op (not as costly as previous ResizeTarget), to make fullscreen exclusive swapchain use the monitor's actual refresh rate
-	mode_desc.RefreshRate = DXGI_RATIONAL{ .Numerator=0, .Denominator=0 };
+	mode_desc.RefreshRate = DXGI_RATIONAL{ .Numerator = 0, .Denominator = 0 };
 	if (FAILED(SwapChain->ResizeTarget(&mode_desc)))
 	{
 		LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "Final ResizeTarget failed when setting to fullscreen exclusive (resolution w x h : {} x {}, refresh rate : AUTO, format : {}) : '{}'.", mode_desc.Width, mode_desc.Height, mode_desc.RefreshRate.Numerator, mode_desc.RefreshRate.Denominator, fmt::underlying(mode_desc.Format), Earendil::Windows::GetLastErrorCodeString());
@@ -733,6 +753,26 @@ void Earendil::D3D12GAL::DXGISwapChain::SetScreenStateFullscreenWindowed()
 		LOG_WARN(DXGIConstants::DXGI_LOGGER, "Swapchain is already FULLSCREEN, it is useless to request this screen state again.");
 		return;
 	}
+
+	ServiceRegistry& service_registry{ ServiceRegistry::GetInstance() };
+	if (IWindowService* const window_service{ service_registry.GetPreferredImplementation<IWindowService>() })
+	{
+		if (std::shared_ptr<IPlatformWindow> window{ window_service->GetWindow(CurrentCreationSettings.Window) })
+		{
+			window->SetScreenMode(ScreenMode::FULLSCREEN, true);
+		}
+		else
+		{
+			LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "Could not find any window with swapchain handle : '{}'.", CurrentCreationSettings.Window);
+			return;
+		}
+	}
+	else
+	{
+		LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "Could not find preferred IWindowService implementation.");
+		return;
+	}
+
 
 	// First, query monitor resolution
 	::LONG monitor_width{ 0 };
@@ -764,7 +804,7 @@ void Earendil::D3D12GAL::DXGISwapChain::SetScreenStateFullscreenWindowed()
 
 	// TODO : resize window
 
-	LOG_INFO(DXGIConstants::DXGI_LOGGER, "Switching to FULLSCREEN mode with screen resolution {}x{}.", monitor_width, monitor_height);
+	LOG_INFO(DXGIConstants::DXGI_LOGGER, "Switching to FULLSCREEN (windowed) mode with screen resolution {}x{}.", monitor_width, monitor_height);
 
 	// If current mode was FULLSCREEN_EXCLUSIVE correctly transition back to windowed
 	// If current mode was WINDOWED, then it was already windowed under the hood

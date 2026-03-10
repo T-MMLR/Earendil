@@ -37,7 +37,9 @@ namespace Earendil::App
 		 * @brief You can override the destructor to provide custom deinitialization code for your
 		 * implementation-specific application.
 		 */
-		EARENDIL_API virtual ~IPlatformApplication() { UnregisterAllWindows(); };
+		EARENDIL_API virtual ~IPlatformApplication() { 
+			// TODO : UnregisterAllWindows(); 
+		};
 
 		EARENDIL_API virtual void Run() = 0;
 		EARENDIL_API virtual void RequestTermination(int ExitCode, bool Instant = false) = 0;
@@ -46,31 +48,9 @@ namespace Earendil::App
 		[[nodiscard]] EARENDIL_API virtual Earendil::Plugin::PluginManager& GetPluginManager() { return PluginManager; };
 		[[nodiscard]] EARENDIL_API virtual const Earendil::Plugin::PluginManager& GetPluginManager() const { return PluginManager; };
 
-		[[nodiscard]] EARENDIL_API std::shared_ptr<Earendil::Graphics::IPlatformWindow> MakeWindow(const Earendil::Graphics::WindowInitialSettings& Desc);
-		[[nodiscard]] EARENDIL_API std::shared_ptr<Earendil::Graphics::IPlatformWindow> RegisterExternalWindow(Earendil::Graphics::WindowHandle Window);
-		[[nodiscard]] EARENDIL_API std::shared_ptr<Earendil::Graphics::IPlatformWindow> GetWindow(Earendil::Graphics::WindowHandle Window) const;
-		EARENDIL_API void UnregisterAllWindows();
-
-	protected:
-		/**
-		 * Protected method, used in MakeWindow.
-		 * 
-		 * Used to create a new IPlatformWindow instance.
-		 * Associates the message queue handling of this window to this app.
-		 */
-		[[nodiscard]] EARENDIL_API virtual std::shared_ptr<Earendil::Graphics::IPlatformWindow> PlatformMakeWindow(const Earendil::Graphics::WindowInitialSettings& Desc) = 0;
-		/**
-		 * Proctected method, used in RegisterExternalWindow.
-		 * 
-		 * Used to create a wrapper IPlatformWindow instance over an already existing OS window.
-		 * The message queue handling will be hooked to this app, overriding the window's existing message queu handling procedure.
-		 */
-		[[nodiscard]] EARENDIL_API virtual std::shared_ptr<Earendil::Graphics::IPlatformWindow> PlatformMakeExternalWindow(Earendil::Graphics::WindowHandle Window) = 0;
-
 	private:
 		const CommandLine& CommandLineArguments;
 		Earendil::Plugin::PluginManager PluginManager;
-		std::unordered_map<Earendil::Graphics::WindowHandle, std::shared_ptr<Earendil::Graphics::IPlatformWindow>> RegisteredWindows;
 	};
 }
 

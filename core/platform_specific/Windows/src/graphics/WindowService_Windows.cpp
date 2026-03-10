@@ -1,7 +1,7 @@
 #include <graphics/WindowService_Windows.h>
 
 #include <app/Application_Windows.h> // WindowsApplication
-#include <common/Logger.h> // LOG_ERROR_BREAK
+#include <common/Logger.h> // LOG_ERROR_BREAK, LOG_INFO
 #include <common/Utils_Windows.h> // GetLastErrorCodeString
 #include <graphics/Window_Windows.h> // WindowWindows
 
@@ -31,6 +31,8 @@ WindowService_Windows::WindowService_Windows(WindowsApplication& App) : OwningAp
         App.RequestTermination(EXIT_FAILURE);
         return;
     }
+
+    LOG_INFO(WindowsApplication::WINDOWS_LOGGER, "RegisterClassEx succeded for window class : '{}'.", WINDOWS_WINDOW_CLASS_NAME);
 }
 
 WindowService_Windows::~WindowService_Windows()
@@ -51,7 +53,7 @@ std::shared_ptr<IPlatformWindow> WindowService_Windows::MakeExternalWindow(Windo
 {
     if (SetWindowLongPtr(static_cast<::HWND>(Window), GWLP_WNDPROC, (LONG_PTR) OwningApp.WindowProcedure) == 0)
     {
-        // TODO : log error
+        LOG_ERROR_BREAK(WindowsApplication::WINDOWS_LOGGER, "SetWindowLongPtr failed for external window with handle '{}' : '{}'.", Window, WINDOWS_WINDOW_CLASS_NAME);
     }
     return std::make_shared<WindowWindows>(Window, OwningApp);
 }

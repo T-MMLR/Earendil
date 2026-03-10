@@ -4,7 +4,8 @@
 #include <common/Utils_Windows.h> // WCharStrToString
 #include <common/Logger.h> // LOG_ERROR_BREAK
 #include <common/Asserts.h> // ASSERT_CALLED_ONCE
-#include <graphics/Window_Windows.h> // WindowWindows
+#include <graphics/WindowService_Windows.h> // WindowService_Windows
+#include <service/ServiceRegistry.h> // ServiceRegistry
 
 #include <processenv.h> // GetCommandLineW
 #include <shellapi.h> // CommandLineToArgvW
@@ -192,81 +193,24 @@ void WindowsApplication::Run()
 
     DeclareDeviceRemovalSupport();
 
-    // Window class, common to all WindowWindows instances
+    ASSERT_EQUAL(WindowService, nullptr);
 
-    ::WNDCLASSEX window_class = { 0 };
-    window_class.cbSize = sizeof(::WNDCLASSEX);
-    // https://learn.microsoft.com/fr-fr/windows/win32/winmsg/window-class-styles
-    // Redraw the entire window on horizontal or vertical movement or size adjustment
-    window_class.style = CS_HREDRAW | CS_VREDRAW;
-    window_class.lpfnWndProc = WindowProcedure;
-    window_class.hInstance = this->CurrentApplicationHandle;
-    window_class.hCursor = ::LoadCursor(NULL, IDC_ARROW);
-    window_class.lpszClassName = WINDOWS_WINDOW_CLASS_NAME;
-    const ::ATOM class_id{ ::RegisterClassEx(&window_class) };
+    // Register WindowService_Windows
+    Earendil::Service::ServiceRegistry& Registry{ Earendil::Service::ServiceRegistry::GetInstance() };
+    WindowService = new WindowService_Windows(*this);
+    Registry.RegisterImplementation<IWindowService>(WindowService);
 
-    if (class_id == 0)
+    WindowInitialSettings desc
     {
-		LOG_ERROR_BREAK(WINDOWS_LOGGER, "RegisterClassEx for window class '{}' failed : '{}'.", WINDOWS_WINDOW_CLASS_NAME, Earendil::Windows::GetLastErrorCodeString());
-        this->ExitCode = EXIT_FAILURE;
-        return;
-    }
+        .Title = "Earendil Window [Windows]",
+        .Width = 100,
+        .Height = 100,
+        .ShowOnCreate = true
+    };
 
-    static constexpr bool use_window_wrapper{ true };
-    if constexpr (use_window_wrapper)
-    {
+    std::shared_ptr<IPlatformWindow> window{ WindowService->CreateAndRegisterWindow(desc) };
 
-        WindowInitialSettings desc
-        {
-            .Title = "Earendil Window [Windows]",
-            .Width = 100,
-            .Height = 100,
-            .ShowOnCreate = true
-        };
-
-        std::shared_ptr<IPlatformWindow> window{ MakeWindow(desc) };
-
-        WindowHwnd = static_cast<::HWND>(window->GetWindowHandle());
-    }
-    else
-    {
-
-        ::RECT window_rect{ 0l, 0l, 100l, 100l };
-        // Calculate the required window size (based on provided style, which might take into account title bar and borders) from input client area
-        ::AdjustWindowRect(&window_rect, WS_OVERLAPPEDWINDOW, FALSE);
-
-        // See : https://learn.microsoft.com/en-us/windows/win32/winmsg/window-styles
-        // See : https://learn.microsoft.com/en-us/windows/win32/winmsg/extended-window-styles
-        // Other values can also be used :
-        // - WS_EX_NOACTIVATE : prevents foreground activation by the system. Trigger it manually with SetForegroundWindow or SetActiveWindow
-        // - WS_EX_COMPOSITED : all descendants of a window get painted in a bottom-to-top order (with double buffering)
-        static constexpr ::DWORD window_style{ WS_OVERLAPPEDWINDOW };
-
-        const ::HWND window_hwnd{ ::CreateWindow(
-            window_class.lpszClassName,
-            "Earendil",
-            window_style,
-            CW_USEDEFAULT,
-            CW_USEDEFAULT,
-            window_rect.right - window_rect.left,
-            window_rect.bottom - window_rect.top,
-            nullptr, // No parent window.
-            nullptr, // No menus.
-            this->CurrentApplicationHandle,
-            this) };
-
-        if (window_hwnd == NULL)
-        {
-            LOG_ERROR_BREAK(WINDOWS_LOGGER, "CreateWindow failed : '{}'.", Earendil::Windows::GetLastErrorCodeString());
-            this->ExitCode = EXIT_FAILURE;
-            return;
-        }
-
-        WindowHwnd = window_hwnd;
-
-        // TODO : passing SW_SHOW directly is ugly, get the one from WinMain
-        ::ShowWindow(window_hwnd, SW_SHOW);
-    }    
+    WindowHwnd = static_cast<::HWND>(window->GetWindowHandle());
 
     AppLoop.OnApplicationLoopInitialize();
 
@@ -280,6 +224,10 @@ void WindowsApplication::Run()
             DispatchMessage(&msg);
         }
     }
+
+    Registry.UnregisterImplementation<IWindowService>(WindowService);
+    delete WindowService;
+    WindowService = nullptr;
 
     // For WM_QUIT :
     // wParam contains the exit code.
@@ -350,20 +298,6 @@ Earendil::App::WindowResizeType Earendil::App::WindowsApplication::Win32Resizing
     default:
         return Earendil::App::WindowResizeType::UNKNOWN;
     }
-}
-
-std::shared_ptr<Earendil::Graphics::IPlatformWindow> Earendil::App::WindowsApplication::PlatformMakeWindow(const Earendil::Graphics::WindowInitialSettings& Desc)
-{
-    return std::make_shared<Earendil::Graphics::WindowWindows>(Desc, WINDOWS_WINDOW_CLASS_NAME, *this);
-}
-
-std::shared_ptr<Earendil::Graphics::IPlatformWindow> Earendil::App::WindowsApplication::PlatformMakeExternalWindow(Earendil::Graphics::WindowHandle Window)
-{
-    if (SetWindowLongPtr(static_cast<::HWND>(Window), GWLP_WNDPROC, (LONG_PTR)WindowProcedure) == 0)
-    {
-        // TODO : log error
-    }
-    return std::make_shared<Earendil::Graphics::WindowWindows>(Window, *this);
 }
 
 Earendil::Graphics::WindowHandle Earendil::App::WindowsApplication::GetWindowHandle() const
