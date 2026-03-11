@@ -192,6 +192,9 @@ void WindowsApplication::Run()
     }
 
     DeclareDeviceRemovalSupport();
+    // See : https://learn.microsoft.com/en-us/windows/win32/hidpi/high-dpi-desktop-application-development-on-windows
+    // Instead of bitmap stretching, will send a WM_DPICHANGED message
+    ::SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
 
     ASSERT_EQUAL(WindowService, nullptr);
 

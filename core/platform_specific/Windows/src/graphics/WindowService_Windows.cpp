@@ -51,7 +51,13 @@ std::shared_ptr<IPlatformWindow> WindowService_Windows::MakeWindow(const WindowI
 
 std::shared_ptr<IPlatformWindow> WindowService_Windows::MakeExternalWindow(WindowHandle Window)
 {
-    if (SetWindowLongPtr(static_cast<::HWND>(Window), GWLP_WNDPROC, (LONG_PTR) OwningApp.WindowProcedure) == 0)
+    ::HWND window_hwnd{ static_cast<::HWND>(Window) };
+    if (!::IsWindow(window_hwnd))
+    {
+        return nullptr;
+    }
+
+    if (SetWindowLongPtr(window_hwnd, GWLP_WNDPROC, (LONG_PTR) OwningApp.WindowProcedure) == 0)
     {
         LOG_ERROR_BREAK(WindowsApplication::WINDOWS_LOGGER, "SetWindowLongPtr failed for external window with handle '{}' : '{}'.", Window, WINDOWS_WINDOW_CLASS_NAME);
     }
