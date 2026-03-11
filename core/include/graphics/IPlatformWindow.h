@@ -103,11 +103,12 @@ namespace Earendil::Graphics
 		 * Use ResizeWindow to control if the window should be resized or just gets its style changed.
 		 */
 		EARENDIL_API virtual void SetScreenMode(ScreenMode NewScreenMode, bool ResizeWindow) = 0;
-		EARENDIL_API virtual ScreenMode GetScreenMode() const = 0;
+		[[nodiscard]] EARENDIL_API virtual ScreenMode GetScreenMode() const = 0;
+		[[nodiscard]] EARENDIL_API virtual bool IsCurrentlyChangingScreenMode() const = 0;
 
 		EARENDIL_API virtual void SetTitle(const std::string& NewTitle) = 0;
 
-		EARENDIL_API virtual WindowHandle GetWindowHandle() const = 0;
+		[[nodiscard]] EARENDIL_API virtual WindowHandle GetWindowHandle() const = 0;
 
 		[[nodiscard]] EARENDIL_API virtual bool IsVisible() const = 0;
 		EARENDIL_API virtual void SetVisible(bool Visible) = 0;

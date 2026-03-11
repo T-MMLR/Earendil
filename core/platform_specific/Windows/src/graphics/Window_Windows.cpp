@@ -257,6 +257,11 @@ ScreenMode WindowWindows::GetScreenMode() const
 	return CurrentScreenMode;
 }
 
+bool WindowWindows::IsCurrentlyChangingScreenMode() const
+{
+	return IsChangingScreenMode;
+}
+
 void WindowWindows::SetTitle(const std::string& NewTitle)
 {
 	ASSERT_N_EQUAL(WindowsHwnd, nullptr);
@@ -299,6 +304,10 @@ void WindowWindows::SetFullscreenBorderless(std::optional<MonitorHandle> Restric
 		return;
 	}
 
+	ASSERT_EQUAL(IsChangingScreenMode, false);
+
+	IsChangingScreenMode = true;
+
 	// Make it cover the monitor; SWP_FRAMECHANGED applies new non-client metrics
 
 	SetWindowLongPtr(WindowsHwnd, GWL_STYLE, FullscreenBorderlessWindowedStyle);
@@ -324,6 +333,7 @@ void WindowWindows::SetFullscreenBorderless(std::optional<MonitorHandle> Restric
 
 	if (!GetMonitorInfo(monitor, &mi)) {
 		LOG_ERROR_BREAK(WindowsApplication::WINDOWS_LOGGER, "GetMonitorInfo failed : '{}'.", Earendil::Windows::GetLastErrorCodeString());
+		IsChangingScreenMode = false;
 		return;
 	}
 
@@ -353,7 +363,7 @@ void WindowWindows::SetFullscreenBorderless(std::optional<MonitorHandle> Restric
 
 	::ShowWindow(WindowsHwnd, SW_MAXIMIZE);
 
-	CurrentScreenMode = ScreenMode::FULLSCREEN;
+	IsChangingScreenMode = false;
 }
 
 void WindowWindows::RestoreWindowed()
@@ -366,6 +376,10 @@ void WindowWindows::RestoreWindowed()
 		return;
 	}
 
+	ASSERT_EQUAL(IsChangingScreenMode, false);
+
+	IsChangingScreenMode = true;
+
 	LOG_INFO(WindowsApplication::WINDOWS_LOGGER, "Called RestoreWindowed. Window size {}x{} at position ({}, {}).", WindowedWidth, WindowedHeight, WindowedXPos, WindowedYPos);
 
 	// Will trigger a first WM_SIZE because changing style will affect client area
@@ -376,6 +390,8 @@ void WindowWindows::RestoreWindowed()
 		WindowedHeight);
 
 	::ShowWindow(WindowsHwnd, SW_SHOW);
+
+	IsChangingScreenMode = false;
 }
 
 ::RECT WindowWindows::GetWantedWindowRect(ScreenMode NewScreenMode, ::RECT WindowedClientRect, std::optional<MonitorHandle> FullscreenRestrictedMonitor)

@@ -40,11 +40,12 @@ namespace Earendil::Graphics
 
 		// TODO : don't resize in windowed mode if ResizeTarget can be used
 		EARENDIL_API virtual void SetScreenMode(ScreenMode NewScreenMode, bool ResizeWindow) override;
-		EARENDIL_API virtual ScreenMode GetScreenMode() const override;
+		[[nodiscard]] EARENDIL_API virtual ScreenMode GetScreenMode() const override;
+		[[nodiscard]] EARENDIL_API virtual bool IsCurrentlyChangingScreenMode() const override;
 
 		EARENDIL_API virtual void SetTitle(const std::string& NewTitle) override;
 
-		EARENDIL_API virtual WindowHandle GetWindowHandle() const override;
+		[[nodiscard]] EARENDIL_API virtual WindowHandle GetWindowHandle() const override;
 
 		[[nodiscard]] EARENDIL_API virtual bool IsVisible() const override;
 		EARENDIL_API virtual void SetVisible(bool Visible) override;
@@ -119,6 +120,7 @@ namespace Earendil::Graphics
 		::LONG WindowedHeight;
 
 		ScreenMode CurrentScreenMode;
+		bool IsChangingScreenMode{ false };
 	};
 }
 
