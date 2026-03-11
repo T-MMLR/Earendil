@@ -177,9 +177,9 @@ void ApplicationLoop::OnBeforeRenderFrame()
 	if (GAL)
 	{
 		GAL->BeforeRenderFrame();
-		if (SwapChain && (tick % 100) == 0)
+		if (SwapChain && (tick % 250) == 0)
 		{
-			SwapChain->SetFullScreenState(tick % 200 > 0 ? ScreenMode::FULLSCREEN_EXCLUSIVE : ScreenMode::WINDOWED, nullptr);
+			SwapChain->SetFullScreenState(tick % 500 > 0 ? ScreenMode::FULLSCREEN : ScreenMode::WINDOWED, nullptr);
 		}
 		tick++;
 	}

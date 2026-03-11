@@ -701,7 +701,7 @@ void Earendil::D3D12GAL::DXGISwapChain::SetScreenStateFullscreenExclusive()
 	mode_desc.Width = 0;
 	mode_desc.Height = 0;
 	mode_desc.RefreshRate = DXGI_RATIONAL{ .Numerator = 0, .Denominator = 0 };
-	// TODO : initialize
+	// TODO : initialize correctly
 
 	// First, call IDXGISwapChain::ResizeTarget
 

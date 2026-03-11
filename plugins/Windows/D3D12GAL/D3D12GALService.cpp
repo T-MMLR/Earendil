@@ -12,6 +12,9 @@
 #include <d3d12sdklayers.h> // ID3D12Debug, ID3D12Debug1
 #include <dxgidebug.h> // IDXGIInfoQueue
 
+// Also link against dwmapi.lib
+#include <dwmapi.h> // DwmIsCompositionEnabled
+
 #include <initializer_list> // std::initializer_list
 #include <utility> // std::to_underlying
 
@@ -405,6 +408,34 @@ std::shared_ptr<Earendil::Graphics::ISwapChain> Earendil::D3D12GAL::D3D12GALServ
 	// Support for overlay composited swapchain, hardware accelerated with MPO if available
 	if (settings_copy.CreationFlags & std::to_underlying(SwapChainCreationFlags::OVERLAY))
 	{
+		::BOOL dwm_composition_enabled{ false };
+
+		[[likely]]
+		if (Earendil::Windows::IsRuntimeVersionGreaterOrEqual(Earendil::Windows::Versions::WIN_8))
+		{
+			// As of Windows 8 and above, DWM composition is always enabled, no need to check with DwmIsCompositionEnabled
+			dwm_composition_enabled = true;
+		}
+		if (Earendil::Windows::IsRuntimeVersionGreaterOrEqual(Earendil::Windows::Versions::WIN_VISTA))
+		{
+			
+			if (FAILED(::DwmIsCompositionEnabled(&dwm_composition_enabled)))
+			{
+				LOG_ERROR_BREAK(::D3D12GAL::D3D12GAL_LOGGER, "DwmIsCompositionEnabled failed. Assuming composition is not supported.");
+			}
+		}
+		else
+		{
+			LOG_ERROR_BREAK(::D3D12GAL::D3D12GAL_LOGGER, "DwmIsCompositionEnabled is not available on pre-Vista systems. Assuming composition is not supported.");
+		}
+		
+
+		if (!dwm_composition_enabled)
+		{
+			LOG_ERROR_BREAK(::D3D12GAL::D3D12GAL_LOGGER, "DWM doesn't support composition. Can not create OVERLAY swapchain.");
+			return nullptr;
+		}
+
 		bool hardware_overlay_support{ false };
 
 		const Earendil::Graphics::IGraphicsDevice& logical_device{ D3D12Device->GetUnderlyingGraphicsDevice() };
@@ -468,7 +499,6 @@ std::shared_ptr<Earendil::Graphics::ISwapChain> Earendil::D3D12GAL::D3D12GALServ
 		// If overlay swapchain is needed, create it to be compatible with DirectComposition
 		if (settings_copy.CreationFlags & std::to_underlying(SwapChainCreationFlags::OVERLAY))
 		{
-			
 			// See https://learn.microsoft.com/en-us/windows/uwp/gaming/multisampling--scaling--and-overlay-swap-chain
 			// Don't use CreateSwapChainForCoreWindow as it is for CoreWindow (UWP) only, use DirectComposition
 
