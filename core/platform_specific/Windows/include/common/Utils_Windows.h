@@ -6,6 +6,7 @@
 #include <common/EarendilExport.h> // EARENDIL_API
 
 #include <common/Result.h> // EmptyResult
+#include <graphics/IPlatformWindow.h> // IPlatformWindow
 
 // Windows-specific headers and defines
 #ifndef WIN32_LEAN_AND_MEAN
@@ -16,6 +17,7 @@
 
 #include <string> // std::string
 #include <cstdint> // std::uint32_t
+#include <memory> // std::shared_ptr
 
 namespace Earendil::Windows
 {
@@ -63,10 +65,11 @@ namespace Earendil::Windows
 
 	[[nodiscard]] EARENDIL_API extern bool IsRuntimeVersionGreaterOrEqual(WindowsVersionInfo Version);
 
-	[[nodiscard]] EARENDIL_API extern std::string WCharStrToString(const WCHAR *WStr);
+	[[nodiscard]] EARENDIL_API extern std::string WCharStrToString(const ::WCHAR *WStr);
 	[[nodiscard]] EARENDIL_API extern Earendil::EmptyResult<std::string> BindStdHandlesToConsole();
-	[[nodiscard]] EARENDIL_API extern std::string GetErrorCodeString(DWORD ErrorID);
+	[[nodiscard]] EARENDIL_API extern std::string GetErrorCodeString(::DWORD ErrorID);
 	[[nodiscard]] EARENDIL_API extern std::string GetLastErrorCodeString();
+	[[nodiscard]] EARENDIL_API extern std::shared_ptr<Earendil::Graphics::IPlatformWindow> GetWindow(Earendil::Graphics::WindowHandle Window);
 }
 
 #endif // EARENDIL_COMMON_UTILS_WINDOWS_H

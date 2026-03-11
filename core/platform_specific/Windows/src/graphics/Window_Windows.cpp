@@ -229,7 +229,7 @@ void WindowWindows::SetScreenMode(ScreenMode NewScreenMode, bool ResizeWindow)
 		break;
 	case ScreenMode::FULLSCREEN_EXCLUSIVE:
 		// Do nothing, this is handled by DXGI
-		LOG_WARN(WindowsApplication::WINDOWS_LOGGER, "Called SetScreenMode for FULLSCREEN_EXCLUSIVE which has no effect and must be handled by the swapchain.");
+		LOG_WARN(WindowsApplication::WINDOWS_LOGGER, "Called SetScreenMode for FULLSCREEN_EXCLUSIVE which has no effect on Windows and must be handled by the swapchain.");
 		break;
 	case ScreenMode::WINDOWED:
 		RestoreWindowed();

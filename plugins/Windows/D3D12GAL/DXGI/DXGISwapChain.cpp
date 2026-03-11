@@ -1,15 +1,13 @@
 #include "DXGISwapChain.h"
 
 #include <common/Asserts.h> // ASSERT_N_EQUAL, ASSERT, ASSERT_EQUAL
-#include <common/Utils_Windows.h> // WCharStrToString
+#include <common/Utils_Windows.h> // WCharStrToString, GetWindow
 #include <common/Logger.h> // LOG_DEBUG, LOG_ERROR_BREAK, LOG_WARN
 #include <graphics/IGraphicsOutputDevice.h> // IGraphicsOutputDevice
 #include "DXGIConstants.h" // Earendil::D3D12GAL::DXGIConstants namespace
 #include "DXGIOutputDevice.h" // DXGIOutputDevice
 #include "DXGIUtils.h" // MonitorRotationToDXGI_MODE_ROTATION, DXGI_MODE_ROTATIONToMonitorRotation
 #include "../D3D12GALService.h" // D3D12GALService
-#include <service/ServiceRegistry.h> // ServiceRegistry
-#include <graphics/IWindowService.h> // IWindowService
 
 #include <memory> // std::dynamic_pointer_cast
 
@@ -578,19 +576,15 @@ void Earendil::D3D12GAL::DXGISwapChain::SetScreenStateWindowed(std::size_t Width
 		return;
 	}
 
-	ServiceRegistry& service_registry{ ServiceRegistry::GetInstance() };
-	if (IWindowService* const window_service{ service_registry.GetPreferredImplementation<IWindowService>() })
+	if (std::shared_ptr<IPlatformWindow> window{ Earendil::Windows::GetWindow(CurrentCreationSettings.Window) })
 	{
-		if (std::shared_ptr<IPlatformWindow> window{ window_service->GetWindow(CurrentCreationSettings.Window) })
-		{
-			// Don't resize, let ResizeTarget do it
-			window->SetScreenMode(ScreenMode::WINDOWED, false);
-		}
-		else
-		{
-			LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "Could not find any window with swapchain handle : '{}'.", CurrentCreationSettings.Window);
-			return;
-		}
+		// Don't resize, let ResizeTarget do it
+		window->SetScreenMode(ScreenMode::WINDOWED, false);
+	}
+	else
+	{
+		LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "Could not find any window with swapchain handle : '{}'.", CurrentCreationSettings.Window);
+		return;
 	}
 
 	// If current mode was FULLSCREEN_EXCLUSIVE correctly transition back to windowed
@@ -662,7 +656,17 @@ void Earendil::D3D12GAL::DXGISwapChain::SetScreenStateFullscreenExclusive()
 	// This method shouldn't be called on a swapchain that isn't associated with a window, even for fullscreen exclusive
 	ASSERT_N_EQUAL(CurrentCreationSettings.Window, nullptr);
 
-	// No need to resize window
+	// No need to resize window, just
+	if (std::shared_ptr<IPlatformWindow> window{ Earendil::Windows::GetWindow(CurrentCreationSettings.Window) })
+	{
+		// Don't resize, let ResizeTarget do it
+		window->SetScreenMode(ScreenMode::FULLSCREEN_EXCLUSIVE, false);
+	}
+	else
+	{
+		LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "Could not find any window with swapchain handle : '{}'.", CurrentCreationSettings.Window);
+		return;
+	}
 
 	// If already in FULLSCREEN_EXCLUSIVE mode and same settings, ignore and log warning
 	if (GetFullScreenState() == ScreenMode::FULLSCREEN_EXCLUSIVE)
@@ -754,22 +758,13 @@ void Earendil::D3D12GAL::DXGISwapChain::SetScreenStateFullscreenWindowed()
 		return;
 	}
 
-	ServiceRegistry& service_registry{ ServiceRegistry::GetInstance() };
-	if (IWindowService* const window_service{ service_registry.GetPreferredImplementation<IWindowService>() })
+	if (std::shared_ptr<IPlatformWindow> window{ Earendil::Windows::GetWindow(CurrentCreationSettings.Window) })
 	{
-		if (std::shared_ptr<IPlatformWindow> window{ window_service->GetWindow(CurrentCreationSettings.Window) })
-		{
-			window->SetScreenMode(ScreenMode::FULLSCREEN, true);
-		}
-		else
-		{
-			LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "Could not find any window with swapchain handle : '{}'.", CurrentCreationSettings.Window);
-			return;
-		}
+		window->SetScreenMode(ScreenMode::FULLSCREEN, true);
 	}
 	else
 	{
-		LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "Could not find preferred IWindowService implementation.");
+		LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "Could not find any window with swapchain handle : '{}'.", CurrentCreationSettings.Window);
 		return;
 	}
 

@@ -89,7 +89,7 @@ namespace Earendil::Graphics
 
 		/**
 		 * Changes window style to match expected screen mode.
-		 * Calling GetScreenMode afterwards should match NewScreenMode if succeded.
+		 * Calling GetScreenMode afterwards should match NewScreenMode if succeeded.
 		 * 
 		 * Use ResizeWindow to control if the window should be resized or just gets its style changed.
 		 */
