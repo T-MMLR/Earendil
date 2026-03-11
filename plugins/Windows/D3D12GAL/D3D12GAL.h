@@ -13,9 +13,7 @@ namespace Earendil::D3D12GAL
 class D3D12GAL final : public Earendil::Plugin::IPlugin
 {
 public:
-	~D3D12GAL() override
-	{
-	}
+	~D3D12GAL() override = default;
 
 	virtual void OnLoad() override;
 

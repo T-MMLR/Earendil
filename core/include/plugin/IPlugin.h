@@ -3,13 +3,39 @@
 #ifndef EARENDIL_CORE_PLUGIN_IPLUGIN_H
 #define EARENDIL_CORE_PLUGIN_IPLUGIN_H
 
+#include <common/Asserts.h> // UNREACHABLE
+#include <plugin/CommonPlugin.h> // EARENDIL_PLUGIN_SYMBOL_GET_NAME
 #include <common/EarendilExport.h> // EARENDIL_API
-#include "CommonPlugin.h"
+
+
+#include <type_traits> // std::remove_cvref_t, std::is_base_of_v
+#include <concepts>
+#include <utility> // std::declval
+#include <functional> // std::function
+
+
 
 namespace Earendil::Plugin
 {
+	class IPlugin;
+
+	template<typename T>
+	concept PluginImplementation = requires
+	{
+		// TODO : remove
+		{ T::EARENDIL_PLUGIN_SYMBOL_GET_NAME() } -> std::same_as<decltype(std::function{ std::declval<Earendil::Plugin::PluginGetNameFunction>() })::result_type >;
+		{ T::EARENDIL_PLUGIN_SYMBOL_GET_VERSION() } -> std::same_as<decltype(std::function{ std::declval<Earendil::Plugin::PluginGetVersionFunction()>() })::result_type >;
+		{ T::EARENDIL_PLUGIN_SYMBOL_PLUGIN_INSTANCE_FACTORY() } -> std::same_as<decltype(std::function{ std::declval<Earendil::Plugin::PluginInstanceFactoryFunction()>() })::result_type >;
+
+		std::same_as<decltype(&T::EARENDIL_PLUGIN_SYMBOL_GET_NAME), Earendil::Plugin::PluginGetNameFunction>;
+		std::same_as<decltype(&T::EARENDIL_PLUGIN_SYMBOL_GET_VERSION), Earendil::Plugin::PluginGetVersionFunction>;
+		std::same_as<decltype(&T::EARENDIL_PLUGIN_SYMBOL_PLUGIN_INSTANCE_FACTORY), Earendil::Plugin::PluginInstanceFactoryFunction>;
+		!std::is_abstract_v<T>;
+		std::is_base_of_v<Earendil::Plugin::IPlugin, T>;
+	};
+
 	/**
-	 * @brief Lifetime of a plugins :
+	 * @brief Lifetime of a plugin :
 	 * - Platform Loaded : the module has been loaded by the platform OS (example : for a DLL on Windows, loading the library)
 	 * - Discovered : registered in the PluginManager, plugin is identified by its name (string) and associated with a PluginDescriptor instance
 	 * - Loaded : IPlugin class instance created (calling PluginDescriptor::PluginCreateFunction) and then calling the IPlugin::OnLoad virtual method
@@ -18,24 +44,22 @@ namespace Earendil::Plugin
 	class EARENDIL_API IPlugin
 	{
 	public:
+		// The destructor is public, so that PluginManager can destroy IPlugin instances
 		virtual ~IPlugin() = default;
 
 		/**
 		 * @brief Called when the plugin is loaded (happens only once).
+		 * 
+		 * Default implementation : does nothing.
 		*/
 		virtual void OnLoad() {};
 
 		/**
 		 * @brief Called when the plugin is about to be unloaded (happens only once).
+		 * 
+		 * Default implementation : does nothing.
 		*/
 		virtual void OnUnload() {};
-
-		// C++23 deducing this feature
-		template<typename TSelf>
-		const char* GetPluginName([[maybe_unused]] this TSelf&& Self)
-		{
-			return TSelf::EARENDIL_PLUGIN_SYMBOL_GET_NAME();
-		}
 
 		// TODO(tim) : maybe add support for hot-reload, and add a OnInit method, and a SupportHotLoading method.
 	};
