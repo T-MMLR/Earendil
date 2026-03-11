@@ -14,7 +14,7 @@ namespace Earendil::App
 	class IPlatformApplication;
 
 	// TODO : move this to a window-handling specific header
-	enum class WindowResizeType
+	enum class WindowSizeType
 	{
 		UNKNOWN,
 		MAXIMIZED,
@@ -50,7 +50,7 @@ namespace Earendil::App
 		EARENDIL_API void OnRenderFrame();
 		EARENDIL_API void OnPostRenderFrame() {};
 		// Call after message WM_SIZE on Windows
-		EARENDIL_API void OnResize(int NewWindowWidth, int NewWindowHeight, WindowResizeType ResizeType) {};
+		EARENDIL_API void OnResize(int NewWindowWidth, int NewWindowHeight, WindowSizeType ResizeType) {};
 		EARENDIL_API void OnGraphicsDeviceChanged() {};
 		// Call after message WM_DISPLAYCHANGE on Windows
 		// TODO : what to do with D3D12 swapchain

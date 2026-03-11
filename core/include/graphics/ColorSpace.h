@@ -125,8 +125,9 @@ namespace Earendil::Graphics
 
 		[[nodiscard]] constexpr float GetZ() const
 		{
-			// TODO : assert z in [0 ; 1]
 			const float z{ 1.0f - x - y };
+			ASSERT(z >= 0.0f);
+			ASSERT(z <= 1.0f);
 			return z;
 		}
 	};

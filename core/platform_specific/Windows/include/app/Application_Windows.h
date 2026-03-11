@@ -47,7 +47,7 @@ namespace Earendil::App
 
 		[[nodiscard]] EARENDIL_API static WindowsApplication CreateWindowsApplications(::HINSTANCE AppHandle);
 
-		[[nodiscard]] EARENDIL_API static Earendil::App::WindowResizeType Win32ResizingParamToResizeType(::WPARAM wParam);
+		[[nodiscard]] EARENDIL_API static Earendil::App::WindowSizeType Win32ResizingParamToResizeType(::WPARAM wParam);
 
 	private:
 		static void DeclareDeviceRemovalSupport();

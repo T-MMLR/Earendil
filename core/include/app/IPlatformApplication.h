@@ -36,10 +36,10 @@ namespace Earendil::App
 		/**
 		 * @brief You can override the destructor to provide custom deinitialization code for your
 		 * implementation-specific application.
+		 * 
+		 * No need to unregister all IPlatformWindows here. This is handled by the destructor of IWindowService.
 		 */
-		EARENDIL_API virtual ~IPlatformApplication() { 
-			// TODO : UnregisterAllWindows(); 
-		};
+		EARENDIL_API virtual ~IPlatformApplication() = default;
 
 		EARENDIL_API virtual void Run() = 0;
 		EARENDIL_API virtual void RequestTermination(int ExitCode, bool Instant = false) = 0;

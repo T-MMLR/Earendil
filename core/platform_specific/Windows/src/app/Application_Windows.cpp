@@ -116,7 +116,7 @@ int WindowsApplication::GetExitCode() const
         // lParam contains the new resolution. In the half low order bits is the horizontal resolution, the vertical resolution being in the high order bits.
         const int new_width{ LOWORD(lParam) };
         const int new_height{ HIWORD(lParam) };
-        const WindowResizeType resize_type{ Win32ResizingParamToResizeType(wParam) };
+        const WindowSizeType resize_type{ Win32ResizingParamToResizeType(wParam) };
         LOG_INFO(WINDOWS_LOGGER, "Received message WM_SIZE (new resolution : {}x{}). Resize type : {}.", new_width, new_height, fmt::underlying(resize_type));
         app->AppLoop.OnResize(new_width, new_height, resize_type);
         return 0;
@@ -302,18 +302,18 @@ Earendil::App::WindowsApplication Earendil::App::WindowsApplication::CreateWindo
     return Earendil::App::WindowsApplication{ command_line, AppHandle };
 }
 
-Earendil::App::WindowResizeType Earendil::App::WindowsApplication::Win32ResizingParamToResizeType(WPARAM wParam)
+Earendil::App::WindowSizeType Earendil::App::WindowsApplication::Win32ResizingParamToResizeType(WPARAM wParam)
 {
     // SIZE_MAXHIDE and SIZE_MAXSHOW are sent to popups
     // Here we only have a window, we are safe
     switch (wParam)
     {
     case SIZE_MINIMIZED:
-        return Earendil::App::WindowResizeType::MINIMIZED;
+        return Earendil::App::WindowSizeType::MINIMIZED;
     case SIZE_MAXIMIZED:
-        return Earendil::App::WindowResizeType::MAXIMIZED;
+        return Earendil::App::WindowSizeType::MAXIMIZED;
     default:
-        return Earendil::App::WindowResizeType::UNKNOWN;
+        return Earendil::App::WindowSizeType::UNKNOWN;
     }
 }
 

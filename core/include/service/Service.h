@@ -64,6 +64,7 @@ namespace Earendil::Service
 
 		[[nodiscard]] Earendil::EmptyResult<std::string_view> RegisterImplementation(T *NewImplementation, Earendil::Plugin::IPlugin *Owner = nullptr);
 		[[nodiscard]] Earendil::EmptyResult<std::string_view> UnregisterImplementation(T *Implementation);
+		// [[nodiscard]] Earendil::EmptyResult<std::string_view> UnregisterAllImplementations(Earendil::Plugin::IPlugin* Owner);
 
 	public:
 		GetPreferredImplementationCallback<T> GetPreferredImplementation{ nullptr };
@@ -122,6 +123,40 @@ namespace Earendil::Service
 			return Earendil::Error<std::string_view>("Implementation wasn't registered, can not unregister it.");
 		}
 	}
+	
+	/*template<ServiceInterface T>
+	inline Earendil::EmptyResult<std::string_view> ServiceData<T>::UnregisterAllImplementations(Earendil::Plugin::IPlugin* Owner)
+	{
+		ASSERT_N_EQUAL(Owner, nullptr);
+
+		std::vector<T*> implementations_to_remove{};
+
+		auto range{ ImplementationsPerPlugin.equal_range(Owner) };
+		for (auto& [_, value] : std::ranges::subrange(range.first, range.second)) {
+			if (value)
+			{
+				if (!Implementations.contains(value))
+				{
+					return Earendil::Error<std::string_view>(std::format("Found implementation owned by plugin '{}' that is no longer registered.", Owner->GetPluginName()));
+				}
+				implementations_to_remove.push_back(value);
+			}
+		}
+		
+		Implementations.erase(implementations_to_remove.cbegin(), implementations_to_remove.cend());
+		// std::multimap
+		ImplementationsPerPlugin.erase(Owner);
+		for (T* impl : implementations_to_remove)
+		{
+			if (OnImplementationUnregistered)
+			{
+				OnImplementationUnregistered(*impl);
+			}
+			delete impl;
+		}
+	}*/
+
+
 }
 
 #endif // EARENDIL_CORE_SERVICE_SERVICE_H

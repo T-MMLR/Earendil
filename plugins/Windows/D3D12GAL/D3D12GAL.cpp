@@ -8,7 +8,7 @@
 
 EARENDIL_PLUGIN(D3D12GAL)
 
-inline void D3D12GAL::OnLoad()
+void D3D12GAL::OnLoad()
 {
 	LOG_DEBUG(::D3D12GAL::D3D12GAL_LOGGER, "OnLoad called. Registering GAL service.");
 	Earendil::Service::ServiceRegistry& Registry = Earendil::Service::ServiceRegistry::GetInstance();
@@ -17,7 +17,7 @@ inline void D3D12GAL::OnLoad()
 	Registry.RegisterImplementation<Earendil::Graphics::IGraphicsService>(ServiceInstance, this);
 }
 
-inline void D3D12GAL::OnUnload()
+void D3D12GAL::OnUnload()
 {
 	LOG_DEBUG(::D3D12GAL::D3D12GAL_LOGGER, "OnUnload called. Unregistering GAL service.");
 	Earendil::Service::ServiceRegistry& Registry = Earendil::Service::ServiceRegistry::GetInstance();

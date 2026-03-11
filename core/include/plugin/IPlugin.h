@@ -30,6 +30,13 @@ namespace Earendil::Plugin
 		*/
 		virtual void OnUnload() {};
 
+		// C++23 deducing this feature
+		template<typename TSelf>
+		const char* GetPluginName([[maybe_unused]] this TSelf&& Self)
+		{
+			return TSelf::EARENDIL_PLUGIN_SYMBOL_GET_NAME();
+		}
+
 		// TODO(tim) : maybe add support for hot-reload, and add a OnInit method, and a SupportHotLoading method.
 	};
 }
