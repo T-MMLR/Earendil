@@ -75,7 +75,10 @@ void IWindowService::UnregisterAllWindows()
 	LOG_INFO(WINDOW_SERVICE_LOGGER, "Unregistering all windows (count : {}).", RegisteredWindows.size());
 	for (const auto& [key, window] : RegisteredWindows)
 	{
-		window->Deinitialize();
+		if (window && window->IsValid())
+		{
+			window->Close();
+		}
 	}
 	RegisteredWindows.clear();
 }

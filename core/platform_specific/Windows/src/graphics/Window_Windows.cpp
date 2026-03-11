@@ -76,8 +76,31 @@ WindowWindows::WindowWindows(WindowHandle ExternalWindowHandle, IPlatformApplica
 	ASSERT_EQUAL(IsExternalWindow, true);
 }
 
-void WindowWindows::Deinitialize()
+void WindowWindows::Close()
 {
+	ASSERT_N_EQUAL(WindowsHwnd, nullptr);
+
+	if (!IsValid())
+	{
+		LOG_ERROR_BREAK(WindowsApplication::WINDOWS_LOGGER, "Tried to close an invalid window.");
+		return;
+	}
+
+	// Sends WM_DESTROY (to this window and then all child windows) and WM_NCDESTROY once afterwards.
+	if (!::DestroyWindow(WindowsHwnd))
+	{
+		LOG_ERROR_BREAK(WindowsApplication::WINDOWS_LOGGER, "DestroyWindow failed : '{}'.", Earendil::Windows::GetLastErrorCodeString());
+		return;
+	}
+}
+
+bool WindowWindows::IsValid() const
+{
+	if (WindowsHwnd == nullptr)
+	{
+		return false;
+	}
+	return ::IsWindow(WindowsHwnd);
 }
 
 void WindowWindows::SetWindowPosition(std::size_t X, std::size_t Y)

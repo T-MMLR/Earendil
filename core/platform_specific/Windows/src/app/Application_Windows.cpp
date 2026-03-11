@@ -1,7 +1,7 @@
 #include <app/Application_Windows.h>
 
 #include <app/CommandLine.h> // CommandLine
-#include <common/Utils_Windows.h> // WCharStrToString
+#include <common/Utils_Windows.h> // WCharStrToString, GetWindow
 #include <common/Logger.h> // LOG_ERROR_BREAK
 #include <common/Asserts.h> // ASSERT_CALLED_ONCE
 #include <graphics/WindowService_Windows.h> // WindowService_Windows
@@ -31,6 +31,7 @@ int WindowsApplication::GetExitCode() const
 /* static */ LRESULT WindowsApplication::WindowProcedure(::HWND hwnd, ::UINT uMsg, ::WPARAM wParam, ::LPARAM lParam)
 {
     WindowsApplication *const app{ reinterpret_cast<WindowsApplication*>(GetWindowLongPtr(hwnd, GWLP_USERDATA)) };
+    std::shared_ptr<IPlatformWindow> window{ Earendil::Windows::GetWindow(hwnd) };
 
     // We first initialize the user data window pointer when receiving the WM_CREATE message
     if (!app && uMsg != WM_CREATE)
@@ -39,18 +40,31 @@ int WindowsApplication::GetExitCode() const
         return ::DefWindowProc(hwnd, uMsg, wParam, lParam);
     }
 
+	if (!window)
+	{
+		LOG_WARN(WINDOWS_LOGGER, "Couldn't find IApplicationInstance registered in IWindowService in window procedure.");
+	}
+
     // See all values : https://learn.microsoft.com/fr-fr/windows/win32/winmsg/window-notifications
     // Look at the documentation of each value to know which LRESULT value to return.
     switch (uMsg)
     {
     case WM_CLOSE: // Window or application should terminate.
     {
-        ::DestroyWindow(hwnd); // Sends WM_DESTROY (to this window and then all child windows) and WM_NCDESTROY once afterwards.
         LOG_INFO(WINDOWS_LOGGER, "Received message WM_CLOSE.");
+        if (window && window->IsValid())
+        {
+            window->Close();
+        }
+        else if (::IsWindow(hwnd))
+        {
+            ::DestroyWindow(hwnd); // Sends WM_DESTROY (to this window and then all child windows) and WM_NCDESTROY once afterwards.
+        }
         return 0;
     }
     case WM_DESTROY:
     {
+        // Poorly named, just minimizes window, calls ShowWindow with SW_MINIMIZE
         ::CloseWindow(hwnd);
         ::PostQuitMessage(0); // Triggers a WM_QUIT, which won't be received by this window procedure
         LOG_INFO(WINDOWS_LOGGER, "Received message WM_DESTROY.");

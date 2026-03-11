@@ -72,7 +72,14 @@ namespace Earendil::Graphics
 	class IPlatformWindow
 	{
 	public:
-		EARENDIL_API virtual void Deinitialize() = 0;
+		EARENDIL_API virtual void Close() = 0;
+		/**
+		 * @return true for a valid, non closed window, false otherwise.
+		 * Calling Close should make this method return false afterwards.
+		 * 
+		 * Win32 equivalent : ::IsWindow(HWND)
+		 */
+		[[nodiscard]] EARENDIL_API virtual bool IsValid() const = 0;
 
 		// TODO : add a IntPoint2D type
 		EARENDIL_API virtual void SetWindowPosition(std::size_t X, std::size_t Y) = 0;
