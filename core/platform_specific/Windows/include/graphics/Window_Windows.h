@@ -56,7 +56,7 @@ namespace Earendil::Graphics
 		// Called once in constructor
 		static constexpr ::DWORD GetFullscreenBorderlessStyle(const WindowInitialSettings& Desc)
 		{
-			return WS_POPUP;
+			return WS_POPUP | (Desc.IsTopmost ? WS_EX_TOPMOST : 0);
 		}
 
 
@@ -80,6 +80,17 @@ namespace Earendil::Graphics
 			if (!Desc.HasWindowedTitle)
 			{
 				style &= ~WS_CAPTION;
+			}
+
+			/*if (Desc.HasTransparency)
+			{
+				// A layered window supports optimized blending effects, animations and window shapes
+				style |= WS_EX_LAYERED;
+			}*/
+
+			if (Desc.IsTopmost)
+			{
+				style |= WS_EX_TOPMOST;
 			}
 
 			return style;

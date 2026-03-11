@@ -116,13 +116,6 @@ void WindowWindows::SetWindowSize(std::size_t Width, std::size_t Height)
 
 	const ::RECT adjusted_rect{ GetWantedWindowRect(ScreenMode::WINDOWED, current_client_rect, std::nullopt) };
 
-	/*::RECT window_rect{static_cast<::LONG>(x), static_cast<::LONG>(y), static_cast<::LONG>(Width), static_cast<::LONG>(Height)};
-	// Calculate the required window size (based on provided style, which might take into account title bar and borders) from input client area
-	if (!::AdjustWindowRect(&window_rect, GetCurrentWindowStyle(), FALSE))
-	{
-		LOG_ERROR_BREAK(WindowsApplication::WINDOWS_LOGGER, "AdjustWindowRect failed : '{}'.", Earendil::Windows::GetLastErrorCodeString());
-	}*/
-
 	// SWP_NOMOVE ignores position change, X and Y parameters are ignored, can set to 0
 	if (!::SetWindowPos(WindowsHwnd, HWND_TOPMOST,
 		0 /* Ignored, could be : adjusted_rect.left */,
@@ -156,14 +149,6 @@ void WindowWindows::SetWindowSizeAndPosition(std::size_t X, std::size_t Y, std::
 	};
 
 	const ::RECT adjusted_rect{ GetWantedWindowRect(ScreenMode::WINDOWED, wanted_client_rect, std::nullopt) };
-
-
-	/*::RECT window_rect{static_cast<::LONG>(X), static_cast<::LONG>(Y), static_cast<::LONG>(Width), static_cast<::LONG>(Height)};
-	// Calculate the required window size (based on provided style, which might take into account title bar and borders) from input client area
-	if (!::AdjustWindowRect(&window_rect, GetCurrentWindowStyle(), FALSE))
-	{
-		LOG_ERROR_BREAK(WindowsApplication::WINDOWS_LOGGER, "AdjustWindowRect failed : '{}'.", Earendil::Windows::GetLastErrorCodeString());
-	}*/
 
 	if (!::SetWindowPos(WindowsHwnd, HWND_TOPMOST,
 		adjusted_rect.left,
@@ -215,7 +200,6 @@ void WindowWindows::SetScreenMode(ScreenMode NewScreenMode, bool ResizeWindow)
 		LOG_WARN(WindowsApplication::WINDOWS_LOGGER, "Called SetScreenMode while already in the target ScreenMode.");
 	}
 
-	// TODO : ignore fullscreen exclusive
 	switch (NewScreenMode)
 	{
 	case ScreenMode::FULLSCREEN:
@@ -225,6 +209,7 @@ void WindowWindows::SetScreenMode(ScreenMode NewScreenMode, bool ResizeWindow)
 			std::tie(WindowedXPos, WindowedYPos) = GetWindowPosition();
 			std::tie(WindowedWidth, WindowedHeight) = GetWindowSize();
 		}
+		LOG_INFO(WindowsApplication::WINDOWS_LOGGER, "Called SetScreenMode with FULLSCREEN. Transition WINDOWED -> FULLSCREEN. Saving windowed infos : size {}x{}, position ({}, {}).", WindowedWidth, WindowedHeight, WindowedXPos, WindowedYPos);
 		SetFullscreenBorderless(std::nullopt);
 		break;
 	case ScreenMode::FULLSCREEN_EXCLUSIVE:
@@ -322,13 +307,16 @@ void WindowWindows::SetFullscreenBorderless(std::optional<MonitorHandle> Restric
 	const ::LONG monitor_width{ mi.rcMonitor.right - mi.rcMonitor.left };
 	const ::LONG monitor_height{ mi.rcMonitor.bottom - mi.rcMonitor.top };
 
+	LOG_INFO(WindowsApplication::WINDOWS_LOGGER, "Called SetFullscreenBorderless. Monitor (provided by caller : {}) with resolution {}x{} at position ({}, {}).", RestrictedMonitor.has_value(), monitor_width, monitor_height, mi.rcMonitor.left, mi.rcMonitor.top);
+
 	
-	// Don't use as it will call AdjustClientRect, applying borders and unwanted offets. Use the raw monitor rect.
+	// Don't use as it will call AdjustClientRect, applying borders and unwanted offsets. Use the raw monitor rect.
 	/*SetWindowSizeAndPosition(mi.rcMonitor.left, mi.rcMonitor.top,
 		monitor_width,
 		monitor_height);*/
 
-	if (!::SetWindowPos(WindowsHwnd, HWND_TOPMOST,
+	// This is not needed, ShowWindow with SW_MAXIMIZE will handle resizing and only send one WM_SIZE after SetWindowLongPtr
+	/*if (!::SetWindowPos(WindowsHwnd, HWND_TOPMOST,
 		mi.rcMonitor.left, mi.rcMonitor.top,
 		monitor_width,
 		monitor_height,
@@ -336,9 +324,11 @@ void WindowWindows::SetFullscreenBorderless(std::optional<MonitorHandle> Restric
 	{
 		LOG_ERROR_BREAK(WindowsApplication::WINDOWS_LOGGER, "SetWindowPos failed : '{}'.", Earendil::Windows::GetLastErrorCodeString());
 		return;
-	}
+	}*/
 
-	::ShowWindow(WindowsHwnd, SW_SHOW);
+	// SetWindowPos(hWnd, HWND_TOP, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_FRAMECHANGED);
+
+	::ShowWindow(WindowsHwnd, SW_MAXIMIZE);
 
 	CurrentScreenMode = ScreenMode::FULLSCREEN;
 }
@@ -353,6 +343,9 @@ void WindowWindows::RestoreWindowed()
 		return;
 	}
 
+	LOG_INFO(WindowsApplication::WINDOWS_LOGGER, "Called RestoreWindowed. Window size {}x{} at position ({}, {}).", WindowedWidth, WindowedHeight, WindowedXPos, WindowedYPos);
+
+	// Will trigger a first WM_SIZE because changing style will affect client area
 	SetWindowLongPtr(WindowsHwnd, GWL_STYLE, WindowedStyle);
 
 	SetWindowSizeAndPosition(WindowedXPos, WindowedYPos,

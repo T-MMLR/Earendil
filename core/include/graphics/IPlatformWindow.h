@@ -46,6 +46,8 @@ namespace Earendil::Graphics
 		// Style options
 		bool HasWindowedBorders{ true };
 		bool HasWindowedTitle{ true };
+		bool HasTransparency{ true };
+		bool IsTopmost{ false };
 	};
 
 	/**
