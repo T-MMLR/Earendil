@@ -39,6 +39,12 @@ namespace Earendil::D3D12GAL
 		 */
 		void ResizeSwapChain(const Earendil::Graphics::SwapChainBufferSettings& NewSettings) override;
 
+		void SetMaxQueuedFramesLimit(std::size_t MaxFrames) override;
+		void ResetMaxQueuedFramesLimitToDefault() override;
+		[[nodiscard]] std::size_t GetMaxQueuedFramesLimit() const override;
+		void SetLowestLatencyMaxQueuedFramesLimit() override;
+		void WaitBlockingOnLastPresentFinished() override;
+
 
 		[[nodiscard]] Microsoft::WRL::ComPtr<IDXGISwapChain> GetDXGISwapChain() const;
 		[[nodiscard]] Microsoft::WRL::ComPtr<IDXGIOutput> GetDXGIRestrictedOutput() const;
@@ -65,12 +71,7 @@ namespace Earendil::D3D12GAL
 		Microsoft::WRL::ComPtr<IDXGISwapChain> SwapChain{ nullptr };
 		Earendil::Graphics::SwapChainCreationSettings CurrentCreationSettings;
 		std::size_t CurrentBackBufferIndex{ 0 };
-
-		// Inherited via ISwapChain
-		void SetMaxQueuedFramesLimit(std::size_t MaxFrames) override;
-		void ResetMaxQueuedFramesLimitToDefault() override;
-		std::size_t GetMaxQueuedFramesLimit() const override;
-		void SetLowestLatencyMaxQueuedFramesLimit() override;
+		::HANDLE WaitableHandle{ nullptr };
 	};
 }
 

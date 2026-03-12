@@ -407,13 +407,15 @@ namespace Earendil::Graphics
 		 * 
 		 * 
 		 * By default, this is 3 on Win 10+, 1 for Win 8 and below.
-		 * Set to 1 for lowest latency, if you enable tearing to support VRR.
+		 * 
+		 * Set to 1 for lowest latency, if you enable tearing to support VRR : use SetLowestLatencyMaxQueuedFramesLimit (which will likely call SetMaxQueuedFramesLimit(1))
 		 * @param MaxFrames 
 		 */
 		virtual void SetMaxQueuedFramesLimit(std::size_t MaxFrames) = 0;
 		virtual void ResetMaxQueuedFramesLimitToDefault() = 0;
 		virtual std::size_t GetMaxQueuedFramesLimit() const = 0;
 		virtual void SetLowestLatencyMaxQueuedFramesLimit() = 0;
+		virtual void WaitBlockingOnLastPresentFinished() = 0;
 
 
 		// TODO : add a getter for the nth buffer

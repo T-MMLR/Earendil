@@ -152,12 +152,13 @@ void ApplicationLoop::OnApplicationLoopInitialize()
 			.Scaling = SwapChainScalingMode::NO_STRETCH,
 			.PresentType = SwapChainPresentType::SWAP_FLIP_PERSIST_BACK,
 			.Alpha = SwapChainAlphaMode::IGNORE_ALPHA,
-			.CreationFlags = static_cast<std::underlying_type_t<SwapChainCreationFlags>>(SwapChainCreationFlags::ALLOW_TEARING_IF_SUPPORTED | SwapChainCreationFlags::ALLOW_CHANGE_FULLSCREEN_STATE),
+			.CreationFlags = static_cast<std::underlying_type_t<SwapChainCreationFlags>>(SwapChainCreationFlags::ALLOW_TEARING_IF_SUPPORTED | SwapChainCreationFlags::ALLOW_CHANGE_FULLSCREEN_STATE | SwapChainCreationFlags::WAIT_FOR_PRESENT),
 			.RestrictedOutput = {},
 			.Window = window
 		};
 
 		SwapChain = GAL->CreateSwapChain(Settings);
+		SwapChain->SetLowestLatencyMaxQueuedFramesLimit();
 	}
 	else
 	{
@@ -188,6 +189,7 @@ void ApplicationLoop::OnBeforeRenderFrame()
 
 void ApplicationLoop::OnRenderFrame()
 {
+	SwapChain->WaitBlockingOnLastPresentFinished();
 	SwapChain->Present();
 }
 

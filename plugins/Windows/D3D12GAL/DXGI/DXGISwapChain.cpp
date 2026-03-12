@@ -9,6 +9,9 @@
 #include "DXGIUtils.h" // MonitorRotationToDXGI_MODE_ROTATION, DXGI_MODE_ROTATIONToMonitorRotation
 #include "../D3D12GALService.h" // D3D12GALService
 
+#include <handleapi.h> // CloseHandle
+#include <synchapi.h> // WaitForSingleObjectEx
+
 #include <memory> // std::dynamic_pointer_cast
 
 using Microsoft::WRL::ComPtr;
@@ -89,6 +92,23 @@ DXGISwapChain::DXGISwapChain(ComPtr<IDXGISwapChain> SwapChain, const Earendil::G
 		CurrentCreationSettings.PresentType = SwapChainPresentTypeHelper::GetMatchingFlipPresentType(CurrentCreationSettings.PresentType);
 	}
 
+#if DXGI_MAX_VERSION >= 3
+
+	ASSERT_EQUAL(WaitableHandle, nullptr);
+
+	if (CurrentCreationSettings.CreationFlags & static_cast<std::underlying_type_t<SwapChainCreationFlags>>(SwapChainCreationFlags::WAIT_FOR_PRESENT))
+	{
+		::ComPtr<IDXGISwapChain2> swapchain_2{ nullptr };
+		if (SUCCEEDED(SwapChain->QueryInterface(IID_PPV_ARGS(swapchain_2.GetAddressOf()))))
+		{
+			// Will only be nullptr if the swapchain was created without the flag DXGI_SWAP_CHAIN_FLAG_FRAME_LATENCY_WAITABLE_OBJECT, which has been checked above
+			WaitableHandle = swapchain_2->GetFrameLatencyWaitableObject();
+			ASSERT_N_EQUAL(WaitableHandle, nullptr);
+		}
+	}
+
+#endif
+
 	// Intel recommends FLIP_SEQUENTIAL for Windows 8 and FLIP_DISCARD for Windows 10 and Windows 11
 	// TODO : implement this as a strategy pattern
 }
@@ -111,6 +131,15 @@ DXGISwapChain::~DXGISwapChain()
 		else
 		{
 			LOG_INFO(DXGIConstants::DXGI_LOGGER, "Swapchain was in fullscreen exclusive mode, setting it back to windowed during release.");
+		}
+	}
+
+	if (WaitableHandle)
+	{
+		if (!::CloseHandle(WaitableHandle))
+		{
+			LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "CloseHandle failed on swapchain's waitable object : '{}'.", Earendil::Windows::GetLastErrorCodeString());
+			return;
 		}
 	}
 }
@@ -532,12 +561,169 @@ void DXGISwapChain::ResizeSwapChain(const SwapChainBufferSettings& NewSettings)
 	*/
 }
 
+void DXGISwapChain::SetMaxQueuedFramesLimit(std::size_t MaxFrames)
+{
+	ASSERT_N_EQUAL(SwapChain, nullptr);
+	// Source : https://learn.microsoft.com/en-us/windows/win32/api/dxgi/nf-dxgi-idxgidevice1-setmaximumframelatency
+	// [0 ; 16]
+	ASSERT(MaxFrames >= 0 && MaxFrames <= 16);
+
+#if DXGI_MAX_VERSION >= 3
+	// First, try to set it on the swapchain
+
+	// The swapchain must have been created with DXGI_SWAP_CHAIN_FLAG_FRAME_LATENCY_WAITABLE_OBJECT otherwise SetMaximumFrameLatency will return DXGI_ERROR_INVALID_CALL
+	if (!(CurrentCreationSettings.CreationFlags & static_cast<std::underlying_type_t<SwapChainCreationFlags>>(SwapChainCreationFlags::WAIT_FOR_PRESENT)))
+	{
+		LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "SetMaxQueuedFramesLimit was called on a swapchain without the WAIT_FOR_PRESENT flag. This value can not be changed from default if the flag is not present.");
+		return;
+	}
+
+	::ComPtr<IDXGISwapChain2> swapchain_2{ nullptr };
+	if (SUCCEEDED(SwapChain->QueryInterface(IID_PPV_ARGS(swapchain_2.GetAddressOf()))))
+	{
+		swapchain_2->SetMaximumFrameLatency(static_cast<::UINT>(MaxFrames));
+		// TODO : log error
+	}
+	else
+	{
+		LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "Could not get IDXGISwapChain2 from IDXGISwapChain : '{}'.", Earendil::Windows::GetLastErrorCodeString());
+		return;
+	}
+
+#endif
+}
+
+void DXGISwapChain::ResetMaxQueuedFramesLimitToDefault()
+{
+	// A value of 0 will reset to the default, which is 1 frame on DXGI
+	SetMaxQueuedFramesLimit(0);
+}
+
+std::size_t DXGISwapChain::GetMaxQueuedFramesLimit() const
+{
+	ASSERT_N_EQUAL(SwapChain, nullptr);
+
+	// IDXGISwapChain2::GetMaximumFrameLatency can only be called on a swapchain created with DXGI_SWAP_CHAIN_FLAG_FRAME_LATENCY_WAITABLE_OBJECT (will return DXGI_ERROR_INVALID_CALL)
+	if (CurrentCreationSettings.CreationFlags & static_cast<std::underlying_type_t<SwapChainCreationFlags>>(SwapChainCreationFlags::WAIT_FOR_PRESENT))
+	{
+#if DXGI_MAX_VERSION >= 3
+		// First, try to get it on the swapchain
+
+		::ComPtr<IDXGISwapChain2> swapchain_2{ nullptr };
+		if (SUCCEEDED(SwapChain->QueryInterface(IID_PPV_ARGS(swapchain_2.GetAddressOf()))))
+		{
+			::UINT max_frame_latency{ 0 };
+			if (FAILED(swapchain_2->GetMaximumFrameLatency(&max_frame_latency)))
+			{
+				LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "Could not get maximum frame latency using GetMaximumFrameLatency on IDXGISwapChain2 : '{}'.", Earendil::Windows::GetLastErrorCodeString());
+				return 0;
+			}
+			return max_frame_latency;
+		}
+		else
+		{
+			LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "Could not get IDXGISwapChain2 from IDXGISwapChain : '{}'.", Earendil::Windows::GetLastErrorCodeString());
+			return 0;
+		}
+#endif
+	}
+
+	return 0;
+
+	// Legacy, through an IDXGIDevice.
+	// We can't use it as we create everything through a IDXGIFactory
+
+	/*const D3D12GALService* const instance{D3D12GALService::GetInstance()};
+	ASSERT_N_EQUAL(instance, nullptr);
+	if (::ComPtr<ID3D12Device> d3d12_device{ instance->GetD3D12LogicalDevice() })
+	{
+		::ComPtr<IDXGIDevice> dxgi_device{ nullptr };
+		if (FAILED(d3d12_device->QueryInterface(IID_PPV_ARGS(dxgi_device.GetAddressOf()))))
+		{
+			LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "Could not get IDXGIDevice from ID3D12Device : '{}'.", Earendil::Windows::GetLastErrorCodeString());
+			return 0;
+		}
+
+		::ComPtr<IDXGIDevice1> dxgi_device_1{ nullptr };
+		if (FAILED(dxgi_device->QueryInterface(IID_PPV_ARGS(dxgi_device_1.GetAddressOf()))))
+		{
+			LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "Could not get IDXGIDevice1 from IDXGIDevice : '{}'.", Earendil::Windows::GetLastErrorCodeString());
+			return 0;
+		}
+
+		::UINT max_frame_latency{ 0 };
+		if (FAILED(dxgi_device_1->GetMaximumFrameLatency(&max_frame_latency)))
+		{
+			LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "Could not get maximum frame latency using GetMaximumFrameLatency on IDXGIDevice1 : '{}'.", Earendil::Windows::GetLastErrorCodeString());
+			return 0;
+		}
+		return max_frame_latency;
+	}
+	else
+	{
+		LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "Could not get ID3D12Device from D3D12GALService instance.");
+		return 0;
+	}*/
+}
+
+void DXGISwapChain::SetLowestLatencyMaxQueuedFramesLimit()
+{
+	// Allowing only 1 queued frame is the only option to get the lowest latency in DXGI.
+	// This both reduces latency and ensures that the application will only render after each VSYNC, minimizing power consumption.
+	SetMaxQueuedFramesLimit(1);
+}
+
+void DXGISwapChain::WaitBlockingOnLastPresentFinished()
+{
+	ASSERT_N_EQUAL(SwapChain, nullptr);
+
+	if (!(CurrentCreationSettings.CreationFlags & static_cast<std::underlying_type_t<SwapChainCreationFlags>>(SwapChainCreationFlags::WAIT_FOR_PRESENT)))
+	{
+		LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "Tried to call WaitBlockingOnLastPresentFinished on a swapchain that was created without the flag WAIT_FOR_PRESENT.");
+		return;
+	}
+
+#if DXGI_MAX_VERSION >= 3
+
+	if (WaitableHandle)
+	{
+		LOG_DEBUG(DXGIConstants::DXGI_LOGGER, "Wait on swapchain present start.");
+		::DWORD result{ ::WaitForSingleObjectEx(WaitableHandle, 1000 /* Milliseconds */, true)};
+
+		// Signaled
+		if (result == WAIT_OBJECT_0)
+		{
+			LOG_DEBUG(DXGIConstants::DXGI_LOGGER, "Wait on swapchain present ended.");
+			return;
+		}
+		else if (result == WAIT_TIMEOUT)
+		{
+			LOG_WARN(DXGIConstants::DXGI_LOGGER, "Wait on swapchain present timed out.");
+			return;
+		}
+		else if (result == WAIT_FAILED)
+		{
+			LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "Wait on swapchain present failed : '{}'.", Earendil::Windows::GetLastErrorCodeString());
+			return;
+		}
+	}
+	else
+	{
+		LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "Tried to call WaitBlockingOnLastPresentFinished on a swapchain that has invalid WaitableHandle.");
+		return;
+	}
+
+#else
+	LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "Tried to call WaitBlockingOnLastPresentFinished on a swapchain that doesn't support DXGI 1.3+.");
+#endif
+}
+
 Microsoft::WRL::ComPtr<IDXGISwapChain> DXGISwapChain::GetDXGISwapChain() const
 {
 	return SwapChain;
 }
 
-Microsoft::WRL::ComPtr<IDXGIOutput> Earendil::D3D12GAL::DXGISwapChain::GetDXGIRestrictedOutput() const
+Microsoft::WRL::ComPtr<IDXGIOutput> DXGISwapChain::GetDXGIRestrictedOutput() const
 {
 	ASSERT_N_EQUAL(SwapChain, nullptr);
 
@@ -564,7 +750,7 @@ Microsoft::WRL::ComPtr<IDXGIOutput> Earendil::D3D12GAL::DXGISwapChain::GetDXGIRe
 	return GetDXGIRestrictedOutputFromCreationSettings();
 }
 
-Microsoft::WRL::ComPtr<IDXGIOutput> Earendil::D3D12GAL::DXGISwapChain::GetDXGIRestrictedOutputFromCreationSettings() const
+Microsoft::WRL::ComPtr<IDXGIOutput> DXGISwapChain::GetDXGIRestrictedOutputFromCreationSettings() const
 {
 	std::shared_ptr<IGraphicsOutputDevice> restricted_output{ CurrentCreationSettings.RestrictedOutput.lock() };
 	if (!restricted_output)
@@ -581,7 +767,7 @@ Microsoft::WRL::ComPtr<IDXGIOutput> Earendil::D3D12GAL::DXGISwapChain::GetDXGIRe
 	return dxgi_output->GetDXGIOutput();
 }
 
-void Earendil::D3D12GAL::DXGISwapChain::SetScreenStateWindowed(std::size_t Width, std::size_t Height)
+void DXGISwapChain::SetScreenStateWindowed(std::size_t Width, std::size_t Height)
 {
 	ASSERT_N_EQUAL(SwapChain, nullptr);
 	// This method shouldn't be called on a swapchain that isn't associated with a window
@@ -945,113 +1131,3 @@ Earendil::Result<DXGI_SWAP_CHAIN_FULLSCREEN_DESC, std::string> Earendil::D3D12GA
 }
 
 #endif
-
-void Earendil::D3D12GAL::DXGISwapChain::SetMaxQueuedFramesLimit(std::size_t MaxFrames)
-{
-	ASSERT_N_EQUAL(SwapChain, nullptr);
-	// Source : https://learn.microsoft.com/en-us/windows/win32/api/dxgi/nf-dxgi-idxgidevice1-setmaximumframelatency
-	// [0 ; 16]
-	ASSERT(MaxFrames >= 0 && MaxFrames <= 16);
-
-#if DXGI_MAX_VERSION >= 3
-	// First, try to set it on the swapchain
-
-	// The swapchain must have been created with DXGI_SWAP_CHAIN_FLAG_FRAME_LATENCY_WAITABLE_OBJECT otherwise SetMaximumFrameLatency will return DXGI_ERROR_INVALID_CALL
-	if (!(CurrentCreationSettings.CreationFlags & static_cast<std::underlying_type_t<SwapChainCreationFlags>>(SwapChainCreationFlags::WAIT_FOR_PRESENT)))
-	{
-		LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "SetMaxQueuedFramesLimit was called on a swapchain without the WAIT_FOR_PRESENT flag. This value can not be changed from default if the flag is not present.");
-		return;
-	}
-
-	::ComPtr<IDXGISwapChain2> swapchain_2{ nullptr };
-	if (SUCCEEDED(SwapChain->QueryInterface(IID_PPV_ARGS(swapchain_2.GetAddressOf()))))
-	{
-		swapchain_2->SetMaximumFrameLatency(static_cast<::UINT>(MaxFrames));
-	}
-	else
-	{
-		LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "Could not get IDXGISwapChain2 from IDXGISwapChain : '{}'.", Earendil::Windows::GetLastErrorCodeString());
-		return;
-	}
-
-#endif
-}
-
-void Earendil::D3D12GAL::DXGISwapChain::ResetMaxQueuedFramesLimitToDefault()
-{
-	// A value of 0 will reset to the default, which is 1 frame on DXGI
-	SetMaxQueuedFramesLimit(0);
-}
-
-std::size_t Earendil::D3D12GAL::DXGISwapChain::GetMaxQueuedFramesLimit() const
-{
-	ASSERT_N_EQUAL(SwapChain, nullptr);
-
-	// IDXGISwapChain2::GetMaximumFrameLatency can only be called on a swapchain created with DXGI_SWAP_CHAIN_FLAG_FRAME_LATENCY_WAITABLE_OBJECT (will return DXGI_ERROR_INVALID_CALL)
-	if (CurrentCreationSettings.CreationFlags & static_cast<std::underlying_type_t<SwapChainCreationFlags>>(SwapChainCreationFlags::WAIT_FOR_PRESENT))
-	{
-#if DXGI_MAX_VERSION >= 3
-		// First, try to get it on the swapchain
-
-		::ComPtr<IDXGISwapChain2> swapchain_2{ nullptr };
-		if (SUCCEEDED(SwapChain->QueryInterface(IID_PPV_ARGS(swapchain_2.GetAddressOf()))))
-		{
-			::UINT max_frame_latency{ 0 };
-			if (FAILED(swapchain_2->GetMaximumFrameLatency(&max_frame_latency)))
-			{
-				LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "Could not get maximum frame latency using GetMaximumFrameLatency on IDXGISwapChain2 : '{}'.", Earendil::Windows::GetLastErrorCodeString());
-				return 0;
-			}
-			return max_frame_latency;
-		}
-		else
-		{
-			LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "Could not get IDXGISwapChain2 from IDXGISwapChain : '{}'.", Earendil::Windows::GetLastErrorCodeString());
-			return 0;
-		}
-#endif
-	}
-
-	return 0;
-
-	// Legacy, through an IDXGIDevice.
-	// We can't use it as we create everything through a IDXGIFactory
-
-	/*const D3D12GALService* const instance{D3D12GALService::GetInstance()};
-	ASSERT_N_EQUAL(instance, nullptr);
-	if (::ComPtr<ID3D12Device> d3d12_device{ instance->GetD3D12LogicalDevice() })
-	{
-		::ComPtr<IDXGIDevice> dxgi_device{ nullptr };
-		if (FAILED(d3d12_device->QueryInterface(IID_PPV_ARGS(dxgi_device.GetAddressOf()))))
-		{
-			LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "Could not get IDXGIDevice from ID3D12Device : '{}'.", Earendil::Windows::GetLastErrorCodeString());
-			return 0;
-		}
-
-		::ComPtr<IDXGIDevice1> dxgi_device_1{ nullptr };
-		if (FAILED(dxgi_device->QueryInterface(IID_PPV_ARGS(dxgi_device_1.GetAddressOf()))))
-		{
-			LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "Could not get IDXGIDevice1 from IDXGIDevice : '{}'.", Earendil::Windows::GetLastErrorCodeString());
-			return 0;
-		}
-
-		::UINT max_frame_latency{ 0 };
-		if (FAILED(dxgi_device_1->GetMaximumFrameLatency(&max_frame_latency)))
-		{
-			LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "Could not get maximum frame latency using GetMaximumFrameLatency on IDXGIDevice1 : '{}'.", Earendil::Windows::GetLastErrorCodeString());
-			return 0;
-		}
-		return max_frame_latency;
-	}
-	else
-	{
-		LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "Could not get ID3D12Device from D3D12GALService instance.");
-		return 0;
-	}*/
-}
-
-void Earendil::D3D12GAL::DXGISwapChain::SetLowestLatencyMaxQueuedFramesLimit()
-{
-	// Allowing only 1 queued frame is the only option to get the lowest latency in DXGI
-	SetMaxQueuedFramesLimit(1);
-}
