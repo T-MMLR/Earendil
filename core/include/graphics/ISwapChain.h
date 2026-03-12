@@ -401,6 +401,7 @@ namespace Earendil::Graphics
 		 * Latency is often used to control how the CPU chooses between responding to user input and frames that are in the render queue.
 		 * It is often beneficial for applications that have no user input (for example, video playback) to queue more than 3 frames of data.
 		 * 
+		 * 
 		 * If MaxFrames is reached, further Present calls may block.
 		 * Use this to control latency.
 		 * Also called maximum pre-rendered frames.
@@ -408,7 +409,7 @@ namespace Earendil::Graphics
 		 * 
 		 * By default, this is 3 on Win 10+, 1 for Win 8 and below.
 		 * 
-		 * Set to 1 for lowest latency, if you enable tearing to support VRR : use SetLowestLatencyMaxQueuedFramesLimit (which will likely call SetMaxQueuedFramesLimit(1))
+		 * Set to 1 for lowest latency, if you enable tearing to support VRR : use SetLowestLatencyMaxQueuedFramesLimit (which will likely call SetMaxQueuedFramesLimit).
 		 * @param MaxFrames 
 		 */
 		virtual void SetMaxQueuedFramesLimit(std::size_t MaxFrames) = 0;
