@@ -395,6 +395,27 @@ namespace Earendil::Graphics
 		 */
 		virtual void ResizeSwapChain(const SwapChainBufferSettings& NewSettings) = 0;
 
+
+		/**
+		 * Frame latency is the number of frames that are allowed to be stored in a driver presentation queue before submission for display (enqueued by a call to Present).
+		 * Latency is often used to control how the CPU chooses between responding to user input and frames that are in the render queue.
+		 * It is often beneficial for applications that have no user input (for example, video playback) to queue more than 3 frames of data.
+		 * 
+		 * If MaxFrames is reached, further Present calls may block.
+		 * Use this to control latency.
+		 * Also called maximum pre-rendered frames.
+		 * 
+		 * 
+		 * By default, this is 3 on Win 10+, 1 for Win 8 and below.
+		 * Set to 1 for lowest latency, if you enable tearing to support VRR.
+		 * @param MaxFrames 
+		 */
+		virtual void SetMaxQueuedFramesLimit(std::size_t MaxFrames) = 0;
+		virtual void ResetMaxQueuedFramesLimitToDefault() = 0;
+		virtual std::size_t GetMaxQueuedFramesLimit() const = 0;
+		virtual void SetLowestLatencyMaxQueuedFramesLimit() = 0;
+
+
 		// TODO : add a getter for the nth buffer
 		// TODO : add a setter and getter for background color
 		// TODO : add a getter SupportsTearing() or at least pass it from logical device

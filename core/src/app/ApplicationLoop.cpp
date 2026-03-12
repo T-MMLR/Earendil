@@ -180,6 +180,7 @@ void ApplicationLoop::OnBeforeRenderFrame()
 		if (SwapChain && (tick % 250) == 0)
 		{
 			SwapChain->SetFullScreenState(tick % 500 > 0 ? ScreenMode::FULLSCREEN : ScreenMode::WINDOWED, nullptr);
+			LOG_INFO(EARENDIL_LOGGER, "Swapchain was created. maxium number of queued frames allowed : {}.", SwapChain->GetMaxQueuedFramesLimit());
 		}
 		tick++;
 	}

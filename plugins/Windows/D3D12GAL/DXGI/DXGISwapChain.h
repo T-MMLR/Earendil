@@ -17,6 +17,7 @@ namespace Earendil::D3D12GAL
 	{
 	public:
 		explicit DXGISwapChain(Microsoft::WRL::ComPtr<IDXGISwapChain> SwapChain, const Earendil::Graphics::SwapChainCreationSettings& Settings);
+		~DXGISwapChain() override;
 
 		// Inherited via ISwapChain
 		void SetFullScreenState(Earendil::Graphics::ScreenMode FullScreenMode, std::shared_ptr<Earendil::Graphics::IGraphicsOutputDevice> TargetDevice) override;
@@ -64,6 +65,12 @@ namespace Earendil::D3D12GAL
 		Microsoft::WRL::ComPtr<IDXGISwapChain> SwapChain{ nullptr };
 		Earendil::Graphics::SwapChainCreationSettings CurrentCreationSettings;
 		std::size_t CurrentBackBufferIndex{ 0 };
+
+		// Inherited via ISwapChain
+		void SetMaxQueuedFramesLimit(std::size_t MaxFrames) override;
+		void ResetMaxQueuedFramesLimitToDefault() override;
+		std::size_t GetMaxQueuedFramesLimit() const override;
+		void SetLowestLatencyMaxQueuedFramesLimit() override;
 	};
 }
 
