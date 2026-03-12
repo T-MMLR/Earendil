@@ -38,7 +38,6 @@ namespace Earendil::Graphics
 		 */
 		EARENDIL_API virtual void SetToFront() override;
 
-		// TODO : don't resize in windowed mode if ResizeTarget can be used
 		EARENDIL_API virtual void SetScreenMode(ScreenMode NewScreenMode, bool ResizeWindow) override;
 		[[nodiscard]] EARENDIL_API virtual ScreenMode GetScreenMode() const override;
 		[[nodiscard]] EARENDIL_API virtual bool IsCurrentlyChangingScreenMode() const override;

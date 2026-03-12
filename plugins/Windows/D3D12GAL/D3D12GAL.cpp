@@ -1,6 +1,7 @@
 #include "D3D12GAL.h"
 
 #include "D3D12GALService.h" // D3D12GALService
+#include "DXGI/DXGIVersion.h" // DXGI_MAX_VERSION
 #include <service/ServiceRegistry.h> // ServiceRegistry
 #include <graphics/IGraphicsService.h> // IGraphicsService
 #include <common/Asserts.h> // ASSERT_EQUAL, ASSERT_N_EQUAL
@@ -10,7 +11,7 @@ EARENDIL_PLUGIN(D3D12GAL)
 
 void D3D12GAL::OnLoad()
 {
-	LOG_DEBUG(::D3D12GAL::D3D12GAL_LOGGER, "OnLoad called. Registering GAL service.");
+	LOG_INFO(::D3D12GAL::D3D12GAL_LOGGER, "OnLoad called. Registering GAL service. Compiled DXGI version : 1.{}.", DXGI_MAX_VERSION);
 	Earendil::Service::ServiceRegistry& Registry = Earendil::Service::ServiceRegistry::GetInstance();
 	ASSERT_EQUAL(ServiceInstance, nullptr);
 	ServiceInstance = new Earendil::D3D12GAL::D3D12GALService;
@@ -19,7 +20,7 @@ void D3D12GAL::OnLoad()
 
 void D3D12GAL::OnUnload()
 {
-	LOG_DEBUG(::D3D12GAL::D3D12GAL_LOGGER, "OnUnload called. Unregistering GAL service.");
+	LOG_INFO(::D3D12GAL::D3D12GAL_LOGGER, "OnUnload called. Unregistering GAL service.");
 	Earendil::Service::ServiceRegistry& Registry = Earendil::Service::ServiceRegistry::GetInstance();
 	
 	ASSERT_N_EQUAL(ServiceInstance, nullptr);

@@ -61,7 +61,7 @@
 #define DXGI_MAX_VERSION 1
 #include <dxgi.h> // IDXGIFactory, IDXGIFactory1
 
-// TODO : what if the preprocessor doesn't have __has_include ?
+#if defined(__cpp_lib_has_include) || defined(__has_include)
 
 #if __has_include(<dxgi1_2.h>)
 #undef DXGI_MAX_VERSION
@@ -93,5 +93,6 @@
 #include <dxgi1_6.h> // IDXGIFactory6, IDXGIFactory7
 #endif
 
+#endif // defined(__cpp_lib_has_include) || defined(__has_include)
 
 #endif // EARENDIL_PLUGINS_D3D12_GAL_DXGI_DXGI_VERSION_H
