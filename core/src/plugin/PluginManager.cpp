@@ -7,6 +7,7 @@
 #include <string> // std::string, std::string_literals
 #include <filesystem> // std::filesystem::directory_iterator
 #include <format> // std::format
+#include <algorithm> // std::find_if
 
 namespace Earendil
 {
@@ -157,7 +158,7 @@ namespace Earendil
 	const PluginDescriptor* PluginManager::GetPluginByName(const std::string& PluginName) const
 	{
 		const auto& it = Plugins.find(PluginName);
-		if (it == Plugins.end())
+		if (it == Plugins.cend())
 		{
 			return nullptr;
 		}
@@ -168,6 +169,20 @@ namespace Earendil
 	PluginDescriptor* PluginManager::GetPluginByName(const std::string& PluginName)
 	{
 		auto&& it = Plugins.find(PluginName);
+		if (it == Plugins.end())
+		{
+			return nullptr;
+		}
+
+		return &it->second;
+	}
+
+	PluginDescriptor* Plugin::PluginManager::GetPluginByInstance(const IPlugin& PluginInstance)
+	{
+		auto&& it = std::find_if(Plugins.begin(), Plugins.end(), [plugin_ptr = &PluginInstance](const std::pair<std::string, PluginDescriptor>& entry) {
+			return entry.second.PluginInstance == plugin_ptr;
+		});
+
 		if (it == Plugins.end())
 		{
 			return nullptr;
