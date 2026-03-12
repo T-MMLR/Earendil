@@ -125,7 +125,7 @@ namespace Earendil::D3D12GAL
 	{
 		DXGI_SWAP_CHAIN_FULLSCREEN_DESC fullscreen_desc;
 		ASSERT(Settings.RefreshRateRational.second > 0);
-		fullscreen_desc.RefreshRate = DXGI_RATIONAL(Settings.RefreshRateRational.first, Settings.RefreshRateRational.second);
+		fullscreen_desc.RefreshRate = DXGI_RATIONAL{ .Numerator = Settings.RefreshRateRational.first, .Denominator = Settings.RefreshRateRational.second };
 		fullscreen_desc.ScanlineOrdering = DXGI_MODE_SCANLINE_ORDER_UNSPECIFIED;
 		fullscreen_desc.Scaling = SwapChainScalingModeToDXGI_MODE_SCALING(Settings.Scaling);
 		// WINDOWED and FULLSCREEN modes use windowed for our implementation of D3D12 swap chains

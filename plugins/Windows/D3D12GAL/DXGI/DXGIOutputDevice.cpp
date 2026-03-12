@@ -298,6 +298,19 @@ Earendil::Result<DisplayMode, std::string> DXGIOutputDevice::GetMatchingSupporte
 	return Earendil::Valid<DisplayMode>(DXGI_MODE_DESCToDisplayMode(closest_mode));
 }
 
+Earendil::Result<DisplayMode, std::string> IGraphicsOutputDevice::GetMatchingSupportedModeBestRefreshRate(std::uint32_t Width, std::uint32_t Height, ResourceFormat Format)
+{
+	DisplayMode mode
+	{
+		.Width = Width,
+		.Height = Height,
+		.Scanline = ScanlineMode::UNKNOWN,
+		.RefreshRateRational = { 0, 0 },
+		.Format = Format
+	};
+	return GetMatchingSupportedMode(mode);
+}
+
 Earendil::Result<Earendil::Graphics::DisplayMode, std::string> DXGIOutputDevice::GetBestSupportedDisplayMode(ResourceFormat Format) const
 {
 	ASSERT_N_EQUAL(Output, nullptr);

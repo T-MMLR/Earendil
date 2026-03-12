@@ -5,7 +5,7 @@
 
 #include <common/EarendilExport.h> // EARENDIL_API
 #include <common/Result.h> // Result
-#include <graphics/DisplayMode.h> // MonitorRotation, MonitorHandle, DisplayMode
+#include <graphics/DisplayMode.h> // MonitorRotation, MonitorHandle, DisplayMode, RefreshRate
 #include <graphics/ResourceFormat.h> // ResourceFormat
 #include <graphics/ColorSpace.h> // ColorSpace, DisplayColorProperties
 #include <string> // std::string
@@ -55,13 +55,14 @@ namespace Earendil::Graphics
 		 * 
 		 * @return 
 		 */
-		[[nodiscard]] virtual std::vector<Earendil::Graphics::DisplayMode> GetSupportedDisplayModes(ResourceFormat Format) const = 0;
-		[[nodiscard]] virtual Earendil::Result<Earendil::Graphics::DisplayMode, std::string> GetMatchingSupportedMode(const Earendil::Graphics::DisplayMode& Mode) const = 0;
-		[[nodiscard]] virtual Earendil::Result<Earendil::Graphics::DisplayMode, std::string> GetBestSupportedDisplayMode(ResourceFormat Format) const = 0;
-		[[nodiscard]] virtual Earendil::Result<Earendil::Graphics::DisplayColorProperties, std::string> GetDisplayColorProperties() const = 0;
+		[[nodiscard]] virtual std::vector<DisplayMode> GetSupportedDisplayModes(ResourceFormat Format) const = 0;
+		[[nodiscard]] virtual Earendil::Result<DisplayMode, std::string> GetMatchingSupportedMode(const DisplayMode& Mode) const = 0;
+		[[nodiscard]] Earendil::Result<DisplayMode, std::string> GetMatchingSupportedModeBestRefreshRate(std::uint32_t Width, std::uint32_t Height, ResourceFormat Format);
+		[[nodiscard]] virtual Earendil::Result<DisplayMode, std::string> GetBestSupportedDisplayMode(ResourceFormat Format) const = 0;
+		[[nodiscard]] virtual Earendil::Result<DisplayColorProperties, std::string> GetDisplayColorProperties() const = 0;
 		[[nodiscard]] virtual bool IsHDRDisplaySupported() const = 0;
 
-		[[nodiscard]] std::vector<Earendil::Graphics::RefreshRate> GetAvailableRefreshRates(const Earendil::Graphics::DisplayMode& Mode) const ;
+		[[nodiscard]] std::vector<RefreshRate> GetAvailableRefreshRates(const DisplayMode& Mode) const;
 	};
 }
 
