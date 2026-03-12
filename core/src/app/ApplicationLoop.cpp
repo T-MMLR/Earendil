@@ -132,6 +132,20 @@ void ApplicationLoop::OnApplicationLoopInitialize()
 						{
 							LOG_INFO(EARENDIL_LOGGER, "\t\t BEST Dummy DisplayMode. Format supported.");
 						}
+
+						Earendil::Result<DisplayMode, std::string> matching_fullhd_mode{ output_device->GetMatchingSupportedModeBestRefreshRate(1920u, 1080u, ResourceFormat{.FormatLayout = ResourceFormatLayout::R8G8B8A8, .ValueType = ResourceFormatValueFlags::UNORM }) };
+						if (matching_fullhd_mode.IsError())
+						{
+							LOG_ERROR(EARENDIL_LOGGER, "Could not get full HD supported DisplayMode : '{}'.", matching_fullhd_mode.ErrorValue());
+						}
+						else if (matching_fullhd_mode.ValidValue().IsRefreshRateValid() && matching_fullhd_mode.ValidValue().IsResolutionValid())
+						{
+							LOG_INFO(EARENDIL_LOGGER, "\t\t Matching full HD DisplayMode : {}x{} (ratio : {}), refresh rate {}/{}, scanline mode : {}.", matching_fullhd_mode.ValidValue().Width, matching_fullhd_mode.ValidValue().Height, matching_fullhd_mode.ValidValue().GetAspectRatio(), matching_fullhd_mode.ValidValue().RefreshRateRational.first, matching_fullhd_mode.ValidValue().RefreshRateRational.second, fmt::underlying(matching_fullhd_mode.ValidValue().Scanline));
+						}
+						else
+						{
+							LOG_INFO(EARENDIL_LOGGER, "\t\t Matching full HD Dummy DisplayMode. Format supported.");
+						}
 					}
 				};
 				FOREACH_ResourceFormat(display_format_modes_support);

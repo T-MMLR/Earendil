@@ -341,6 +341,11 @@ void Earendil::D3D12GAL::D3D12GALService::ResetPreferredGraphicsDevice()
 	PreferredAdapter = std::monostate{};
 }
 
+Earendil::Graphics::ResourceFormatValueFlags Earendil::D3D12GAL::D3D12GALService::GetBestSupportedSwapchainFormatValue() const
+{
+	return Earendil::Graphics::ResourceFormatValueFlags::UNORM;
+}
+
 std::shared_ptr<Earendil::Graphics::ISwapChain> Earendil::D3D12GAL::D3D12GALService::CreateSwapChain(const Earendil::Graphics::SwapChainCreationSettings& Settings)
 {
 	using Earendil::Graphics::SwapChainCreationFlags;

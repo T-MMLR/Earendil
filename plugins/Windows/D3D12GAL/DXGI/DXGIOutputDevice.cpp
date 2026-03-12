@@ -261,8 +261,11 @@ Earendil::Result<DisplayMode, std::string> DXGIOutputDevice::GetMatchingSupporte
 {
 	ASSERT_N_EQUAL(Output, nullptr);
 
+	D3D12GALService *const instance{ D3D12GALService::GetInstance() };
+	ASSERT_N_EQUAL(instance, nullptr);
+
 	// D3D requires UNORM formats
-	if (Mode.Format.ValueType != ResourceFormatValueFlags::UNORM)
+	if (Mode.Format.ValueType != instance->GetBestSupportedSwapchainFormatValue())
 	{
 		return Earendil::Error<std::string>("D3D12 only supports UNORM resource format value for display.");
 	}

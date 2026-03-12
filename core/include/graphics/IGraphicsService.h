@@ -6,7 +6,7 @@
 #include <common/EarendilExport.h> // EARENDIL_API
 #include <service/Service.h>
 #include <graphics/IGraphicsDevice.h> // IGraphicsDevice, Earendil::Graphics::DeviceLUID, Earendil::Graphics::INVALID_LUID
-#include <graphics/ResourceFormat.h> // ResourceFormatInfo, ResourceFormat
+#include <graphics/ResourceFormat.h> // ResourceFormatInfo, ResourceFormat, ResourceFormatValueFlags
 #include <graphics/ISwapChain.h> // SwapChainCreationSettings, ISwapChain
 #include <graphics/IPlatformWindow.h> // WindowHandle
 #include <common/Utils.h> // STRINGIFY
@@ -95,6 +95,7 @@ namespace Earendil::Graphics
 		virtual void SetPreferredGraphicsDevice(const Earendil::Graphics::GraphicsDeviceFilter& GraphicsDevice) = 0;
 		virtual void ResetPreferredGraphicsDevice() = 0;
 		[[nodiscard]] EARENDIL_API virtual std::size_t GetMaximumSupportedSwapchainBackBuffers() const;
+		[[nodiscard]] virtual ResourceFormatValueFlags GetBestSupportedSwapchainFormatValue() const = 0;
 		[[nodiscard]] virtual std::shared_ptr<ISwapChain> CreateSwapChain(const SwapChainCreationSettings& Settings) = 0;
 		[[nodiscard]] virtual bool IsDebugEnabled() const = 0;
 		[[nodiscard]] virtual bool SupportsRuntimeDeviceRemoval() const = 0;

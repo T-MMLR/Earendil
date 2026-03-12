@@ -41,6 +41,7 @@ namespace Earendil::D3D12GAL
 		void SetPreferredGraphicsDevice(std::shared_ptr<Earendil::Graphics::IGraphicsDevice> GraphicsDevice) override;
 		void SetPreferredGraphicsDevice(const Earendil::Graphics::GraphicsDeviceFilter& GraphicsDevice) override;
 		void ResetPreferredGraphicsDevice() override;
+		[[nodiscard]] Earendil::Graphics::ResourceFormatValueFlags GetBestSupportedSwapchainFormatValue() const override;
 		[[nodiscard]] std::shared_ptr<Earendil::Graphics::ISwapChain> CreateSwapChain(const Earendil::Graphics::SwapChainCreationSettings& Settings) override;
 		[[nodiscard]] bool IsDebugEnabled() const override;
 		// TODO : test with DXGIAdapterRemovalSupportTest (https://github.com/microsoft/DirectX-Graphics-Samples/tree/master/Tools/DXGIAdapterRemovalSupportTest)

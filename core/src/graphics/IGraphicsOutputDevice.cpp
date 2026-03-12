@@ -1,4 +1,6 @@
 #include <graphics/IGraphicsOutputDevice.h>
+#include <graphics/IGraphicsService.h> // IGraphicsService
+#include <service/ServiceRegistry.h> // ServiceRegistry
 
 using namespace Earendil::Graphics;
 
@@ -11,6 +13,30 @@ Earendil::Result<DisplayMode, std::string> IGraphicsOutputDevice::GetMatchingSup
 		.Scanline = ScanlineMode::UNKNOWN,
 		.RefreshRateRational = { 0, 0 },
 		.Format = Format
+	};
+	return GetMatchingSupportedMode(mode);
+}
+
+Earendil::Result<DisplayMode, std::string> Earendil::Graphics::IGraphicsOutputDevice::GetMatchingSupportedModeBestRefreshRate(std::uint32_t Width, std::uint32_t Height, ResourceFormatLayout FormatLayout)
+{
+	IGraphicsService *const GAL{ Earendil::Service::ServiceRegistry::GetInstance().GetPreferredImplementation<IGraphicsService>() };
+	ResourceFormatValueFlags value_type{ ResourceFormatValueFlags::UNORM };
+	if (!GAL)
+	{
+		// TODO : log error
+	}
+	else
+	{
+		value_type = GAL->GetBestSupportedSwapchainFormatValue();
+	}
+
+	DisplayMode mode
+	{
+		.Width = Width,
+		.Height = Height,
+		.Scanline = ScanlineMode::UNKNOWN,
+		.RefreshRateRational = { 0, 0 },
+		.Format = {.FormatLayout = FormatLayout, .ValueType = value_type },
 	};
 	return GetMatchingSupportedMode(mode);
 }
