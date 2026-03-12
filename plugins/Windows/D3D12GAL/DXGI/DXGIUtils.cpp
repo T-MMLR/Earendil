@@ -209,6 +209,25 @@ namespace Earendil::D3D12GAL
 		return display_mode;
 	}
 
+	DXGI_MODE_DESC DisplayModeToDXGI_MODE_DESC(const Earendil::Graphics::DisplayMode& Mode)
+	{
+		D3D12GALService* instance{ D3D12GALService::GetInstance() };
+		ASSERT_N_EQUAL(instance, nullptr);
+
+		Earendil::Graphics::ResourceFormatInfo format_info{ instance->GetFormatInfo(Mode.Format.FormatLayout) };
+
+		DXGI_MODE_DESC desc
+		{
+			// Allow 0 width and height
+			.Width = static_cast<::UINT>(Mode.Width),
+			.Height = static_cast<::UINT>(Mode.Height),
+			// Allow 0 in refresh rate numerator or denominator
+			.RefreshRate = {.Numerator = Mode.RefreshRateRational.first, .Denominator = Mode.RefreshRateRational.second},
+			.Format = format_info.IsSupported() ? static_cast<DXGI_FORMAT>(format_info.GetAPIEnumValue(Mode.Format.ValueType).value_or(DXGI_FORMAT::DXGI_FORMAT_UNKNOWN)) : DXGI_FORMAT::DXGI_FORMAT_UNKNOWN,
+		};
+		return desc;
+	}
+
 	constexpr DXGI_SWAP_EFFECT SwapChainPresentTypeToDXGI_SWAP_EFFECT(SwapChainPresentType PresentType)
 	{
 		switch (PresentType)
@@ -348,6 +367,25 @@ namespace Earendil::D3D12GAL
 			// TODO : scaling
 		};
 		return display_mode;
+	}
+
+	DXGI_MODE_DESC1 DisplayModeToDXGI_MODE_DESC1(const Earendil::Graphics::DisplayMode& Mode)
+	{
+		D3D12GALService* instance{ D3D12GALService::GetInstance() };
+		ASSERT_N_EQUAL(instance, nullptr);
+
+		Earendil::Graphics::ResourceFormatInfo format_info{ instance->GetFormatInfo(Mode.Format.FormatLayout) };
+
+		DXGI_MODE_DESC1 desc_1
+		{
+			// Allow 0 width and height
+			.Width = static_cast<::UINT>(Mode.Width),
+			.Height = static_cast<::UINT>(Mode.Height),
+			// Allow 0 in refresh rate numerator or denominator
+			.RefreshRate = {.Numerator = Mode.RefreshRateRational.first, .Denominator = Mode.RefreshRateRational.second},
+			.Format = format_info.IsSupported() ? static_cast<DXGI_FORMAT>(format_info.GetAPIEnumValue(Mode.Format.ValueType).value_or(DXGI_FORMAT::DXGI_FORMAT_UNKNOWN)) : DXGI_FORMAT::DXGI_FORMAT_UNKNOWN,
+		};
+		return desc_1;
 	}
 
 #endif

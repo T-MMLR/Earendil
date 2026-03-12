@@ -28,8 +28,10 @@ namespace Earendil::D3D12GAL
 	[[nodiscard]] constexpr DXGI_SCALING SwapChainScalingModeToDXGI_SCALING(Earendil::Graphics::SwapChainScalingMode Mode);
 	[[nodiscard]] constexpr DXGI_ALPHA_MODE SwapChainAlphaModeToDXGI_ALPHA_MODE(Earendil::Graphics::SwapChainAlphaMode Mode);
 	[[nodiscard]] Earendil::Graphics::DisplayMode DXGI_MODE_DESC1ToDisplayMode(DXGI_MODE_DESC1 Desc);
+	[[nodiscard]] DXGI_MODE_DESC1 DisplayModeToDXGI_MODE_DESC1(const Earendil::Graphics::DisplayMode& Mode);
 #endif
 	[[nodiscard]] Earendil::Graphics::DisplayMode DXGI_MODE_DESCToDisplayMode(DXGI_MODE_DESC Desc);
+	[[nodiscard]] DXGI_MODE_DESC DisplayModeToDXGI_MODE_DESC(const Earendil::Graphics::DisplayMode& Mode);
 	[[nodiscard]] constexpr DXGI_SWAP_EFFECT SwapChainPresentTypeToDXGI_SWAP_EFFECT(Earendil::Graphics::SwapChainPresentType PresentType);
 	[[nodiscard]] constexpr ::UINT SwapChainCreationFlagsToDXGI_SWAP_CHAIN_FLAG(std::underlying_type_t<Earendil::Graphics::SwapChainCreationFlags> Flags);
 	[[nodiscard]] constexpr DXGI_MODE_ROTATION MonitorRotationToDXGI_MODE_ROTATION(Earendil::Graphics::MonitorRotation Rotation)

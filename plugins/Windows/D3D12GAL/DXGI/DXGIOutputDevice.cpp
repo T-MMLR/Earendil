@@ -261,17 +261,41 @@ Earendil::Result<DisplayMode, std::string> DXGIOutputDevice::GetMatchingSupporte
 {
 	ASSERT_N_EQUAL(Output, nullptr);
 
+	// D3D requires UNORM formats
+	if (Mode.Format.ValueType != ResourceFormatValueFlags::UNORM)
+	{
+		return Earendil::Error<std::string>("D3D12 only supports UNORM resource format value for display.");
+	}
 
 #if DXGI_MAX_VERSION >= 2
+	const DXGI_MODE_DESC1 desc_1{ DisplayModeToDXGI_MODE_DESC1(Mode) };
 
+	::ComPtr<IDXGIOutput1> dxgi_output_1{ nullptr };
+	if (FAILED(Output->QueryInterface(IID_PPV_ARGS(dxgi_output_1.GetAddressOf()))))
+	{
+		return Earendil::Error<std::string>(std::format("Could not get IDXGIOutput1's desc on output {} : '{}'.", GetName(), Earendil::Windows::GetLastErrorCodeString()));
+	}
+
+	DXGI_MODE_DESC1 closest_mode_1{};
+	if (FAILED(dxgi_output_1->FindClosestMatchingMode1(&desc_1, &closest_mode_1, nullptr)))
+	{
+		return Earendil::Error<std::string>(std::format("Could not get closest display mode using FindClosestMatchingMode1 on output {} : '{}'.", GetName(), Earendil::Windows::GetLastErrorCodeString()));
+	}
+	return Earendil::Valid<DisplayMode>(DXGI_MODE_DESC1ToDisplayMode(closest_mode_1));
 #endif
 
 	// https://learn.microsoft.com/en-us/windows/win32/api/dxgi1_2/nf-dxgi1_2-idxgioutput1-findclosestmatchingmode1
 	// If either Width or Height is 0, both must be 0 to indicate unspecified
 	// RefreshRateRational can be 0/0 to indicate unspecified
 	
-	// TODO : implement
-	return Earendil::Error<std::string>("Not implemented.");
+	const DXGI_MODE_DESC desc{ DisplayModeToDXGI_MODE_DESC(Mode) };
+
+	DXGI_MODE_DESC closest_mode{};
+	if (FAILED(Output->FindClosestMatchingMode(&desc, &closest_mode, nullptr)))
+	{
+		return Earendil::Error<std::string>(std::format("Could not get closest display mode using FindClosestMatchingMode on output {} : '{}'.", GetName(), Earendil::Windows::GetLastErrorCodeString()));
+	}
+	return Earendil::Valid<DisplayMode>(DXGI_MODE_DESCToDisplayMode(closest_mode));
 }
 
 Earendil::Result<Earendil::Graphics::DisplayMode, std::string> DXGIOutputDevice::GetBestSupportedDisplayMode(ResourceFormat Format) const
