@@ -38,6 +38,10 @@ namespace Earendil::D3D12GAL
 		 * @param NewSettings 
 		 */
 		void ResizeSwapChain(const Earendil::Graphics::SwapChainBufferSettings& NewSettings) override;
+		void SetBufferCount(std::size_t NewBufferCount) override;
+		[[nodiscard]] std::size_t GetBufferCount() const override;
+		void SetBufferFormat(Earendil::Graphics::ResourceFormat NewBufferFormat) override;
+		[[nodiscard]] Earendil::Graphics::ResourceFormat GetBufferFormat() const override;
 
 		void SetMaxQueuedFramesLimit(std::size_t MaxFrames) override;
 		void ResetMaxQueuedFramesLimitToDefault() override;
@@ -63,15 +67,19 @@ namespace Earendil::D3D12GAL
 		[[nodiscard]] bool IsOverlaySwapchain() const;
 
 #if DXGI_MAX_VERSION >= 2
-		Earendil::Result<DXGI_SWAP_CHAIN_DESC1, std::string> GetSwapChainDesc() const;
+		Earendil::Result<DXGI_SWAP_CHAIN_DESC1, std::string> GetSwapChainDesc_1() const;
 		Earendil::Result< DXGI_SWAP_CHAIN_FULLSCREEN_DESC, std::string> GetSwapChainFullScreenDesc() const;
 #endif
+		Earendil::Result<DXGI_SWAP_CHAIN_DESC, std::string> GetSwapChainDesc() const;
 
 	private:
 		Microsoft::WRL::ComPtr<IDXGISwapChain> SwapChain{ nullptr };
 		Earendil::Graphics::SwapChainCreationSettings CurrentCreationSettings;
 		std::size_t CurrentBackBufferIndex{ 0 };
+		std::size_t PresentCount{ 0 };
+#if DXGI_MAX_VERSION >= 3
 		::HANDLE WaitableHandle{ nullptr };
+#endif
 	};
 }
 

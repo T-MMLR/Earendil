@@ -179,7 +179,7 @@ namespace Earendil::Graphics
 		 * @brief Ignores the alpha value and treats the backbuffer as opaque (alpha = 1.0) during Present.
 		 *
 		 * D3D (see DXGI_SWAP_CHAIN_DESC1) : DXGI_ALPHA_MODE::DXGI_ALPHA_MODE_IGNORE
-		 * Vulkan : VkCompositeAlphaFlagBitsKHR::VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR
+		 * Vulkan : VSwapChainBufferSettingskCompositeAlphaFlagBitsKHR::VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR
 		 */
 		IGNORE_ALPHA
 	};
@@ -394,6 +394,10 @@ namespace Earendil::Graphics
 		 * @param NewSettings
 		 */
 		virtual void ResizeSwapChain(const SwapChainBufferSettings& NewSettings) = 0;
+		virtual void SetBufferCount(std::size_t NewBufferCount) = 0;
+		[[nodiscard]] virtual std::size_t GetBufferCount() const = 0;
+		virtual void SetBufferFormat(ResourceFormat NewBufferFormat) = 0;
+		[[nodiscard]] virtual ResourceFormat GetBufferFormat() const = 0;
 
 
 		/**

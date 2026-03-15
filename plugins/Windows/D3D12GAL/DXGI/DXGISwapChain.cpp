@@ -134,6 +134,8 @@ DXGISwapChain::~DXGISwapChain()
 		}
 	}
 
+#if DXGI_MAX_VERSION >= 3
+
 	if (WaitableHandle)
 	{
 		if (!::CloseHandle(WaitableHandle))
@@ -142,6 +144,8 @@ DXGISwapChain::~DXGISwapChain()
 			return;
 		}
 	}
+
+#endif
 }
 
 void DXGISwapChain::SetFullScreenState(ScreenMode NewFullScreenMode, std::shared_ptr<IGraphicsOutputDevice> TargetDevice)
@@ -333,6 +337,8 @@ void DXGISwapChain::Present()
 	if (SUCCEEDED(SwapChain->QueryInterface(IID_PPV_ARGS(swapchain_1.GetAddressOf()))))
 	{
 		// TODO : set DXGI_PRESENT_RESTRICT_TO_OUTPUT if restricted output provided
+		// TODO : set DXGI_PRESENT_ALLOW_TEARING if needed (DXGI_SWAP_CHAIN_FLAG_ALLOW_TEARING flag set on swapchain)
+		// DXGI_PRESENT_ALLOW_TEARING  can only be used with sync interval 0
 		const UINT present_flags{ 0 };
 		DXGI_PRESENT_PARAMETERS dirty_rects
 		{
@@ -341,13 +347,19 @@ void DXGISwapChain::Present()
 			.pScrollRect = nullptr,
 			.pScrollOffset = nullptr,
 		};
+		// TODO : log error
+		// TODO : use sync interval 0 if tearing is allowed
 		swapchain_1->Present1(1, present_flags, &dirty_rects);
 	}
 #endif
 
+	// TODO : fallback to Present
+
 	// TODO : https://learn.microsoft.com/en-us/windows/win32/direct3ddxgi/variable-refresh-rate-displays
 
 	CurrentBackBufferIndex = -1;
+	// TODO : only increment if present succeeded
+	PresentCount++;
 }
 
 std::size_t DXGISwapChain::GetPresentCount() const
@@ -510,9 +522,9 @@ void DXGISwapChain::ResizeSwapChain(const SwapChainBufferSettings& NewSettings)
 	// See this doc : https://learn.microsoft.com/en-us/windows/win32/api/DXGI/nf-dxgi-idxgiswapchain-resizebuffers
 
 	
-
-	const bool change_buffer_count = NewSettings.BufferCount > 0 && NewSettings.BufferCount != CurrentCreationSettings.BufferSettings.BufferCount;
-
+	const std::size_t current_buffer_count{ GetBufferCount() };
+	const bool change_buffer_count{ NewSettings.BufferCount > 0 && NewSettings.BufferCount != current_buffer_count };
+	const bool change_format{ NewSettings.Format.IsValid() && NewSettings.Format != GetBufferFormat() };
 	// A default value of 0 preserves the buffer count
 	std::size_t new_buffer_count{ 0 };
 
@@ -536,8 +548,11 @@ void DXGISwapChain::ResizeSwapChain(const SwapChainBufferSettings& NewSettings)
 			new_buffer_count = NewSettings.BufferCount;
 		}
 
-		LOG_INFO(DXGIConstants::DXGI_LOGGER, "Changing swapchain buffer count from {} to {}.", CurrentCreationSettings.BufferSettings.BufferCount, NewSettings.BufferCount);
+		LOG_INFO(DXGIConstants::DXGI_LOGGER, "Changing swapchain buffer count from {} to {}.", current_buffer_count, NewSettings.BufferCount);
 	}
+
+	// TODO : free all references to backbuffers before resizing swapchain
+	// In D3D11, you could call ID3D11DeviceContext::ClearState, but this approach doesn't exist for D3D12
 
 	// Normally, preserve existing buffers count, formats and swapchain flags
 	// If you created it using CreateSwapchainForComposition, this is forbidden
@@ -546,19 +561,126 @@ void DXGISwapChain::ResizeSwapChain(const SwapChainBufferSettings& NewSettings)
 		ASSERT(NewSettings.Width > 0);
 		ASSERT(NewSettings.Height > 0);
 		// Specify explicit width and height
-		SwapChain->ResizeBuffers(new_buffer_count, static_cast<::UINT>(NewSettings.Width), static_cast<::UINT>(NewSettings.Height), DXGI_FORMAT_UNKNOWN, 0);
+		// TODO : set correct flags, especially DXGI_SWAP_CHAIN_FLAG_ALLOW_TEARING
+		// TODO : set new format if change_format
+		if (FAILED(SwapChain->ResizeBuffers(new_buffer_count, static_cast<::UINT>(NewSettings.Width), static_cast<::UINT>(NewSettings.Height), DXGI_FORMAT_UNKNOWN, 0)))
+		{
+			LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "ResizeBuffers failed.");
+			return;
+		}
 	}
 	else
 	{
 		// Make width and height match HWND's client area
-		SwapChain->ResizeBuffers(new_buffer_count, 0, 0, DXGI_FORMAT_UNKNOWN, 0);
+		// TODO : set correct flags, especially DXGI_SWAP_CHAIN_FLAG_ALLOW_TEARING
+		// TODO : set new format if change_format
+		::HRESULT hr{ SwapChain->ResizeBuffers(new_buffer_count, 0, 0, DXGI_FORMAT_UNKNOWN, 0) };
+		if (FAILED(hr))
+		{
+			LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "ResizeBuffers failed (HRESULT : {}).", hr);
+			return;
+		}
 	}
+
+	if (change_buffer_count)
+	{
+		CurrentCreationSettings.BufferSettings.BufferCount = new_buffer_count;
+	}
+
+	if (change_format)
+	{
+		CurrentCreationSettings.BufferSettings.Format = NewSettings.Format;
+	}
+
+	if (NewSettings.Width > 0 && NewSettings.Height > 0)
+	{
+		CurrentCreationSettings.BufferSettings.Width = NewSettings.Width;
+		CurrentCreationSettings.BufferSettings.Height = NewSettings.Height;
+	}
+	else
+	{
+		Earendil::Result<DXGI_SWAP_CHAIN_DESC, std::string> desc{ GetSwapChainDesc() };
+		if (desc.IsError())
+		{
+			LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "{}", desc.ErrorValue());
+			return;
+		}
+		else
+		{
+			CurrentCreationSettings.BufferSettings.Width = desc.ValidValue().BufferDesc.Width;
+			CurrentCreationSettings.BufferSettings.Height = desc.ValidValue().BufferDesc.Height;
+		}
+	}
+
+	LOG_INFO(DXGIConstants::DXGI_LOGGER, "Resized swapchain buffers to size : {}x{} ({} buffers).", CurrentCreationSettings.BufferSettings.Width, CurrentCreationSettings.BufferSettings.Height, CurrentCreationSettings.BufferSettings.BufferCount);
 
 	/*
 	
 	The only difference between IDXGISwapChain::ResizeBuffers in Windows 8 versus Windows 7 is with flip presentation model swap chains that you create with the DXGI_SWAP_EFFECT_FLIP_SEQUENTIAL or DXGI_SWAP_EFFECT_FLIP_DISCARD value set. In Windows 8, you must call ResizeBuffers to realize a transition between full-screen mode and windowed mode; otherwise, your next call to the IDXGISwapChain::Present method fails.
 	
 	*/
+}
+
+void DXGISwapChain::SetBufferCount(std::size_t NewBufferCount)
+{
+	SwapChainBufferSettings buffer_settings_copy{ CurrentCreationSettings.BufferSettings };
+	buffer_settings_copy.BufferCount = NewBufferCount;
+	ResizeSwapChain(buffer_settings_copy);
+}
+
+std::size_t DXGISwapChain::GetBufferCount() const
+{
+	ASSERT_N_EQUAL(SwapChain, nullptr);
+
+#if defined(EARENDIL_DEBUG)
+
+	::UINT current_dxgi_buffer_count{ 0 };
+
+#if DXGI_MAX_VERSION >= 2
+	Earendil::Result<DXGI_SWAP_CHAIN_DESC1, std::string> desc_1{ GetSwapChainDesc_1() };
+	if (desc_1.IsError())
+	{
+		LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "{}", desc_1.ErrorValue());
+		// Continue
+	}
+	else
+	{
+		current_dxgi_buffer_count = desc_1.ValidValue().BufferCount;
+	}
+#endif
+
+	if (current_dxgi_buffer_count == 0)
+	{
+		Earendil::Result<DXGI_SWAP_CHAIN_DESC, std::string> desc{ GetSwapChainDesc() };
+		if (desc.IsError())
+		{
+			LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "{}", desc.ErrorValue());
+			// Continue
+		}
+		else
+		{
+			current_dxgi_buffer_count = desc.ValidValue().BufferCount;
+		}
+	}
+
+	ASSERT_EQUAL(CurrentCreationSettings.BufferSettings.BufferCount, current_dxgi_buffer_count);
+
+#endif
+	return CurrentCreationSettings.BufferSettings.BufferCount;
+}
+
+void DXGISwapChain::SetBufferFormat(ResourceFormat NewBufferFormat)
+{
+	SwapChainBufferSettings buffer_settings_copy{ CurrentCreationSettings.BufferSettings };
+	buffer_settings_copy.Format = NewBufferFormat;
+	ResizeSwapChain(buffer_settings_copy);
+}
+
+ResourceFormat DXGISwapChain::GetBufferFormat() const
+{
+	ASSERT_N_EQUAL(SwapChain, nullptr);
+
+	return CurrentCreationSettings.BufferSettings.Format;
 }
 
 void DXGISwapChain::SetMaxQueuedFramesLimit(std::size_t MaxFrames)
@@ -903,15 +1025,15 @@ void Earendil::D3D12GAL::DXGISwapChain::SetScreenStateFullscreenExclusive()
 		return;
 	}
 
-	DXGI_SWAP_CHAIN_DESC desc{};
-	if (FAILED(SwapChain->GetDesc(&desc)))
+	Earendil::Result<DXGI_SWAP_CHAIN_DESC, std::string> desc{ GetSwapChainDesc() };
+	if (desc.IsError())
 	{
-		LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "Could not get swapchain desc to check flags : '{}'.", Earendil::Windows::GetLastErrorCodeString());
+		LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "{}", desc.ErrorValue());
 		return;
 	}
 	else
 	{
-		ASSERT_N_EQUAL(desc.Flags & DXGI_SWAP_CHAIN_FLAG_ALLOW_MODE_SWITCH, 0);
+		ASSERT_N_EQUAL(desc.ValidValue().Flags & DXGI_SWAP_CHAIN_FLAG_ALLOW_MODE_SWITCH, 0);
 	}
 
 	// See : https://learn.microsoft.com/en-us/windows/win32/api/dxgi1_2/nf-dxgi1_2-idxgiswapchain1-setrotation
@@ -1147,7 +1269,7 @@ bool Earendil::D3D12GAL::DXGISwapChain::IsOverlaySwapchain() const
 
 #if DXGI_MAX_VERSION >= 2
 
-Earendil::Result<DXGI_SWAP_CHAIN_DESC1, std::string> Earendil::D3D12GAL::DXGISwapChain::GetSwapChainDesc() const
+Earendil::Result<DXGI_SWAP_CHAIN_DESC1, std::string> Earendil::D3D12GAL::DXGISwapChain::GetSwapChainDesc_1() const
 {
 	ASSERT_N_EQUAL(SwapChain, nullptr);
 
@@ -1188,3 +1310,15 @@ Earendil::Result<DXGI_SWAP_CHAIN_FULLSCREEN_DESC, std::string> Earendil::D3D12GA
 }
 
 #endif
+
+Earendil::Result<DXGI_SWAP_CHAIN_DESC, std::string> DXGISwapChain::GetSwapChainDesc() const
+{
+	ASSERT_N_EQUAL(SwapChain, nullptr);
+
+	DXGI_SWAP_CHAIN_DESC desc{};
+	if (FAILED(SwapChain->GetDesc(&desc)))
+	{
+		return Earendil::Error(std::format("Could not get DXGI_SWAP_CHAIN_DESC from IDXGISwapChain : '{}'.", Earendil::Windows::GetLastErrorCodeString()));
+	}
+	return Earendil::Valid(desc);
+}
