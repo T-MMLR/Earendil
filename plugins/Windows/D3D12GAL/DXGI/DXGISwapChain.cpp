@@ -785,6 +785,7 @@ void DXGISwapChain::SetScreenStateWindowed(std::size_t Width, std::size_t Height
 	if (std::shared_ptr<IPlatformWindow> window{ Earendil::Windows::GetWindow(CurrentCreationSettings.Window) })
 	{
 		// Don't resize, let ResizeTarget do it
+		// TODO : do it for composition swapchains
 		window->SetScreenMode(ScreenMode::WINDOWED, false);
 	}
 	else
@@ -843,14 +844,35 @@ void DXGISwapChain::SetScreenStateWindowed(std::size_t Width, std::size_t Height
 
 	if (Width != CurrentCreationSettings.BufferSettings.Width || Height != CurrentCreationSettings.BufferSettings.Height)
 	{
-		DXGI_MODE_DESC mode_desc
+		if (CurrentCreationSettings.CreationFlags & static_cast<std::underlying_type_t<SwapChainCreationFlags>>(SwapChainCreationFlags::OVERLAY))
 		{
-			.Width = static_cast<UINT>(Width),
-			.Height = static_cast<UINT>(Height)
-		};
-		// Will resize window, without having to call SetWindowPos
-		SwapChain->ResizeTarget(&mode_desc);
-		// TODO : ResizeSwapChain()
+			if (std::shared_ptr<IPlatformWindow> window{ Earendil::Windows::GetWindow(CurrentCreationSettings.Window) })
+			{
+				window->SetScreenMode(ScreenMode::WINDOWED, true);
+			}
+			else
+			{
+				LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "Could not find any window with overlay swapchain handle : '{}'.", CurrentCreationSettings.Window);
+				return;
+			}
+		}
+		else
+		{
+			DXGI_MODE_DESC mode_desc
+			{
+				.Width = static_cast<UINT>(Width),
+				.Height = static_cast<UINT>(Height),
+				.RefreshRate = {.Numerator = 0, .Denominator = 0}, // Use best available refresh rate ?
+				.Format = DXGI_FORMAT_UNKNOWN, // Use the current format
+			};
+
+			// Will resize window and changes the display mode, without having to call SetWindowPos
+			// For a composition swapchain or a UWP app (not supported), this will fail, resize the window
+			SwapChain->ResizeTarget(&mode_desc);
+		}
+
+		// If the app has correctly implemented window resize through the WM_MESSAGE, as the window was resized, the buffers should be resized
+		// Otherwise, call ResizeBuffers manually here
 	}
 
 	ASSERT_EQUAL(GetFullScreenState(), ScreenMode::WINDOWED);
@@ -1057,13 +1079,48 @@ void Earendil::D3D12GAL::DXGISwapChain::SetScreenStateFullscreenWindowed()
 
 	if (monitor_width != CurrentCreationSettings.BufferSettings.Width || monitor_height != CurrentCreationSettings.BufferSettings.Height)
 	{
-		DXGI_MODE_DESC mode_desc
+		
+
+		if (CurrentCreationSettings.CreationFlags & static_cast<std::underlying_type_t<SwapChainCreationFlags>>(SwapChainCreationFlags::OVERLAY))
 		{
-			.Width = static_cast<UINT>(monitor_width),
-			.Height = static_cast<UINT>(monitor_height)
+			if (std::shared_ptr<IPlatformWindow> window{ Earendil::Windows::GetWindow(CurrentCreationSettings.Window) })
+			{
+				window->SetScreenMode(ScreenMode::WINDOWED, true);
+			}
+			else
+			{
+				LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "Could not find any window with overlay swapchain handle : '{}'.", CurrentCreationSettings.Window);
+				return;
+			}
+		}
+		else
+		{
+			DXGI_MODE_DESC mode_desc
+			{
+				.Width = static_cast<::UINT>(monitor_width),
+				.Height = static_cast<::UINT>(monitor_height),
+				.RefreshRate = {.Numerator = 0, .Denominator = 0}, // Use best available refresh rate ?
+				.Format = DXGI_FORMAT_UNKNOWN, // Use the current format
+			};
+
+			// This will resize the window
+			// For a composition swapchain or a UWP app (not supported), this will fail, resize the window
+			SwapChain->ResizeTarget(&mode_desc);
+		}
+
+		// If the app has correctly implemented window resize through the WM_MESSAGE, as the window was resized, the buffers should be resized
+		// Otherwise, call ResizeBuffers manually here
+
+		SwapChainBufferSettings new_buffer_settings
+		{
+			.Width = static_cast<std::size_t>(monitor_width),
+			.Height = static_cast<std::size_t>(monitor_height),
+			.BufferCount = CurrentCreationSettings.BufferSettings.BufferCount,
+			.Format = CurrentCreationSettings.BufferSettings.Format
 		};
-		SwapChain->ResizeTarget(&mode_desc);
-		// TODO : ResizeSwapChain()
+
+		// Resize buffers
+		ResizeSwapChain(new_buffer_settings);
 	}
 
 	ASSERT_EQUAL(GetFullScreenState(), ScreenMode::FULLSCREEN);
