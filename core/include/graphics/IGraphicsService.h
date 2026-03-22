@@ -34,9 +34,7 @@ namespace Earendil::Graphics
 		std::optional<std::string> Description;
 		// 4th : Known VendorId
 		std::optional<GraphicsDeviceVendor> Vendor;
-		// 5th : performance/energy saving
-		// TODO : NOT IMPLEMENTED
-		// 6th : HW/SW or keep to default (UNKNOWN) if you want to ignore
+		// 5th : HW/SW or keep to default (UNKNOWN) if you want to ignore
 		GraphicsDeviceType DeviceType{ GraphicsDeviceType::UNKNOWN };
 	};
 

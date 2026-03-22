@@ -1235,59 +1235,6 @@ namespace Earendil::Graphics
 		DEPTH_STENCIL = DEPTH | STENCIL,
 	};
 
-    ENUM_BITFLAG_OPERATORS(ResourceFormatValueFlags)
-
-    namespace ResourceFormatHelpers
-    {
-        [[nodiscard]] constexpr bool IsSingleValueTypeValid(ResourceFormatValueFlags Value)
-        {
-            // First handle, specific individual values
-            if (Value == ResourceFormatValueFlags::UNKNOWN || Value == ResourceFormatValueFlags::NUM_ValueTypeFlags)
-            {
-                return false;
-            }
-
-            const int numeric_flags_num{ std::popcount(std::make_unsigned_t<std::underlying_type_t<ResourceFormatValueFlags>>(std::to_underlying((Value & ResourceFormatValueFlags::NUMERIC_ALL)))) };
-            const bool depth_stencil_any{ (Value & ResourceFormatValueFlags::DEPTH_STENCIL) != ResourceFormatValueFlags::UNKNOWN };
-            const bool srgb_set{ (Value & ResourceFormatValueFlags::SRGB) != ResourceFormatValueFlags::UNKNOWN };
-
-            // If at least one numeric type value and depth/stencil, invalid
-            if (numeric_flags_num > 0 && depth_stencil_any)
-            {
-                return false;
-            }
-
-            // If depth/stencil and sRGB, invalid
-            if (depth_stencil_any && srgb_set)
-            {
-                return false;
-            }
-
-            // If more than one numeric type flag set
-            if (numeric_flags_num > 1)
-            {
-                return false;
-            }
-
-            return true;
-        }
-    }
-
-	struct ResourceFormat
-	{
-	public:
-		ResourceFormatLayout FormatLayout;
-		ResourceFormatValueFlags ValueType;
-
-	public:
-        auto operator<=>(const ResourceFormat&) const = default;
-
-		[[nodiscard]] constexpr bool IsValid() const
-		{
-			return FormatLayout != ResourceFormatLayout::NUM && ResourceFormatHelpers::IsSingleValueTypeValid(ValueType);
-		}
-	};
-
     /**
      * @brief
      *
@@ -1352,7 +1299,69 @@ namespace Earendil::Graphics
 		MAX
 	};
 
-    ENUM_BITFLAG_OPERATORS(ResourceFormatUsageFlags)
+}
+
+// Global namespace
+ENUM_BITFLAG_OPERATORS(Earendil::Graphics::ResourceFormatUsageFlags)
+ENUM_BITFLAG_OPERATORS(Earendil::Graphics::ResourceFormatValueFlags)
+
+static_assert(Earendil::BitFlag<Earendil::Graphics::ResourceFormatValueFlags>);
+static_assert(Earendil::BitFlag<Earendil::Graphics::ResourceFormatUsageFlags>);
+
+namespace Earendil::Graphics
+{
+    namespace ResourceFormatHelpers
+    {
+        [[nodiscard]] constexpr bool IsSingleValueTypeValid(ResourceFormatValueFlags Value)
+        {
+            // First handle, specific individual values
+            if (Value == ResourceFormatValueFlags::UNKNOWN || Value == ResourceFormatValueFlags::NUM_ValueTypeFlags)
+            {
+                return false;
+            }
+
+            static_assert(BitFlag<ResourceFormatValueFlags>);
+
+            const int numeric_flags_num{ std::popcount(std::make_unsigned_t<std::underlying_type_t<ResourceFormatValueFlags>>(std::to_underlying((Value & ResourceFormatValueFlags::NUMERIC_ALL)))) };
+            const bool depth_stencil_any{ (Value & ResourceFormatValueFlags::DEPTH_STENCIL) != ResourceFormatValueFlags::UNKNOWN };
+            const bool srgb_set{ (Value & ResourceFormatValueFlags::SRGB) != ResourceFormatValueFlags::UNKNOWN };
+
+            // If at least one numeric type value and depth/stencil, invalid
+            if (numeric_flags_num > 0 && depth_stencil_any)
+            {
+                return false;
+            }
+
+            // If depth/stencil and sRGB, invalid
+            if (depth_stencil_any && srgb_set)
+            {
+                return false;
+            }
+
+            // If more than one numeric type flag set
+            if (numeric_flags_num > 1)
+            {
+                return false;
+            }
+
+            return true;
+        }
+    }
+
+    struct ResourceFormat
+    {
+    public:
+        ResourceFormatLayout FormatLayout;
+        ResourceFormatValueFlags ValueType;
+
+    public:
+        auto operator<=>(const ResourceFormat&) const = default;
+
+        [[nodiscard]] constexpr bool IsValid() const
+        {
+            return FormatLayout != ResourceFormatLayout::NUM && ResourceFormatHelpers::IsSingleValueTypeValid(ValueType);
+        }
+    };
 
 
 	struct EARENDIL_API ResourceFormatInfo

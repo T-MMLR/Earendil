@@ -290,8 +290,6 @@ namespace Earendil::Graphics
 		ALLOW_TEARING_IF_SUPPORTED = 1 << 6,
 	};
 
-	ENUM_BITFLAG_OPERATORS(SwapChainCreationFlags)
-
 	/**
 	 * @brief 
 	 * 
@@ -428,5 +426,7 @@ namespace Earendil::Graphics
 		// TODO : add a getter SupportsTearing() or at least pass it from logical device
 	};
 }
+
+ENUM_BITFLAG_OPERATORS(Earendil::Graphics::SwapChainCreationFlags)
 
 #endif // EARENDIL_CORE_GRAPHICS_IGRAPHICS_SWAP_CHAIN_H

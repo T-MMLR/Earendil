@@ -74,7 +74,6 @@ namespace Earendil::D3D12GAL
 		std::optional<D3D_FEATURE_LEVEL> HighestSupportedD3D12FeatureLevel{};
 		Earendil::Graphics::GraphicsDeviceVendor KnownVendorId{ Earendil::Graphics::GraphicsDeviceVendor::UNKNOWN };
 		Earendil::Graphics::DeviceLUID LUID{ Earendil::Graphics::INVALID_LUID };
-		
 	};
 }
 

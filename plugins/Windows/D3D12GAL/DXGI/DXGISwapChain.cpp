@@ -577,8 +577,6 @@ void DXGISwapChain::ResizeSwapChain(const SwapChainBufferSettings& NewSettings)
 		// TODO : set correct flags, especially DXGI_SWAP_CHAIN_FLAG_ALLOW_TEARING
 		// TODO : set new format if change_format
 
-		auto a = GetSwapChainDesc_1();
-
 		// Some flags can not be changed during a call to ResizeBuffers. They must remain identical to the swapchain's creation flags
 		// Otherwise a E_INVALIDARG error will be returned
 		if (FAILED(SwapChain->ResizeBuffers(new_buffer_count, static_cast<::UINT>(NewSettings.Width), static_cast<::UINT>(NewSettings.Height), DXGI_FORMAT_UNKNOWN, swapchain_flags)))

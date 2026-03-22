@@ -244,9 +244,9 @@ std::shared_ptr<Earendil::Graphics::IGraphicsDevice> Earendil::D3D12GAL::D3D12GA
 
 	if (Filter.Description.has_value())
 	{
+		const std::string& searched_description{ Filter.Description.value() };
 		for (std::size_t i{ 0 }; i < GetGraphicsDevicesCount(); ++i)
 		{
-			const std::string& searched_description{ Filter.Description.value() };
 			std::shared_ptr<Earendil::Graphics::IGraphicsDevice> device{ GetGraphicsDeviceByIndex(i) };
 			ASSERT_N_EQUAL(device, nullptr);
 			if (device->GetDeviceDescription() == searched_description)
@@ -257,11 +257,11 @@ std::shared_ptr<Earendil::Graphics::IGraphicsDevice> Earendil::D3D12GAL::D3D12GA
 		return nullptr;
 	}
 
-	if (Filter.Vendor)
+	if (Filter.Vendor.has_value())
 	{
+		const Earendil::Graphics::GraphicsDeviceVendor searched_vendor{ Filter.Vendor.value() };
 		for (std::size_t i{ 0 }; i < GetGraphicsDevicesCount(); ++i)
 		{
-			const Earendil::Graphics::GraphicsDeviceVendor searched_vendor{ Filter.Vendor.value() };
 			std::shared_ptr<Earendil::Graphics::IGraphicsDevice> device{ GetGraphicsDeviceByIndex(i) };
 			ASSERT_N_EQUAL(device, nullptr);
 			if (device->GetKnownVendor() == searched_vendor)
@@ -974,7 +974,7 @@ void Earendil::D3D12GAL::D3D12GALService::EnumerateAdapters()
 	if (SUCCEEDED(Factory->QueryInterface(IID_PPV_ARGS(factory_6.GetAddressOf()))))
 	{
 		// Using the DXGI_GPU_PREFERENCE we can sort the results by preference. This doesn't 
-		// out results.
+		// filter out adapters however.
 		// Here, external and dedicated GPUs will appear first.
 		for (UINT adapter_index{ 0u }; factory_6->EnumAdapterByGpuPreference(adapter_index, DXGI_GPU_PREFERENCE::DXGI_GPU_PREFERENCE_HIGH_PERFORMANCE, IID_PPV_ARGS(adapter.GetAddressOf())) != DXGI_ERROR_NOT_FOUND; adapter_index++)
 		{
