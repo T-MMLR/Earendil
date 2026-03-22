@@ -551,6 +551,8 @@ void DXGISwapChain::ResizeSwapChain(const SwapChainBufferSettings& NewSettings)
 		LOG_INFO(DXGIConstants::DXGI_LOGGER, "Changing swapchain buffer count from {} to {}.", current_buffer_count, NewSettings.BufferCount);
 	}
 
+	const ::UINT swapchain_flags{ SwapChainCreationFlagsToDXGI_SWAP_CHAIN_FLAG(CurrentCreationSettings.CreationFlags) };
+
 	// TODO : free all references to backbuffers before resizing swapchain
 	// In D3D11, you could call ID3D11DeviceContext::ClearState, but this approach doesn't exist for D3D12
 
@@ -563,7 +565,7 @@ void DXGISwapChain::ResizeSwapChain(const SwapChainBufferSettings& NewSettings)
 		// Specify explicit width and height
 		// TODO : set correct flags, especially DXGI_SWAP_CHAIN_FLAG_ALLOW_TEARING
 		// TODO : set new format if change_format
-		if (FAILED(SwapChain->ResizeBuffers(new_buffer_count, static_cast<::UINT>(NewSettings.Width), static_cast<::UINT>(NewSettings.Height), DXGI_FORMAT_UNKNOWN, 0)))
+		if (FAILED(SwapChain->ResizeBuffers(new_buffer_count, static_cast<::UINT>(NewSettings.Width), static_cast<::UINT>(NewSettings.Height), DXGI_FORMAT_UNKNOWN, swapchain_flags)))
 		{
 			LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "ResizeBuffers failed.");
 			return;
@@ -579,10 +581,9 @@ void DXGISwapChain::ResizeSwapChain(const SwapChainBufferSettings& NewSettings)
 
 		// Some flags can not be changed during a call to ResizeBuffers. They must remain identical to the swapchain's creation flags
 		// Otherwise a E_INVALIDARG error will be returned
-		::HRESULT hr{ SwapChain->ResizeBuffers(new_buffer_count, NewSettings.Width, NewSettings.Height, DXGI_FORMAT_UNKNOWN, SwapChainCreationFlagsToDXGI_SWAP_CHAIN_FLAG(CurrentCreationSettings.CreationFlags)) };
-		if (FAILED(hr))
+		if (FAILED(SwapChain->ResizeBuffers(new_buffer_count, static_cast<::UINT>(NewSettings.Width), static_cast<::UINT>(NewSettings.Height), DXGI_FORMAT_UNKNOWN, swapchain_flags)))
 		{
-			LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "ResizeBuffers failed (HRESULT : {}).", hr);
+			LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "ResizeBuffers failed.");
 			return;
 		}
 	}
