@@ -45,12 +45,16 @@ constexpr bool operator!(T E) { return !static_cast<std::underlying_type_t<T>>(E
 template<Earendil::BitFlag T>
 constexpr T operator~(T E) { return static_cast<T>(~static_cast<std::underlying_type_t<T>>(E)); }
 
+// TODO : add helper functions to count number of flags, test if flag is enabled, cast to underlying type
+
+// Place in global namespace
 #define ENUM_BITFLAG_OPERATORS(enum_type) \
 	static_assert(std::is_enum_v<enum_type>); \
 	template<> \
 	struct Earendil::IsBitFlag<enum_type> : public std::true_type \
 	{ }; \
 	static_assert(Earendil::BitFlag<enum_type>);
+	// This is the old way of doing it, provide an operator overload. Works if macro is placed within namespace
 	// constexpr enum_type& operator|=(enum_type& L, enum_type R) { return L = static_cast<enum_type>(static_cast<std::underlying_type_t<enum_type>>(L) | static_cast<std::underlying_type_t<enum_type>>(R)); } \
 	// constexpr enum_type& operator&=(enum_type& L, enum_type R) { return L = static_cast<enum_type>(static_cast<std::underlying_type_t<enum_type>>(L) & static_cast<std::underlying_type_t<enum_type>>(R)); } \
 	// constexpr enum_type& operator^=(enum_type& L, enum_type R) { return L = static_cast<enum_type>(static_cast<std::underlying_type_t<enum_type>>(L) ^ static_cast<std::underlying_type_t<enum_type>>(R)); } \
