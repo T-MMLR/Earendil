@@ -78,7 +78,7 @@ namespace Earendil::D3D12GAL
 		std::size_t CurrentBackBufferIndex{ 0 };
 		std::size_t PresentCount{ 0 };
 #if DXGI_MAX_VERSION >= 3
-		::HANDLE WaitableHandle{ nullptr };
+		::HANDLE WaitableHandle{ INVALID_HANDLE_VALUE };
 #endif
 	};
 }

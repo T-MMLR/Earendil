@@ -94,7 +94,7 @@ DXGISwapChain::DXGISwapChain(ComPtr<IDXGISwapChain> SwapChain, const Earendil::G
 
 #if DXGI_MAX_VERSION >= 3
 
-	ASSERT_EQUAL(WaitableHandle, nullptr);
+	ASSERT_EQUAL(WaitableHandle, INVALID_HANDLE_VALUE);
 
 	if (CurrentCreationSettings.CreationFlags & static_cast<std::underlying_type_t<SwapChainCreationFlags>>(SwapChainCreationFlags::WAIT_FOR_PRESENT))
 	{
@@ -103,7 +103,7 @@ DXGISwapChain::DXGISwapChain(ComPtr<IDXGISwapChain> SwapChain, const Earendil::G
 		{
 			// Will only be nullptr if the swapchain was created without the flag DXGI_SWAP_CHAIN_FLAG_FRAME_LATENCY_WAITABLE_OBJECT, which has been checked above
 			WaitableHandle = swapchain_2->GetFrameLatencyWaitableObject();
-			ASSERT_N_EQUAL(WaitableHandle, nullptr);
+			ASSERT_N_EQUAL(WaitableHandle, INVALID_HANDLE_VALUE);
 		}
 	}
 
@@ -574,7 +574,7 @@ void DXGISwapChain::ResizeSwapChain(const SwapChainBufferSettings& NewSettings)
 		// Make width and height match HWND's client area
 		// TODO : set correct flags, especially DXGI_SWAP_CHAIN_FLAG_ALLOW_TEARING
 		// TODO : set new format if change_format
-		::HRESULT hr{ SwapChain->ResizeBuffers(new_buffer_count, 0, 0, DXGI_FORMAT_UNKNOWN, 0) };
+		::HRESULT hr{ SwapChain->ResizeBuffers(CurrentCreationSettings.BufferSettings.BufferCount, CurrentCreationSettings.BufferSettings.Width, CurrentCreationSettings.BufferSettings.Height, DXGI_FORMAT_R8G8B8A8_UNORM, DXGI_SWAP_CHAIN_FLAG_ALLOW_TEARING) };
 		if (FAILED(hr))
 		{
 			LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "ResizeBuffers failed (HRESULT : {}).", hr);
