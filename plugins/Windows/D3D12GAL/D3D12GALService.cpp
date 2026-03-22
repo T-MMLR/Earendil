@@ -42,7 +42,8 @@ const std::string_view Earendil::D3D12GAL::D3D12GALService::GetAPIName() const
 void Earendil::D3D12GAL::D3D12GALService::Setup(bool DebugEnabled)
 {
 	ASSERT_CALLED_ONCE();
-	this->DebugEnabled = DebugEnabled;
+	// TODO : check if this makes, sense, we could have DebugEnabled set to true even if EARENDIL_DEBUG is not defined
+	this->DebugEnabled = false;
 
 	LOG_INFO(::D3D12GAL::D3D12GAL_LOGGER, "Setting up D3D12 service. Debug enabled : {}.", this->DebugEnabled);
 
@@ -68,6 +69,7 @@ void Earendil::D3D12GAL::D3D12GALService::Setup(bool DebugEnabled)
 		{
 			EnableDRED();
 		}
+		this->DebugEnabled = true;
 	}
 #endif
 
@@ -346,6 +348,7 @@ Earendil::Graphics::ResourceFormatValueFlags Earendil::D3D12GAL::D3D12GALService
 	return Earendil::Graphics::ResourceFormatValueFlags::UNORM;
 }
 
+// TODO : move to DXGISwapChain constructor
 std::shared_ptr<Earendil::Graphics::ISwapChain> Earendil::D3D12GAL::D3D12GALService::CreateSwapChain(const Earendil::Graphics::SwapChainCreationSettings& Settings)
 {
 	using Earendil::Graphics::SwapChainCreationFlags;
@@ -590,6 +593,7 @@ std::shared_ptr<Earendil::Graphics::ISwapChain> Earendil::D3D12GAL::D3D12GALServ
 
 bool Earendil::D3D12GAL::D3D12GALService::IsDebugEnabled() const
 {
+	// TODO : check debug actually enabled
 	return DebugEnabled;
 }
 

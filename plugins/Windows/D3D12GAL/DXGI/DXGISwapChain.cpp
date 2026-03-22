@@ -574,7 +574,12 @@ void DXGISwapChain::ResizeSwapChain(const SwapChainBufferSettings& NewSettings)
 		// Make width and height match HWND's client area
 		// TODO : set correct flags, especially DXGI_SWAP_CHAIN_FLAG_ALLOW_TEARING
 		// TODO : set new format if change_format
-		::HRESULT hr{ SwapChain->ResizeBuffers(CurrentCreationSettings.BufferSettings.BufferCount, CurrentCreationSettings.BufferSettings.Width, CurrentCreationSettings.BufferSettings.Height, DXGI_FORMAT_R8G8B8A8_UNORM, DXGI_SWAP_CHAIN_FLAG_ALLOW_TEARING) };
+
+		auto a = GetSwapChainDesc_1();
+
+		// Some flags can not be changed during a call to ResizeBuffers. They must remain identical to the swapchain's creation flags
+		// Otherwise a E_INVALIDARG error will be returned
+		::HRESULT hr{ SwapChain->ResizeBuffers(new_buffer_count, NewSettings.Width, NewSettings.Height, DXGI_FORMAT_UNKNOWN, SwapChainCreationFlagsToDXGI_SWAP_CHAIN_FLAG(CurrentCreationSettings.CreationFlags)) };
 		if (FAILED(hr))
 		{
 			LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "ResizeBuffers failed (HRESULT : {}).", hr);

@@ -96,6 +96,7 @@ namespace Earendil::Graphics
 		virtual void ResetPreferredGraphicsDevice() = 0;
 		[[nodiscard]] EARENDIL_API virtual std::size_t GetMaximumSupportedSwapchainBackBuffers() const;
 		[[nodiscard]] virtual ResourceFormatValueFlags GetBestSupportedSwapchainFormatValue() const = 0;
+		// TODO : provide some wrapper methods, per implementation, to create swapchains with the most common setups (such as the ALLOW_TEARING_IF_SUPPORTED flag)
 		[[nodiscard]] virtual std::shared_ptr<ISwapChain> CreateSwapChain(const SwapChainCreationSettings& Settings) = 0;
 		[[nodiscard]] virtual bool IsDebugEnabled() const = 0;
 		[[nodiscard]] virtual bool SupportsRuntimeDeviceRemoval() const = 0;
