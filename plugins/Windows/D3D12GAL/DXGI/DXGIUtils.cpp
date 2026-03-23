@@ -50,6 +50,13 @@ namespace Earendil::D3D12GAL
 		desc.Windowed = Settings.ScreenState != ScreenMode::FULLSCREEN_EXCLUSIVE;
 		desc.SwapEffect = SwapChainPresentTypeToDXGI_SWAP_EFFECT(Settings.PresentType);
 		desc.Flags = SwapChainCreationFlagsToDXGI_SWAP_CHAIN_FLAG(Settings.CreationFlags);
+
+		if (desc.Flags & DXGI_SWAP_CHAIN_FLAG_HW_PROTECTED && desc.SwapEffect != DXGI_SWAP_EFFECT_FLIP_SEQUENTIAL)
+		{
+			// Force swap effect, as it is the only one compatible
+			desc.SwapEffect = DXGI_SWAP_EFFECT_FLIP_SEQUENTIAL;
+			LOG_WARN(::D3D12GAL::D3D12GAL_LOGGER, "Hardware protection was requested for swap chain with incompatible swap effect, forcing DXGI_SWAP_EFFECT_FLIP_SEQUENTIAL.");
+		}
 		return desc;
 	}
 
@@ -268,7 +275,7 @@ namespace Earendil::D3D12GAL
 		if (HasFlag(Flags, SwapChainCreationFlags::USE_HARDWARE_PROTECTION))
 		{
 			// DXGI_SWAP_CHAIN_FLAG_HW_PROTECTED can only be used with DXGI_SWAP_EFFECT_FLIP_SEQUENTIAL
-			// TODO : check DXGI_SWAP_EFFECT_FLIP_SEQUENTIAL if DXGI_SWAP_CHAIN_FLAG_HW_PROTECTED
+			// Checked in SwapChainCreationSettingsToDXGI and SwapChainCreationSettingsToDXGI1
 			dxgi_flags |= DXGI_SWAP_CHAIN_FLAG_RESTRICTED_CONTENT | DXGI_SWAP_CHAIN_FLAG_HW_PROTECTED;
 		}
 
