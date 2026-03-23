@@ -18,7 +18,6 @@ namespace Earendil::D3D12GAL
 	class DXGISwapChain final : public Earendil::Graphics::ISwapChain
 	{
 	public:
-		explicit DXGISwapChain(Microsoft::WRL::ComPtr<IDXGISwapChain> SwapChain, const Earendil::Graphics::SwapChainCreationSettings& Settings);
 		explicit DXGISwapChain(Earendil::D3D12GAL::D3D12GraphicsLogicalDevice& Owner, const Earendil::Graphics::SwapChainCreationSettings& Settings);
 		~DXGISwapChain() override;
 
@@ -58,6 +57,10 @@ namespace Earendil::D3D12GAL
 		[[nodiscard]] Microsoft::WRL::ComPtr<IDXGIOutput> GetDXGIRestrictedOutputFromCreationSettings() const;
 
 	private:
+		Earendil::Graphics::SwapChainCreationSettings GetCompatibleCreationSettings(const Earendil::Graphics::SwapChainCreationSettings& Settings) const;
+		void InitializeSwapChain(const Earendil::Graphics::SwapChainCreationSettings& Settings);
+		void DeinitializeSwapChain();
+
 		void SetScreenStateWindowed(std::size_t Width, std::size_t Height);
 		// Windowed to fullscreen
 		void SetScreenStateFullscreenExclusive();
@@ -78,6 +81,7 @@ namespace Earendil::D3D12GAL
 	private:
 		Microsoft::WRL::ComPtr<IDXGISwapChain> SwapChain{ nullptr };
 		Earendil::Graphics::SwapChainCreationSettings CurrentCreationSettings;
+		Earendil::D3D12GAL::D3D12GraphicsLogicalDevice& Owner;
 		std::size_t CurrentBackBufferIndex{ 0 };
 		std::size_t PresentCount{ 0 };
 #if DXGI_MAX_VERSION >= 3
