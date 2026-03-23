@@ -250,38 +250,39 @@ namespace Earendil::D3D12GAL
 	{
 		::UINT dxgi_flags{ 0u };
 
-		if (Flags & std::to_underlying(SwapChainCreationFlags::ALLOW_TEARING_IF_SUPPORTED))
+		if (HasFlag(Flags, SwapChainCreationFlags::ALLOW_TEARING_IF_SUPPORTED))
 		{
 			dxgi_flags |= DXGI_SWAP_CHAIN_FLAG_ALLOW_TEARING;
 		}
 
-		if (Flags & std::to_underlying(SwapChainCreationFlags::NO_FULLSCREEN_ROTATION))
+		if (HasFlag(Flags, SwapChainCreationFlags::NO_FULLSCREEN_ROTATION))
 		{
 			dxgi_flags |= DXGI_SWAP_CHAIN_FLAG_NONPREROTATED;
 		}
 
-		if (Flags & std::to_underlying(SwapChainCreationFlags::ALLOW_CHANGE_FULLSCREEN_STATE))
+		if (HasFlag(Flags, SwapChainCreationFlags::ALLOW_CHANGE_FULLSCREEN_STATE))
 		{
 			dxgi_flags |= DXGI_SWAP_CHAIN_FLAG_ALLOW_MODE_SWITCH;
 		}
 
-		if (Flags & std::to_underlying(SwapChainCreationFlags::USE_HARDWARE_PROTECTION))
+		if (HasFlag(Flags, SwapChainCreationFlags::USE_HARDWARE_PROTECTION))
 		{
 			// DXGI_SWAP_CHAIN_FLAG_HW_PROTECTED can only be used with DXGI_SWAP_EFFECT_FLIP_SEQUENTIAL
+			// TODO : check DXGI_SWAP_EFFECT_FLIP_SEQUENTIAL if DXGI_SWAP_CHAIN_FLAG_HW_PROTECTED
 			dxgi_flags |= DXGI_SWAP_CHAIN_FLAG_RESTRICTED_CONTENT | DXGI_SWAP_CHAIN_FLAG_HW_PROTECTED;
 		}
 
-		if (Flags & std::to_underlying(SwapChainCreationFlags::DISALLOW_DUPLICATION))
+		if (HasFlag(Flags, SwapChainCreationFlags::DISALLOW_DUPLICATION))
 		{
 			dxgi_flags |= DXGI_SWAP_CHAIN_FLAG_DISPLAY_ONLY;
 		}
 
-		if (Flags & std::to_underlying(SwapChainCreationFlags::WAIT_FOR_PRESENT))
+		if (HasFlag(Flags, SwapChainCreationFlags::WAIT_FOR_PRESENT))
 		{
 			dxgi_flags |= DXGI_SWAP_CHAIN_FLAG_FRAME_LATENCY_WAITABLE_OBJECT;
 		}
 
-		if (Flags & std::to_underlying(SwapChainCreationFlags::OVERLAY))
+		if (HasFlag(Flags, SwapChainCreationFlags::OVERLAY))
 		{
 			dxgi_flags |= DXGI_SWAP_CHAIN_FLAG_FOREGROUND_LAYER;
 		}

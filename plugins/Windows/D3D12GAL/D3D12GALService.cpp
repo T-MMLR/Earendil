@@ -392,11 +392,11 @@ std::shared_ptr<Earendil::Graphics::ISwapChain> Earendil::D3D12GAL::D3D12GALServ
 	// These flags are not allowed for HWND swapchains (only for DirectComposition or CoreWindow swapchain).
 	if (settings_copy.Alpha.has_value() && settings_copy.Alpha.value() != Earendil::Graphics::SwapChainAlphaMode::IGNORE_ALPHA)
 	{
-		ASSERT(settings_copy.CreationFlags & std::to_underlying(SwapChainCreationFlags::OVERLAY));
+		ASSERT(HasFlag(settings_copy.CreationFlags, SwapChainCreationFlags::OVERLAY));
 	}
 
 	// If tearing/VRR is requested but not supported
-	if (settings_copy.CreationFlags & std::to_underlying(SwapChainCreationFlags::ALLOW_TEARING_IF_SUPPORTED))
+	if (HasFlag(settings_copy.CreationFlags, SwapChainCreationFlags::ALLOW_TEARING_IF_SUPPORTED))
 	{
 		if (!DXGISupportsTearing)
 		{
@@ -414,7 +414,7 @@ std::shared_ptr<Earendil::Graphics::ISwapChain> Earendil::D3D12GAL::D3D12GALServ
 	Factory->QueryInterface(IID_PPV_ARGS(factory_2.GetAddressOf()));
 
 	// Support for overlay composited swapchain, hardware accelerated with MPO if available
-	if (settings_copy.CreationFlags & std::to_underlying(SwapChainCreationFlags::OVERLAY))
+	if (HasFlag(settings_copy.CreationFlags, SwapChainCreationFlags::OVERLAY))
 	{
 		::BOOL dwm_composition_enabled{ false };
 
@@ -505,7 +505,7 @@ std::shared_ptr<Earendil::Graphics::ISwapChain> Earendil::D3D12GAL::D3D12GALServ
 		// D3D11 and previous would take the ID3D12Device as the 1st parameter for CreateSwapChainXXX. For D3D12, it is the direct command queue.
 
 		// If overlay swapchain is needed, create it to be compatible with DirectComposition
-		if (settings_copy.CreationFlags & std::to_underlying(SwapChainCreationFlags::OVERLAY))
+		if (HasFlag(settings_copy.CreationFlags, SwapChainCreationFlags::OVERLAY))
 		{
 			// See https://learn.microsoft.com/en-us/windows/uwp/gaming/multisampling--scaling--and-overlay-swap-chain
 			// Don't use CreateSwapChainForCoreWindow as it is for CoreWindow (UWP) only, use DirectComposition
@@ -528,7 +528,7 @@ std::shared_ptr<Earendil::Graphics::ISwapChain> Earendil::D3D12GAL::D3D12GALServ
 			return nullptr;
 		}
 	
-		if (settings_copy.CreationFlags & std::to_underlying(SwapChainCreationFlags::WAIT_FOR_PRESENT))
+		if (HasFlag(settings_copy.CreationFlags, SwapChainCreationFlags::WAIT_FOR_PRESENT))
 		{
 			// TODO : IDXGISwapChain2::SetMaximumFrameLatency and IDXGISwapChain2::GetFrameLatencyWaitableObject
 			// IDXGISwapChain2::SetMaximumFrameLatency can only be called on a swap chain created with DXGI_SWAP_CHAIN_FLAG_FRAME_LATENCY_WAITABLE_OBJECT,
@@ -554,7 +554,7 @@ std::shared_ptr<Earendil::Graphics::ISwapChain> Earendil::D3D12GAL::D3D12GALServ
 #else
 	
 	// If execution reaches this point, either DXGI1.2 isn't available or getting the IDXGIFactory2 failed, an overlay swapchain can't be created
-	if (settings_copy.CreationFlags & std::to_underlying(SwapChainCreationFlags::OVERLAY))
+	if (HasFlag(settings_copy.CreationFlags, SwapChainCreationFlags::OVERLAY))
 	{
 		LOG_WARN(::D3D12GAL::D3D12GAL_LOGGER, "Swapchain was requested for OVERLAY but it isn't supported.");
 		// Remove the flag
@@ -564,7 +564,7 @@ std::shared_ptr<Earendil::Graphics::ISwapChain> Earendil::D3D12GAL::D3D12GALServ
 #endif
 	// Fallback method if DXGI1.2+ is not available or if any of the methods above failed
 
-	ASSERT_EQUAL(settings_copy.CreationFlags& std::to_underlying(SwapChainCreationFlags::OVERLAY), 0);
+	ASSERT_EQUAL(HasFlag(settings_copy.CreationFlags, SwapChainCreationFlags::OVERLAY), false);
 
 	if (!settings_copy.RestrictedOutput.expired())
 	{

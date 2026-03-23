@@ -96,7 +96,7 @@ DXGISwapChain::DXGISwapChain(ComPtr<IDXGISwapChain> SwapChain, const Earendil::G
 
 	ASSERT_EQUAL(WaitableHandle, INVALID_HANDLE_VALUE);
 
-	if (CurrentCreationSettings.CreationFlags & static_cast<std::underlying_type_t<SwapChainCreationFlags>>(SwapChainCreationFlags::WAIT_FOR_PRESENT))
+	if (HasFlag(CurrentCreationSettings.CreationFlags, SwapChainCreationFlags::WAIT_FOR_PRESENT))
 	{
 		::ComPtr<IDXGISwapChain2> swapchain_2{ nullptr };
 		if (SUCCEEDED(SwapChain->QueryInterface(IID_PPV_ARGS(swapchain_2.GetAddressOf()))))
@@ -260,7 +260,7 @@ IGraphicsOutputDevice* DXGISwapChain::GetCurrentMajorOutputDevice() const
 	// IDXGISwapChain::GetContainingOutput can't be used with composition (overlay) swapchains or UWP CoreWindow swap chains (unsupported)
 	// See : https://learn.microsoft.com/en-us/windows/win32/api/dxgi/nf-dxgi-idxgiswapchain-getcontainingoutput
 
-	if (CurrentCreationSettings.CreationFlags & std::to_underlying(SwapChainCreationFlags::OVERLAY))
+	if (HasFlag(CurrentCreationSettings.CreationFlags, SwapChainCreationFlags::OVERLAY))
 	{
 		LOG_WARN(DXGIConstants::DXGI_LOGGER, "Tried to get major output device on an overlay swapchain created for composition. Returned value is nullptr.")
 		return nullptr;
@@ -494,7 +494,7 @@ WindowHandle DXGISwapChain::GetAssociatedWindow() const
 
 	// IDXGISwapChain1::GetHwnd fails with DXGI_ERROR_INVALID_CALL if the swapchain isn't based on a HWND
 	// This is the case for UWP CoreWindow swapchains (not supported) or composition swapchains.
-	if (CurrentCreationSettings.CreationFlags & std::to_underlying(SwapChainCreationFlags::OVERLAY))
+	if (HasFlag(CurrentCreationSettings.CreationFlags, SwapChainCreationFlags::OVERLAY))
 	{
 		LOG_WARN(DXGIConstants::DXGI_LOGGER, "Tried to get associated window on an overlay swapchain created for composition. Returned value is nullptr.")
 		return nullptr;
@@ -698,7 +698,7 @@ void DXGISwapChain::SetMaxQueuedFramesLimit(std::size_t MaxFrames)
 	// First, try to set it on the swapchain
 
 	// The swapchain must have been created with DXGI_SWAP_CHAIN_FLAG_FRAME_LATENCY_WAITABLE_OBJECT otherwise SetMaximumFrameLatency will return DXGI_ERROR_INVALID_CALL
-	if (!(CurrentCreationSettings.CreationFlags & static_cast<std::underlying_type_t<SwapChainCreationFlags>>(SwapChainCreationFlags::WAIT_FOR_PRESENT)))
+	if (!HasFlag(CurrentCreationSettings.CreationFlags, SwapChainCreationFlags::WAIT_FOR_PRESENT))
 	{
 		LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "SetMaxQueuedFramesLimit was called on a swapchain without the WAIT_FOR_PRESENT flag. This value can not be changed from default if the flag is not present.");
 		return;
@@ -730,7 +730,7 @@ std::size_t DXGISwapChain::GetMaxQueuedFramesLimit() const
 	ASSERT_N_EQUAL(SwapChain, nullptr);
 
 	// IDXGISwapChain2::GetMaximumFrameLatency can only be called on a swapchain created with DXGI_SWAP_CHAIN_FLAG_FRAME_LATENCY_WAITABLE_OBJECT (will return DXGI_ERROR_INVALID_CALL)
-	if (CurrentCreationSettings.CreationFlags & static_cast<std::underlying_type_t<SwapChainCreationFlags>>(SwapChainCreationFlags::WAIT_FOR_PRESENT))
+	if (HasFlag(CurrentCreationSettings.CreationFlags, SwapChainCreationFlags::WAIT_FOR_PRESENT))
 	{
 #if DXGI_MAX_VERSION >= 3
 		// First, try to get it on the swapchain
@@ -803,7 +803,7 @@ void DXGISwapChain::WaitBlockingOnLastPresentFinished()
 {
 	ASSERT_N_EQUAL(SwapChain, nullptr);
 
-	if (!(CurrentCreationSettings.CreationFlags & static_cast<std::underlying_type_t<SwapChainCreationFlags>>(SwapChainCreationFlags::WAIT_FOR_PRESENT)))
+	if (!HasFlag(CurrentCreationSettings.CreationFlags, SwapChainCreationFlags::WAIT_FOR_PRESENT))
 	{
 		LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "Tried to call WaitBlockingOnLastPresentFinished on a swapchain that was created without the flag WAIT_FOR_PRESENT.");
 		return;
@@ -970,7 +970,7 @@ void DXGISwapChain::SetScreenStateWindowed(std::size_t Width, std::size_t Height
 
 	if (Width != CurrentCreationSettings.BufferSettings.Width || Height != CurrentCreationSettings.BufferSettings.Height)
 	{
-		if (CurrentCreationSettings.CreationFlags & static_cast<std::underlying_type_t<SwapChainCreationFlags>>(SwapChainCreationFlags::OVERLAY))
+		if (HasFlag(CurrentCreationSettings.CreationFlags, SwapChainCreationFlags::OVERLAY))
 		{
 			if (std::shared_ptr<IPlatformWindow> window{ Earendil::Windows::GetWindow(CurrentCreationSettings.Window) })
 			{
@@ -1207,7 +1207,7 @@ void Earendil::D3D12GAL::DXGISwapChain::SetScreenStateFullscreenWindowed()
 	{
 		
 
-		if (CurrentCreationSettings.CreationFlags & static_cast<std::underlying_type_t<SwapChainCreationFlags>>(SwapChainCreationFlags::OVERLAY))
+		if (HasFlag(CurrentCreationSettings.CreationFlags, SwapChainCreationFlags::OVERLAY))
 		{
 			if (std::shared_ptr<IPlatformWindow> window{ Earendil::Windows::GetWindow(CurrentCreationSettings.Window) })
 			{
@@ -1256,7 +1256,7 @@ bool Earendil::D3D12GAL::DXGISwapChain::CanSwitchFullscreenWindowed() const
 {
 	ASSERT_N_EQUAL(SwapChain, nullptr);
 
-	return (CurrentCreationSettings.CreationFlags & std::to_underlying(SwapChainCreationFlags::ALLOW_CHANGE_FULLSCREEN_STATE)) != 0;
+	return HasFlag(CurrentCreationSettings.CreationFlags, SwapChainCreationFlags::ALLOW_CHANGE_FULLSCREEN_STATE);
 }
 
 bool Earendil::D3D12GAL::DXGISwapChain::IsOverlaySwapchain() const
@@ -1264,7 +1264,7 @@ bool Earendil::D3D12GAL::DXGISwapChain::IsOverlaySwapchain() const
 #if DXGI_MAX_VERSION >= 2
 	// CreateSwapChainForCompositon has been added in DXGI1.2
 	// This flag indicates that the swapchain was created for composition
-	return !!(CurrentCreationSettings.CreationFlags & std::to_underlying(SwapChainCreationFlags::OVERLAY));
+	return HasFlag(CurrentCreationSettings.CreationFlags, SwapChainCreationFlags::OVERLAY);
 #else
 	// If < 1.2, regular HWND swapchain
 	return false;
