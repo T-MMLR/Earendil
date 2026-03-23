@@ -124,6 +124,7 @@ int WindowsApplication::GetExitCode() const
     case WM_SIZING: // Sent to a window being resized by user (dragging one of the edges)
     {
         LOG_INFO(WINDOWS_LOGGER, "Received message WM_SIZING.");
+        // TODO : use SetSource size if size is lower
         return 0;
     }
     case WM_SYSKEYDOWN:

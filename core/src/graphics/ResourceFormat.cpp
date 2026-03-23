@@ -3,9 +3,6 @@
 #include <common/Asserts.h> // ASSERT, ASSERT_EQUAL, ASSERT_COMPILE_TIME
 #include <common/Logger.h> // LOG_ERROR_BREAK
 
-#include <bit> // std::popcount
-#include <type_traits> // std::make_unsigned
-
 using namespace Earendil::Graphics;
 
 
@@ -84,13 +81,7 @@ bool ResourceFormatInfo::SupportsUsage(ResourceFormatValueFlags ValueType, Resou
 
 std::optional<std::uint32_t> ResourceFormatInfo::GetAPIEnumValue(ResourceFormatValueFlags ValueType) const
 {
-	// TODO : assert only one flag is set or create a new enum that isn't flags
-
-	// TODO : use IsSingleValueTypeValid instead
-	const auto flags_numeric{ static_cast<std::make_unsigned_t<std::underlying_type_t<ResourceFormatValueFlags>>>(ValueType) };
-	// std::popcount only supports unsigned types
-	const int flags_count{ std::popcount(flags_numeric) };
-	ASSERT_EQUAL(flags_count, 1);
+	ASSERT(ResourceFormatHelpers::IsSingleValueTypeValid(ValueType));
 
 	if (IsSupported())
 	{

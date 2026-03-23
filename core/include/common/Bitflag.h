@@ -76,8 +76,6 @@ constexpr bool HasFlag(std::underlying_type_t<T> Value, T SingleFlag)
 	return Value & std::to_underlying(SingleFlag);
 }
 
-// TODO : add helper functions to count number of flags, test if flag is enabled, cast to underlying type
-
 // Place in global namespace
 #define ENUM_BITFLAG_OPERATORS(enum_type) \
 	static_assert(std::is_enum_v<enum_type>); \
