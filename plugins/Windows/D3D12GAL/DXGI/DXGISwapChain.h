@@ -13,10 +13,13 @@
 
 namespace Earendil::D3D12GAL
 {
+	class D3D12GraphicsLogicalDevice;
+
 	class DXGISwapChain final : public Earendil::Graphics::ISwapChain
 	{
 	public:
 		explicit DXGISwapChain(Microsoft::WRL::ComPtr<IDXGISwapChain> SwapChain, const Earendil::Graphics::SwapChainCreationSettings& Settings);
+		explicit DXGISwapChain(Earendil::D3D12GAL::D3D12GraphicsLogicalDevice& Owner, const Earendil::Graphics::SwapChainCreationSettings& Settings);
 		~DXGISwapChain() override;
 
 		// Inherited via ISwapChain

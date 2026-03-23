@@ -401,10 +401,10 @@ std::shared_ptr<Earendil::Graphics::ISwapChain> Earendil::D3D12GAL::D3D12GALServ
 		if (!DXGISupportsTearing)
 		{
 			LOG_ERROR_BREAK(::D3D12GAL::D3D12GAL_LOGGER, "Requested tearing for swap chain creation but tearing is not supported on this graphics device : '{}'.", UsedAdapter->GetDeviceDescription());
-		}
 
-		// Remove the flag
-		settings_copy.CreationFlags &= ~std::to_underlying(SwapChainCreationFlags::ALLOW_TEARING_IF_SUPPORTED);
+			// Remove the flag
+			settings_copy.CreationFlags &= ~std::to_underlying(SwapChainCreationFlags::ALLOW_TEARING_IF_SUPPORTED);
+		}
 	}
 
 #if DXGI_MAX_VERSION >= 2
@@ -1491,6 +1491,11 @@ Microsoft::WRL::ComPtr<ID3D12Device> Earendil::D3D12GAL::D3D12GALService::GetD3D
 		return D3D12Device->GetD3D12Device();
 	}
 	return nullptr;
+}
+
+Microsoft::WRL::ComPtr<IDXGIFactory1> Earendil::D3D12GAL::D3D12GALService::GetDXGIFactory() const
+{
+	return Factory;
 }
 
 Earendil::D3D12GAL::D3D12GALService* Earendil::D3D12GAL::D3D12GALService::GetInstance()
