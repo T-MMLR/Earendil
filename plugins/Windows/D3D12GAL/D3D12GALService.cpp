@@ -369,8 +369,6 @@ bool Earendil::D3D12GAL::D3D12GALService::IsDebugEnabled() const
 	return DebugEnabled;
 }
 
-
-
 void Earendil::D3D12GAL::D3D12GALService::InitializeAgilitySDK()
 {
 	ASSERT_CALLED_ONCE();

@@ -478,6 +478,7 @@ void DXGISwapChain::ResizeSwapChain(const SwapChainBufferSettings& NewSettings)
 	const bool change_format{ NewSettings.Format.IsValid() && NewSettings.Format != GetBufferFormat() };
 	// A default value of 0 preserves the buffer count
 	std::size_t new_buffer_count{ 0 };
+	DXGI_FORMAT new_format{ DXGI_FORMAT_UNKNOWN };
 
 	if (change_buffer_count)
 	{
@@ -502,7 +503,29 @@ void DXGISwapChain::ResizeSwapChain(const SwapChainBufferSettings& NewSettings)
 		LOG_INFO(DXGIConstants::DXGI_LOGGER, "Changing swapchain buffer count from {} to {}.", current_buffer_count, NewSettings.BufferCount);
 	}
 
-	const ::UINT swapchain_flags{ SwapChainCreationFlagsToDXGI_SWAP_CHAIN_FLAG(CurrentCreationSettings.CreationFlags) };
+	if (change_format)
+	{
+		D3D12GALService *const gal{ D3D12GALService::GetInstance() };
+		ASSERT_N_EQUAL(gal, nullptr);
+		const ResourceFormatInfo& format_info{ gal->GetFormatInfo(NewSettings.Format.FormatLayout) };
+		ASSERT(format_info.IsSupported());
+		ASSERT(format_info.SupportsUsage(NewSettings.Format.ValueType, ResourceFormatUsageFlags::DISPLAYABLE));
+		// TODO : log error
+		std::optional<std::uint32_t> api_enum_value{ format_info.GetAPIEnumValue(NewSettings.Format.ValueType).value_or(DXGI_FORMAT_UNKNOWN) };
+		if (api_enum_value.has_value())
+		{
+			new_format = static_cast<DXGI_FORMAT>(api_enum_value.value());
+			LOG_INFO(DXGIConstants::DXGI_LOGGER, "Changing swapchain buffer format from to {} {}.", format_info.GetName(), fmt::underlying(NewSettings.Format.ValueType));
+		}
+		else
+		{
+			LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "Could not get API enum value for format {} {}.", format_info.GetName(), fmt::underlying(NewSettings.Format.ValueType));
+		}
+	}
+
+	// Instead of recomputing the flags, use the cached one set by InitializeSwapChain
+	ASSERT_EQUAL(SwapChainFlagsDXGI, SwapChainCreationFlagsToDXGI_SWAP_CHAIN_FLAG(CurrentCreationSettings.CreationFlags));
+
 
 	// TODO : free all references to backbuffers before resizing swapchain
 	// In D3D11, you could call ID3D11DeviceContext::ClearState, but this approach doesn't exist for D3D12
@@ -514,9 +537,10 @@ void DXGISwapChain::ResizeSwapChain(const SwapChainBufferSettings& NewSettings)
 		ASSERT(NewSettings.Width > 0);
 		ASSERT(NewSettings.Height > 0);
 		// Specify explicit width and height
-		// TODO : set correct flags, especially DXGI_SWAP_CHAIN_FLAG_ALLOW_TEARING
-		// TODO : set new format if change_format
-		if (FAILED(SwapChain->ResizeBuffers(new_buffer_count, static_cast<::UINT>(NewSettings.Width), static_cast<::UINT>(NewSettings.Height), DXGI_FORMAT_UNKNOWN, swapchain_flags)))
+
+		// Some flags can not be changed during a call to ResizeBuffers. They must remain identical to the swapchain's creation flags
+		// Otherwise a E_INVALIDARG error will be returned
+		if (FAILED(SwapChain->ResizeBuffers(new_buffer_count, static_cast<::UINT>(NewSettings.Width), static_cast<::UINT>(NewSettings.Height), new_format, SwapChainFlagsDXGI)))
 		{
 			LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "ResizeBuffers failed.");
 			return;
@@ -525,12 +549,10 @@ void DXGISwapChain::ResizeSwapChain(const SwapChainBufferSettings& NewSettings)
 	else
 	{
 		// Make width and height match HWND's client area
-		// TODO : set correct flags, especially DXGI_SWAP_CHAIN_FLAG_ALLOW_TEARING
-		// TODO : set new format if change_format
 
 		// Some flags can not be changed during a call to ResizeBuffers. They must remain identical to the swapchain's creation flags
 		// Otherwise a E_INVALIDARG error will be returned
-		if (FAILED(SwapChain->ResizeBuffers(new_buffer_count, static_cast<::UINT>(NewSettings.Width), static_cast<::UINT>(NewSettings.Height), DXGI_FORMAT_UNKNOWN, swapchain_flags)))
+		if (FAILED(SwapChain->ResizeBuffers(new_buffer_count, static_cast<::UINT>(NewSettings.Width), static_cast<::UINT>(NewSettings.Height), new_format, SwapChainFlagsDXGI)))
 		{
 			LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "ResizeBuffers failed.");
 			return;
@@ -906,7 +928,6 @@ SwapChainCreationSettings DXGISwapChain::GetCompatibleCreationSettings(const Swa
 
 void DXGISwapChain::InitializeSwapChain(const Earendil::Graphics::SwapChainCreationSettings& Settings)
 {
-
 	ASSERT(Settings.BufferSettings.IsValid());
 	// The window handle must be valid whether we are using CreateSwapChainForHwnd or CreateSwapChain
 	ASSERT_N_EQUAL(Settings.Window, nullptr);
@@ -1059,6 +1080,8 @@ void DXGISwapChain::InitializeSwapChain(const Earendil::Graphics::SwapChainCreat
 			return;
 		}
 
+		SwapChainFlagsDXGI = desc1.Flags;
+
 		if (HasFlag(CurrentCreationSettings.CreationFlags, SwapChainCreationFlags::WAIT_FOR_PRESENT))
 		{
 			// TODO : IDXGISwapChain2::SetMaximumFrameLatency and IDXGISwapChain2::GetFrameLatencyWaitableObject
@@ -1118,6 +1141,8 @@ void DXGISwapChain::InitializeSwapChain(const Earendil::Graphics::SwapChainCreat
 			LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "Could not create DXGI1.0 swap chain : '{}'.", Earendil::Windows::GetLastErrorCodeString());
 			return;
 		}
+
+		SwapChainFlagsDXGI = desc.Flags;
 
 		if (FAILED(gal->GetDXGIFactory()->MakeWindowAssociation(static_cast<::HWND>(Settings.Window), 0)))
 		{
