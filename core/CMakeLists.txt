@@ -60,6 +60,7 @@ add_library(Earendil SHARED
     $<$<PLATFORM_ID:Linux>:
     platform_specific/Linux/src/plugin/PluginManager_Linux.cpp
     platform_specific/Linux/src/app/Application_Linux.cpp
+    platform_specific/Linux/src/app/PlatformInfo_Linux.cpp
     >
     
     "include/plugin/CommonPlugin.h"
