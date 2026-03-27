@@ -16,6 +16,7 @@ See : https://github.com/GPUOpen-LibrariesAndSDKs/FidelityFX-SDK/tree/main
 See : https://therealmjp.github.io/posts/ten-years-of-d3d12/
 See : https://github.com/NVIDIA-RTX/NRI
 See : https://www.intel.com/content/www/us/en/developer/articles/code-sample/sample-application-for-direct3d-12-flip-model-swap-chains.html
+See : https://github.com/GameTechDev/DX12-Multi-Adapter/blob/master/DX12_MASample/Source/DXUtil.h
 
 Integrate AMD AGS : https://gpuopen.com/amd-gpu-services-ags-library/
 Integrate NVidia NVAPI : https://github.com/NVIDIA/nvapi/tree/main
@@ -53,7 +54,20 @@ The main plugin class is `D3D12GAL` (D3D12GAL.h and D3D12.cpp).
 It is responsible for registering a new `IGraphicsService` implementation for D3D12, and correctly unloading it.
 
 
+#### D3D12 Experimental Features
 
+They are identified by a UUID and have to be individually enabled using `D3D12EnableExperimentalFeatures` from *d3d12.h*.
+
+See : [https://learn.microsoft.com/en-us/windows/win32/api/d3d12/nf-d3d12-d3d12enableexperimentalfeatures](https://learn.microsoft.com/en-us/windows/win32/api/d3d12/nf-d3d12-d3d12enableexperimentalfeatures)
+
+This has to be called before ID3D12Device creation. Developer mode has to be enabled on the OS.
+
+The list of D3D12 experimental features available is defined in *d3d12.h* :
+- D3D12ExperimentalShaderModels
+- D3D12TiledResourceTier4 (see : [https://microsoft.github.io/DirectX-Specs/d3d/D3D12TiledResourceTier4.html](https://microsoft.github.io/DirectX-Specs/d3d/D3D12TiledResourceTier4.html))
+- D3D12MetaCommand (see : [https://learn.microsoft.com/en-us/windows/win32/api/d3d12/nn-d3d12-id3d12metacommand](https://learn.microsoft.com/en-us/windows/win32/api/d3d12/nn-d3d12-id3d12metacommand))
+
+See this list of NVidia D3D12 meta commands [https://gist.github.com/K0bin/09d02eaccc180296254621ecb7ab7db3](https://gist.github.com/K0bin/09d02eaccc180296254621ecb7ab7db3)
 
 ## Linux
 

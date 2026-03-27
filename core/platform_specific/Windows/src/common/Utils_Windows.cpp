@@ -4,6 +4,8 @@
 #include <service/ServiceRegistry.h> // ServiceRegistry
 #include <graphics/IWindowService.h> // IWindowService
 
+#include <format> // std::format
+
 using RtlGetVersionPtr = LONG(*)(PRTL_OSVERSIONINFOW);
 
 using namespace Earendil::Windows;
@@ -12,6 +14,7 @@ using namespace Earendil::Service;
 
 bool Earendil::Windows::IsRuntimeVersionGreaterOrEqual(WindowsVersionInfo Version)
 {
+    // TODO : use GetRuntimeWindowsVersion
     // GetVersion and GetVersionEx have been deprecated in Windows 8
     // VerifyVersionInfo (A/W) has been deprecated in Windows 10, along with macros like IsWindowsBuildOrGreater() from VersionHelpers.h
     // To reliably get OS version info, without an app manifest, RtlGetVersion should be used. It is the kernel equivalent of GetVersionEx.
@@ -42,6 +45,42 @@ bool Earendil::Windows::IsRuntimeVersionGreaterOrEqual(WindowsVersionInfo Versio
 	return (version_info.dwMajorVersion > Version.Major) ||
 		(version_info.dwMajorVersion == Version.Major && version_info.dwBuildNumber >= 17134);
 }
+
+Earendil::Result<WindowsVersionInfo, std::string> Earendil::Windows::GetRuntimeWindowsVersion()
+{
+    // GetVersion and GetVersionEx have been deprecated in Windows 8
+    // VerifyVersionInfo (A/W) has been deprecated in Windows 10, along with macros like IsWindowsBuildOrGreater() from VersionHelpers.h
+    // To reliably get OS version info, without an app manifest, RtlGetVersion should be used. It is the kernel equivalent of GetVersionEx.
+    // https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/wdm/nf-wdm-rtlgetversion?redirectedfrom=MSDN
+
+    // See : https://learn.microsoft.com/en-us/windows/win32/sysinfo/targeting-your-application-at-windows-8-1
+
+    // User mode face of the kernel
+    const ::HMODULE kernel_module{ ::GetModuleHandleW(L"ntdll.dll") };
+    ASSERT_N_EQUAL(kernel_module, nullptr);
+
+    const ::FARPROC func{ ::GetProcAddress(kernel_module, "RtlGetVersion") };
+    if (!func)
+    {
+        return Earendil::Error<std::string>(std::format("Could not get symbol RtlGetVersion from ntdll.dll : '{}'.", GetLastErrorCodeString()));
+    }
+
+    ::RTL_OSVERSIONINFOW version_info{ 0 };
+    version_info.dwOSVersionInfoSize = sizeof(version_info);
+
+    // 0 == STATUS_SUCCESS
+    if (((RtlGetVersionPtr)(func))(&version_info) != 0)
+    {
+        return Earendil::Error<std::string>("Could not get windows version using RtlGetVersion.");
+    }
+
+    return Earendil::Valid<WindowsVersionInfo>({
+        .Major = version_info.dwMajorVersion,
+        .Minor = version_info.dwMinorVersion,
+        .SDKBuildNumber = version_info.dwBuildNumber,
+    });
+}
+
 
 
 

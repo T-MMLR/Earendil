@@ -5,7 +5,7 @@
 
 #include <common/EarendilExport.h> // EARENDIL_API
 
-#include <common/Result.h> // EmptyResult
+#include <common/Result.h> // EmptyResult, Result
 #include <graphics/IPlatformWindow.h> // IPlatformWindow
 
 // Windows-specific headers and defines
@@ -64,6 +64,7 @@ namespace Earendil::Windows
 	}
 
 	[[nodiscard]] EARENDIL_API extern bool IsRuntimeVersionGreaterOrEqual(WindowsVersionInfo Version);
+	[[nodiscard]] EARENDIL_API extern Earendil::Result<WindowsVersionInfo, std::string> GetRuntimeWindowsVersion();
 
 	[[nodiscard]] EARENDIL_API extern std::string WCharStrToString(const ::WCHAR *WStr);
 	[[nodiscard]] EARENDIL_API extern Earendil::EmptyResult<std::string> BindStdHandlesToConsole();

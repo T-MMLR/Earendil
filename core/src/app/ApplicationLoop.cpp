@@ -1,6 +1,7 @@
 #include <app/ApplicationLoop.h>
 
 #include <app/IPlatformApplication.h> // IPlatformApplication
+#include <app/PlatformInfo.h> // KnownPlatform, PlatformGetKnownPlatform, PlatformGetOSDescription
 #include <service/ServiceRegistry.h> // ServiceRegistry
 #include <common/Asserts.h> // ASSERT, ASSERT_EQUAL, ASSERT_N_EQUAL
 #include <common/Logger.h> // LOG_INFO, LOG_ERROR_BREAK
@@ -23,6 +24,19 @@ void ApplicationLoop::OnApplicationLoopInitialize()
 	ASSERT_EQUAL(GraphicsService, nullptr);
 
 	LOG_INFO(EARENDIL_LOGGER, "Application loop initialization.");
+
+	if (std::optional<KnownPlatform> platform{ PlatformGetKnownPlatform() })
+	{
+		LOG_INFO(EARENDIL_LOGGER, "Known platform : {}.", fmt::underlying(platform.value()));
+	}
+	else
+	{
+		LOG_INFO(EARENDIL_LOGGER, "Unknown platform.");
+	}
+
+	LOG_INFO(EARENDIL_LOGGER, "OS description : {}.", PlatformGetOSDescription());
+
+	
 
 	GraphicsService = ServiceRegistry::GetInstance().GetOrCreateService<IGraphicsService>();
 
