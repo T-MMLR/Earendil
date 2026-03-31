@@ -44,6 +44,8 @@ namespace Earendil::Graphics
 		EARENDIL_API IGraphicsService();
 		virtual ~IGraphicsService() = default;
 
+		[[nodiscard]] inline bool IsContextCompatible() const { return true; };
+
 		/**
 		 * @brief Each derived class should return the unique API name of the underlying implementation (e.g. D3D12, D3D11, Vulkan).
 		 * 

@@ -19,6 +19,9 @@
     },
     {
       "name": "shader-slang"
+    },
+    {
+      "name": "winpixevent"
     }
   ]
 }

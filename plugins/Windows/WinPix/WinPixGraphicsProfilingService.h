@@ -1,0 +1,26 @@
+#pragma once
+
+#ifndef EARENDIL_PLUGINS_WIN_PIX_GRAPHICS_PROFILING_SERVICE_H
+#define EARENDIL_PLUGINS_WIN_PIX_GRAPHICS_PROFILING_SERVICE_H
+
+#include <graphics/IGraphicsProfilingService.h>
+
+namespace Earendil::Graphics
+{
+	class WinPixGraphicsProfilingService final : public IGraphicsProfilingService
+	{
+		// Inherited via IGraphicsProfilingService
+		void Initialize() override;
+		void Deinitialize() override;
+		void BeginCPUEvent(const std::string& EventName) override;
+		void EndCPUEvent(const std::string& EventName) override;
+		void BeginGPUEvent(const std::string& EventName) override;
+		void EndGPUEvent(const std::string& EventName) override;
+		void SetCPUMarker(const std::string& MarkerName) override;
+		void SetGPUMarker(const std::string& MarkerName) override;
+		// It is recommended that values be in [0 ; 100]
+		void SetStatValue(const std::string& StatName, float Value) override;
+	};
+}
+
+#endif // EARENDIL_PLUGINS_WIN_PIX_GRAPHICS_PROFILING_SERVICE_H

@@ -15,7 +15,10 @@ namespace Earendil::Graphics
 	class IWindowService
 	{
 	public:
+		using ContextCompatibilityType = void;
+
 		virtual ~IWindowService();
+		[[nodiscard]] inline bool IsContextCompatible() const { return true; };
 
 		[[nodiscard]] EARENDIL_API std::shared_ptr<Earendil::Graphics::IPlatformWindow> CreateAndRegisterWindow(const Earendil::Graphics::WindowInitialSettings& Desc);
 		[[nodiscard]] EARENDIL_API std::shared_ptr<Earendil::Graphics::IPlatformWindow> RegisterExternalWindow(Earendil::Graphics::WindowHandle Window);

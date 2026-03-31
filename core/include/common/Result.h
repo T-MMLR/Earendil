@@ -67,7 +67,7 @@ namespace Earendil
 		[[nodiscard]] constexpr inline ErrorT ErrorValue() const & { return std::get<Error<ErrorT>>(Variant).Value; }
 		[[nodiscard]] constexpr inline ValidT&& ValidValue()&& { return std::move(std::get<Valid<ValidT>>(std::move(Variant)).Value); }
 		[[nodiscard]] constexpr inline ErrorT&& ErrorValue()&& { return std::move(std::get<Error<ErrorT>>(std::move(Variant)).Value); }
-		[[nodiscard]]  inline Result<ValidT, ErrorT>& ThenIfError(std::function<void(const ErrorT&)> Func) const
+		[[nodiscard]] inline Result<ValidT, ErrorT>& ThenIfError(std::function<void(const ErrorT&)> Func) const
 		{
 			if (IsError())
 			{
