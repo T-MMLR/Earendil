@@ -68,6 +68,7 @@ The list of D3D12 experimental features available is defined in *d3d12.h* :
 - D3D12MetaCommand (see : [https://learn.microsoft.com/en-us/windows/win32/api/d3d12/nn-d3d12-id3d12metacommand](https://learn.microsoft.com/en-us/windows/win32/api/d3d12/nn-d3d12-id3d12metacommand))
 
 See this list of NVidia D3D12 meta commands [https://gist.github.com/K0bin/09d02eaccc180296254621ecb7ab7db3](https://gist.github.com/K0bin/09d02eaccc180296254621ecb7ab7db3)
+Use NVidia RTX MU library for raytracing acceleration structures memory management.
 
 ## Linux
 

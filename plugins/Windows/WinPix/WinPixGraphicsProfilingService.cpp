@@ -37,6 +37,7 @@ void WinPixGraphicsProfilingService::EndCPUEvent(const std::string& EventName)
 
 void WinPixGraphicsProfilingService::BeginGPUEvent(const std::string& EventName)
 {
+	// https://devblogs.microsoft.com/pix/changes-to-pix-events-with-a-d3d-context-parameter/
 #if defined(EARENDIL_DEBUG)
 	// ::PIXBeginEvent<ID3D12GraphicsCommandList>(nullptr, "%s", EventName.c_str());
 #else

@@ -21,7 +21,8 @@
       "name": "shader-slang"
     },
     {
-      "name": "winpixevent"
+      "name": "winpixevent",
+      "platform": "windows"
     }
   ]
 }
