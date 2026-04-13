@@ -48,6 +48,19 @@ if(EARENDIL_PLATFORM_WINDOWS)
 
     add_dependencies(TestApp D3D12GAL)
 
+    if (TARGET WinPix)
+        add_dependencies(TestApp WinPix)
+
+        # Installed through vcpkg
+        find_package(winpixevent CONFIG REQUIRED)
+
+        add_custom_command(TARGET TestApp POST_BUILD
+            COMMAND ${CMAKE_COMMAND} -E copy_if_different
+            $<TARGET_FILE:Microsoft::WinPixEventRuntime>
+            $<TARGET_FILE_DIR:TestApp>
+)
+    endif(TARGET WinPix)
+
 endif(EARENDIL_PLATFORM_WINDOWS)
 
 

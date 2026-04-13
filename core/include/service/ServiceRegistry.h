@@ -18,6 +18,9 @@
 #include <functional> // std::function
 #include <algorithm> // std::find
 #include <optional> // std::optional, std::nullopt
+#include <ranges> // std::ranges
+#include <algorithm> // std::ranges::copy_if
+#include <iterator> // std::back_inserter
 
 
 namespace Earendil::Service
@@ -51,10 +54,13 @@ namespace Earendil::Service
 		[[nodiscard]] EARENDIL_API static ServiceRegistry& GetInstance();
 
 		template<ServiceInterface T>
-		std::shared_ptr<ServiceData<T>> GetOrCreateService();
+		[[nodiscard]] std::shared_ptr<ServiceData<T>> GetOrCreateService();
 
+		/**
+		 * @return nullptr if the service is not found. 
+		 */
 		template<ServiceInterface T>
-		std::shared_ptr<ServiceData<T>> GetService() const;
+		[[nodiscard]] std::shared_ptr<ServiceData<T>> GetService() const;
 
 		/**
 		 * @brief This template function unregisters a specific service and all its associated implementations.
@@ -65,23 +71,27 @@ namespace Earendil::Service
 		 * @return true if the service was correctly unregistered, false if it wasn't found.
 		 */
 		template<ServiceInterface T>
-		bool UnregisterService();
+		[[nodiscard]] bool UnregisterService();
 
-		template<ServiceInterface T, typename ServiceInterfaceImpl>
+		template<ServiceInterface T, typename ServiceInterfaceImpl> requires std::is_base_of_v<T, ServiceInterfaceImpl>
 		void RegisterImplementation(ServiceInterfaceImpl *NewImplementation, Earendil::Plugin::IPlugin *Owner = nullptr);
 
-		template<ServiceInterface T, typename ServiceInterfaceImpl>
+		template<ServiceInterface T, typename ServiceInterfaceImpl> requires std::is_base_of_v<T, ServiceInterfaceImpl>
 		void UnregisterImplementation(ServiceInterfaceImpl *Implementation);
 
+		template<ServiceInterface T>
+		[[nodiscard]] T& GetImplementationByIndex(std::size_t Index) const;
 
 		template<ServiceInterface T>
-		T& GetImplementationByIndex(std::size_t Index) const;
+		[[nodiscard]] std::size_t GetImplementationsCount() const;
 
 		template<ServiceInterface T>
-		std::size_t GetImplementationsCount() const;
+		[[nodiscard]] T* GetPreferredImplementation() const;
 
 		template<ServiceInterface T>
-		T* GetPreferredImplementation() const;
+		[[nodiscard]] std::vector<T*> GetCompatibleImplementations(T::ContextCompatibilityType Context) const;
+		template<ServiceInterface T>
+		[[nodiscard]] std::vector<T*> GetCompatibleImplementations() const;
 
 		template<ServiceInterface T>
 		[[nodiscard]] bool HasService() const;
@@ -170,7 +180,7 @@ namespace Earendil::Service
 		return unregistered;
 	}
 
-	template<ServiceInterface T, typename ServiceInterfaceImpl>
+	template<ServiceInterface T, typename ServiceInterfaceImpl> requires std::is_base_of_v<T, ServiceInterfaceImpl>
 	inline void ServiceRegistry::RegisterImplementation(ServiceInterfaceImpl *NewImplementation, Earendil::Plugin::IPlugin *Owner /* = nullptr */)
 	{
 		static_assert(std::is_base_of_v<T, ServiceInterfaceImpl>, "The provided implementation type doesn't derive from the type of service interface.");
@@ -185,7 +195,7 @@ namespace Earendil::Service
 		}
 	}
 
-	template<ServiceInterface T, typename ServiceInterfaceImpl>
+	template<ServiceInterface T, typename ServiceInterfaceImpl> requires std::is_base_of_v<T, ServiceInterfaceImpl>
 	inline void ServiceRegistry::UnregisterImplementation(ServiceInterfaceImpl *Implementation)
 	{
 		static_assert(std::is_base_of_v<T, ServiceInterfaceImpl>, "The provided implementation type doesn't derive from the type of service interface.");
@@ -240,21 +250,61 @@ namespace Earendil::Service
 	inline T *ServiceRegistry::GetPreferredImplementation() const
 	{
 		const std::shared_ptr<ServiceData<T>> service{ GetService<T>() };
+		if (service)
+		{
+			return service->GetPreferredImplementation();
+		}
+		else
+		{
+			// If service doesn't exist
+			return nullptr;
+		}
+	}
+
+	template<ServiceInterface T>
+	inline std::vector<T*> ServiceRegistry::GetCompatibleImplementations(T::ContextCompatibilityType Context) const
+	{
+		const std::shared_ptr<ServiceData<T>> service{ GetService<T>() };
 		if (service && service->Implementations.size() > 0)
 		{
-			if (service->GetPreferredImplementation)
-			{
-				return service->GetPreferredImplementation(service->Implementations);
-			}
-			else
-			{
-				return service->Implementations[0];
-			}
+			std::vector<T*> out;
+			std::ranges::copy_if(service->Implementations, std::back_inserter(out), [&Context](T* impl) -> bool
+				{
+					if constexpr (requires{ typename T::ContextCompatibilityType;  })
+					{
+						return impl->IsContextCompatible(Context);
+					}
+					else
+					{
+						return impl->IsContextCompatible();
+					}
+				});
+			return out;
 		}
 		else
 		{
 			// If service doesn't exist or there are no implementations available
-			return nullptr;
+			return {};
+		}
+	}
+
+	template<ServiceInterface T>
+	inline std::vector<T*> ServiceRegistry::GetCompatibleImplementations() const
+	{
+		const std::shared_ptr<ServiceData<T>> service{ GetService<T>() };
+		if (service && service->Implementations.size() > 0)
+		{
+			std::vector<T*> out;
+			std::ranges::copy_if(service->Implementations, std::back_inserter(out), [](T* impl) -> bool
+				{
+					return impl->IsContextCompatible();
+				});
+			return out;
+		}
+		else
+		{
+			// If service doesn't exist or there are no implementations available
+			return {};
 		}
 	}
 

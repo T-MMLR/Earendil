@@ -9,10 +9,12 @@
 Earendil::D3D12GAL::D3D12Queue::D3D12Queue(Earendil::D3D12GAL::D3D12QueueType Type, Earendil::D3D12GAL::D3D12GraphicsLogicalDevice& Device, [[maybe_unused]] std::optional<std::string> DebugName/* = std::nullopt*/, bool AllowGPUTimeout/* = true*/) : QueueType{Type}, Device{Device}
 {
 	ASSERT_N_EQUAL(Device.GetD3D12Device(), nullptr);
+
 	D3D12_COMMAND_QUEUE_DESC desc
 	{
 		.Type = EarendilToD3D12CommandListType(Type),
 		.Priority = D3D12_COMMAND_QUEUE_PRIORITY_NORMAL,
+		// With D3D12_COMMAND_QUEUE_FLAG_DISABLE_GPU_TIMEOUT, DMA transfers timeout (> 2s) will not remove the device. The OS won't trigger a TDR.
 		.Flags = AllowGPUTimeout ? D3D12_COMMAND_QUEUE_FLAG_NONE : D3D12_COMMAND_QUEUE_FLAG_DISABLE_GPU_TIMEOUT,
 		.NodeMask = NODE_MASK_DEFAULT
 	};

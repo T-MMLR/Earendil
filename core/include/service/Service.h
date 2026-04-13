@@ -9,7 +9,7 @@
 #include <plugin/IPlugin.h> // IPlugin
 
 #include <vector> // std::vector
-#include <cstdint> // size_t
+#include <cstdint> // std::size_t
 #include <string_view> // std::string_view
 #include <algorithm> // std::find
 #include <concepts> // std::same_as
@@ -21,11 +21,34 @@ namespace Earendil::Service
 	 * @brief The concept that every service base class must respect :
 	 * - Being an abstract type
 	 * - Having a static GetServiceUniqueName function (returning an std::string_view)
+	 * 
+	 * Inside the "requires" parameters, types are not looked up until une constraints are evaluated.
+	 * 
+	 * If T::ContextCompatibilityType doesn't exist, the requirement will fail but it won't be illegal to have a local parameter of that type.
+	 * It is better than using std::declval.
 	 */
 	template<typename T>
 	concept ServiceInterface = requires
 	{
+		// Static methods requirements : unique name getter static function
 		{ T::GetServiceUniqueName() } -> std::same_as<const std::string_view>;
+
+		// Member methods requirements : compatibility check (0 or 1 context argument) member variable
+		requires 
+			// Case 1: has a ContextCompatibilityType type and a matching IsContextCompatible with that parameter type
+			requires(T t, typename T::ContextCompatibilityType ctx) {
+				typename T::ContextCompatibilityType;
+				{ t.IsContextCompatible(ctx) } -> std::same_as<bool>;
+			}
+		||
+			// Case 2: parameterless IsContextCompatible
+			requires(T t) {
+				{ t.IsContextCompatible() } -> std::same_as<bool>;
+			};
+
+		// OLD : takes a single parameter but not zero
+		// { t.IsContextCompatible(c) } -> std::same_as<bool>;
+		// typename T::ContextCompatibilityType;
 		std::is_abstract_v<T>;
 	};
 
@@ -66,13 +89,25 @@ namespace Earendil::Service
 		[[nodiscard]] Earendil::EmptyResult<std::string_view> UnregisterImplementation(T *Implementation);
 		// [[nodiscard]] Earendil::EmptyResult<std::string_view> UnregisterAllImplementations(Earendil::Plugin::IPlugin* Owner);
 
+		// Set the preferred implementation explicitely by index, sets UserCachedPreferredImplementation
+		void SetPreferredImplementation(std::size_t Index);
+		// Set the preferred implementation explicitely by pointer, sets UserCachedPreferredImplementation
+		// Must already be registered
+		void SetPreferredImplementation(T* Implementation);
+		void SetDefaultPreferredImplementation();
+		[[nodiscard]] T* GetPreferredImplementation() const;
+
 	public:
-		GetPreferredImplementationCallback<T> GetPreferredImplementation{ nullptr };
+		GetPreferredImplementationCallback<T> GetDefaultPreferredImplementation{ nullptr };
 		ImplementationRegistryOperationCallback<T> OnImplementationRegistered{ nullptr };
 		ImplementationRegistryOperationCallback<T> OnImplementationUnregistered{ nullptr };
+		ImplementationRegistryOperationCallback<T> OnPreferredImplementationChanged{ nullptr };
 
 	private:
+		// TODO : store smart pointers instead
 		std::vector<T*> Implementations;
+		T* UserCachedPreferredImplementation{ nullptr };
+		T* DefaultCachedPreferredImplementation{ nullptr };
 	};
 
 	template<ServiceInterface T>
@@ -86,6 +121,9 @@ namespace Earendil::Service
 				OnImplementationUnregistered(*Impl);
 			}
 		}
+		UserCachedPreferredImplementation = nullptr;
+		DefaultCachedPreferredImplementation = nullptr;
+
 	}
 
 	template<ServiceInterface T>
@@ -101,6 +139,9 @@ namespace Earendil::Service
 			{
 				OnImplementationRegistered(*NewImplementation);
 			}
+
+			SetDefaultPreferredImplementation();
+
 			return Earendil::EmptyResult<std::string_view>{};
 		}
 		return Earendil::Error<std::string_view>("Implementation wasn't registered, because it already is.");
@@ -112,16 +153,88 @@ namespace Earendil::Service
 		if (auto it = std::find(Implementations.cbegin(), Implementations.cend(), Implementation); it != Implementations.cend())
 		{
 			Implementations.erase(it);
+
+			if (UserCachedPreferredImplementation == Implementation)
+			{
+				UserCachedPreferredImplementation = nullptr;
+			}
+
+			if (DefaultCachedPreferredImplementation == Implementation)
+			{
+				DefaultCachedPreferredImplementation = nullptr;
+			}
+
+			SetDefaultPreferredImplementation();
+
 			if (OnImplementationUnregistered)
 			{
 				OnImplementationUnregistered(*Implementation);
 			}
+
 			return Earendil::EmptyResult<std::string_view>{};
 		}
 		else
 		{
 			return Earendil::Error<std::string_view>("Implementation wasn't registered, can not unregister it.");
 		}
+	}
+
+	template<ServiceInterface T>
+	inline void ServiceData<T>::SetPreferredImplementation(std::size_t Index)
+	{
+		ASSERT(Index <= Implementations.size());
+		
+		T* const new_preferred_implementation{ Implementations[Index] };
+		ASSERT_N_EQUAL(new_preferred_implementation, nullptr);
+
+		SetPreferredImplementation(new_preferred_implementation);
+	}
+
+	template<ServiceInterface T>
+	inline void ServiceData<T>::SetPreferredImplementation(T* Implementation)
+	{
+		if (Implementation)
+		{
+			ASSERT_N_EQUAL(std::find(Implementations.cbegin(), Implementations.cend(), Implementation), Implementations.cend());
+		}
+
+		if (Implementation != UserCachedPreferredImplementation && OnPreferredImplementationChanged)
+		{
+			OnPreferredImplementationChanged(*Implementation);
+		}
+		UserCachedPreferredImplementation = Implementation;
+	}
+
+	template<ServiceInterface T>
+	inline void ServiceData<T>::SetDefaultPreferredImplementation()
+	{
+		T* new_preferred_implementation{ nullptr };
+		if (GetDefaultPreferredImplementation)
+		{
+			new_preferred_implementation = GetDefaultPreferredImplementation(Implementations);
+		}
+		else if (!Implementations.empty())
+		{
+			new_preferred_implementation = Implementations[0];
+		}
+
+		// If changed
+		if (UserCachedPreferredImplementation != nullptr || DefaultCachedPreferredImplementation != new_preferred_implementation)
+		{
+			if (OnPreferredImplementationChanged)
+			{
+				OnPreferredImplementationChanged(*new_preferred_implementation);
+			}
+		}
+
+		UserCachedPreferredImplementation = nullptr;
+		DefaultCachedPreferredImplementation = new_preferred_implementation;
+	}
+
+	template<ServiceInterface T>
+	inline T* ServiceData<T>::GetPreferredImplementation() const
+	{
+		return UserCachedPreferredImplementation ? UserCachedPreferredImplementation : DefaultCachedPreferredImplementation;
 	}
 	
 	/*template<ServiceInterface T>

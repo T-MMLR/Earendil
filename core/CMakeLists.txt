@@ -54,11 +54,13 @@ add_library(Earendil SHARED
     platform_specific/Windows/src/graphics/Color_Windows.cpp
     platform_specific/Windows/src/graphics/Window_Windows.cpp
     platform_specific/Windows/src/graphics/WindowService_Windows.cpp
+    platform_specific/Windows/src/app/PlatformInfo_Windows.cpp
     >
 
     $<$<PLATFORM_ID:Linux>:
     platform_specific/Linux/src/plugin/PluginManager_Linux.cpp
     platform_specific/Linux/src/app/Application_Linux.cpp
+    platform_specific/Linux/src/app/PlatformInfo_Linux.cpp
     >
     
     "include/plugin/CommonPlugin.h"
@@ -100,7 +102,10 @@ add_library(Earendil SHARED
     "include/graphics/IPlatformWindow.h"
     "include/graphics/ColorSpace.h"
     "include/graphics/IWindowService.h"
-    "src/graphics/IWindowService.cpp")
+    "src/graphics/IWindowService.cpp"
+    "include/app/PlatformInfo.h"
+    "include/graphics/IGraphicsProfilingService.h"
+    "include/graphics/GraphicsProfiler.h" "src/graphics/GraphicsProfiler.cpp")
 
 generate_export_header(Earendil EXPORT_MACRO_NAME "EARENDIL_API" EXPORT_FILE_NAME "${CMAKE_CURRENT_SOURCE_DIR}/include/common/EarendilExport.h")
 

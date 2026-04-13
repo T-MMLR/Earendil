@@ -1,6 +1,7 @@
 #include <common/Result.h>
 #include <plugin/IPlugin.h>
 #include <plugin/PluginManager.h>
+#include <common/Utils_Windows.h> // GetLastErrorCodeString
 
 // Windows-specific headers and defines
 #ifndef WIN32_LEAN_AND_MEAN
@@ -11,6 +12,7 @@
 #include <libloaderapi.h> // LoadLibraryEx, FreeLibrary, GetProcAddress
 
 #include <string> // std::string_literals
+#include <format> // std::format
 
 // In this file is the Windows-specific implementation of PluginManager.cpp's extern functions
 
@@ -24,8 +26,7 @@ namespace Earendil::Plugin
 		{
 			return Valid(Module);
 		}
-		// TODO : log GetLastErrorString
-		return Error("Could not load plugin."s);
+		return Error(std::format("Could not load plugin : {}.", Earendil::Windows::GetLastErrorCodeString()));
 	}
 
 	Result<Plugin::LibrarySymbolHandle, std::string> PlatformFindLibrarySymbol(const Plugin::LibraryHandle LibraryHandle, std::string_view SymbolName)

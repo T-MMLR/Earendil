@@ -39,7 +39,10 @@ namespace Earendil::D3D12GAL
 		 * @param Type The type of queue to create.
 		 * @param Device The underlying D3D12 device.
 		 * @param DebugName An optional debug name given to the queue. Will be ignored in non EARENDIL_DEBUG builds.
-		 * @param AllowGPUTimeout Whether to allow GPU timeout detection for this queue (default : true). If false, the queue might hang indefinitely.
+		 * @param AllowGPUTimeout Whether to allow GPU timeout detection for this queue (default : true). If false, the queue might hang indefinitely during DMA transfers.
+		 * With D3D12_COMMAND_QUEUE_FLAG_DISABLE_GPU_TIMEOUT, DMA transfers timeout (> 2s) will not remove the device. The OS won't trigger a TDR.
+		 * 
+		 * It won't affect graphics or compute workloads TDR.
 		 */
 		explicit D3D12Queue(D3D12QueueType Type, D3D12GraphicsLogicalDevice& Device, std::optional<std::string> DebugName = std::nullopt, bool AllowGPUTimeout = true);
 
