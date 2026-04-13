@@ -7,6 +7,11 @@
 #include <common/Logger.h>
 
 #include <exception> // std::terminate
+#include <version> // __cpp_lib_unreachable library feature testing macro
+
+#if defined(__cpp_lib_unreachable) && __cpp_lib_unreachable >= 202202L
+#include <utility> // std::unreacheable
+#endif
 
 #if defined(_MSC_VER)
 #define NO_OP __noop
@@ -55,12 +60,30 @@
   */
 #define PANIC() std::terminate()
 
-#if defined(__GNUC__) || defined(__GNUG__) || defined(__clang__)
-	#define UNREACHEABLE() __builtin_unreachable()
-#elif defined(_MSC_VER)
-	#define UNREACHEABLE() __assume(0) // MSCVC unreachable compiler hint
+#if defined(__cpp_lib_unreachable) && __cpp_lib_unreachable >= 202202L
+	#define UNREACHEABLE() std::unreachable()
 #else
-	#define UNREACHEABLE() PANIC()
+	#if defined(__GNUC__) || defined(__GNUG__) || defined(__clang__)
+		#define UNREACHEABLE() __builtin_unreachable()
+	#elif defined(_MSC_VER)
+		#define UNREACHEABLE() __assume(0) // MSCVC unreachable compiler hint
+	#else
+		#define UNREACHEABLE() PANIC()
+	#endif
+#endif
+
+#if defined(__has_cpp_attribute) && __has_cpp_attribute(assume)
+	#define ASSUME(x) [[assume(static_cast<bool>(x))]]
+#else
+#if defined(__clang__)
+	#define ASSUME(x) __builtin_assume(static_cast<bool>(x))
+#elif defined(_MSC_VER) 
+	#define ASSUME(x) __assume(static_cast<bool>(x));
+#elif defined(__GNUC__) || defined(__GNUG__)
+	#define ASSUME(x) __attribute__((__assume__(static_cast<bool>(x)))
+#else
+	#define ASSUME(x) EARENDIL_REMOVE_UNUSED(x)
+#endif
 #endif
 
 /**
@@ -73,6 +96,7 @@
 		Earendil::Logger::GetLoggerInstance(EARENDIL_ASSERT_LOGGER)->critical("Assert failed at file {}:{} : '{}'", __FILE__, __LINE__, #x); \
 		PANIC(); \
 	} \
+	ASSUME(x) \
 } while(0) \
 
 #define ASSERT_COMPILE_TIME(x) do { \
@@ -83,6 +107,7 @@
 			static_assert(false); \
 		} \
 	} \
+	ASSUME(x) \
 } while(0) \
 
 
@@ -96,6 +121,7 @@
 		Earendil::Logger::GetLoggerInstance(EARENDIL_ASSERT_LOGGER)->critical("Assert failed at file {}:{} : {} == {}", __FILE__, __LINE__, #x, #y); \
 		PANIC(); \
 	} \
+	ASSUME((x) == (y)) \
 } while(0) \
 
  /**
@@ -108,6 +134,7 @@
 		Earendil::Logger::GetLoggerInstance(EARENDIL_ASSERT_LOGGER)->critical("Assert failed at file {}:{} : {} != {}", __FILE__, __LINE__, #x, #y); \
 		PANIC(); \
 	} \
+	ASSUME((x) != (y)) \
 } while(0) \
 
 /**

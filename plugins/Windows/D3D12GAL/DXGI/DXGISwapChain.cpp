@@ -322,8 +322,7 @@ DXGISwapChain::DXGISwapChain(D3D12GraphicsLogicalDevice& Owner, const SwapChainC
 		}
 
 		SwapChain = swap_chain1;
-
-		// return std::make_shared<DXGISwapChain>(swap_chain1, settings_copy);
+		CurrentCreationSettings = settings_copy;
 		return;
 	}
 
@@ -365,8 +364,7 @@ DXGISwapChain::DXGISwapChain(D3D12GraphicsLogicalDevice& Owner, const SwapChainC
 	}
 
 	SwapChain = swap_chain;
-
-	return std::make_shared<DXGISwapChain>(swap_chain, settings_copy);
+	CurrentCreationSettings = settings_copy;
 }
 
 DXGISwapChain::~DXGISwapChain()
