@@ -27,11 +27,11 @@ namespace Earendil::Plugin
 		{ T::EARENDIL_PLUGIN_SYMBOL_GET_VERSION() } -> std::same_as<decltype(std::function{ std::declval<Earendil::Plugin::PluginGetVersionFunction()>() })::result_type >;
 		{ T::EARENDIL_PLUGIN_SYMBOL_PLUGIN_INSTANCE_FACTORY() } -> std::same_as<decltype(std::function{ std::declval<Earendil::Plugin::PluginInstanceFactoryFunction()>() })::result_type >;
 
-		std::same_as<decltype(&T::EARENDIL_PLUGIN_SYMBOL_GET_NAME), Earendil::Plugin::PluginGetNameFunction>;
-		std::same_as<decltype(&T::EARENDIL_PLUGIN_SYMBOL_GET_VERSION), Earendil::Plugin::PluginGetVersionFunction>;
-		std::same_as<decltype(&T::EARENDIL_PLUGIN_SYMBOL_PLUGIN_INSTANCE_FACTORY), Earendil::Plugin::PluginInstanceFactoryFunction>;
-		!std::is_abstract_v<T>;
-		std::is_base_of_v<Earendil::Plugin::IPlugin, T>;
+		requires std::same_as<decltype(&T::EARENDIL_PLUGIN_SYMBOL_GET_NAME), Earendil::Plugin::PluginGetNameFunction>;
+		requires std::same_as<decltype(&T::EARENDIL_PLUGIN_SYMBOL_GET_VERSION), Earendil::Plugin::PluginGetVersionFunction>;
+		requires std::same_as<decltype(&T::EARENDIL_PLUGIN_SYMBOL_PLUGIN_INSTANCE_FACTORY), Earendil::Plugin::PluginInstanceFactoryFunction>;
+		requires !std::is_abstract_v<T>;
+		requires std::is_base_of_v<Earendil::Plugin::IPlugin, T>;
 	};
 
 	/**
