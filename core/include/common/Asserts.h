@@ -96,7 +96,7 @@
 		Earendil::Logger::GetLoggerInstance(EARENDIL_ASSERT_LOGGER)->critical("Assert failed at file {}:{} : '{}'", __FILE__, __LINE__, #x); \
 		PANIC(); \
 	} \
-	ASSUME(x) \
+	ASSUME(x); \
 } while(0) \
 
 #define ASSERT_COMPILE_TIME(x) do { \
@@ -107,7 +107,7 @@
 			static_assert(false); \
 		} \
 	} \
-	ASSUME(x) \
+	ASSUME(x); \
 } while(0) \
 
 
@@ -121,7 +121,7 @@
 		Earendil::Logger::GetLoggerInstance(EARENDIL_ASSERT_LOGGER)->critical("Assert failed at file {}:{} : {} == {}", __FILE__, __LINE__, #x, #y); \
 		PANIC(); \
 	} \
-	ASSUME((x) == (y)) \
+	ASSUME((x) == (y)); \
 } while(0) \
 
  /**
@@ -134,7 +134,7 @@
 		Earendil::Logger::GetLoggerInstance(EARENDIL_ASSERT_LOGGER)->critical("Assert failed at file {}:{} : {} != {}", __FILE__, __LINE__, #x, #y); \
 		PANIC(); \
 	} \
-	ASSUME((x) != (y)) \
+	ASSUME((x) != (y)); \
 } while(0) \
 
 /**
