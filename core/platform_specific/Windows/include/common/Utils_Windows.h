@@ -44,7 +44,9 @@ namespace Earendil::Windows
 		constexpr inline WindowsVersionInfo WIN_10_1507{ .Major = 10u, .Minor = 0u, .SDKBuildNumber = 10240u };
 		constexpr inline WindowsVersionInfo WIN_10_1511{ .Major = 10u, .Minor = 0u, .SDKBuildNumber = 10586u };
 		constexpr inline WindowsVersionInfo WIN_10_1607{ .Major = 10u, .Minor = 0u, .SDKBuildNumber = 14393u };
+		// Windows 10 Creators Update
 		constexpr inline WindowsVersionInfo WIN_10_1703{ .Major = 10u, .Minor = 0u, .SDKBuildNumber = 15063u };
+		// Windows 10 Fall Creators Update
 		constexpr inline WindowsVersionInfo WIN_10_1709{ .Major = 10u, .Minor = 0u, .SDKBuildNumber = 16299u };
 		constexpr inline WindowsVersionInfo WIN_10_1803{ .Major = 10u, .Minor = 0u, .SDKBuildNumber = 17134u };
 		constexpr inline WindowsVersionInfo WIN_10_1809{ .Major = 10u, .Minor = 0u, .SDKBuildNumber = 17763u };
