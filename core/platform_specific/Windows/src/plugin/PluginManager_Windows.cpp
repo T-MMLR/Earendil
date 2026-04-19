@@ -22,9 +22,9 @@ namespace Earendil::Plugin
 {
 	[[nodiscard]] Result<Plugin::LibraryHandle, std::string> PlatformLoadLibrary(std::string_view PluginPath)
 	{
-		if (const HANDLE Module = ::LoadLibraryEx(PluginPath.data(), NULL, 0))
+		if (const ::HANDLE module{ ::LoadLibraryEx(PluginPath.data(), NULL, 0) })
 		{
-			return Valid(Module);
+			return Valid(module);
 		}
 		return Error(std::format("Could not load plugin : {}.", Earendil::Windows::GetLastErrorCodeString()));
 	}
@@ -33,9 +33,9 @@ namespace Earendil::Plugin
 	{
 		if (LibraryHandle)
 		{
-			if (const ::FARPROC ProcAddress = ::GetProcAddress(static_cast<HMODULE>(LibraryHandle), SymbolName.data()))
+			if (const ::FARPROC proc_address{ ::GetProcAddress(static_cast<HMODULE>(LibraryHandle), SymbolName.data()) })
 			{
-				return Valid<Plugin::LibrarySymbolHandle>(ProcAddress);
+				return Valid<Plugin::LibrarySymbolHandle>(proc_address);
 			}
 			else
 			{
