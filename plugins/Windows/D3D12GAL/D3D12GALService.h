@@ -9,6 +9,7 @@
 #include <memory> // std::shared_ptr
 #include <wrl.h> // ComPtr
 #include <utility> // std::variant
+#include <mutex> // std::once_flag, std::call_once
 
 // Has to be installed either from https://github.com/microsoft/DirectX-Headers/blob/main/include/directx/, or using vcpkg (port : directx-headers)
 #include <directx/d3dx12.h> // ID3D12DeviceFactory, ID3D12Device
@@ -186,6 +187,7 @@ namespace Earendil::D3D12GAL
 #endif
 
 		static D3D12GALService* Instance;
+		static std::once_flag InstanceCreatedFlag;
 };
 }
 
