@@ -7,6 +7,8 @@
 #include <common/Asserts.h> // ASSERT_EQUAL, ASSERT_N_EQUAL
 #include <common/Logger.h> // LOG_INFO
 
+#include <new> // std::nothrow
+
 EARENDIL_PLUGIN(D3D12GAL)
 
 void D3D12GAL::OnLoad() noexcept
@@ -14,7 +16,8 @@ void D3D12GAL::OnLoad() noexcept
 	LOG_INFO(::D3D12GAL::D3D12GAL_LOGGER, "OnLoad called. Registering GAL service. Compiled DXGI version : 1.{}.", DXGI_MAX_VERSION);
 	Earendil::Service::ServiceRegistry& Registry{ Earendil::Service::ServiceRegistry::GetInstance() };
 	ASSERT_EQUAL(ServiceInstance, nullptr);
-	ServiceInstance = new Earendil::D3D12GAL::D3D12GALService;
+	ServiceInstance = new (std::nothrow) Earendil::D3D12GAL::D3D12GALService;
+	ASSERT_N_EQUAL(ServiceInstance, nullptr);
 	Registry.RegisterImplementation<Earendil::Graphics::IGraphicsService>(ServiceInstance, this);
 }
 
