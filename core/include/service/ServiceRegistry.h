@@ -21,6 +21,7 @@
 #include <ranges> // std::ranges
 #include <algorithm> // std::ranges::copy_if
 #include <iterator> // std::back_inserter
+#include <mutex> // std::once_flag, std::call_once
 
 
 namespace Earendil::Service
@@ -48,7 +49,7 @@ namespace Earendil::Service
 
 	public:
 		/**
-		 * @brief Singleton getter.
+		 * @brief Singleton getter. Thread safe access and creation.
 		 * @return The singleton instance.
 		 */
 		[[nodiscard]] EARENDIL_API static ServiceRegistry& GetInstance();
@@ -117,6 +118,8 @@ namespace Earendil::Service
 		 * @brief The unique singleton instance. Access (or create) it through ServiceRegistry::GetInstance.
 		 */
 		static std::unique_ptr<ServiceRegistry> Instance;
+
+		static std::once_flag InstanceCreatedFlag;
 
 		/**
 		 * @brief This is the actual storage that associates :
