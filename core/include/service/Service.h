@@ -182,7 +182,7 @@ namespace Earendil::Service
 	template<ServiceInterface T>
 	inline void ServiceData<T>::SetPreferredImplementation(std::size_t Index)
 	{
-		ASSERT(Index <= Implementations.size());
+		ASSERT(Index < Implementations.size());
 		
 		T* const new_preferred_implementation{ Implementations[Index] };
 		ASSERT_N_EQUAL(new_preferred_implementation, nullptr);
@@ -223,6 +223,8 @@ namespace Earendil::Service
 		{
 			if (OnPreferredImplementationChanged)
 			{
+				// TODO : handle case where new_preferred_implementation is nullptr (no implementations available), maybe add a callback for that
+				// Instead of passing a reference, pass a pointer that can be nullptr, or add a boolean parameter to the callback to indicate whether the new preferred implementation is valid or not
 				OnPreferredImplementationChanged(*new_preferred_implementation);
 			}
 		}

@@ -6,6 +6,7 @@ std::unique_ptr<ServiceRegistry> ServiceRegistry::Instance{ nullptr };
 
 ServiceRegistry& ServiceRegistry::GetInstance()
 {
+	// TODO : make thread safe
 	if (Instance)
 	{
 		return *Instance;

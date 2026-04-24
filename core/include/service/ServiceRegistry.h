@@ -221,7 +221,7 @@ namespace Earendil::Service
 		ASSERT_N_EQUAL(service, nullptr);
 
 		const std::size_t implementations_count{ GetImplementationsCount<T>() };
-		if (Index < 0 || Index >= implementations_count)
+		if (Index >= implementations_count)
 		{
 			LOG_ERROR_BREAK(SERVICE_LOGGER, "Tried to access implementation at index {} for service '{}' (implementations count : {}).", Index, T::GetServiceUniqueName(), implementations_count);
 		}

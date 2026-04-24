@@ -18,7 +18,7 @@ namespace Earendil::Plugin
 		friend class PluginManager;
 
 	public:
-		EARENDIL_API PluginDescriptor(std::string PluginName, std::string PluginFilePath, int32_t PluginVersion, LibraryHandle PluginPlatformHandle, PluginInstanceFactoryFunction PluginCreateFunction);
+		EARENDIL_API PluginDescriptor(std::string PluginName, std::string PluginFilePath, int32_t PluginVersion, LibraryHandle PluginPlatformHandle, PluginInstanceFactoryFunction PluginCreateFunction, PluginInstanceDestroyFunction PluginDestroyFunction);
 
 		[[nodiscard]] const std::string& GetPluginName() const;
 		[[nodiscard]] const std::string& GetPluginFilePath() const;
@@ -43,6 +43,7 @@ namespace Earendil::Plugin
 		// The following handles are automatically loaded from plugin (OS-specific)
 		LibraryHandle PluginPlatformHandle;
 		PluginInstanceFactoryFunction PluginCreateFunction;
+		PluginInstanceDestroyFunction PluginDestroyFunction;
 		/**
 		 * @brief Runtime-created plugin instance. After the plugin has been discovered, it can be loaded (optionally, in the future
 		 * some plugins will be able to opt-out from automatically loading), therefore calling PluginCreateFunction and storing
