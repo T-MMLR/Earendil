@@ -3,9 +3,14 @@
 #ifndef EARENDIL_CORE_GRAPHICS_GRAPHICS_PROFILER_H
 #define EARENDIL_CORE_GRAPHICS_GRAPHICS_PROFILER_H
 
+#include <common/GeneratedPlatformDefines.h> // EARENDIL_DEBUG
 #include <common/EarendilExport.h> // EARENDIL_API
 
 #include <string> // std::string
+
+#if defined(EARENDIL_DEBUG)
+#include <format> // std::format
+#endif
 
 namespace Earendil::Graphics
 {
@@ -45,22 +50,34 @@ namespace Earendil::Graphics
 	class EARENDIL_API ScopedGraphicsCPUEvent final
 	{
 	public:
-		explicit ScopedGraphicsCPUEvent(const std::string& EventName);
+		explicit ScopedGraphicsCPUEvent(const std::string& ScopedEventName);
 		~ScopedGraphicsCPUEvent();
 
 	private:
 		std::string EventName;
 	};
 
+#if defined(EARENDIL_DEBUG)
+#define SCOPED_GRAPHICS_CPU_EVENT(Name) Earendil::Graphics::ScopedGraphicsCPUEvent{ std::format("[{}] {}", __FUNCTION__, Name) }
+#else
+#define SCOPED_GRAPHICS_CPU_EVENT(Name) Earendil::Graphics::ScopedGraphicsCPUEvent{ Name }
+#endif
+
 	class EARENDIL_API ScopedGraphicsGPUEvent final
 	{
 	public:
-		explicit ScopedGraphicsGPUEvent(const std::string& EventName);
+		explicit ScopedGraphicsGPUEvent(const std::string& ScopedEventName);
 		~ScopedGraphicsGPUEvent();
 
 	private:
 		std::string EventName;
 	};
+
+#if defined(EARENDIL_DEBUG)
+#define SCOPED_GRAPHICS_GPU_EVENT(Name) Earendil::Graphics::ScopedGraphicsGPUEvent{ std::format("[{}] {}", __FUNCTION__, Name) }
+#else
+#define SCOPED_GRAPHICS_GPU_EVENT(Name) Earendil::Graphics::ScopedGraphicsGPUEvent{ Name }
+#endif
 }
 
 #endif // EARENDIL_CORE_GRAPHICS_GRAPHICS_PROFILER_H

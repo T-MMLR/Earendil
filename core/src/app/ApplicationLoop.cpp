@@ -218,8 +218,8 @@ void ApplicationLoop::OnBeforeRenderFrame()
 
 void ApplicationLoop::OnRenderFrame()
 {
-	ScopedGraphicsGPUEvent("RenderFrame");
-	ScopedGraphicsCPUEvent("RenderFrame");
+	SCOPED_GRAPHICS_GPU_EVENT("RenderFrame");
+	SCOPED_GRAPHICS_CPU_EVENT("RenderFrame");
 	GraphicsProfiler::SetCPUMarker("RenderFrameMarker");
 	GraphicsProfiler::SetGPUMarker("RenderFrameMarker");
 	SwapChain->WaitBlockingOnLastPresentFinished();
