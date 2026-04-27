@@ -23,9 +23,9 @@ class WinPix final : public Earendil::Plugin::IPlugin
 public:
 	~WinPix() override = default;
 
-	virtual void OnLoad() override;
+	virtual void OnLoad() noexcept override;
 
-	virtual void OnUnload() override;
+	virtual void OnUnload() noexcept override;
 
 private:
 	Earendil::Graphics::WinPixGraphicsProfilingService* ServiceInstance{ nullptr };

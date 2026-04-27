@@ -108,6 +108,16 @@ namespace Earendil
 				return Error(std::format("Plugin {} was compiled for a more recent version of the software ({}, current : {}).", plugin_unique_name, plugin_version, EARENDIL_VERSION));
 			}
 
+			const Result<LibrarySymbolHandle, std::string> destroy_instance_symbol_result{ PlatformFindLibrarySymbol(plugin_handle, EARENDIL_PLUGIN_SYMBOL_PLUGIN_INSTANCE_DESTROY_STR) };
+			if (destroy_instance_symbol_result.IsError())
+			{
+				// Unload library and return
+				std::ignore = PlatformFreeLibrary(plugin_result.ValidValue());
+				return Error(std::format("Could not find '{}' symbol for plugin at path {} : '{}'.", EARENDIL_PLUGIN_SYMBOL_PLUGIN_INSTANCE_DESTROY_STR, PluginPath, destroy_instance_symbol_result.ErrorValue()));
+			}
+
+			const PluginInstanceDestroyFunction plugin_destroy_instance_fn{ (PluginInstanceDestroyFunction)destroy_instance_symbol_result.ValidValue() };
+
 			const Result<LibrarySymbolHandle, std::string> create_instance_symbol_result{ PlatformFindLibrarySymbol(plugin_handle, EARENDIL_PLUGIN_SYMBOL_PLUGIN_INSTANCE_FACTORY_STR) };
 			if (create_instance_symbol_result.IsError())
 			{
@@ -119,7 +129,7 @@ namespace Earendil
 			// Call the EARENDIL_PLUGIN_SYMBOL_CREATE_PLUGIN_INSTANCE function
 			const PluginInstanceFactoryFunction plugin_create_instance_fn{ (PluginInstanceFactoryFunction)create_instance_symbol_result.ValidValue() };
 
-			auto&& [it, inserted] = Plugins.try_emplace(plugin_unique_name, PluginPath, plugin_unique_name, plugin_version, plugin_handle, plugin_create_instance_fn);
+			auto&& [it, inserted] = Plugins.try_emplace(plugin_unique_name, plugin_unique_name, PluginPath, plugin_version, plugin_handle, plugin_create_instance_fn, plugin_destroy_instance_fn);
 			if (!inserted)
 			{
 				// TODO : log error, plugin already loaded
@@ -237,7 +247,17 @@ namespace Earendil
 				// After PlatformFreeLibrary has been called, the plugin's library has been unloaded from the memory space,
 				// which means that when calling Plugins.clear(), we need to make sure that IPlugin's overloaded destructor won't
 				// be called afterwards.
-				delete plugin_descriptor.PluginInstance;
+
+				// Cross-DLL deletion risk : don't let DLL create instance with new and delete here in main executable
+				if (plugin_descriptor.PluginDestroyFunction)
+				{
+					plugin_descriptor.PluginDestroyFunction(plugin_descriptor.PluginInstance);
+				}
+				else
+				{
+					LOG_WARN(PLUGIN_MANAGER_LOGGER, "Plugin '{}' doesn't have a destroy function. Deleting plugin instance with main executable's delete operator, which may cause issues if the plugin was allocated with a different allocator.", plugin_unique_name);
+					delete plugin_descriptor.PluginInstance;
+				}
 				plugin_descriptor.PluginInstance = nullptr;
 
 				ASSERT_N_EQUAL(plugin_descriptor.PluginPlatformHandle, nullptr);

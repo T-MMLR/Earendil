@@ -49,7 +49,7 @@ template<Earendil::BitFlag T>
 constexpr T operator~(T E) { return static_cast<T>(~static_cast<std::underlying_type_t<T>>(E)); }
 
 template<Earendil::BitFlag T>
-constexpr int FlagsSetCount(T Value)
+constexpr int FlagsCount(T Value)
 {
 	return std::popcount(std::make_unsigned_t<std::underlying_type_t<T>>(std::to_underlying(Value)));
 }
@@ -57,7 +57,7 @@ constexpr int FlagsSetCount(T Value)
 template<Earendil::BitFlag T>
 constexpr bool IsSingleFlagSet(T Value)
 {
-	return FlagsSetCount(Value) == 1;
+	return FlagsCount(Value) == 1;
 }
 
 template<Earendil::BitFlag T>

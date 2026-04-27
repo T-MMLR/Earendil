@@ -12,6 +12,7 @@
 #include <string> // std::string
 #include <string_view> // std::string_view
 #include <type_traits> // std::is_same_v
+#include <new> // std::nothrow
 
 namespace Earendil::Plugin
 {
@@ -46,6 +47,11 @@ namespace Earendil::Plugin
 	 * @see EARENDIL_PLUGIN_SYMBOL_PLUGIN_INSTANCE_FACTORY
 	*/
 	using PluginInstanceFactoryFunction = IPlugin*(*)();
+	/**
+	 * @brief Type alias for the factory function DestroyPluginInstance implemented by each plugin.
+	 * @see EARENDIL_PLUGIN_SYMBOL_PLUGIN_INSTANCE_DESTROY
+	*/
+	using PluginInstanceDestroyFunction = void(*)(IPlugin*);
 
 	/**
 	 * @brief Each platform has to define this free-standing function to implement plugin loading for the specific OS and CPU architecture.
@@ -94,10 +100,12 @@ namespace Earendil::Plugin
 #define EARENDIL_PLUGIN_SYMBOL_GET_NAME CONCAT(EARENDIL_PLUGIN_SYMBOL_PREFIX, GetPluginName)
 #define EARENDIL_PLUGIN_SYMBOL_GET_VERSION CONCAT(EARENDIL_PLUGIN_SYMBOL_PREFIX, GetPluginVersion)
 #define EARENDIL_PLUGIN_SYMBOL_PLUGIN_INSTANCE_FACTORY CONCAT(EARENDIL_PLUGIN_SYMBOL_PREFIX, PluginInstanceFactory)
+#define EARENDIL_PLUGIN_SYMBOL_PLUGIN_INSTANCE_DESTROY CONCAT(EARENDIL_PLUGIN_SYMBOL_PREFIX, PluginInstanceDestroy)
 
 #define EARENDIL_PLUGIN_SYMBOL_GET_NAME_STR STRINGIFY(EARENDIL_PLUGIN_SYMBOL_GET_NAME)
 #define EARENDIL_PLUGIN_SYMBOL_GET_VERSION_STR STRINGIFY(EARENDIL_PLUGIN_SYMBOL_GET_VERSION)
 #define EARENDIL_PLUGIN_SYMBOL_PLUGIN_INSTANCE_FACTORY_STR STRINGIFY(EARENDIL_PLUGIN_SYMBOL_PLUGIN_INSTANCE_FACTORY)
+#define EARENDIL_PLUGIN_SYMBOL_PLUGIN_INSTANCE_DESTROY_STR STRINGIFY(EARENDIL_PLUGIN_SYMBOL_PLUGIN_INSTANCE_DESTROY)
 
 #define EARENDIL_PLUGIN(PluginClass) \
 	static_assert(std::is_base_of_v<Earendil::Plugin::IPlugin, PluginClass>, #PluginClass" doesn't derive from IPlugin."); \
@@ -115,10 +123,15 @@ namespace Earendil::Plugin
 	static_assert(std::is_same_v<decltype(&EARENDIL_PLUGIN_SYMBOL_GET_VERSION), Earendil::Plugin::PluginGetVersionFunction>); \
 	extern "C" PLUGIN_EXPORT Earendil::Plugin::IPlugin* EARENDIL_PLUGIN_SYMBOL_PLUGIN_INSTANCE_FACTORY() \
 	{ \
-		return new PluginClass(); \
+		return new (std::nothrow) PluginClass(); \
 	} \
 	\
-	static_assert(std::is_same_v<decltype(&EARENDIL_PLUGIN_SYMBOL_PLUGIN_INSTANCE_FACTORY), Earendil::Plugin::PluginInstanceFactoryFunction>);
+	static_assert(std::is_same_v<decltype(&EARENDIL_PLUGIN_SYMBOL_PLUGIN_INSTANCE_FACTORY), Earendil::Plugin::PluginInstanceFactoryFunction>); \
+	extern "C" PLUGIN_EXPORT void EARENDIL_PLUGIN_SYMBOL_PLUGIN_INSTANCE_DESTROY(Earendil::Plugin::IPlugin* p) \
+	{ \
+		delete p; \
+	} \
+	static_assert(std::is_same_v<decltype(&EARENDIL_PLUGIN_SYMBOL_PLUGIN_INSTANCE_DESTROY), Earendil::Plugin::PluginInstanceDestroyFunction>);
 
 
 

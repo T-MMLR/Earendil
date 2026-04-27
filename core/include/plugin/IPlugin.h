@@ -26,10 +26,12 @@ namespace Earendil::Plugin
 		{ T::EARENDIL_PLUGIN_SYMBOL_GET_NAME() } -> std::same_as<decltype(std::function{ std::declval<Earendil::Plugin::PluginGetNameFunction>() })::result_type >;
 		{ T::EARENDIL_PLUGIN_SYMBOL_GET_VERSION() } -> std::same_as<decltype(std::function{ std::declval<Earendil::Plugin::PluginGetVersionFunction()>() })::result_type >;
 		{ T::EARENDIL_PLUGIN_SYMBOL_PLUGIN_INSTANCE_FACTORY() } -> std::same_as<decltype(std::function{ std::declval<Earendil::Plugin::PluginInstanceFactoryFunction()>() })::result_type >;
+		{ T::EARENDIL_PLUGIN_SYMBOL_PLUGIN_INSTANCE_DESTROY() } -> std::same_as<decltype(std::function{ std::declval<Earendil::Plugin::PluginInstanceDestroyFunction()>() })::result_type >;
 
 		requires std::same_as<decltype(&T::EARENDIL_PLUGIN_SYMBOL_GET_NAME), Earendil::Plugin::PluginGetNameFunction>;
 		requires std::same_as<decltype(&T::EARENDIL_PLUGIN_SYMBOL_GET_VERSION), Earendil::Plugin::PluginGetVersionFunction>;
 		requires std::same_as<decltype(&T::EARENDIL_PLUGIN_SYMBOL_PLUGIN_INSTANCE_FACTORY), Earendil::Plugin::PluginInstanceFactoryFunction>;
+		requires std::same_as<decltype(&T::EARENDIL_PLUGIN_SYMBOL_PLUGIN_INSTANCE_DESTROY), Earendil::Plugin::PluginInstanceDestroyFunction>;
 		requires !std::is_abstract_v<T>;
 		requires std::is_base_of_v<Earendil::Plugin::IPlugin, T>;
 	};
@@ -45,21 +47,21 @@ namespace Earendil::Plugin
 	{
 	public:
 		// The destructor is public, so that PluginManager can destroy IPlugin instances
-		virtual ~IPlugin() = default;
+		virtual ~IPlugin() noexcept = default;
 
 		/**
 		 * @brief Called when the plugin is loaded (happens only once).
 		 * 
 		 * Default implementation : does nothing.
 		*/
-		virtual void OnLoad() {};
+		virtual void OnLoad() noexcept {};
 
 		/**
 		 * @brief Called when the plugin is about to be unloaded (happens only once).
 		 * 
 		 * Default implementation : does nothing.
 		*/
-		virtual void OnUnload() {};
+		virtual void OnUnload() noexcept {};
 
 		// TODO(tim) : maybe add support for hot-reload, and add a OnInit method, and a SupportHotLoading method.
 	};

@@ -14,10 +14,10 @@ class D3D12GAL final : public Earendil::Plugin::IPlugin
 {
 public:
 	~D3D12GAL() override = default;
+	
+	virtual void OnLoad() noexcept override;
 
-	virtual void OnLoad() override;
-
-	virtual void OnUnload() override;
+	virtual void OnUnload() noexcept override;
 
 public:
 	static constexpr inline const char *const D3D12GAL_LOGGER{ "LogD3D12" };

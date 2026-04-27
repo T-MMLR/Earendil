@@ -206,10 +206,15 @@ namespace Earendil::Graphics
 		return static_cast<std::size_t>(Space);
 	}
 
+	[[nodiscard]] constexpr bool IsValidColorSpaceIndex(std::size_t ColorSpaceIndex) noexcept
+	{
+		return ColorSpaceIndex < KnownColorSpaceProperties.size();
+	}
+
 	[[nodiscard]] constexpr bool IsValidColorSpaceIndex(ColorSpace Space) noexcept
 	{
 		const std::size_t array_index{ ColorSpaceToIndex(Space) };
-		return array_index < KnownColorSpaceProperties.size();
+		return IsValidColorSpaceIndex(array_index);
 	}
 
 	[[nodiscard]] constexpr const ColorSpaceProperties& GetColorSpaceProperties(ColorSpace Space) noexcept

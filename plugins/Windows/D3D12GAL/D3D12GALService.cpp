@@ -22,11 +22,16 @@ using namespace Microsoft::WRL;
 
 // Static variable
 Earendil::D3D12GAL::D3D12GALService *Earendil::D3D12GAL::D3D12GALService::Instance{ nullptr };
+std::once_flag Earendil::D3D12GAL::D3D12GALService::InstanceCreatedFlag{};
 
 Earendil::D3D12GAL::D3D12GALService::D3D12GALService()
 {
 	ASSERT_EQUAL(Instance, nullptr);
-	Instance = this;
+	std::call_once(InstanceCreatedFlag, [this]() {
+		ASSERT_EQUAL(Instance, nullptr);
+		Instance = this;
+	});
+	
 }
 
 Earendil::D3D12GAL::D3D12GALService::~D3D12GALService()

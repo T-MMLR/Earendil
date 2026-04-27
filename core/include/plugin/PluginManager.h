@@ -48,6 +48,7 @@ namespace Earendil::Plugin
 		[[nodiscard]] EARENDIL_API Earendil::EmptyResult<std::string> LoadPlugin(const std::string& PluginName);
 		[[nodiscard]] EARENDIL_API Earendil::EmptyResult<std::string> LoadPlugin(PluginDescriptor& Descriptor);
 		EARENDIL_API void UnloadAllPlugins();
+		// TODO : add a UnloadPlugin method, and use it in UnloadAllPlugins
 
 	private:
 		[[nodiscard]] bool IsCandidatePluginFile(const std::filesystem::path& CandidatePath) const;

@@ -49,6 +49,8 @@ namespace Earendil::D3D12GAL
 		[[nodiscard]] D3D12QueueType GetQueueType() const;
 
 		[[nodiscard]] Microsoft::WRL::ComPtr<ID3D12CommandQueue> GetD3D12CommandQueue() const;
+
+		// Add a WaitBlockingForComplete()
 	private:
 		/**
 		 * @brief Utility function to test if a command list type is supported for creating a command queue.
