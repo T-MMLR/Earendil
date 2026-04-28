@@ -5,6 +5,8 @@
 
 #include <plugin/IPlugin.h>
 
+#include <memory> // std::shared_ptr
+
 // See WinPixEventRuntime documentation : https://devblogs.microsoft.com/pix/winpixeventruntime/
 // See this documentation on triggering captures programmatically : https://devblogs.microsoft.com/pix/programmatic-capture/
 // See the pix3.h documentation : https://learn.microsoft.com/en-us/gaming/gdk/docs/reference/tools/pix3/functions/pixbeginevent?view=gdk-2510
@@ -28,7 +30,8 @@ public:
 	virtual void OnUnload() noexcept override;
 
 private:
-	Earendil::Graphics::WinPixGraphicsProfilingService* ServiceInstance{ nullptr };
+	// Earendil::Graphics::WinPixGraphicsProfilingService* ServiceInstance{ nullptr };
+	std::shared_ptr<Earendil::Graphics::WinPixGraphicsProfilingService> ServiceInstance{ nullptr };
 
 public:
 	static constexpr inline const char* const WIN_PIX_LOGGER{ "LogWinPix" };

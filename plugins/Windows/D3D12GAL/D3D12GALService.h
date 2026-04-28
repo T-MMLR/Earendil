@@ -49,10 +49,10 @@ namespace Earendil::D3D12GAL
 		[[nodiscard]] bool SupportsRuntimeDeviceRemoval() const override;
 		[[nodiscard]] bool SupportsVariableRefreshRateTearingDisplay() const override;
 
-		Microsoft::WRL::ComPtr<ID3D12Device> GetD3D12LogicalDevice() const;
-		Microsoft::WRL::ComPtr<IDXGIFactory1> GetDXGIFactory() const;
+		[[nodiscard]] Microsoft::WRL::ComPtr<ID3D12Device> GetD3D12LogicalDevice() const;
+		[[nodiscard]] Microsoft::WRL::ComPtr<IDXGIFactory1> GetDXGIFactory() const;
 
-		static D3D12GALService* GetInstance();
+		[[nodiscard]] static D3D12GALService* GetInstance();
 
 	private:
 		/**

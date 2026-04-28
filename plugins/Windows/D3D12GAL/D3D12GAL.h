@@ -5,6 +5,8 @@
 
 #include <plugin/IPlugin.h>
 
+#include <service/LifetimeToken.h> // LifetimeToken
+
 namespace Earendil::D3D12GAL
 {
 	class D3D12GALService;
@@ -24,6 +26,7 @@ public:
 
 private:
 	Earendil::D3D12GAL::D3D12GALService *ServiceInstance{ nullptr };
+	std::shared_ptr<Earendil::Service::LifetimeToken> LifetimeToken{ nullptr };
 };
 
 #endif // EARENDIL_PLUGINS_D3D12_GAL_H

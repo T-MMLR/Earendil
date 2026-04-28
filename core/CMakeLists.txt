@@ -107,7 +107,11 @@ add_library(Earendil SHARED
     "include/graphics/IGraphicsProfilingService.h"
     "include/graphics/GraphicsProfiler.h"
     "src/graphics/GraphicsProfiler.cpp"
-    "include/graphics/ICommandList.h")
+    "include/graphics/ICommandList.h"
+    "include/graphics/CommandBufferAllocator.h"
+    "include/service/LifetimeToken.h"
+    "src/service/LifetimeToken.cpp"
+    "include/service/SelfRegisteringService.h")
 
 generate_export_header(Earendil EXPORT_MACRO_NAME "EARENDIL_API" EXPORT_FILE_NAME "${CMAKE_CURRENT_SOURCE_DIR}/include/common/EarendilExport.h")
 

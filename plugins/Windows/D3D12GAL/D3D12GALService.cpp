@@ -20,7 +20,7 @@
 
 using namespace Microsoft::WRL;
 
-// Static variable
+// Static variables
 Earendil::D3D12GAL::D3D12GALService *Earendil::D3D12GAL::D3D12GALService::Instance{ nullptr };
 std::once_flag Earendil::D3D12GAL::D3D12GALService::InstanceCreatedFlag{};
 

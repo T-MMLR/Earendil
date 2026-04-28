@@ -5,9 +5,11 @@
 
 #include <graphics/IGraphicsProfilingService.h>
 
+#include <service/SelfRegisteringService.h> // SelfRegisteringService
+
 namespace Earendil::Graphics
 {
-	class WinPixGraphicsProfilingService final : public IGraphicsProfilingService
+	class WinPixGraphicsProfilingService final : public Service::SelfRegisteringService<IGraphicsProfilingService>
 	{
 		// Inherited via IGraphicsProfilingService
 		void Initialize() override;

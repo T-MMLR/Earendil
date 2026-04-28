@@ -18,6 +18,7 @@ See : https://github.com/NVIDIA-RTX/NRI
 See : https://www.intel.com/content/www/us/en/developer/articles/code-sample/sample-application-for-direct3d-12-flip-model-swap-chains.html
 See : https://github.com/GameTechDev/DX12-Multi-Adapter/blob/master/DX12_MASample/Source/DXUtil.h
 See : https://github.com/Agrael1/Wisdom/blob/master/src/include/wisdom/dx12/dx12_command_list.cpp
+See : https://github.com/google/dawn/blob/main/src/dawn/native/ for wrapper API for graphics
 
 Integrate AMD AGS : https://gpuopen.com/amd-gpu-services-ags-library/
 Integrate NVidia NVAPI : https://github.com/NVIDIA/nvapi/tree/main
