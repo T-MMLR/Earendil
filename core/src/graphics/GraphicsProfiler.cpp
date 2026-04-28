@@ -122,7 +122,7 @@ void GraphicsProfiler::SetEnabled(bool NewEnabled)
 	Enabled = NewEnabled;
 }
 
-ScopedGraphicsCPUEvent::ScopedGraphicsCPUEvent(const std::string& EventName) : EventName{ EventName }
+ScopedGraphicsCPUEvent::ScopedGraphicsCPUEvent(const std::string& ScopedEventName) : EventName{ ScopedEventName }
 {
 	GraphicsProfiler::BeginCPUEvent(EventName);
 }
@@ -132,7 +132,7 @@ ScopedGraphicsCPUEvent::~ScopedGraphicsCPUEvent()
 	GraphicsProfiler::EndCPUEvent(EventName);
 }
 
-ScopedGraphicsGPUEvent::ScopedGraphicsGPUEvent(const std::string& EventName) : EventName{ EventName }
+ScopedGraphicsGPUEvent::ScopedGraphicsGPUEvent(const std::string& ScopedEventName) : EventName{ ScopedEventName }
 {
 	GraphicsProfiler::BeginGPUEvent(EventName);
 }
