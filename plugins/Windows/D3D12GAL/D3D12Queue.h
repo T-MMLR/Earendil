@@ -3,6 +3,8 @@
 #ifndef EARENDIL_PLUGINS_D3D12_GAL_QUEUE_H
 #define EARENDIL_PLUGINS_D3D12_GAL_QUEUE_H
 
+#include <common/Asserts.h> // ASSERT, ASSERT_N_EQUAL, UNREACHEABLE
+
 #include <directx/d3d12.h> // D3D12_COMMAND_LIST_TYPE, ID3D12Queue
 #include <wrl.h> // ComPtr
 #include <cstdint> // std::uint8_t
@@ -28,6 +30,7 @@ namespace Earendil::D3D12GAL
 		COPY
 	};
 
+
 	/**
 	 * @brief A utility wrapper class to simplify the use of D3D12 command queues.
 	 */
@@ -51,7 +54,7 @@ namespace Earendil::D3D12GAL
 		[[nodiscard]] Microsoft::WRL::ComPtr<ID3D12CommandQueue> GetD3D12CommandQueue() const;
 
 		// Add a WaitBlockingForComplete()
-	private:
+
 		/**
 		 * @brief Utility function to test if a command list type is supported for creating a command queue.
 		 * See Microsoft documentation on ID3D12Device::CreateCommandQueue and ID3D12Device9::CreateCommandQueue1.
@@ -62,15 +65,60 @@ namespace Earendil::D3D12GAL
 		 * @param CommandListType A command list type for command queue creation.
 		 * @return true if a command queue can be created with that command list type, false otherwise.
 		 */
-		[[nodiscard]] static constexpr bool IsSupportedCommandListType(D3D12_COMMAND_LIST_TYPE CommandListType);
+		[[nodiscard]] static constexpr bool IsSupportedCommandListType(D3D12_COMMAND_LIST_TYPE CommandListType)
+		{
+			switch (CommandListType)
+			{
+			case D3D12_COMMAND_LIST_TYPE_DIRECT:
+			case D3D12_COMMAND_LIST_TYPE_COMPUTE:
+			case D3D12_COMMAND_LIST_TYPE_COPY:
+				return true;
+			default:
+				return false;
+			}
+		}
+
 		/**
 		 * @brief Utility function to convert between an Earendil D3D12QueueType to the corresponding D3D D3D12_COMMAND_LIST_TYPE
 		 * enum value for creating a queue.
 		 * @param Type The Earendil queue type.
 		 * @return The corresponding D3D enum value.
 		 */
-		[[nodiscard]] static constexpr D3D12_COMMAND_LIST_TYPE EarendilToD3D12CommandListType(D3D12QueueType Type);
-		[[nodiscard]] static constexpr std::string_view GetCommandListTypeString(D3D12QueueType Type);
+		[[nodiscard]] static constexpr D3D12_COMMAND_LIST_TYPE EarendilToD3D12CommandListType(D3D12QueueType Type)
+		{
+			switch (Type)
+			{
+			case D3D12QueueType::DIRECT:
+				return D3D12_COMMAND_LIST_TYPE_DIRECT;
+			case D3D12QueueType::COMPUTE:
+				return D3D12_COMMAND_LIST_TYPE_COMPUTE;
+			case D3D12QueueType::COPY:
+				return D3D12_COMMAND_LIST_TYPE_COPY;
+			default:
+				// Unknown enum value
+				UNREACHEABLE();
+				return D3D12_COMMAND_LIST_TYPE_NONE;
+			}
+		}
+
+		[[nodiscard]] static constexpr std::string_view GetCommandListTypeString(D3D12QueueType Type)
+		{
+			using namespace std::string_view_literals;
+
+			switch (Type)
+			{
+			case D3D12QueueType::DIRECT:
+				return "Direct (Graphics)"sv;
+			case D3D12QueueType::COMPUTE:
+				return "Compute"sv;
+			case D3D12QueueType::COPY:
+				return "Copy"sv;
+			default:
+				// Unknown enum value
+				UNREACHEABLE();
+				return "None"sv;
+			}
+		}
 	
 	private:
 		/**

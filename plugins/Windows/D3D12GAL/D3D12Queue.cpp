@@ -1,6 +1,5 @@
 #include "D3D12Queue.h"
 
-#include <common/Asserts.h> // ASSERT, ASSERT_N_EQUAL
 #include <common/Logger.h> // LOG_ERROR_BREAK
 #include <common/Utils_Windows.h> // GetLastErrorCodeString
 #include "D3D12GraphicsLogicalDevice.h" // D3D12GraphicsLogicalDevice
@@ -46,53 +45,4 @@ Earendil::D3D12GAL::D3D12QueueType Earendil::D3D12GAL::D3D12Queue::GetQueueType(
 Microsoft::WRL::ComPtr<ID3D12CommandQueue> Earendil::D3D12GAL::D3D12Queue::GetD3D12CommandQueue() const
 {
 	return Queue;
-}
-
-constexpr bool Earendil::D3D12GAL::D3D12Queue::IsSupportedCommandListType(D3D12_COMMAND_LIST_TYPE CommandListType)
-{
-	switch (CommandListType)
-	{
-	case D3D12_COMMAND_LIST_TYPE_DIRECT:
-	case D3D12_COMMAND_LIST_TYPE_COMPUTE:
-	case D3D12_COMMAND_LIST_TYPE_COPY:
-		return true;
-	default:
-		return false;
-	}
-}
-
-constexpr D3D12_COMMAND_LIST_TYPE Earendil::D3D12GAL::D3D12Queue::EarendilToD3D12CommandListType(Earendil::D3D12GAL::D3D12QueueType Type)
-{
-	switch (Type)
-	{
-	case Earendil::D3D12GAL::D3D12QueueType::DIRECT:
-		return D3D12_COMMAND_LIST_TYPE_DIRECT;
-	case Earendil::D3D12GAL::D3D12QueueType::COMPUTE:
-		return D3D12_COMMAND_LIST_TYPE_COMPUTE;
-	case Earendil::D3D12GAL::D3D12QueueType::COPY:
-		return D3D12_COMMAND_LIST_TYPE_COPY;
-	default:
-		// Unknown enum value
-		UNREACHEABLE();
-		return D3D12_COMMAND_LIST_TYPE_NONE;
-	}
-}
-
-constexpr std::string_view Earendil::D3D12GAL::D3D12Queue::GetCommandListTypeString(D3D12QueueType Type)
-{
-	using namespace std::string_view_literals;
-
-	switch (Type)
-	{
-	case Earendil::D3D12GAL::D3D12QueueType::DIRECT:
-		return "Direct (Graphics)"sv;
-	case Earendil::D3D12GAL::D3D12QueueType::COMPUTE:
-		return "Compute"sv;
-	case Earendil::D3D12GAL::D3D12QueueType::COPY:
-		return "Copy"sv;
-	default:
-		// Unknown enum value
-		UNREACHEABLE();
-		return "None";
-	}
 }

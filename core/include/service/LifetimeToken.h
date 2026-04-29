@@ -14,19 +14,6 @@
 
 namespace Earendil::Service
 {
-	/*
-	TODO : service auto registry base class
-
-
-	class D3D12GALService : public IGraphicsService, public ServiceAutoRegistry<D3D12GALService>
-	{
-		// ...
-	};
-	
-	
-	
-	*/
-
 	class EARENDIL_API LifetimeToken final
 	{
 	public:

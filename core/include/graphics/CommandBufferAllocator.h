@@ -23,9 +23,9 @@ namespace Earendil::Graphics
 		 * 
 		 * Vulkan : vkResetCommandPool (note : disambiguation about VK_COMMAND_POOL_RESET_RELEASE_RESOURCES_BIT needed)
 		 * 
-		 * @param FreeToSystemMemory If true, frees the command buffers to system memory, instead or reusing the memory for the command buffer reallocations.
+		 * @param FreeAllMemoryToSystem If true, frees the command buffers to system memory, instead or reusing the memory for the command buffer reallocations.
 		 */
-		virtual void Reset(bool FreeToSystemMemory) = 0;
+		virtual void Reset(bool FreeAllMemoryToSystem) = 0;
 
 		/**
 		 * Frees unused memory back to the system. When allocating command buffers and calling Reset (with false),
