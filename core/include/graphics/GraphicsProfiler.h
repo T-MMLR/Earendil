@@ -43,6 +43,8 @@ namespace Earendil::Graphics
 
 
 		static void SetEnabled(bool NewEnabled);
+		[[nodiscard]] static bool IsEnabled() { return Enabled; } // Implicitely inline because class member and in header
+		[[nodiscard]] static bool IsAnyProfilerAvailable();
 	private:
 		static bool Enabled;
 	};

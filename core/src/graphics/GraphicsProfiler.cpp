@@ -122,6 +122,12 @@ void GraphicsProfiler::SetEnabled(bool NewEnabled)
 	Enabled = NewEnabled;
 }
 
+bool Earendil::Graphics::GraphicsProfiler::IsAnyProfilerAvailable()
+{
+	Earendil::Service::ServiceRegistry& Registry{ Earendil::Service::ServiceRegistry::GetInstance() };
+	return Registry.GetImplementationsCount<IGraphicsProfilingService>() > 0;
+}
+
 ScopedGraphicsCPUEvent::ScopedGraphicsCPUEvent(const std::string& ScopedEventName) : EventName{ ScopedEventName }
 {
 	GraphicsProfiler::BeginCPUEvent(EventName);

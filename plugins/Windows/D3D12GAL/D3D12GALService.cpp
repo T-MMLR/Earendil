@@ -614,13 +614,7 @@ void Earendil::D3D12GAL::D3D12GALService::InitializeDXGIFactory()
 {
 	ASSERT_EQUAL(Factory, nullptr);
 
-	// TODO : this is not needed anymore, as it is already done in the calling code
-	// Factory can be non-nullptr, it will be freed
-	//if (Factory)
-	//{
-	//	LOG_INFO(::D3D12GAL::D3D12GAL_LOGGER, "DXGI Factory already exists. Deinitializing it before re-initialization.");
-	//	DeinitializeDXGIFactory();
-	//}
+	// Calling DeinitializeDXGIFactory here is not needed anymore, as it is already done in the calling code, checked by the assertion above
 
 #if DXGI_MAX_VERSION >= 3
 	IDXGIFactory2 *factory{ nullptr };
@@ -631,10 +625,10 @@ void Earendil::D3D12GAL::D3D12GALService::InitializeDXGIFactory()
 	// - DXGI_CREATE_FACTORY_DEBUG (0x01) : enable debug
 	// Source : https://learn.microsoft.com/en-us/windows/win32/api/dxgi1_3/nf-dxgi1_3-createdxgifactory2
 	// The debug flag is automatically set if a factory is implicitly created or by a call to D3D12CreateDevice with D3D12_CREATE_DEVICE_DEBUG
-	const UINT DXGI_FACTORY_CREATE_FLAGS{DebugEnabled ? DXGI_CREATE_FACTORY_DEBUG : 0u};
+	const ::UINT DXGI_FACTORY_CREATE_FLAGS{DebugEnabled ? DXGI_CREATE_FACTORY_DEBUG : 0u};
 
 
-	HRESULT hr = CreateDXGIFactory2(DXGI_FACTORY_CREATE_FLAGS, IID_PPV_ARGS(&factory));
+	::HRESULT hr{ CreateDXGIFactory2(DXGI_FACTORY_CREATE_FLAGS, IID_PPV_ARGS(&factory)) };
 
 #elif DXGI_FACTORY_MAX_VERSION >= 1
 	IDXGIFactory1 *factory{ nullptr };
@@ -642,7 +636,7 @@ void Earendil::D3D12GAL::D3D12GALService::InitializeDXGIFactory()
 	// CreateDXGIFactory is only for DXGI1.0, and IDXGIFactory
 	// For any IDXGIFactoryX, at least CreateDXGIFactory1 has to be used
 	// Since CreateDXGIFactory1 and CreateDXGIFactory are both part of dxgi.h (DXGI 1.0 and 1.1), always use CreateDXGIFactory1
-	HRESULT hr = CreateDXGIFactory1(IID_PPV_ARGS(&factory));
+	::HRESULT hr{ CreateDXGIFactory1(IID_PPV_ARGS(&factory)) };
 	// CreateDXGIFactory1 and CreateDXGIFactory have the same function prototype
 #endif 
 
