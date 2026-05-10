@@ -104,7 +104,7 @@ namespace Earendil::Service
 		ImplementationRegistryOperationCallback<T> OnPreferredImplementationChanged{ nullptr };
 
 	private:
-		// TODO : store smart pointers instead
+		// TODO : store smart pointers instead, for better ownership sematics and automatic cleanup/memory management
 		std::vector<T*> Implementations;
 		T* UserCachedPreferredImplementation{ nullptr };
 		T* DefaultCachedPreferredImplementation{ nullptr };
