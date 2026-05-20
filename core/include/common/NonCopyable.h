@@ -79,7 +79,6 @@ namespace Earendil
 	// Check movable
 	static_assert(std::is_trivially_move_constructible<NonCopyable>{});
 	static_assert(std::is_trivially_move_assignable<NonCopyable>{});
-
 }
 
 #endif // EARENDIL_CORE_COMMON_NON_COPYABLE_H
