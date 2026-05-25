@@ -4,6 +4,9 @@
 #define EARENDIL_PLUGINS_D3D12_GAL_DXGI_GRAPHICS_OUTPUT_DEVICE_H
 
 #include <graphics/IGraphicsOutputDevice.h> // IGraphicsOutputDevice
+#include <graphics/IGraphicsDevice.h> // IGraphicsDevice
+
+#include <memory> // std::weak_ptr
 
 #include <dxgi.h> // IDXGIOutput
 
@@ -22,25 +25,33 @@ namespace Earendil::D3D12GAL
 	class DXGIOutputDevice final : public Earendil::Graphics::IGraphicsOutputDevice
 	{
 	public:
-		explicit DXGIOutputDevice(Microsoft::WRL::ComPtr<IDXGIOutput> Output);
+		explicit DXGIOutputDevice(Microsoft::WRL::ComPtr<IDXGIOutput> Output, const Earendil::Graphics::IGraphicsDevice& GraphicsDevice);
 
 		// Inherited via IGraphicsOutputDevice
 		[[nodiscard]] std::string GetName() const override;
+		[[nodiscard]] std::string GetUniqueId() const override;
 		[[nodiscard]] Earendil::Graphics::MonitorHandle GetConnectedMonitor() const override;
 		[[nodiscard]] Earendil::Graphics::MonitorRotation GetMonitorRotation() const override;
 		void WaitForVBlank() const override;
 		[[nodiscard]] bool SupportsHardwareMultiplaneOverlayComposition(std::optional<Earendil::Graphics::ResourceFormat> QueryFormat) const override;
 		[[nodiscard]] std::optional<Earendil::Graphics::DesktopRect> GetDesktopRect() const override;
 		[[nodiscard]] bool IsCurrentlyActive() const override;
-		[[nodiscard]] std::vector<Earendil::Graphics::DisplayMode> GetSupportedDisplayModes(Earendil::Graphics::ResourceFormat Format) const override;
+		[[nodiscard]] std::vector<Earendil::Graphics::DisplayMode> GetAllSupportedDisplayModes(Earendil::Graphics::ResourceFormat Format) const override;
 		[[nodiscard]] Earendil::Result<Earendil::Graphics::DisplayMode, std::string> GetMatchingSupportedMode(const Earendil::Graphics::DisplayMode& Mode) const override;
 		[[nodiscard]] Earendil::Result<Earendil::Graphics::DisplayMode, std::string> GetBestSupportedDisplayMode(Earendil::Graphics::ResourceFormat Format) const override;
-		Earendil::Result<Earendil::Graphics::DisplayColorProperties, std::string> GetDisplayColorProperties() const override;
-		[[nodiscard]] bool IsHDRDisplaySupported() const override;
+		Earendil::Result<Earendil::Graphics::DisplayColorProperties, std::string> GetDisplayColorimetry() const override;
+
+		[[nodiscard]] bool IsHDRDisplaySupported(Earendil::Graphics::HDRStandard HDRMode) const override;
+		[[nodiscard]] std::vector<Earendil::Graphics::HDRStandard> GetSupportedHDRStandards() const override;
+		void SetDisplayColorimetry(const Earendil::Graphics::DisplayColorProperties& Properties) override;
 
 
 		[[nodiscard]] Microsoft::WRL::ComPtr<IDXGIOutput> GetDXGIOutput() const;
+		[[nodiscard]] bool IsCurrentlyInHDRMode() const;
 	private:
+		/**
+		 * @brief Initializes the static output properties which won't change at runtime.
+		 */
 		void InitializeOutputProperties();
 
 		/**
@@ -67,7 +78,16 @@ namespace Earendil::D3D12GAL
 
 	private:
 		Microsoft::WRL::ComPtr<IDXGIOutput> Output{ nullptr };
-		std::string OutputName{};
+		const Earendil::Graphics::IGraphicsDevice& GraphicsDevice;
+
+		/**
+		 * @brief This is the user friendly name, usually the display name and model.
+		 */
+		std::string OutputUserFriendlyName{};
+		/**
+		 * @brief This is a windows display path, like \\.\DISPLAY1
+		 */
+		std::string OutputUniqueID{};
 		Earendil::Graphics::DesktopRect OutputDesktopRect;
 		bool Active{ false };
 		// Cached windows monitor handle, will become invalid after WM_DISPLAYCHANGE is received

@@ -190,6 +190,8 @@ dynamic range support in image color values authoring, storage or display.
 ## What is SDR and how is it different from HDR ?
 
 HDR was coined in opposition to SDR (*S*tandard *D*ynamic *R*ange), which was retroactively named to describe color and brightness management of most video content authored, stored and displayed for decades.
+SDR is sometimes also called LDR (*L*ow *D*ynamic *R*ange).
+
 
 It corresponds to the characteristic of a cathode ray tube (CRT) display :
 - SDR relies on the classic gamma curve for its electro-optical transfer function (EOTF)
@@ -241,14 +243,26 @@ HDR10 is not backwards compatible with SDR signal, the encoding transmitted from
 
 
 
-HDR10 is the basic HDR format for UHD HDR content. It uses *static* metadata, meaning the same tonemapping transfer functions will be used for the entire runtime of your content.
+HDR10 is the basic HDR format for UHD HDR content. It uses *static* metadata, meaning the same tonemapping transfer functions will be used for the entire runtime of your content :
+- [DISPLAY] Display min/max luminance (often called mastering luminance) for the screen capabilities (in nits)
+- [CONTENT] MaxFALL (*M*aximum *F*rame *A*verage *L*ight *L*evel), the maximum of the average luminances of each frame of content (in nits)
+- [CONTENT] MaxCLL (*M*aximum *C*ontent *L*ight *L*evel) is the all time maximum light level of any pixel of the content (in nits)
+- We need those because not all displays actually support the theoretical 10000 nits range
+- These are easy to compute for video/TV as the content is known in advance
+
+See this documentation on HDR10 metadata HDR10 : [https://professionalsupport.dolby.com/s/article/Calculation-of-MaxFALL-and-MaxCLL-metadata?language=en_US](https://professionalsupport.dolby.com/s/article/Calculation-of-MaxFALL-and-MaxCLL-metadata?language=en_US)
+
 HDR10's EOTF is ST.2084/PQ (*P*erceptual *Q*uantizer). As said before, the signal is not backwards compatible with SDR signals, as opposed to HLG. The color primaries are Rec.2020.
 
-HDR10+ relies on *dynamic* metadata, allowing the tonemapping settings to change per frameor per scene.
+*Note : the standard Rec.2020 and Rec.2100 share the same color primaries, but different luminance ranges. You can also find the names BT2020 and BT2100.*
 
-DolbyVision is a proprietary HDR format and standard, widely adopted. It supports up to 12 bits per channel 8K and 10000 nits max brightness with dynamic metadata. The encoding differs from HDR10, but it also uses the ST.2080/PQ EOTF with the Rec.2020 color space.
+HDR10+ relies on *dynamic* metadata, allowing the tonemapping settings to change per frameor per scene.
+HDR10+ supports bit depth of 10 bits per channel or more (up to 16 bits).
+
+DolbyVision is a proprietary HDR format and standard, widely adopted. It supports up to 12 bits per channel 8K and 10000 nits max brightness with dynamic metadata. The encoding differs from HDR10, but it also uses the ST.2084/PQ EOTF with the Rec.2020 color space.
 Everything is proprietary, you need a licence to build an app that supports DolbyVision. Most streaming services' apps support DolbyVision.
 It must be supported by the container file format and the monitor hardware (certified by Dolby). When available, Windows uses DolbyVision as its preferred HDR mode. It is the premium option.
+
 
 FreeSync HDR is just an AMD certification for monitors it ensures that the display hardware supports :
 - Low latency in HDR-enabled mode
@@ -258,6 +272,17 @@ FreeSync HDR is just an AMD certification for monitors it ensures that the displ
 
 GSync HDR needs dedicated hardware (licenced by NVidia) in the monitor. It usually supports at least 1000 nits and DXI-P3 color gamut.
 NVidia RTX HDR is an NVidia-exclusive feature of RTX remix that uses AI to upgrades frames rendered in SDR to some kind of reconstructed HDR in realtime. Think of it for dynamic range as to what DLSS is to resolution.
+
+*Recap :*
+
+|                    | SDR                           | HDR10                         | scRGB/CCCS         |
+|--------------------|-------------------------------|-------------------------------|--------------------|
+| Output Color Space | Rec.709                       | Rec.2020                      | scRGB              |
+| EOTF               | sRGB, gamma [0 ; 1]           | ST 2084 PQ [0 ; 10000]        | sRGB [-0.5 ; 7.5]  |
+| D3D Pixel Format   | R8G8B8A8_UNORM                | R10G10B10A2_UNORM             | R16G16B16A16_FLOAT |
+| Gamut Coverage     | 33% visible color 70% Pointer | 60% visible color 99% Pointer | 100% Pointer       |
+
+*Warning* : HDR10+ is not supported on Windows, only HDR10, DolbyVision, FreesyncHDR, GSync HDR.
 
 ## EDID
 
@@ -553,9 +578,42 @@ RGB_FULL_G2084_NONE_P2020 is not the default HDR color space. It is compatible w
 
 [IDXGISwapChain4::SetHDRMetaData](https://learn.microsoft.com/en-us/windows/win32/api/dxgi1_5/nf-dxgi1_5-idxgiswapchain4-sethdrmetadata) is no longer recommended to call directly.
 
-It allows the app to set the HDR and WCG header matadata for HDR and HDR10+. Don't call it unless you know what you are doing. Only set the swapchain's color space and match your tonemapping to th edisplay's capabilities.
+It allows the app to set the HDR and WCG header matadata for HDR and HDR10+.
+Don't call it unless you know what you are doing.
+
+You pass it a `DXGI_HDR_METADATA_HDR10` (associated with type `DXGI_HDR_METADATA_TYPE_HDR10`), which allows you to :
+- Specify the RGB primaries in xy color space
+- The white point in xy color space
+- Luminance levels
+
+There is also a type `DXGI_HDR_METADATA_TYPE_HDR10PLUS` but it doesn't seem to correspond to any documented metadata type.
+HDR10+ is not supported on windows anyway (only HDR10 and DolbyVision).
+
+*Warning* : The official Microsoft documentation recommends not using SetHDRMetaData anymore.
+
+The metadata is not guaranteed to be sent to the monitor (some GPU drivers might strip this data or replace it).
+The better approach is to only set the swapchain's color space and match your tonemapping to the display's capabilities.
+
 
 See [this](https://learn.microsoft.com/en-us/windows/win32/direct3darticles/high-dynamic-range) for the more modern approach.
+
+#### Setting HDR metadata using vendor-specific API
+
+Since IDXGISwapChain4::SetHDRMetaData might not be available (pre DXGI1.5) or not working as expected, there are more reliable ways to set HDR metadata per monitor.
+This depends on vendor-specific APIs.
+
+NVidia provides access to this feature for NVidia hardware through the [*NVAPI*](https://developer.nvidia.com/nvapi/get-started). You can also use it for GPU driver management, using NVidia HLSL extensions or querying advanced hardware and memory information.
+
+I recommend using this mirror git repo : [https://github.com/NVIDIA/nvapi/tree/main](https://github.com/NVIDIA/nvapi/tree/main). You can use it in your project as a git submodule (or download it with `FetchContent_Declare` if you are using CMake). It doesn't contain the full source code of NVidia proprietary software, only the headers and compiled x84/x64 static libraries.
+NVidia's NVAPI is only available on Windows.
+
+
+On AMD's side, they provide the AGS (*A*MD *G*PU *S*ervice) library :
+
+#### Turning on HDR
+
+HDR might be turned off at the OS level by the user. There is no reliable way to force it on from cone, nor should you try to do it.
+You can have an error message in your application prompting the user to enable HDR.
 
 #### Tonemapping
 

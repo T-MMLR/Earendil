@@ -6,6 +6,7 @@
 #include <common/Asserts.h> // ASSERT, ASSERT_EQUAL, ASSERT_N_EQUAL
 #include <common/Logger.h> // LOG_INFO, LOG_ERROR_BREAK
 #include <graphics/GraphicsProfiler.h> // GraphicsProfiler, ScopedGraphicsGPUEvent
+#include <graphics/DisplayMode.h> // IsHDRStandardHDR, HDRStandard
 
 using namespace Earendil::App;
 using namespace Earendil::Service;
@@ -98,6 +99,10 @@ void ApplicationLoop::OnApplicationLoopInitialize()
 		{
 			LOG_INFO(EARENDIL_LOGGER, "\tSoftware Graphics device : '{}' (type : {})", software_device->GetDeviceDescription(), fmt::underlying(software_device->GetDeviceType()));
 		}
+		else
+		{
+			LOG_INFO(EARENDIL_LOGGER, "\tNo software graphics device available.");
+		}
 
 		GAL->Initialize();
 
@@ -105,26 +110,26 @@ void ApplicationLoop::OnApplicationLoopInitialize()
 		if (used_device)
 		{
 			LOG_INFO(EARENDIL_LOGGER, "Used graphics device : '{}' (LUID : {}).", used_device->GetDeviceDescription(), used_device->GetLUID());
-			LOG_INFO(EARENDIL_LOGGER, "Connected outputs :");
 			const std::size_t output_count{ used_device->GetGraphicsOutputDevicesCount() };
+			LOG_INFO(EARENDIL_LOGGER, "Connected outputs (count : {}) :", output_count);
 			for (std::size_t output_index{ 0 }; output_index < output_count; ++output_index)
 			{
 				std::shared_ptr<IGraphicsOutputDevice> output_device{ used_device->GetGraphicsOutputDeviceByIndex(output_index) };
 				ASSERT_N_EQUAL(output_device, nullptr);
-				LOG_INFO(EARENDIL_LOGGER, "\t[{}] {} (active on desktop : {}, supports hardware overlay/composition : {}, valid for display (monitor handle valid + active on desktop) : {})", output_index, output_device->GetName(), output_device->IsCurrentlyActive(), output_device->SupportsHardwareMultiplaneOverlayComposition(), output_device->IsValidForDisplay());
-				const DisplayColorProperties color_properties{ output_device->GetDisplayColorProperties().ValidValue() };
-				LOG_INFO(EARENDIL_LOGGER, "\t ColorSpace : {}, BitsPerChannel : {}, HDR : {}, WCG : {}", fmt::underlying(color_properties.DisplayColorSpace), color_properties.BitsPerChannel, color_properties.HighDynamicRangeEnabled.value_or(false), color_properties.WideColorGamutEnabled.value_or(false));
+				LOG_INFO(EARENDIL_LOGGER, "\t[{}] {} | {} (active on desktop : {}, supports hardware overlay/composition : {}, valid for display (monitor handle valid + active on desktop) : {})", output_index, output_device->GetName(), output_device->GetUniqueId(), output_device->IsCurrentlyActive(), output_device->SupportsHardwareMultiplaneOverlayComposition(), output_device->CanDisplay());
+				const DisplayColorProperties color_properties{ output_device->GetDisplayColorimetry().ValidValue() };
+				LOG_INFO(EARENDIL_LOGGER, "\t ColorSpace : {}, BitsPerChannel : {}, HDR : {}", fmt::underlying(color_properties.DisplayKnownColorSpace.value_or(ColorSpace::SRGB)), color_properties.BitsPerChannel.value_or(0), IsHDRStandardHDR(color_properties.HDRMode.value_or(HDRStandard::SDR)));
 				auto display_format_modes_support = [GAL, output_device](ResourceFormatLayout Layout) -> void {
 					LOG_INFO(EARENDIL_LOGGER, "Format : {}", GAL->GetFormatInfo(Layout).GetName());
 					const ResourceFormat format{ .FormatLayout = Layout, .ValueType = ResourceFormatValueFlags::SRGB };
-					const std::vector<DisplayMode> display_modes{ output_device->GetSupportedDisplayModes(format) };
+					const std::vector<DisplayMode> display_modes{ output_device->GetAllSupportedDisplayModes(format) };
 					for (const DisplayMode& mode : display_modes)
 					{
 						// Some graphics API or hardware drivers might return some display modes with invalid (= 0) resolutions or refresh rates
 						// This is just to indicate that the resource format is supported
 						if (mode.IsRefreshRateValid() && mode.IsResolutionValid())
 						{
-							LOG_INFO(EARENDIL_LOGGER, "\t\t DisplayMode : {}x{} (ratio : {}), refresh rate {}/{}, scanline mode : {}.", mode.Width, mode.Height, mode.GetAspectRatio(), mode.RefreshRateRational.first, mode.RefreshRateRational.second, fmt::underlying(mode.Scanline));
+							LOG_INFO(EARENDIL_LOGGER, "\t\t DisplayMode : {}x{} (ratio : {}), refresh rate {}/{} ({}), scanline mode : {}.", mode.Width, mode.Height, mode.GetAspectRatio(), mode.RefreshRateRational.first, mode.RefreshRateRational.second, RefreshRateToString(mode.RefreshRateRational, true), fmt::underlying(mode.Scanline));
 						}
 						else
 						{

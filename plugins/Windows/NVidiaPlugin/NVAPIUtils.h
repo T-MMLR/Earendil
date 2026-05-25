@@ -1,0 +1,121 @@
+#pragma once
+
+#ifndef EARENDIL_PLUGINS_NVIDIA_NVAPI_UTILS_H
+#define EARENDIL_PLUGINS_NVIDIA_NVAPI_UTILS_H
+
+#include <graphics/DisplayMode.h> // HDRStandard, MonitorHandle
+#include <common/Asserts.h> // UNREACHEABLE
+#include <common/Result.h> // Result
+
+#include <string> // std::string
+
+#include <nvapi.h> // NV_HDR_MODE, NvU32, NV_BPC
+
+namespace Earendil::NVidia
+{
+	/**
+	 * @brief The scaling factor for HDR10 metadata gamut values (inside the ::NV_HDR_COLOR_DATA::mastering_display_data struct).
+	 * RGB primaries and white point are expressed in CIE xy color space, encoded in uint16 values, scaled by this factor (50000).
+	 * 
+	 * See : https://developer.download.nvidia.com/assets/gameworks/downloads/secure/GDC18_Slides/HDR_GDC2018.pdf
+	 */
+	constexpr inline float HDR10_META_DATA_CHROMATICITY_SCALE{ 50'000.0f };
+	constexpr inline float HDR10_META_DATA_CHROMATICITY_INVERSE_SCALE{ 1.0f / HDR10_META_DATA_CHROMATICITY_SCALE };
+	/**
+	 * @brief The scaling factor for HDR10 metadata luminance min/max values.
+	 * Encoded in uint16 values, scaled by this factor (10000).
+	 * 
+	 * See : https://developer.download.nvidia.com/assets/gameworks/downloads/secure/GDC18_Slides/HDR_GDC2018.pdf
+	 */
+	constexpr inline float HDR10_META_DATA_LUMINANCE_SCALE{ 10'000.0f };
+	constexpr inline float HDR10_META_DATA_LUMINANCE_INVERSE_SCALE{ 1.0f / HDR10_META_DATA_LUMINANCE_SCALE };
+
+	[[nodiscard]] constexpr ::NV_HDR_MODE HDRStandardToNVAPI(Earendil::Graphics::HDRStandard Mode) noexcept
+	{
+		using Earendil::Graphics::HDRStandard;
+		switch (Mode)
+		{
+			case HDRStandard::SDR:
+				return ::NV_HDR_MODE::NV_HDR_MODE_OFF;
+			case HDRStandard::HDR10:
+			case HDRStandard::ANY_HDR: // The best supported HDR standard is HDR10
+				return ::NV_HDR_MODE::NV_HDR_MODE_UHDA;
+			case HDRStandard::HDR10_RAW_PASSTHROUGH:
+				return ::NV_HDR_MODE::NV_HDR_MODE_UHDA_PASSTHROUGH;
+			case HDRStandard::DOLBY_VISION:
+				return ::NV_HDR_MODE::NV_HDR_MODE_DOLBY_VISION;
+			// Freesync HDR is unsupported on NVidia (freesync a.k.a. adaptive sync is supported however)
+			// HDR10+ and HDR10+ Gaming are unsupported on NVidia and Windows, we can only test for hardware availability
+			default:
+				UNREACHEABLE();
+				return ::NV_HDR_MODE::NV_HDR_MODE_OFF;
+		}
+	}
+
+	[[nodiscard]] constexpr Earendil::Graphics::HDRStandard NVAPIToHDRStandard(::NV_HDR_MODE Mode) noexcept
+	{
+		using Earendil::Graphics::HDRStandard;
+
+		switch (Mode)
+		{
+		case ::NV_HDR_MODE::NV_HDR_MODE_OFF:
+			return HDRStandard::SDR;
+		case ::NV_HDR_MODE::NV_HDR_MODE_UHDA:
+			return HDRStandard::HDR10;
+		case ::NV_HDR_MODE::NV_HDR_MODE_UHDA_PASSTHROUGH:
+			return HDRStandard::HDR10_RAW_PASSTHROUGH;
+		case ::NV_HDR_MODE::NV_HDR_MODE_DOLBY_VISION:
+			return HDRStandard::DOLBY_VISION;
+		default:
+			UNREACHEABLE();
+			return HDRStandard::SDR;
+		}
+	}
+
+	[[nodiscard]] constexpr bool IsHDRModeSupportedByNVAPI(Earendil::Graphics::HDRStandard Mode) noexcept
+	{
+		using Earendil::Graphics::HDRStandard;
+		switch (Mode)
+		{
+		case HDRStandard::SDR:
+		case HDRStandard::HDR10:
+		case HDRStandard::HDR10_RAW_PASSTHROUGH:
+		case HDRStandard::ANY_HDR:
+			return true;
+			// HDR10+ and HDR10+ Gaming are unsupported on NVidia, we can only test for hardware availability
+		case HDRStandard::HDR10_PLUS:
+		case HDRStandard::HDR10_PLUS_GAMING:
+			// DolbyVision is supported by NVidia but not by Windows, what to do ?
+		case HDRStandard::DOLBY_VISION:
+			// Freesync HDR is unsupported on NVidia (freesync a.k.a. adaptive sync is supported however)
+		case HDRStandard::FREESYNC_HDR:
+		default:
+			return false;
+		}
+	}
+
+	[[nodiscard]] constexpr std::uint32_t NVAPIBitsPerChannel(::NV_BPC BitsPerChannel) noexcept
+	{
+		// TODO : how to handle ::NV_BPC::NV_BPC_DEFAULT
+		switch (BitsPerChannel)
+		{
+		case ::NV_BPC::NV_BPC_6:
+			return 6u;
+		case ::NV_BPC::NV_BPC_8:
+			return 8u;
+		case ::NV_BPC::NV_BPC_10:
+			return 10u;
+		case ::NV_BPC::NV_BPC_12:
+			return 12u;
+		case ::NV_BPC::NV_BPC_16:
+			return 16u;
+		default:
+			UNREACHEABLE();
+			return 0;
+		}
+	}
+
+	Earendil::Result<::NvU32, std::string> GetNVAPIDisplayIDFromMonitorHandle(Earendil::Graphics::MonitorHandle Monitor) noexcept;
+}
+
+#endif // EARENDIL_PLUGINS_NVIDIA_NVAPI_UTILS_H

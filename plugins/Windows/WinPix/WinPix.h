@@ -30,7 +30,6 @@ public:
 	virtual void OnUnload() noexcept override;
 
 private:
-	// Earendil::Graphics::WinPixGraphicsProfilingService* ServiceInstance{ nullptr };
 	std::shared_ptr<Earendil::Graphics::WinPixGraphicsProfilingService> ServiceInstance{ nullptr };
 
 public:

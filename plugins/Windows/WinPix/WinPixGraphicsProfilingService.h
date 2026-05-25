@@ -11,6 +11,7 @@ namespace Earendil::Graphics
 {
 	class WinPixGraphicsProfilingService final : public Service::SelfRegisteringService<IGraphicsProfilingService>
 	{
+	public:
 		// Inherited via IGraphicsProfilingService
 		void Initialize() override;
 		void Deinitialize() override;

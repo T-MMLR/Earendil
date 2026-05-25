@@ -5,6 +5,7 @@
 
 #include <common/EarendilExport.h> // EARENDIL_API
 #include <common/Asserts.h> // ASSERT
+#include <graphics/DisplayMode.h> // HDRStandard
 #include <cstdint> // std::uint32_t, std::size_t
 #include <array> // std::array
 #include <optional> // std::optional
@@ -24,8 +25,15 @@
 */
 namespace Earendil::Graphics
 {
+	/**
+	 * @brief These are color model identifiers.
+	 * New color model definitions won't be supported through plugins.
+	 */
 	enum class ColorModel
 	{
+		/**
+		 * @brief RGB triplet.
+		 */
 		RGB,
 		HSL,
 		HSV,
@@ -38,7 +46,10 @@ namespace Earendil::Graphics
 		YUV
 	};
 
+	// TODO : support other color spaces through plugins ?
 	/**
+	 * Known color spaces.
+	 * 
 	 * D3D : DXGI_COLOR_SPACE_TYPE, use DXGI_COLOR_SPACE_TYPEToColorSpace from DXGIUtils.h to convert
 	 * Vulkan : VkColorSpaceKHR
 	 */
@@ -118,7 +129,10 @@ namespace Earendil::Graphics
 
 		[[nodiscard]] explicit CIExyPoint(float xy[2]) noexcept : x{ xy[0] }, y{ xy[1] }
 		{
+		}
 
+		[[nodiscard]] explicit CIExyPoint(float x, float y) : x{ x }, y{ y }
+		{
 		}
 
 		[[nodiscard]] CIExyPoint() noexcept = default;
@@ -150,7 +164,10 @@ namespace Earendil::Graphics
 	};
 
 	/**
-	 * This identifies a known color space.
+	 * This identifies a color space and describes it :
+	 * - The underlying mathematical color model
+	 * - A color gamut
+	 * - A human readable unique name
 	 * The enum field UnderlyingColorModel also serves as a key in a registry to find that ColorSpaceProperties instance.
 	 */
 	struct ColorSpaceProperties
@@ -159,44 +176,54 @@ namespace Earendil::Graphics
 		ColorModel UnderlyingColorModel;
 		std::string_view Name;
 		ColorGamut TheoreticalGamut;
+		/**
+		 * @brief A hint that indicates whether this color space is considered HDR.
+		 * If no value, then this is unknown.
+		 */
+		std::optional<bool> IsHDR;
 	};
 
 	struct DisplayColorProperties
 	{
 	public:
-		// Mandatory
-		ColorSpace DisplayColorSpace;
-		// Mandatory
-		std::uint32_t BitsPerChannel;
+		std::optional<ColorSpace> DisplayKnownColorSpace;
+		std::optional<std::uint32_t> BitsPerChannel;
 
 		/**
-		 * Even though a ColorSpace enum was provided (DisplayColorSpace), the actual gamut might slightly differ from
+		 * Even though a ColorSpace enum was provided (DisplayKnownColorSpace), the actual gamut might slightly differ from
 		 * the color space's theoretical one.
 		 * 
 		 * Might not be obtained from display, thus std::optional.
 		 */
 		std::optional<ColorGamut> Gamut;
+		/**
+		 * @brief Use HDRStandard::ANY_HDR to select the best available HDR signaling mode.
+		 * Use HDRStandard::SDR to disable HDR signaling.
+		 */
+		std::optional<HDRStandard> HDRMode;
+		/**
+		 * @brief Black level luminance of the display.
+		 */
 		std::optional<float> MinLuminanceNits;
+		std::optional<float> MaxLuminanceNits;
 		std::optional<float> MaxCLLNits;
 		std::optional<float> MaxFALLNits;
 		// Usually 80 nits
 		std::optional<float> WhiteLevelLuminanceNits;
-		std::optional<bool> HighDynamicRangeEnabled;
-		std::optional<bool> WideColorGamutEnabled;
 	};
 
 	constexpr std::array<ColorSpaceProperties, static_cast<std::size_t>(ColorSpace::NUM)> KnownColorSpaceProperties
 	{{
-		// SRGB
+		// SRGB - SDR
 		{.UnderlyingColorModel = ColorModel::RGB, .Name = "sRGB", .TheoreticalGamut = {}},
-		// SCRGB
-		{.UnderlyingColorModel = ColorModel::RGB, .Name = "scRGB", .TheoreticalGamut = {}},
+		// SCRGB - HDR
+		{.UnderlyingColorModel = ColorModel::RGB, .Name = "scRGB", .TheoreticalGamut = {}, .IsHDR = true},
 		// YCBCR
 		{.UnderlyingColorModel = ColorModel::YCBCR, .Name = "YCbCr", .TheoreticalGamut = {}},
 		// SRGB_REC_2020
 		{.UnderlyingColorModel = ColorModel::RGB, .Name = "sRGB-Rec.2020", .TheoreticalGamut = {}},
 		// HDR10_REC_2020
-		{.UnderlyingColorModel = ColorModel::RGB, .Name = "HDR10-Rec.2020", .TheoreticalGamut = {}},
+		{.UnderlyingColorModel = ColorModel::RGB, .Name = "HDR10-Rec.2020", .TheoreticalGamut = {}, .IsHDR = true},
 		// DCI_P3
 		{.UnderlyingColorModel = ColorModel::RGB, .Name = "DCI-P3", .TheoreticalGamut = {}},
 	}};

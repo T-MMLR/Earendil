@@ -343,7 +343,7 @@ void DXGIGraphicsDevice::InitializeOutputDevices()
 	Microsoft::WRL::ComPtr<IDXGIOutput> output{ nullptr };
 	for (UINT i{ 0 }; Adapter->EnumOutputs(i, output.GetAddressOf()) != DXGI_ERROR_NOT_FOUND; i++)
 	{
-		OutputDevices.emplace_back(std::make_shared<DXGIOutputDevice>(output));
+		OutputDevices.emplace_back(std::make_shared<DXGIOutputDevice>(output, *this));
 	}
 }
 

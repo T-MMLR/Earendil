@@ -7,6 +7,7 @@
 
 #include <common/Result.h> // EmptyResult, Result
 #include <graphics/IPlatformWindow.h> // IPlatformWindow
+#include <graphics/DisplayMode.h> // MonitorHandle
 
 // Windows-specific headers and defines
 #ifndef WIN32_LEAN_AND_MEAN
@@ -73,6 +74,7 @@ namespace Earendil::Windows
 	[[nodiscard]] EARENDIL_API extern std::string GetErrorCodeString(::DWORD ErrorID);
 	[[nodiscard]] EARENDIL_API extern std::string GetLastErrorCodeString();
 	[[nodiscard]] EARENDIL_API extern std::shared_ptr<Earendil::Graphics::IPlatformWindow> GetWindow(Earendil::Graphics::WindowHandle Window);
+	[[nodiscard]] EARENDIL_API extern Earendil::Result<std::string, std::string> GetMonitorUserFriendlyName(Earendil::Graphics::MonitorHandle Monitor);
 }
 
 #endif // EARENDIL_COMMON_UTILS_WINDOWS_H

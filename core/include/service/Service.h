@@ -32,7 +32,10 @@ namespace Earendil::Service
 	{
 		// Static methods requirements : unique name getter static function
 		{ T::GetServiceUniqueName() } -> std::same_as<const std::string_view>;
-
+		/*requires requires(T t)
+		{
+			{ t.GetServiceImplementationID() } -> std::same_as<const Earendil::Guid>;
+		};*/
 		// Member methods requirements : compatibility check (0 or 1 context argument) member variable
 		requires 
 			// Case 1: has a ContextCompatibilityType type and a matching IsContextCompatible with that parameter type
@@ -221,6 +224,7 @@ namespace Earendil::Service
 		// If changed
 		if (UserCachedPreferredImplementation != nullptr || DefaultCachedPreferredImplementation != new_preferred_implementation)
 		{
+
 			if (OnPreferredImplementationChanged)
 			{
 				// TODO : handle case where new_preferred_implementation is nullptr (no implementations available), maybe add a callback for that

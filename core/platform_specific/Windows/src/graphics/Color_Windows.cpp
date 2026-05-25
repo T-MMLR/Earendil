@@ -78,6 +78,36 @@ DisplayInformation Earendil::Windows::GetDisplayInformation(::HMONITOR monitor)
 	return display_info;
 }
 
+DisplayInformation Earendil::Windows::GetDisplayInformation(Earendil::Graphics::MonitorHandle Monitor)
+{
+	ASSERT_N_EQUAL(Monitor, nullptr);
+	return GetDisplayInformation(static_cast<::HMONITOR>(Monitor));
+}
+
+Earendil::Windows::WindowsDisplayColorFeatures Earendil::Windows::GetDisplayColorFeatures(Earendil::Graphics::MonitorHandle Monitor)
+{
+	const DisplayInformation display_information{ GetDisplayInformation(Monitor) };
+	const AdvancedColorInfo advanced_color_info{ display_information.GetAdvancedColorInfo() };
+	const AdvancedColorKind current_enabled_advanced_color{ advanced_color_info.CurrentAdvancedColorKind() };
+
+	const auto get_feature_support = [&advanced_color_info, current_enabled_advanced_color](AdvancedColorKind kind) -> WindowsColorFeatureSupport
+		{
+			// Feature is available (supported) but might be disabled
+			const bool feature_available{ advanced_color_info.IsAdvancedColorKindAvailable(kind) };
+			if (!feature_available)
+			{
+				return WindowsColorFeatureSupport::NOT_SUPPORTED;
+			}
+
+			return current_enabled_advanced_color == kind ? WindowsColorFeatureSupport::ENABLED : WindowsColorFeatureSupport::SUPPORTED_DISABLED_OS;
+		};
+
+	return WindowsDisplayColorFeatures{
+		.HDR = get_feature_support(AdvancedColorKind::HighDynamicRange),
+		.WCG = get_feature_support(AdvancedColorKind::WideColorGamut),
+	};
+}
+
 std::vector<::DISPLAYCONFIG_PATH_INFO> Earendil::Windows::GetTargetDisplayPaths(MonitorHandle Monitor)
 {
 	ASSERT_N_EQUAL(Monitor, nullptr);
@@ -105,6 +135,18 @@ std::vector<::DISPLAYCONFIG_PATH_INFO> Earendil::Windows::GetTargetDisplayPaths(
 
 std::vector<::DISPLAYCONFIG_PATH_INFO> Earendil::Windows::GetTargetDisplayPaths(const std::string& DisplayName)
 {
+	// Queries Windows display topology, supported flags :
+	// QDC_ALL_PATHS : all possible combinations of display <-> targets paths, including inactive ones (most expensive flag)
+	// QDC_ONLY_ACTIVE_PATHS : only active displays 
+	// QDC_DATABASE_CURRENT : active paths, as stored in the persistent CCD (Connecting and Configuring Displays) database
+	// ^ These three flags should be mutually exclusive (or else ERROR_INVALID_PARAMETER will be returned)
+	// The following extra flags can also be toggled :
+	// QDC_VIRTUAL_MODE_AWARE : Windows 10+, support for virtual display modes (different than monitor hardware resolution, because of OS settings like DPI scaling, remote displays, internal composition modes...). Using this flag, the DISPLAYCONFIG_PATH_INFO may contain information about the virtual mode and not the actual monitor EDID properties.
+	// QDC_INCLUDE_HMD : include HMD in the active paths (only for QDC_ONLY_ACTIVE_PATHS)
+	// QDC_VIRTUAL_REFRESH_RATE_AWARE : Windows 11+, support for virtual refresh rate, makes the application see the virtual refresh rate instead of the monitor EDID information (VRR/FreeSync/G-Sync, Dynamic Refresh Rate power modes)
+	// See documentation : https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-querydisplayconfig
+	const ::UINT32 flags{ QDC_ONLY_ACTIVE_PATHS };
+
 	::LONG result{ 0 };
 	std::vector<::DISPLAYCONFIG_PATH_INFO> paths{};
 	std::vector<::DISPLAYCONFIG_MODE_INFO> modes{};
@@ -113,22 +155,10 @@ std::vector<::DISPLAYCONFIG_PATH_INFO> Earendil::Windows::GetTargetDisplayPaths(
 	// Calling in a loop ensures that the results are coherent.
 	do {
 		// Number of DISPLAYCONFIG_PATH_INFO entries to allocate
-		::UINT num_paths{ 0 };
+		::UINT num_paths{ 0u };
 		// Number of DISPLAYCONFIG_MODE_INFO entries to allocate
-		::UINT num_modes{ 0 };
+		::UINT num_modes{ 0u };
 
-		// Queries Windows display topology, supported flags :
-		// QDC_ALL_PATHS : all possible combinations of display <-> targets paths, including inactive ones (most expensive flag)
-		// QDC_ONLY_ACTIVE_PATHS : only active displays 
-		// QDC_DATABASE_CURRENT : active paths, as stored in the persistent CCD (Connecting and Configuring Displays) database
-		// ^ These three flags should be mutually exclusive (or else ERROR_INVALID_PARAMETER will be returned)
-		// The following extra flags can also be toggled :
-		// QDC_VIRTUAL_MODE_AWARE : Windows 10+, support for virtual display modes (different than monitor hardware resolution, because of OS settings like DPI scaling, remote displays, internal composition modes...). Using this flag, the DISPLAYCONFIG_PATH_INFO may contain information about the virtual mode and not the actual monitor EDID properties.
-		// QDC_INCLUDE_HMD : include HMD in the active paths (only for QDC_ONLY_ACTIVE_PATHS)
-		// QDC_VIRTUAL_REFRESH_RATE_AWARE : Windows 11+, support for virtual refresh rate, makes the application see the virtual refresh rate instead of the monitor EDID information (VRR/FreeSync/G-Sync, Dynamic Refresh Rate power modes)
-		// See documentation : https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-querydisplayconfig
-
-		const ::UINT32 flags{ QDC_ONLY_ACTIVE_PATHS };
 		result = ::GetDisplayConfigBufferSizes(flags, &num_paths, &num_modes);
 		if (result == ERROR_SUCCESS) {
 			paths.resize(num_paths);
@@ -321,7 +351,7 @@ Earendil::Result<Earendil::Graphics::DisplayColorProperties, std::string> Earend
 
 		DisplayColorProperties display_properties
 		{
-			.DisplayColorSpace = color_encoding == DISPLAYCONFIG_COLOR_ENCODING::DISPLAYCONFIG_COLOR_ENCODING_RGB ? ColorSpace::SRGB : ColorSpace::YCBCR,
+			.DisplayKnownColorSpace = color_encoding == DISPLAYCONFIG_COLOR_ENCODING::DISPLAYCONFIG_COLOR_ENCODING_RGB ? ColorSpace::SRGB : ColorSpace::YCBCR,
 			.BitsPerChannel = acInfo.bitsPerColorChannel,
 			.WhiteLevelLuminanceNits = white_level_result.ValidValue(),
 			.HighDynamicRangeEnabled = hdr_enabled,
@@ -358,11 +388,11 @@ Earendil::Result<Earendil::Graphics::DisplayColorProperties, std::string> Earend
 
 		DisplayColorProperties display_properties
 		{
-			.DisplayColorSpace = color_encoding == DISPLAYCONFIG_COLOR_ENCODING::DISPLAYCONFIG_COLOR_ENCODING_RGB ? ColorSpace::SRGB : ColorSpace::YCBCR,
+			.DisplayKnownColorSpace = color_encoding == DISPLAYCONFIG_COLOR_ENCODING::DISPLAYCONFIG_COLOR_ENCODING_RGB ? ColorSpace::SRGB : ColorSpace::YCBCR,
 			.BitsPerChannel = acInfo.bitsPerColorChannel,
+			.HDRMode = hdr_enabled ? HDRStandard::ANY_HDR : HDRStandard::SDR,
 			.WhiteLevelLuminanceNits = white_level_result.ValidValue(),
-			.HighDynamicRangeEnabled = hdr_enabled,
-			.WideColorGamutEnabled = wide_gamut
+			// .WideColorGamutEnabled = wide_gamut
 			// The rest stays at std::nullopt
 		};
 
@@ -375,7 +405,30 @@ Earendil::Result<Earendil::Graphics::DisplayColorProperties, std::string> Earend
 	}
 }
 
-Earendil::EmptyResult<std::string> Earendil::Windows::SetDisplayInformation(const DisplayColorProperties& Properties)
+Earendil::EmptyResult<std::string> Earendil::Windows::SetDisplayInformation(Earendil::Graphics::MonitorHandle Monitor, const DisplayColorProperties& Properties)
 {
+	// DISPLAYCONFIG_MODE_INFO 
+	/*if (IsRuntimeVersionGreaterOrEqual(Versions::WIN_11_24H2))
+	{
+		::DISPLAYCONFIG_SET_HDR_STATE set_hdr{
+		.header = { DISPLAYCONFIG_DEVICE_INFO_SET_HDR_STATE, sizeof(set_hdr);
+		setHdrState.header.adapterId = identifier.adapterId;
+		setHdrState.header.id = identifier.id;
+		setHdrState.enableHdr = enabled ? TRUE : FALSE;
+		}
+
+		result = DisplayConfigSetDeviceInfo(&setHdrState.header);
+	}
+	else // older than Windows 11 24H2
+	{
+		DISPLAYCONFIG_SET_ADVANCED_COLOR_STATE setColorState = {};
+		setColorState.header.type = DISPLAYCONFIG_DEVICE_INFO_SET_ADVANCED_COLOR_STATE;
+		setColorState.header.size = sizeof(setColorState);
+		setColorState.header.adapterId = identifier.adapterId;
+		setColorState.header.id = identifier.id;
+		setColorState.enableAdvancedColor = enabled ? TRUE : FALSE;
+
+		result = DisplayConfigSetDeviceInfo(&setColorState.header);
+	}*/
 	return {};
 }

@@ -75,6 +75,7 @@ add_library(Earendil SHARED
     "include/graphics/IGraphicsOutputDevice.h"
     "src/graphics/IGraphicsOutputDevice.cpp"
     "include/graphics/DisplayMode.h"
+    "src/graphics/DisplayMode.cpp"
     "include/service/ServiceRegistry.h"
     "src/service/ServiceRegistry.cpp"
     "include/service/Service.h"
@@ -111,7 +112,11 @@ add_library(Earendil SHARED
     "include/graphics/CommandBufferAllocator.h"
     "include/service/LifetimeToken.h"
     "src/service/LifetimeToken.cpp"
-    "include/service/SelfRegisteringService.h" "include/common/ScopedExitExecutor.h"  "include/common/NonCopyable.h")
+    "include/service/SelfRegisteringService.h"
+    "include/common/ScopedExitExecutor.h"
+    "include/common/NonCopyable.h"
+    "include/common/Guid.h"
+    "include/graphics/IDisplayManagementService.h")
 
 generate_export_header(Earendil EXPORT_MACRO_NAME "EARENDIL_API" EXPORT_FILE_NAME "${CMAKE_CURRENT_SOURCE_DIR}/include/common/EarendilExport.h")
 

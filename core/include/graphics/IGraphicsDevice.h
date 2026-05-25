@@ -16,6 +16,7 @@ namespace Earendil::Graphics
 
 	/**
 	 * @brief Represents the type of graphics device, either software or hardware.
+	 * The value UNKNOWN is used when the type can not be determined.
 	 */
 	enum class GraphicsDeviceType
 	{
@@ -25,8 +26,8 @@ namespace Earendil::Graphics
 	};
 
 	/**
-	 * @brief Some known common device vendors (IHV : Independent Hardware Vendor). If the IGraphicsDevice instance doesn't have a known vendor,
-	 * use GraphicsDeviceVendor::UNKNOWN. Platform agnostic, the integer values do  not correspond to actual VendorId
+	 * @brief Some known common device vendors (also called IHV : Independent Hardware Vendor). If the IGraphicsDevice instance doesn't have a known vendor,
+	 * use GraphicsDeviceVendor::UNKNOWN. Platform agnostic, the integer values do not correspond to actual VendorId
 	 * values (such as in DXGI_ADAPTER_DESC). Each IGraphicsService implementation should translate their own VendorId values
 	 * to this enum.
 	 */
@@ -111,7 +112,12 @@ namespace Earendil::Graphics
 		virtual ~IGraphicsDevice() = default;
 		[[nodiscard]] virtual std::shared_ptr<IGraphicsOutputDevice> GetGraphicsOutputDeviceByIndex(std::size_t Index) const = 0;
 		[[nodiscard]] virtual std::size_t GetGraphicsOutputDevicesCount() const = 0;
+		// TODO : add a GetGraphicsOutputDeviceByMonitorHandle
 		[[nodiscard]] virtual GraphicsDeviceType GetDeviceType() const = 0;
+		/**
+		 * @brief This is the name of the graphics device.
+		 * @return 
+		 */
 		[[nodiscard]] virtual std::string GetDeviceDescription() const = 0;
 		[[nodiscard]] virtual const Earendil::Graphics::GraphicsDeviceFeatures& GetDeviceFeatures() const = 0;
 		[[nodiscard]] virtual Earendil::Graphics::GraphicsDeviceMemory GetCurrentMemoryInfo() const = 0;

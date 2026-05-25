@@ -27,6 +27,7 @@ namespace Earendil::Graphics
 	 * Metal : MTLPixelFormat
 	 * OpenGL : GLenum like GL_RED, GL_RGBA with GL_INT/GL_FLOAT...
 	 * AGC : Agc::Core::TypedFormat
+     * WebGPU : GPUTextureFormat https://gpuweb.github.io/gpuweb/#enumdef-gputextureformat
 	 */
     enum class ResourceFormatLayout : std::uint8_t
     {

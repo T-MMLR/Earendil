@@ -5,6 +5,7 @@
 
 #include <common/GeneratedPlatformDefines.h> // EARENDIL_DEBUG
 #include <common/EarendilExport.h> // EARENDIL_API
+#include <common/Utils.h> // CONCAT
 
 #include <string> // std::string
 
@@ -60,9 +61,9 @@ namespace Earendil::Graphics
 	};
 
 #if defined(EARENDIL_DEBUG)
-#define SCOPED_GRAPHICS_CPU_EVENT(Name) Earendil::Graphics::ScopedGraphicsCPUEvent{ std::format("[{}] {}", __FUNCTION__, Name) }
+#define SCOPED_GRAPHICS_CPU_EVENT(Name) Earendil::Graphics::ScopedGraphicsCPUEvent CONCAT(GENERATED_ScopedGraphicsCPUEvent, __LINE__){ std::format("[{}] {}", __FUNCTION__, Name) }
 #else
-#define SCOPED_GRAPHICS_CPU_EVENT(Name) Earendil::Graphics::ScopedGraphicsCPUEvent{ Name }
+#define SCOPED_GRAPHICS_CPU_EVENT(Name) Earendil::Graphics::ScopedGraphicsCPUEvent CONCAT(GENERATED_ScopedGraphicsCPUEvent, __LINE__){ Name }
 #endif
 
 	class EARENDIL_API ScopedGraphicsGPUEvent final
@@ -76,9 +77,9 @@ namespace Earendil::Graphics
 	};
 
 #if defined(EARENDIL_DEBUG)
-#define SCOPED_GRAPHICS_GPU_EVENT(Name) Earendil::Graphics::ScopedGraphicsGPUEvent{ std::format("[{}] {}", __FUNCTION__, Name) }
+#define SCOPED_GRAPHICS_GPU_EVENT(Name) Earendil::Graphics::ScopedGraphicsGPUEvent CONCAT(GENERATED_ScopedGraphicsGPUEvent, __LINE__){ std::format("[{}] {}", __FUNCTION__, Name) }
 #else
-#define SCOPED_GRAPHICS_GPU_EVENT(Name) Earendil::Graphics::ScopedGraphicsGPUEvent{ Name }
+#define SCOPED_GRAPHICS_GPU_EVENT(Name) Earendil::Graphics::ScopedGraphicsGPUEvent CONCAT(GENERATED_ScopedGraphicsGPUEvent, __LINE__){ Name }
 #endif
 }
 

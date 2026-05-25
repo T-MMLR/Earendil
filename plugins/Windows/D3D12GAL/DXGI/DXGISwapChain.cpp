@@ -1458,10 +1458,15 @@ void Earendil::D3D12GAL::DXGISwapChain::SetScreenStateFullscreenWindowed()
 		
 		::HMONITOR monitor{ ::MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST) };
 		::MONITORINFO mi{ sizeof(mi) };
-		GetMonitorInfo(monitor, &mi);
-
-		monitor_width = mi.rcMonitor.right - mi.rcMonitor.left;
-		monitor_height = mi.rcMonitor.bottom - mi.rcMonitor.top;
+		if (GetMonitorInfo(monitor, &mi))
+		{
+			monitor_width = mi.rcMonitor.right - mi.rcMonitor.left;
+			monitor_height = mi.rcMonitor.bottom - mi.rcMonitor.top;
+		}
+		else
+		{
+			LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "GetMonitorInfo failed : '{}'.", Earendil::Windows::GetLastErrorCodeString());
+		}
 	}
 
 	// TODO : resize window

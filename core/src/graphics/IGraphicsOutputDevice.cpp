@@ -48,7 +48,7 @@ std::vector<RefreshRate> IGraphicsOutputDevice::GetAvailableRefreshRates(const D
 
 	std::vector<RefreshRate> refresh_rates{};
 
-	for (const auto& available_mode : GetSupportedDisplayModes(Mode.Format))
+	for (const auto& available_mode : GetAllSupportedDisplayModes(Mode.Format))
 	{
 		if (!available_mode.IsRefreshRateValid())
 		{
@@ -63,4 +63,11 @@ std::vector<RefreshRate> IGraphicsOutputDevice::GetAvailableRefreshRates(const D
 	}
 
 	return refresh_rates;
+}
+
+void IGraphicsOutputDevice::SetDisplayColorimetry(HDRStandard HDRMode)
+{
+	ASSERT(IsHDRDisplaySupported(HDRMode));
+
+	SetDisplayColorimetry(DisplayColorProperties{ .HDRMode = HDRMode });
 }

@@ -14,7 +14,7 @@ namespace Earendil
 	class Guid final
 	{
 	public:
-		constexpr Guid() noexcept= default;
+		constexpr Guid() noexcept = default;
 
 		consteval explicit Guid(std::string_view String) noexcept
 		{

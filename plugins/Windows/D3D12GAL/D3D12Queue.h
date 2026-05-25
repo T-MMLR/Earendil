@@ -125,6 +125,9 @@ namespace Earendil::D3D12GAL
 		 * @brief The underlying D3D12 command queue.
 		 */
 		Microsoft::WRL::ComPtr<ID3D12CommandQueue> Queue{ nullptr };
+		/**
+		 * @brief Cached command queue type. See GetQueueType.
+		 */
 		D3D12QueueType QueueType;
 		D3D12GraphicsLogicalDevice& Device;
 
