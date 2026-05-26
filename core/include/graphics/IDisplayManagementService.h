@@ -46,7 +46,7 @@ namespace Earendil::Graphics
 		 * @param Context 
 		 * @return 
 		 */
-		EARENDIL_API [[nodiscard]] bool IsContextCompatible(ContextCompatibilityType Context) const;
+		[[nodiscard]] EARENDIL_API bool IsContextCompatible(ContextCompatibilityType Context) const;
 
 		[[nodiscard]] virtual bool CanAccessMonitor(Earendil::Graphics::MonitorHandle Monitor) const = 0;
 		/**
@@ -54,11 +54,11 @@ namespace Earendil::Graphics
 		 * @param Monitor 
 		 * @return 
 		 */
-		EARENDIL_API [[nodiscard]] virtual bool CanAccessMonitor(const Earendil::Graphics::IGraphicsOutputDevice& Monitor) const;
+		[[nodiscard]] EARENDIL_API virtual bool CanAccessMonitor(const Earendil::Graphics::IGraphicsOutputDevice& Monitor) const;
 
 		// Query compatibility methods
 
-		[[nodiscard]] virtual bool IsHDRModeSupportedOnPlatform(HDRStandard Mode) const = 0;
+		virtual bool IsHDRModeSupportedOnPlatform(HDRStandard Mode) const = 0;
 		/**
 		 * @brief Whether the current display is HDR-capable and the platform/OS supports HDR output.
 		 * For example, on windows, HDR support can be toggled on or off in the OS settings.
