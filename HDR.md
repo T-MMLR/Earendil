@@ -20,7 +20,7 @@ Root-power quantities are physical signal values whose square are proportional t
 
 When dealing with power (or root-power) quantities or when the Dynamic Range spans a large range, logarithmic formulations of the Dynamic Range are much more manageable.
 
-Many aspects of human perception respond logarithmically, these scales make more perceptive sense.
+Many aspects of human perception respond logarithmically, these scales make more **perceptive** sense.
 
 Power quantities :
 - Electrical Power (SI : Watt)
@@ -35,13 +35,13 @@ Dynamic Range is now expressed in bel *B* or decibel *dB*, which is a unitless, 
 A change of 1 bel (10 decibels) value corresponds to a factor of 10 in power, logarithmic scales transforms additions into multiplications and powers into multiplications. We often use decibel dB, one tenth of bel, *thus the 10 factor in the formula, otherwise the output would be in bel*.
 
 Ex :
-- Gain of 10 : add 10 dB, multiply by 10 power
+- Gain of 10 : add 10 dB which corresponds to a multiplication by 10 of power
 
 
 Root-power quantities :
 - Voltage
 - Current (from the electrical power formula, we can easily see how these two relate to power)
-- Pixel intensity values
+- Pixel intensity values of a screen
 
 In that case, the factor becomes 20, and the unit is still dB :
 
@@ -67,7 +67,7 @@ When the signal values correspond to amplitudes, use the root-power formula with
 
 ## Stops VS EV in photography
 
-In photography, the *E*xposure *V*alue (EV) is a made-up unit that combines shutter speed and f-number.
+In photography, the *E*xposure *V*alue (EV) is a made-up unit (not recognized by SI) that combines shutter speed and f-number.
 This way, all the possible combinations that produces the same exposure have the same EV in the same scene.
 
 $$ EV = \log_{2} \left(\frac{N^{2}}{t}\right) = 2 \times \log_{2}(N) - \log_{2}(t) $$
@@ -78,7 +78,7 @@ EV and stops are the same unit, but they are used in different context.
 
 A change of 1 EV is a change of 1 stop, effectively doubling or halving the exposure of the camera (either by affecting exposure time through shutter speed or exposure area through f-number).
 
-EV is absolute level, whereas stops are relative to the current settings, making EV suitable for describing the brightness of a scene or a color.
+EV is absolute level, whereas stops are relative to the current settings, making EV suitable for describing the absolute, contextless brightness of a scene or a color.
 
 ## What about SNR ?
 
@@ -195,7 +195,7 @@ SDR is sometimes also called LDR (*L*ow *D*ynamic *R*ange).
 
 It corresponds to the characteristic of a cathode ray tube (CRT) display :
 - SDR relies on the classic gamma curve for its electro-optical transfer function (EOTF)
-- The maximum luminance is 100 cd/m² = 100 nits
+- The maximum luminance is 100 cd/m² = 100 nits for a single pixel/point of the mosaic
 - The minimum luminance (black level) is 0.1 cd/m² = 0.1 nits
 - The color gamut used is Rec.709/sRGB
 
