@@ -2,20 +2,20 @@
 
 ## What is the dynamic range of a signal ?
 
-In signal processing, the _dynamic range_ (*DR*) is the ratio between the largest and the smallest measurable values (intensity) of a signal processed by the system.
+In signal processing, the _dynamic range_ (*DR*) of a signal is the ratio (division) between the largest and the smallest measurable values (intensity) processed by the system.
 
--> It gives a measurement as to how well that system can handle that span from very weak to very intense values.
--> Above the maximum level of intensity, values are usually clipped/clamped.
--> Below the minimum threshold, values are meaningless and indistinguishable from noise.
--> This defines the operating window of the system.
--> It is a constant, a property of a given system configuration.
+- Dynamic range measures how effectively the system can handle that full span from very weak to very intense values.
+- Above the maximum level of intensity, values are usually clipped/clamped, ignoring/flattening any peak outside this range.
+- Below the minimum threshold, values are meaningless and indistinguishable from random noise (such as static electricity).
+- This defines the **operating window** of the system.
+- It is a constant, a property of a given system configuration.
 
 $$ DR = \frac{A_{max}}{A_{min}} $$
 
-Although easy to understand, this definition through a bare ratio only works for linear quantities doesn't hold well for _power quantities_.
-These ratios can also get pretty extreme in values, making them hard to grasp and compare.
+Although easy to understand, this definition expressed as a bare ratio only works for linear quantities doesn't hold well for _power quantities_.
+These ratios can also get pretty extreme in values, making them hard to grasp and compare for humans.
 
-Power (or root-power) quantities are physical signal values that are proportional to physical power (= amount of energy per unit of time, Watts in SI).
+**Power (or root-power) quantities** are physical signal values that are proportional to physical power (= amount of energy per unit of time, units Watts in SI).
 Root-power quantities are physical signal values whose square are proportional to physical power (thus the name root power as their values need to be squared to behave like power quantities).
 
 When dealing with power (or root-power) quantities or when the Dynamic Range spans a large range, logarithmic formulations of the Dynamic Range are much more manageable.
