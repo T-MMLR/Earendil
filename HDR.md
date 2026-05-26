@@ -2,25 +2,25 @@
 
 ## What is the dynamic range of a signal ?
 
-In signal processing, the _dynamic range_ (*DR*) is the ratio between the largest and the smallest measurable values (intensity) of a signal processed by the system.
+In signal processing, the _dynamic range_ (*DR*) of a signal is the ratio (division) between the largest and the smallest measurable values (intensity) processed by the system.
 
--> It gives a measurement as to how well that system can handle that span from very weak to very intense values.
--> Above the maximum level of intensity, values are usually clipped/clamped.
--> Below the minimum threshold, values are meaningless and indistinguishable from noise.
--> This defines the operating window of the system.
--> It is a constant, a property of a given system configuration.
+- Dynamic range measures how effectively the system can handle that full span from very weak to very intense values.
+- Above the maximum level of intensity, values are usually clipped/clamped, ignoring/flattening any peak outside this range.
+- Below the minimum threshold, values are meaningless and indistinguishable from random noise (such as static electricity).
+- This defines the **operating window** of the system.
+- It is a constant, a property of a given system configuration.
 
 $$ DR = \frac{A_{max}}{A_{min}} $$
 
-Although easy to understand, this definition through a bare ratio only works for linear quantities doesn't hold well for _power quantities_.
-These ratios can also get pretty extreme in values, making them hard to grasp and compare.
+Although easy to understand, this definition expressed as a bare ratio only works for linear quantities doesn't hold well for _power quantities_.
+These ratios can also get pretty extreme in values, making them hard to grasp and compare for humans.
 
-Power (or root-power) quantities are physical signal values that are proportional to physical power (= amount of energy per unit of time, Watts in SI).
+**Power (or root-power) quantities** are physical signal values that are proportional to physical power (= amount of energy per unit of time, units Watts in SI).
 Root-power quantities are physical signal values whose square are proportional to physical power (thus the name root power as their values need to be squared to behave like power quantities).
 
 When dealing with power (or root-power) quantities or when the Dynamic Range spans a large range, logarithmic formulations of the Dynamic Range are much more manageable.
 
-Many aspects of human perception respond logarithmically, these scales make more perceptive sense.
+Many aspects of human perception respond logarithmically, these scales make more **perceptive** sense.
 
 Power quantities :
 - Electrical Power (SI : Watt)
@@ -35,13 +35,13 @@ Dynamic Range is now expressed in bel *B* or decibel *dB*, which is a unitless, 
 A change of 1 bel (10 decibels) value corresponds to a factor of 10 in power, logarithmic scales transforms additions into multiplications and powers into multiplications. We often use decibel dB, one tenth of bel, *thus the 10 factor in the formula, otherwise the output would be in bel*.
 
 Ex :
-- Gain of 10 : add 10 dB, multiply by 10 power
+- Gain of 10 : add 10 dB which corresponds to a multiplication by 10 of power
 
 
 Root-power quantities :
 - Voltage
 - Current (from the electrical power formula, we can easily see how these two relate to power)
-- Pixel intensity values
+- Pixel intensity values of a screen
 
 In that case, the factor becomes 20, and the unit is still dB :
 
@@ -67,7 +67,7 @@ When the signal values correspond to amplitudes, use the root-power formula with
 
 ## Stops VS EV in photography
 
-In photography, the *E*xposure *V*alue (EV) is a made-up unit that combines shutter speed and f-number.
+In photography, the *E*xposure *V*alue (EV) is a made-up unit (not recognized by SI) that combines shutter speed and f-number.
 This way, all the possible combinations that produces the same exposure have the same EV in the same scene.
 
 $$ EV = \log_{2} \left(\frac{N^{2}}{t}\right) = 2 \times \log_{2}(N) - \log_{2}(t) $$
@@ -78,7 +78,7 @@ EV and stops are the same unit, but they are used in different context.
 
 A change of 1 EV is a change of 1 stop, effectively doubling or halving the exposure of the camera (either by affecting exposure time through shutter speed or exposure area through f-number).
 
-EV is absolute level, whereas stops are relative to the current settings, making EV suitable for describing the brightness of a scene or a color.
+EV is absolute level, whereas stops are relative to the current settings, making EV suitable for describing the absolute, contextless brightness of a scene or a color.
 
 ## What about SNR ?
 
@@ -195,7 +195,7 @@ SDR is sometimes also called LDR (*L*ow *D*ynamic *R*ange).
 
 It corresponds to the characteristic of a cathode ray tube (CRT) display :
 - SDR relies on the classic gamma curve for its electro-optical transfer function (EOTF)
-- The maximum luminance is 100 cd/m² = 100 nits
+- The maximum luminance is 100 cd/m² = 100 nits for a single pixel/point of the mosaic
 - The minimum luminance (black level) is 0.1 cd/m² = 0.1 nits
 - The color gamut used is Rec.709/sRGB
 
