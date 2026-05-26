@@ -398,24 +398,26 @@ Earendil::Result<DisplayColorProperties, std::string> DXGIOutputDevice::GetDispl
 {
 	ASSERT_N_EQUAL(Output, nullptr);
 
-	IDisplayManagementService::ContextCompatibilityType context{ GraphicsDevice };
+	IDisplayManagementService::ContextCompatibilityType context{ 
+		.GraphicsDevice=GraphicsDevice,
+		.OutputDevice=this
+	};
 
 	// First query the IDisplayManagementService
 	// TODO : this will be common to several implementations, in the future move to base class or create helper methods
 	std::vector<IDisplayManagementService*> display_management{ ServiceRegistry::GetInstance().GetCompatibleImplementations<IDisplayManagementService>(context) };
 	if (display_management.empty())
 	{
-		LOG_DEBUG(DXGIConstants::DXGI_LOGGER, "No compatible IDisplayManagementService implementation found for graphics device '{}' on output '{}'.", GraphicsDevice.GetDeviceDescription(), GetName());
+		LOG_DEBUG(DXGIConstants::DXGI_LOGGER, "No compatible IDisplayManagementService implementation found for graphics device '{}' on output '{}'.", GraphicsDevice.GetDeviceName(), GetName());
 	}
 
 	const MonitorHandle monitor_handle{ GetConnectedMonitor() };
 	if (monitor_handle)
 	{
-
 		for (IDisplayManagementService *const service : display_management)
 		{
 			ASSERT_N_EQUAL(service, nullptr);
-			Earendil::Result<DisplayColorProperties, std::string> color_properties{ service->GetCurrentHDRMetaData(monitor_handle) };
+			Earendil::Result<DisplayColorProperties, std::string> color_properties{ service->GetCurrentDisplayColorProperties(monitor_handle) };
 			if (color_properties.IsValid())
 			{
 				return color_properties;

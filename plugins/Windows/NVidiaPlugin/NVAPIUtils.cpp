@@ -23,8 +23,11 @@ Earendil::Result<::NvU32, std::string> Earendil::NVidia::GetNVAPIDisplayIDFromMo
 	}
 
 	// info.szDevice is the display path like "\\.\DISPLAY1\"
+	// NVAPI expects names like \\DISPLAY1
+	// See : https://archive.docs.nvidia.com/gameworks/content/gameworkslibrary/coresdk/nvapi/group__dispcontrol.html#ga5845ed3c1a568167d3ab658e667d7d11
+
 	::NvU32 nv_display_id{};
-	if (NvAPI_Status status{ NvAPI_DISP_GetDisplayIdByDisplayName(info.szDevice, &nv_display_id) }; status != NvAPI_Status::NVAPI_OK)
+	if (::NvAPI_Status status{ NvAPI_DISP_GetDisplayIdByDisplayName(info.szDevice, &nv_display_id) }; status != NvAPI_Status::NVAPI_OK)
 	{
 		::NvAPI_ShortString error_message{};
 		std::ignore = NvAPI_GetErrorMessage(status, error_message);
@@ -32,4 +35,107 @@ Earendil::Result<::NvU32, std::string> Earendil::NVidia::GetNVAPIDisplayIDFromMo
 	}
 
 	return Earendil::Valid<::NvU32>(nv_display_id);
+}
+
+bool Earendil::NVidia::CanNVAPIAccessMonitor(Earendil::Graphics::MonitorHandle Monitor) noexcept
+{
+	ASSERT_N_EQUAL(Monitor, nullptr);
+
+	::MONITORINFOEX info{};
+	info.cbSize = sizeof(info);
+
+	if (!GetMonitorInfoA(static_cast<::HMONITOR>(Monitor), &info))
+	{
+		return false;
+	}
+
+	std::string monitor_name{ info.szDevice };
+	if (monitor_name.empty())
+	{
+		return false;
+	}
+
+	::NvDisplayHandle display_handle{ nullptr };
+	::NvU32 id{ 0u };
+
+	while (::NvAPI_EnumNvidiaDisplayHandle(id, &display_handle) == ::NvAPI_Status::NVAPI_OK)
+	{
+		::NvAPI_ShortString name{};
+		if (::NvAPI_GetAssociatedNvidiaDisplayName(display_handle, name) == ::NvAPI_Status::NVAPI_OK)
+		{
+			// Convert char* to std::string
+			std::string other_display_name{ name };
+
+			// Case-insensitive compare
+			if (monitor_name == other_display_name)
+			{
+				return true; // NVIDIA owns this monitor
+			}
+		}
+
+		id++;
+	}
+
+	return false;
+}
+
+Earendil::Result<std::string, std::string> Earendil::NVidia::GetMonitorNameFromNVAPIDisplayHandle(::NvDisplayHandle DisplayHandle) noexcept
+{
+	ASSERT_N_EQUAL(DisplayHandle, nullptr);
+
+	::NvAPI_ShortString name{};
+	if (::NvAPI_Status status{ NvAPI_GetAssociatedNvidiaDisplayName(DisplayHandle, name) }; status != NvAPI_Status::NVAPI_OK)
+	{
+		::NvAPI_ShortString error_message{};
+		std::ignore = NvAPI_GetErrorMessage(status, error_message);
+		return Earendil::Error<std::string>(std::format("Failed to call NvAPI_GetAssociatedNvidiaDisplayName on NVAPI display handle {:p}. Error : '{}'.", static_cast<void*>(DisplayHandle), error_message));
+	}
+	return Earendil::Valid<std::string>(std::string(name));
+}
+
+std::vector<::NvU32> Earendil::NVidia::GetNVAPIDisplayIDs() noexcept
+{
+	std::vector<::NvU32> display_ids{};
+	::NvDisplayHandle display_handle{ nullptr };
+	::NvU32 id{ 0u };
+
+	while (::NvAPI_EnumNvidiaDisplayHandle(id, &display_handle) == ::NvAPI_Status::NVAPI_OK)
+	{
+		/*::NvAPI_ShortString name{};
+		if (::NvAPI_GetAssociatedNvidiaDisplayName(display_handle, name) == ::NvAPI_Status::NVAPI_OK)
+		{
+			// Use name
+			
+		}
+		else
+		{
+			// Use display_handle
+		}*/
+
+		::NvU32 display_id{};
+		if (::NvAPI_GetAssociatedDisplayOutputId(display_handle, &display_id) == ::NvAPI_Status::NVAPI_OK)
+		{
+			display_ids.push_back(display_id);
+		}
+
+		id++;
+	}
+
+	return display_ids;
+}
+
+bool Earendil::NVidia::IsRunningOnNonMUXLaptop() noexcept
+{
+	// See : https://devblogs.microsoft.com/oldnewthing/20070809-00/?p=25643
+
+	// The point (0, 0) is the top left corner of the primary monitor. If not found, it will default to returning the primary monitor handle
+	const ::HMONITOR primary_monitor{ ::MonitorFromPoint({0, 0}, MONITOR_DEFAULTTOPRIMARY) };
+
+	if (!primary_monitor)
+	{
+		// TODO : log error
+		return false;
+	}
+
+	return CanNVAPIAccessMonitor(primary_monitor);
 }

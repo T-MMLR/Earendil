@@ -254,7 +254,7 @@ std::shared_ptr<Earendil::Graphics::IGraphicsDevice> Earendil::D3D12GAL::D3D12GA
 		{
 			std::shared_ptr<Earendil::Graphics::IGraphicsDevice> device{ GetGraphicsDeviceByIndex(i) };
 			ASSERT_N_EQUAL(device, nullptr);
-			if (device->GetDeviceDescription() == searched_description)
+			if (device->GetDeviceName() == searched_description)
 			{
 				return device;
 			}
@@ -324,7 +324,7 @@ void Earendil::D3D12GAL::D3D12GALService::SetPreferredGraphicsDevice(std::shared
 	if (auto it = std::find(Adapters.begin(), Adapters.end(), GraphicsDevice); it == Adapters.end())
 	{
 		PreferredAdapter = std::monostate{};
-		LOG_ERROR_BREAK(::D3D12GAL::D3D12GAL_LOGGER, "The provided graphics device isn't part of the known graphics devices list : '{}'.", GraphicsDevice->GetDeviceDescription());
+		LOG_ERROR_BREAK(::D3D12GAL::D3D12GAL_LOGGER, "The provided graphics device isn't part of the known graphics devices list : '{}'.", GraphicsDevice->GetDeviceName());
 		return;
 	}
 #endif
@@ -795,7 +795,7 @@ void Earendil::D3D12GAL::D3D12GALService::InitializeD3D12Device()
 		if (SUCCEEDED(D3D12CreateDevice(dxgi_graphics_device->GetDXGIAdapter().Get(), D3D_FEATURE_LEVEL_12_0, IID_PPV_ARGS(d3d12_device.GetAddressOf()))))
 		{
 			D3D12Device = std::make_shared<D3D12GraphicsLogicalDevice>(d3d12_device, *dxgi_graphics_device);
-			LOG_INFO(::D3D12GAL::D3D12GAL_LOGGER, "Created D3D12 device on adapter '{}' using D3D12CreateDevice global function.", dxgi_graphics_device->GetDeviceDescription());
+			LOG_INFO(::D3D12GAL::D3D12GAL_LOGGER, "Created D3D12 device on adapter '{}' using D3D12CreateDevice global function.", dxgi_graphics_device->GetDeviceName());
 		}
 		else
 		{
@@ -808,7 +808,7 @@ void Earendil::D3D12GAL::D3D12GALService::InitializeD3D12Device()
 		if (SUCCEEDED(DeviceFactory->CreateDevice(dxgi_graphics_device->GetDXGIAdapter().Get(), D3D_FEATURE_LEVEL_12_0, IID_PPV_ARGS(d3d12_device.GetAddressOf()))))
 		{
 			D3D12Device = std::make_shared<D3D12GraphicsLogicalDevice>(d3d12_device, *dxgi_graphics_device);
-			LOG_INFO(::D3D12GAL::D3D12GAL_LOGGER, "Created D3D12 device on adapter '{}' using Agility SDK.", dxgi_graphics_device->GetDeviceDescription());
+			LOG_INFO(::D3D12GAL::D3D12GAL_LOGGER, "Created D3D12 device on adapter '{}' using Agility SDK.", dxgi_graphics_device->GetDeviceName());
 		}
 		else
 		{

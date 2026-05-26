@@ -15,9 +15,16 @@
 using namespace Earendil::Graphics;
 using namespace Earendil::NVidia;
 
-bool NVidiaDisplayManagementService::IsContextCompatible(ContextCompatibilityType Context) const
+bool NVidiaDisplayManagementService::CanAccessMonitor(Earendil::Graphics::MonitorHandle Monitor) const
 {
-	return Context.GetKnownVendor() == GraphicsDeviceVendor::NVIDIA;
+	ASSERT_N_EQUAL(Monitor, nullptr);
+
+	if (!Monitor)
+	{
+		return false;
+	}
+
+	return CanNVAPIAccessMonitor(Monitor);
 }
 
 bool NVidiaDisplayManagementService::IsHDRModeSupportedOnPlatform(HDRStandard Mode) const
@@ -90,49 +97,74 @@ bool Earendil::Graphics::NVidiaDisplayManagementService::IsHDRCapable(MonitorHan
 	return supports_hdr10;
 }
 
-Earendil::Result<HDRStandard, std::string> Earendil::Graphics::NVidiaDisplayManagementService::SetHDRMode(MonitorHandle Monitor, HDRStandard Mode)
-{
-	if (!IsHDRModeSupportedOnPlatform(Mode))
-	{
-		return Earendil::Error<std::string>(std::format("Tried to set unsupported HDRMode : {}. Keeping current mode.", fmt::underlying(Mode)));
-	}
-
-	const ::NV_HDR_MODE nv_hdr_mode{ HDRStandardToNVAPI(Mode) };
-	LOG_INFO(::NVidia::NVIDIA_LOGGER, "Setting HDR mode to : {} (corresponding NVAPI mode {}).", fmt::underlying(Mode), fmt::underlying(nv_hdr_mode));
-
-	::NV_HDR_COLOR_DATA hdr_settings{};
-	// Mandatory
-	hdr_settings.version = NV_HDR_COLOR_DATA_VER;
-	hdr_settings.cmd = NV_HDR_CMD_SET;
-	hdr_settings.hdrMode = nv_hdr_mode;
-
-	hdr_settings.static_metadata_descriptor_id = NV_STATIC_METADATA_TYPE_1;
-	// Set hdr_settings.mastering_display_data
-
-	// NvAPI_Disp_HdrColorControl is supported on Windows 10 and higher
-}
-
-Earendil::Result<HDRStandard, std::string> Earendil::Graphics::NVidiaDisplayManagementService::SetHDRMode(MonitorHandle Monitor, HDRStandard Mode, const Earendil::Graphics::DisplayColorProperties &ColorProperties)
-{
-	return Earendil::Error<std::string>("Not implemented.");
-}
-
-void Earendil::Graphics::NVidiaDisplayManagementService::UpdateHDRMetaDataForCurrentMode(MonitorHandle Monitor, const Earendil::Graphics::DisplayColorProperties &ColorProperties)
+Earendil::Result<HDRStandard, std::string> Earendil::Graphics::NVidiaDisplayManagementService::SetHDRMode(MonitorHandle Monitor, const Earendil::Graphics::DisplayColorProperties& ColorProperties)
 {
 	ASSERT_N_EQUAL(Monitor, nullptr);
 
-	::NV_HDR_COLOR_DATA hdr_settings{};
-	// Mandatory
-	hdr_settings.version = NV_HDR_COLOR_DATA_VER;
-	hdr_settings.cmd = NV_HDR_CMD_SET;
-	/*hdr_settings.hdrMode = nv_hdr_mode;
+	Earendil::Result<::NvU32, std::string> result{ GetNVAPIDisplayIDFromMonitorHandle(Monitor) };
+	if (result.IsError())
+	{
+		return Earendil::Error<std::string>(result.ErrorValue());
+	}
 
-	hdr_settings.static_metadata_descriptor_id = NV_STATIC_METADATA_TYPE_1;
+	const ::NvU32 nv_display_id{ result.ValidValue() };
+
+	::NV_HDR_COLOR_DATA current_hdr_settings{};
+	// Mandatory
+	current_hdr_settings.version = NV_HDR_COLOR_DATA_VER;
+	current_hdr_settings.cmd = NV_HDR_CMD_GET;
+
+	if (::NvAPI_Status status{ ::NvAPI_Disp_HdrColorControl(nv_display_id, &current_hdr_settings) }; status != ::NvAPI_Status::NVAPI_OK)
+	{
+		::NvAPI_ShortString error_message{};
+		std::ignore = NvAPI_GetErrorMessage(status, error_message);
+		return Earendil::Error<std::string>(std::format("NvAPI_Disp_HdrColorControl (GET) failed. Error : '{}'", error_message));
+	}
+
+	::NV_HDR_COLOR_DATA new_hdr_settings{};
+	// Mandatory
+	new_hdr_settings.version = NV_HDR_COLOR_DATA_VER;
+	new_hdr_settings.cmd = NV_HDR_CMD_SET;
+	
+
+	new_hdr_settings.static_metadata_descriptor_id = NV_STATIC_METADATA_TYPE_1;
+
+	if (ColorProperties.HDRMode.has_value())
+	{
+		const HDRStandard hdr_mode{ ColorProperties.HDRMode.value() };
+
+		if (!IsHDRModeSupportedOnPlatform(hdr_mode))
+		{
+			return Earendil::Error<std::string>(std::format("Tried to set unsupported HDRMode : {}. Keeping current mode.", fmt::underlying(hdr_mode)));
+		}
+
+		const ::NV_HDR_MODE nv_hdr_mode{ HDRStandardToNVAPI(hdr_mode) };
+		LOG_INFO(::NVidia::NVIDIA_LOGGER, "Setting HDR mode to : {} (corresponding NVAPI mode {}).", fmt::underlying(hdr_mode), fmt::underlying(nv_hdr_mode));
+
+		new_hdr_settings.hdrMode = nv_hdr_mode;
+	}
+	else
+	{
+		new_hdr_settings.hdrMode = current_hdr_settings.hdrMode;
+	}
+
+	// See : https://github.com/Filoppi/Luma-Framework/blob/c74dcc049c2edda76bbad7383cc567ac2e66452a/Source/Core/utils/display.hpp#L136
+
+	
+	// Set new_hdr_settings.mastering_display_data
+
+	// NvAPI_Disp_HdrColorControl is supported on Windows 10 and higher
+
+	/*new_hdr_settings.hdrMode = nv_hdr_mode;
+
+	new_hdr_settings.static_metadata_descriptor_id = NV_STATIC_METADATA_TYPE_1;
 
 	NvAPI_Disp_HdrColorControl()*/
+
+	// NvAPI_Disp_ColorControl
 }
 
-Earendil::Result<Earendil::Graphics::DisplayColorProperties, std::string> Earendil::Graphics::NVidiaDisplayManagementService::GetCurrentHDRMetaData(MonitorHandle Monitor) const
+Earendil::Result<Earendil::Graphics::DisplayColorProperties, std::string> Earendil::Graphics::NVidiaDisplayManagementService::GetCurrentDisplayColorProperties(MonitorHandle Monitor) const
 {
 	ASSERT_N_EQUAL(Monitor, nullptr);
 
@@ -153,7 +185,7 @@ Earendil::Result<Earendil::Graphics::DisplayColorProperties, std::string> Earend
 	{
 		::NvAPI_ShortString error_message{};
 		std::ignore = NvAPI_GetErrorMessage(status, error_message);
-		return Earendil::Error<std::string>(std::format("NvAPI_Disp_HdrColorControl failed. Error : '{}'", error_message));
+		return Earendil::Error<std::string>(std::format("NvAPI_Disp_HdrColorControl (GET) failed. Error : '{}'", error_message));
 	}
 
 	// TODO : is this needed, querying metadata in SDR mode might be allowed
@@ -237,4 +269,9 @@ Earendil::Result<HDRStandard, std::string> NVidiaDisplayManagementService::GetCu
 	}
 
 	return Earendil::Valid<HDRStandard>(hdr_standard);
+}
+
+bool NVidiaDisplayManagementService::IsContextCompatible_Internal(const ContextCompatibilityType& Context) const
+{
+	return Context.GraphicsDevice.GetKnownVendor() == GraphicsDeviceVendor::NVIDIA;
 }

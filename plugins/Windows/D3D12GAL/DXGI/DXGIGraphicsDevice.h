@@ -31,7 +31,7 @@ namespace Earendil::D3D12GAL
 		[[nodiscard]] std::shared_ptr<Earendil::Graphics::IGraphicsOutputDevice> GetGraphicsOutputDeviceByIndex(std::size_t Index) const override;
 		[[nodiscard]] std::size_t GetGraphicsOutputDevicesCount() const override;
 		[[nodiscard]] Earendil::Graphics::GraphicsDeviceType GetDeviceType() const override;
-		[[nodiscard]] std::string GetDeviceDescription() const override;
+		[[nodiscard]] std::string GetDeviceName() const override;
 		[[nodiscard]] const Earendil::Graphics::GraphicsDeviceFeatures& GetDeviceFeatures() const override;
 		[[nodiscard]] Earendil::Graphics::GraphicsDeviceMemory GetCurrentMemoryInfo() const override;
 		[[nodiscard]] Earendil::Graphics::GraphicsDeviceVendor GetKnownVendor() const override;

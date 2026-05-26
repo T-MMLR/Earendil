@@ -1,11 +1,17 @@
 #include "NVidia.h"
 
+#include <common/GeneratedPlatformDefines.h> // EARENDIL_PLATFORM_WINDOWS
 #include <common/Asserts.h> // ASSERT_EQUAL, ASSERT_N_EQUAL
 #include <common/Logger.h> // LOG_INFO, LOG_ERROR
 
 #include "NVidiaDisplayManagementService.h" // NVidiaDisplayManagementService
+#include "NVAPIUtils.h" // IsRunningOnNonMUXLaptop
 
 #include <nvapi.h> // NvAPI_Initialize, NvAPI_Unload, NvAPI_Status, NvAPI_GetErrorMessage, NvAPI_GetInterfaceVersionStringEx
+
+#if !defined(EARENDIL_PLATFORM_WINDOWS)
+	#error "NVAPI is only compatible with Windows platforms. This plugin shouldn't be compiled on a non Windows platform."
+#endif
 
 // NVAPI docs : https://docs.nvidia.com/nvapi/documentation.html
 
@@ -42,6 +48,8 @@ void NVidia::OnLoad() noexcept
 
 	ASSERT_EQUAL(ServiceInstance, nullptr);
 	ServiceInstance = std::make_shared<Earendil::Graphics::NVidiaDisplayManagementService>();
+
+	LOG_INFO(::NVidia::NVIDIA_LOGGER, "Is primary display monitor available to NVIDIA GPU : {} (false = laptop with no MUX switch, Optimus mode).", Earendil::NVidia::IsRunningOnNonMUXLaptop());
 }
 
 void NVidia::OnUnload() noexcept

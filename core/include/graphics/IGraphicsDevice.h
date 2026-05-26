@@ -118,7 +118,7 @@ namespace Earendil::Graphics
 		 * @brief This is the name of the graphics device.
 		 * @return 
 		 */
-		[[nodiscard]] virtual std::string GetDeviceDescription() const = 0;
+		[[nodiscard]] virtual std::string GetDeviceName() const = 0;
 		[[nodiscard]] virtual const Earendil::Graphics::GraphicsDeviceFeatures& GetDeviceFeatures() const = 0;
 		[[nodiscard]] virtual Earendil::Graphics::GraphicsDeviceMemory GetCurrentMemoryInfo() const = 0;
 		/**

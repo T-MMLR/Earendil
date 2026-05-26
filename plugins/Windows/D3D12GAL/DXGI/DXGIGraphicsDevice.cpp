@@ -44,7 +44,7 @@ DXGIGraphicsDevice::DXGIGraphicsDevice(Microsoft::WRL::ComPtr<IDXGIAdapter1> Ada
 		}
 		else
 		{
-			LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "Could not get DXGI_ADAPTER_DESC1 for device '{}' : '{}'.", GetDeviceDescription(), Earendil::Windows::GetLastErrorCodeString());
+			LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "Could not get DXGI_ADAPTER_DESC1 for device '{}' : '{}'.", GetDeviceName(), Earendil::Windows::GetLastErrorCodeString());
 			DeviceType = GraphicsDeviceType::UNKNOWN;
 		}
 
@@ -70,7 +70,7 @@ GraphicsDeviceType DXGIGraphicsDevice::GetDeviceType() const
 	return DeviceType;
 }
 
-std::string DXGIGraphicsDevice::GetDeviceDescription() const
+std::string DXGIGraphicsDevice::GetDeviceName() const
 {
 	return CachedDescription;
 }
@@ -99,7 +99,7 @@ GraphicsDeviceMemory DXGIGraphicsDevice::GetCurrentMemoryInfo() const
 		// TODO : do this for local and non local memory
 		if (FAILED(adapter_3->QueryVideoMemoryInfo(0, DXGI_MEMORY_SEGMENT_GROUP_LOCAL, &info)))
 		{
-			LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "Could not get DXGI_QUERY_VIDEO_MEMORY_INFO for LOCAL memory segment of device '{}' : '{}'.", GetDeviceDescription(), Earendil::Windows::GetLastErrorCodeString());
+			LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "Could not get DXGI_QUERY_VIDEO_MEMORY_INFO for LOCAL memory segment of device '{}' : '{}'.", GetDeviceName(), Earendil::Windows::GetLastErrorCodeString());
 		}
 		else
 		{
@@ -113,7 +113,7 @@ GraphicsDeviceMemory DXGIGraphicsDevice::GetCurrentMemoryInfo() const
 
 		if (FAILED(adapter_3->QueryVideoMemoryInfo(0, DXGI_MEMORY_SEGMENT_GROUP_NON_LOCAL, &info)))
 		{
-			LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "Could not get DXGI_QUERY_VIDEO_MEMORY_INFO for NON LOCAL (shared CPU/GPU) memory segment of device '{}' : '{}'.", GetDeviceDescription(), Earendil::Windows::GetLastErrorCodeString());
+			LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "Could not get DXGI_QUERY_VIDEO_MEMORY_INFO for NON LOCAL (shared CPU/GPU) memory segment of device '{}' : '{}'.", GetDeviceName(), Earendil::Windows::GetLastErrorCodeString());
 		}
 		else
 		{
@@ -130,7 +130,7 @@ GraphicsDeviceMemory DXGIGraphicsDevice::GetCurrentMemoryInfo() const
 	DXGI_ADAPTER_DESC1 desc_1;
 	if (FAILED(Adapter->GetDesc1(&desc_1)))
 	{
-		LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "Could not get DXGI_ADAPTER_DESC1 for device '{}' : '{}'.", GetDeviceDescription(), Earendil::Windows::GetLastErrorCodeString());
+		LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "Could not get DXGI_ADAPTER_DESC1 for device '{}' : '{}'.", GetDeviceName(), Earendil::Windows::GetLastErrorCodeString());
 		memory_info.DedicatedDeviceMemory = 0;
 		memory_info.ReservedSystemMemory = 0;
 		memory_info.SharedSystemMemory = 0;
@@ -200,7 +200,7 @@ void DXGIGraphicsDevice::InitializeDeviceFeatures()
 			CD3DX12FeatureSupport FeatureSupport;
 			if (FAILED(FeatureSupport.Init(Device.Get())))
 			{
-				LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "Initialize CD3DX12FeatureSupport from D3D12 temporary device to check support for device '{}' : '{}'.", GetDeviceDescription(), Earendil::Windows::GetLastErrorCodeString());
+				LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "Initialize CD3DX12FeatureSupport from D3D12 temporary device to check support for device '{}' : '{}'.", GetDeviceName(), Earendil::Windows::GetLastErrorCodeString());
 			}
 
 			// See how it is used in DirectX-Headers test code : https://github.com/microsoft/DirectX-Headers/blob/main/test/feature_check_test.cpp
@@ -236,7 +236,7 @@ void DXGIGraphicsDevice::InitializeDeviceFeatures()
 		{
 			// Don't log error, if D3D12CreateDevice fails, just a debug message
 			// TODO : map D3D_FEATURE_LEVEL to string
-			LOG_DEBUG(DXGIConstants::DXGI_LOGGER, "Could not create D3D12 device using D3D12CreateDevice (feature level {}) on adapter '{}' : '{}'.", static_cast<int>(D3D12FeatureLevel), GetDeviceDescription(), Earendil::Windows::GetLastErrorCodeString());
+			LOG_DEBUG(DXGIConstants::DXGI_LOGGER, "Could not create D3D12 device using D3D12CreateDevice (feature level {}) on adapter '{}' : '{}'.", static_cast<int>(D3D12FeatureLevel), GetDeviceName(), Earendil::Windows::GetLastErrorCodeString());
 			continue;
 		}
 	}

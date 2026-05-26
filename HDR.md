@@ -235,11 +235,11 @@ HDR10 and HDR10+ are open HDR content standards (created by Samsung, 20th Centur
 They define that data can be represented and transmitted using 10 bits per channel (even up to 16 bits for HDR10+).
 HDR10 usually has a peak brightness of 1000 nits (the maximum theoretical limit is 10000 nits) whereas HDR10+ typically supports a peak luminance of 4000 nits.
 HDR10 is not backwards compatible with SDR signal, the encoding transmitted from the GPU to the monitor (through HDMI2.0 or newer, DisplayPort 1.4 or newer, USB-C with DisplayPort mode) differs.
-| HDMI Version           | HDR10 Support | Max Bandwidth | Typical Use                |
+| HDMI Version           | HDR10 Support | Max Bandwidth | Typical Use                  |
 |------------------------|---------------|----------------|-----------------------------|
-| HDMI 1.4               | ❌ No         | 10.2 Gbps      | 1080p, early 4K (no HDR)    |
+| HDMI 1.4               | ❌ No        | 10.2 Gbps      | 1080p, early 4K (no HDR)     |
 | HDMI 2.0 / 2.0a / 2.0b | ✔ Yes        | 18 Gbps        | 4K HDR10 at 60 Hz           |
-| HDMI 2.1               | ✔ Yes        | 48 Gbps        | 4K120, 8K, VRR, advanced HDR |
+| HDMI 2.1               | ✔ Yes        | 48 Gbps        | 4K120, 8K, VRR, HDR10+      |
 
 
 
@@ -609,6 +609,78 @@ NVidia's NVAPI is only available on Windows.
 
 
 On AMD's side, they provide the AGS (*A*MD *G*PU *S*ervice) library :
+
+#### Issues on laptops and vendor-specific API
+
+On a desktop computer, you can plug your monitor either on the motherboard's ports (which will use the integrated GPU) or on each dedicated GPU's external ports.
+
+This physically connects the display to the GPU that will "own" it. The dedicated GPU can render images to a framebuffer in its own VRAM, which will be presented to the connected monitor directly.
+
+On a laptop, the main screen is connected and "owned" by the integrated GPU (iGPU). Even if you disable the iGPU and force the use of the dedicated GPU (dGPU), this won't change the physical connection of the devices.
+
+Also, at runtime, based on your performances settings, power being plugged or not, the system might decide to switch between iGPU and dGPU.
+
+*One of the symptoms of this is not being able to access the monitor through vendor-specific APIs* :
+- For instance, NVAPI's `NvAPI_DISP_GetDisplayIdByDisplayName` or `NvAPI_EnumNvidiaDisplayHandle` will always fail with error code NVAPI_NVIDIA_DEVICE_NOT_FOUND
+- This means that you won't be able to use these vendor-specific APIs to control HDR or color data
+
+In these cases, the display is owned by the iGPU, available to the OS (Windows), but the dGPU has no complete knowledge of it. You might still be able to query basic information, such as :
+- Memory stats
+- Temperatures
+- Power states
+- Fan settings
+- Clock settings
+
+No display-related task can be performed by these APIs in this case. However, D3D, through the DXGI API can still see all the displays and query their capabilities, using `IDXGIAdapter::EnumOutputs`, even if they are not directly plugged into the GPU (DXGI Adapter).
+
+The way the dGPU can display images is by rendering the frame in its VRAM, letting the iGPU copy it to its internal memory, allowing the screen to present the frame normally.
+The iGPU is essentially "stealing" the work of the dGPU, and can, at any time, disable the dGPU and render everything by itself, based on the power management strategy  : in D3D this triggers a device lost event.
+
+dGPU (NVidia, AMD...) -> system available memory -> iGPU -> [embedded DisplayPort] display
+
+or
+
+iGPU -> [embedded DisplayPort] display -> [embedded DisplayPort] display
+
+but never
+
+dGPU (NVidia, AMD...)
+
+You can see which GPU is rendering to the display in the windows settings : Settings > System > Display > scroll down to Advanced display settings. On my computer, it says : "connected to Intel(R) Iris(R) Xe Graphics", which is the iGPU. If I switch to a graphics heavy workload, it will display my dGPU's name.
+-> It doesn't really show that only the iGPU "owns" the display connection. Every image has to go through it, the dGPU's DAC isn't plugged directly to the embedded display
+
+Copying the framebuffer to the system main memory (blit operation) may introduce a little bit of latency (copying data through PCIE).
+On NVidia GPUs, this management feature is implemented directly in the dGPU driver and is known as [Optimus](https://en.wikipedia.org/wiki/Nvidia_Optimus).
+Optimus tries to analyze the types of workload any application performs on the computer. It intercepts certain function calls and library loads :
+- D3D calls
+- DirectX Video Acceleration (video playback) calls
+- CUDA
+- Vulkan
+
+Using these detection strategies, it can decide whether to switch off the dGPU and let the iGPU handle everything. This is the default solution on laptops equipped with NVidia GPUs.
+NVidia Optimus can not bypass this hardware limitation of the display being connected to the iGPU. Instead of a basic power switching strategy where the dGPU is forcefully disabled along with its driver, and control is given back to the iGPU, Optimus tells the iGPU to either :
+- Perform full rendering and display
+- Or, display a framebuffer, rendered by the dGPU and copied using the faster "Optimus Copy Engine" from VRAM to system memory
+- Optimus can switch between the two at runtime, seamlessly
+
+
+Some modern gaming laptops have added a new chip on the motherboard : the MUX switch.
+MUX is the short for *multiplexer*.
+
+This gives the user (and user programs) control over this default behavior :
+- You can forcefully bypass the iGPU and connect the display directly to the dGPU
+- This piece of hardware acts as a switch, controlled by code, over the *physical* connection of the display to either the iGPU or the dGPU. It actually reroutes the electrical signal of the embedded DisplayPort connection.
+- By default, some laptops have the MUX switch set to "Auto", which means that the GPU driver can decide to switch between iGPU and dGPU based on power settings, performance needs
+- Users can override this, using softwares like [Asus Armoury Crate](https://rog.asus.com/articles/rog-gaming-laptops/maximize-your-rog-laptops-performance-with-a-mux-switch/) or [MSI Center](https://fr.msi.com/faq/faq-8805)
+- Most laptops (especially the oldest and the less expensive ones) *don't have a MUX switch* and still rely on the old behavior
+- The OS or software can control the MUX switch using ACPI. On Windows, this feature is called ADS (*A*utomatic *D*isplay *S*witch) : [https://learn.microsoft.com/en-us/windows-hardware/drivers/display/automatic-display-switch](https://learn.microsoft.com/en-us/windows-hardware/drivers/display/automatic-display-switch), for Windows 11 v24H2.
+
+We can now have the following configuration :
+
+dGPU (NVidia, AMD...) -> [embedded DisplayPort] display
+
+The MUX switch is a hardware solution that provides better latency in full dGPU graphics workloads, replacing NVidia Optimus (software only) in that case.
+Using a MUX switch and switching to fully dGPU direct display, G-Sync can work.
 
 #### Turning on HDR
 

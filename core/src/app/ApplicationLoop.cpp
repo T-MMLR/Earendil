@@ -66,7 +66,7 @@ void ApplicationLoop::OnApplicationLoopInitialize()
 		{
 			const std::shared_ptr<IGraphicsDevice> device{ GAL->GetGraphicsDeviceByIndex(i) };
 			ASSERT_N_EQUAL(device, nullptr);
-			LOG_INFO(EARENDIL_LOGGER, "\tGraphics device [{}] : '{}' (type : {})", i, device->GetDeviceDescription(), fmt::underlying(device->GetDeviceType()));
+			LOG_INFO(EARENDIL_LOGGER, "\tGraphics device [{}] : '{}' (type : {})", i, device->GetDeviceName(), fmt::underlying(device->GetDeviceType()));
 			const GraphicsDeviceMemory memory_info{ device->GetCurrentMemoryInfo() };
 			LOG_INFO(EARENDIL_LOGGER, "\t\t\tDedicated Device Memory (VRAM) : {}b", memory_info.DedicatedDeviceMemory);
 			LOG_INFO(EARENDIL_LOGGER, "\t\t\tReserved System Memory for Device : {}b", memory_info.ReservedSystemMemory);
@@ -97,7 +97,7 @@ void ApplicationLoop::OnApplicationLoopInitialize()
 
 		if (std::shared_ptr<IGraphicsDevice> software_device{ GAL->GetSoftwareGraphicsDevice() })
 		{
-			LOG_INFO(EARENDIL_LOGGER, "\tSoftware Graphics device : '{}' (type : {})", software_device->GetDeviceDescription(), fmt::underlying(software_device->GetDeviceType()));
+			LOG_INFO(EARENDIL_LOGGER, "\tSoftware Graphics device : '{}' (type : {})", software_device->GetDeviceName(), fmt::underlying(software_device->GetDeviceType()));
 		}
 		else
 		{
@@ -109,7 +109,7 @@ void ApplicationLoop::OnApplicationLoopInitialize()
 		const std::shared_ptr<IGraphicsDevice> used_device{ GAL->GetUsedGraphicsDevice() };
 		if (used_device)
 		{
-			LOG_INFO(EARENDIL_LOGGER, "Used graphics device : '{}' (LUID : {}).", used_device->GetDeviceDescription(), used_device->GetLUID());
+			LOG_INFO(EARENDIL_LOGGER, "Used graphics device : '{}' (LUID : {}).", used_device->GetDeviceName(), used_device->GetLUID());
 			const std::size_t output_count{ used_device->GetGraphicsOutputDevicesCount() };
 			LOG_INFO(EARENDIL_LOGGER, "Connected outputs (count : {}) :", output_count);
 			for (std::size_t output_index{ 0 }; output_index < output_count; ++output_index)

@@ -8,8 +8,9 @@
 #include <common/Result.h> // Result
 
 #include <string> // std::string
+#include <vector> // std::vector
 
-#include <nvapi.h> // NV_HDR_MODE, NvU32, NV_BPC
+#include <nvapi.h> // NV_HDR_MODE, NvU32, NV_BPC, NvDisplayHandle
 
 namespace Earendil::NVidia
 {
@@ -116,6 +117,15 @@ namespace Earendil::NVidia
 	}
 
 	Earendil::Result<::NvU32, std::string> GetNVAPIDisplayIDFromMonitorHandle(Earendil::Graphics::MonitorHandle Monitor) noexcept;
+	bool CanNVAPIAccessMonitor(Earendil::Graphics::MonitorHandle Monitor) noexcept;
+	Earendil::Result<std::string, std::string> GetMonitorNameFromNVAPIDisplayHandle(::NvDisplayHandle DisplayHandle) noexcept;
+	std::vector<::NvU32> GetNVAPIDisplayIDs() noexcept;
+	/**
+	 * @brief This check whether the NVIDIA GPU can access the primary display.
+	 * If not, this usually indicates a non-MUX laptop (traditional Optimus configuration).
+	 * @return 
+	 */
+	bool IsRunningOnNonMUXLaptop() noexcept;
 }
 
 #endif // EARENDIL_PLUGINS_NVIDIA_NVAPI_UTILS_H

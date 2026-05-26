@@ -252,7 +252,7 @@ IGraphicsOutputDevice* DXGISwapChain::GetCurrentMajorOutputDevice() const
 
 	if (!matching_output_device)
 	{
-		LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "Couldn't get IGraphicsOutputDevice on device '{}' that corresponds to the IDXGIOutput value of the major output.", graphics_device->GetDeviceDescription());
+		LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "Couldn't get IGraphicsOutputDevice on device '{}' that corresponds to the IDXGIOutput value of the major output.", graphics_device->GetDeviceName());
 		return nullptr;
 	}
 
@@ -916,7 +916,7 @@ SwapChainCreationSettings DXGISwapChain::GetCompatibleCreationSettings(const Swa
 	{
 		if (!gal->SupportsVariableRefreshRateTearingDisplay())
 		{
-			LOG_ERROR_BREAK(::DXGIConstants::DXGI_LOGGER, "Requested tearing for swap chain creation but tearing is not supported on this graphics device : '{}'.", gal->GetUsedGraphicsDevice()->GetDeviceDescription());
+			LOG_ERROR_BREAK(::DXGIConstants::DXGI_LOGGER, "Requested tearing for swap chain creation but tearing is not supported on this graphics device : '{}'.", gal->GetUsedGraphicsDevice()->GetDeviceName());
 
 			// Remove the flag
 			settings_copy.CreationFlags &= ~std::to_underlying(SwapChainCreationFlags::ALLOW_TEARING_IF_SUPPORTED);
