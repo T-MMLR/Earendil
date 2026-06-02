@@ -56,6 +56,7 @@ namespace Earendil::App
 		EARENDIL_API void OnGraphicsDeviceChanged() {};
 		// Call after message WM_DISPLAYCHANGE on Windows
 		// TODO : what to do with D3D12 swapchain
+		// TODO : re-enumerate all displays and update their properties as their desktop rects might have changed
 		EARENDIL_API void OnDisplayChanged() {};
 		EARENDIL_API void OnApplicationLoopDeinitialize();
 

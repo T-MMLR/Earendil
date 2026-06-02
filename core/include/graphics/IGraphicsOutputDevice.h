@@ -112,7 +112,7 @@ namespace Earendil::Graphics
 		/**
 		 * @brief Returns the current color, luminance, display properties.
 		 * Can be used to query whether HDR is currently active.
-		 * @return The current color properties of the display.
+		 * @return The current color properties of the display or an error message.
 		 */
 		[[nodiscard]] virtual Earendil::Result<DisplayColorProperties, std::string> GetDisplayColorimetry() const = 0;
 	};

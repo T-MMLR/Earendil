@@ -77,6 +77,7 @@ void DXGIOutputDevice::InitializeOutputProperties()
 			{
 				// See : https://learn.microsoft.com/en-us/windows/win32/gdi/window-coordinate-system
 				// Windows coordinates increase left to right and top to bottom
+				// This is cached but it will become invalid at runtime after WM_DISPLAYCHANGE is received
 				this->OutputDesktopRect = DesktopRect{
 					.MinCornerX = desc_1.DesktopCoordinates.left,
 					.MinCornerY = desc_1.DesktopCoordinates.top,
@@ -129,6 +130,7 @@ void DXGIOutputDevice::InitializeOutputProperties()
 		{
 			// See : https://learn.microsoft.com/en-us/windows/win32/gdi/window-coordinate-system
 			// Windows coordinates increase left to right and top to bottom
+			// This is cached but it will become invalid at runtime after WM_DISPLAYCHANGE is received
 			this->OutputDesktopRect = DesktopRect{
 				.MinCornerX = desc.DesktopCoordinates.left,
 				.MinCornerY = desc.DesktopCoordinates.top,
@@ -187,11 +189,64 @@ bool Earendil::D3D12GAL::DXGIOutputDevice::DXGIOutputSupportsHardwareMultiplaneO
 
 bool Earendil::D3D12GAL::DXGIOutputDevice::IsHDRDisplaySupported(HDRStandard HDRMode) const
 {
-	// Query the IDisplayManagementService
+	ASSERT_N_EQUAL(Output, nullptr);
 
-	// Then query Windows
+	IDisplayManagementService::ContextCompatibilityType context{
+		.GraphicsDevice = GraphicsDevice,
+		.OutputDevice = this
+	};
+
+	// First query the IDisplayManagementService
+	// TODO : this will be common to several implementations, in the future move to base class or create helper methods
+	std::vector<IDisplayManagementService*> display_management{ ServiceRegistry::GetInstance().GetCompatibleImplementations<IDisplayManagementService>(context) };
+	if (display_management.empty())
+	{
+		LOG_DEBUG(DXGIConstants::DXGI_LOGGER, "No compatible IDisplayManagementService implementation found for graphics device '{}' on output '{}'.", GraphicsDevice.GetDeviceName(), GetName());
+	}
+
+	const MonitorHandle monitor_handle{ GetConnectedMonitor() };
+	if (monitor_handle)
+	{
+		for (IDisplayManagementService *const service : display_management)
+		{
+			ASSERT_N_EQUAL(service, nullptr);
+			return service->IsHDRCapable(monitor_handle, HDRMode);
+		}
+	}
+	else
+	{
+		LOG_WARN(DXGIConstants::DXGI_LOGGER, "Output '{}' doesn't have a valid MonitorHandle, skipping IDisplayManagementService query for HDR support.", GetName());
+	}
 
 	// Then query current DXGI output color space and capabilities
+
+#if DXGI_MAX_VERSION >= 6
+	// Why isn't this cached in InitializeOutputProperties ?
+	// Because the display's color space can change at runtime :
+	// - Based on OS HDR settings
+	// - Vendor specific GPU app settings (like NVidia Control Panel or AMD Radeon Software)
+	// - The display's OSD menu to update the color space or toggle HDR on or off
+	ComPtr<IDXGIOutput6> output_6{ nullptr };
+	if (SUCCEEDED(Output->QueryInterface(IID_PPV_ARGS(output_6.GetAddressOf()))))
+	{
+
+		DXGI_OUTPUT_DESC1 desc_1{};
+		if (SUCCEEDED(output_6->GetDesc1(&desc_1)))
+		{
+			// DXGI_COLOR_SPACE_RGB_FULL_G2084_NONE_P2020 is HDR10 with PQ EOTF
+			// DXGI_COLOR_SPACE_RGB_FULL_G22_NONE_P2020 is scRGB
+			const bool is_hdr{ desc_1.ColorSpace == DXGI_COLOR_SPACE_RGB_FULL_G2084_NONE_P2020 || desc_1.ColorSpace == DXGI_COLOR_SPACE_RGB_FULL_G22_NONE_P2020 };
+			return is_hdr;
+		}
+	}
+	else
+	{
+		// TODO : log error but continue execution
+	}
+#endif
+
+	// TODO : query Windows, check for AdvancedColorKind HDR if HDRStandard::ANY_HDR (maybe for HDR10 since we know we are on Windows), or IsAdvancedColorKindAvailable(AdvancedColorKind::HighDynamicRange)
+
 	UNREACHEABLE();
 	return false;
 }
