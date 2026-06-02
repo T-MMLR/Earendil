@@ -14,6 +14,13 @@ std::optional<KnownPlatform> Earendil::App::PlatformGetKnownPlatform()
 	return KnownPlatform::WINDOWS;
 }
 
+std::optional<PlatformArchitecture> PlatformGetKnownPlatformArchitecture()
+{
+	// TODO : implement proper architecture detection using CMake
+	// Use : https://github.com/civetweb/civetweb/blob/master/cmake/DetermineTargetArchitecture.cmake
+	return std::nullopt;
+}
+
 std::string Earendil::App::PlatformGetOSDescription()
 {
 	Earendil::Result<WindowsVersionInfo, std::string> info{ GetRuntimeWindowsVersion() };
@@ -21,7 +28,7 @@ std::string Earendil::App::PlatformGetOSDescription()
 	if (info.IsError())
 	{
 		LOG_ERROR_BREAK(WindowsApplication::WINDOWS_LOGGER, "{}", info.ErrorValue());
-		return "<UNKNOWN>";
+		return "Windows <UNKNOWN VERSION>";
 	}
 
 	return std::format("Windows {}.{} SDK {}", info.ValidValue().Major, info.ValidValue().Minor, info.ValidValue().SDKBuildNumber);

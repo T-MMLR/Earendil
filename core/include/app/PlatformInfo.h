@@ -10,6 +10,10 @@
 
 namespace Earendil::App
 {
+	/**
+	 * This enum identify a known platform.
+	 * A program may run on any other platform not part of this list.
+	 */
 	enum class KnownPlatform
 	{
 		WINDOWS,
@@ -20,7 +24,16 @@ namespace Earendil::App
 		ANDROID
 	};
 
+	enum class PlatformArchitecture
+	{
+		x86,
+		x64,
+		ARM32,
+		ARM64
+	};
+
 	[[nodiscard]] EARENDIL_API extern std::optional<KnownPlatform> PlatformGetKnownPlatform();
+	[[nodiscard]] EARENDIL_API extern std::optional<PlatformArchitecture> PlatformGetKnownPlatformArchitecture();
 	[[nodiscard]] EARENDIL_API extern std::string PlatformGetOSDescription();
 
 	[[nodiscard]] inline bool Is(KnownPlatform Platform) {

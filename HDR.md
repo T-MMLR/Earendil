@@ -211,8 +211,6 @@ A 2.2 gamma transfer function is sometimes also used.
 
 SDR provides 6 stops of Dynamic Range, whereas the human vision system can perceive around 14 stops.
 
-
-
 ## Do these terms correspond to actual technologies or are they broad terms ?
 
 ## HDR10 vs HDR10+ vs DolbyVision vs FreesyncHDR vs RTX HDR
@@ -283,6 +281,42 @@ NVidia RTX HDR is an NVidia-exclusive feature of RTX remix that uses AI to upgra
 | Gamut Coverage     | 33% visible color 70% Pointer | 60% visible color 99% Pointer | 100% Pointer       |
 
 *Warning* : HDR10+ is not supported on Windows, only HDR10, DolbyVision, FreesyncHDR, GSync HDR.
+
+## Apple and EDR
+
+EDR (*E*xtended *D*ynamic *R*ange)
+
+Apple XDR displays support HDR using their own pipeline and signaling :
+- PQ (ST.2084) for HDR content mastering and playback
+- Apple P3‑D65 color space
+- 16 bits per channel
+- Tonemapping on OS-side
+
+Apple's EDR technology handles SDR and HDR content through a unified pipeline to be displayed on their own HDR monitors through a custom pipeline.
+As we just saw, they define a common EOTF and color space for all content. Already existing HDR content will therefore need to be converted to that working space first.
+
+These Apple XDR displays do not support HDR10/DolbyVision signal. If you try to display HDR10/DolbyVision content (like a video), it will first be decoded, converted by the OS to the internal pipeline (PQ+P3) in software.
+
+Plugging an apple XDR display into a Windows computer won't allow it to display HDR content.
+You can however plug a generic HDR10 monitor on a Mac and EDR will know how to correctly output metadata and tonemapped content with the right signal.
+
+EDR represents pixel values intensities using 16 bits floating point numbers per channel :
+- 0.0 is pure black
+- 1.0 reference white (UI elements reference luminance) and SDR maximum intensity. Controlled by the brightness slider, default : 400-500 nits.
+- > 1.0 are HDR intensity values which may be clipped
+- Peak white is usually 1600 nits (3.2x the reference white), anything above is clipped
+
+SDR content is correctly displayed with [0 ; 1] luminance ranges.
+HDR content has its intensity values mapped from [0 ; 10] to [0 ; 1600] nits (2000 nits is the peak for a XDR display).
+
+They are blended correctly together and ensures that UI elements stay readable (fixed at 400-500 nits).
+
+Sensors measure ambient light in the room and change EDR settings dynamically :
+- White point luminance
+- Black point luminance
+- This works even on SDR displays
+
+https://developer.apple.com/videos/play/wwdc2021/10161/
 
 ## EDID
 
@@ -747,5 +781,7 @@ https://learn.microsoft.com/en-us/windows/win32/direct3darticles/high-dynamic-ra
 https://developer.nvidia.com/hdr-gdc-2018
 
 http://asawicki.info/news_1703_programming_hdr_monitor_support_in_direct3d
+
+https://docs.godotengine.org/en/latest/tutorials/rendering/hdr_output.html
 
 FreeSync and FreeSync HDR support : https://asawicki.info/news_1704_programming_freesync_2_support_in_direct3d.html
