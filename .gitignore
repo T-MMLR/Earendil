@@ -36,4 +36,5 @@ out/
 .vs/
 vcpkg_installed/
 CMakeUserPresets.json
-/build
+build/
+.idea/

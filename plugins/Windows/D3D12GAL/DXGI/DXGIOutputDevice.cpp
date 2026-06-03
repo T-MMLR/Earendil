@@ -247,12 +247,14 @@ bool Earendil::D3D12GAL::DXGIOutputDevice::IsHDRDisplaySupported(HDRStandard HDR
 
 	// TODO : query Windows, check for AdvancedColorKind HDR if HDRStandard::ANY_HDR (maybe for HDR10 since we know we are on Windows), or IsAdvancedColorKindAvailable(AdvancedColorKind::HighDynamicRange)
 
-	UNREACHEABLE();
+	// Otherwise, return false by default
 	return false;
 }
 
 std::vector<HDRStandard> Earendil::D3D12GAL::DXGIOutputDevice::GetSupportedHDRStandards() const
 {
+	ASSERT_N_EQUAL(Output, nullptr);
+
 	UNREACHEABLE();
 	return std::vector<HDRStandard>();
 }

@@ -10,10 +10,14 @@ In signal processing, the _dynamic range_ (*DR*) of a signal is the ratio (divis
 - This defines the **operating window** of the system.
 - It is a constant, a property of a given system configuration.
 
-$$ DR = \frac{A_{max}}{A_{min}} $$
+$$ DR = \frac{I_{max}}{I_{min}} $$
 
-Although easy to understand, this definition expressed as a bare ratio only works for linear quantities doesn't hold well for _power quantities_.
-These ratios can also get pretty extreme in values, making them hard to grasp and compare for humans.
+*"I" being the intensity values.*
+
+Although easy to understand, this definition expressed as a bare ratio only works for linear quantities and doesn't hold well for _power quantities_.
+These ratios can also get pretty extreme in values, making them hard to grasp and to compare for humans.
+
+### Types of quantities
 
 **Power (or root-power) quantities** are physical signal values that are proportional to physical power (= amount of energy per unit of time, units Watts in SI).
 Root-power quantities are physical signal values whose square are proportional to physical power (thus the name root power as their values need to be squared to behave like power quantities).
@@ -225,10 +229,12 @@ Rec.2100 is an international HDR television standard created in 2016 :
 - It defines a set of supported frale rates.
 - 10 (mandatory) or 12 (optional) bits per channel.
 - Wire signals in RGB, Ycbcr and Ictcp.
-- **It is a standard that actual formats and protocols adhere to**
+- **It is a standard that actual formats and protocols (implementations) adhere to**
 
 While Rec.2100 is a recent, theoretical standard, several practical implementation exist : HDR10, HDR10+, DolbyVision, FreeSync HDR and G-Sync HDR.
 They can implement a subset of the Rec.2100 norm.
+
+### HDR10 and HDR10+ - open and the most widespread
 
 HDR10 and HDR10+ are open HDR consumer content standards (created by Samsung, 20th Century Fox and Panasonic) that implement Rec.2100 with added static metadata. It needs to be supported by the display.
 They define that data can be represented, delivered and transmitted using 10 bits per channel (even up to 16 bits for HDR10+). This is used for the whole pipeline : content mastering, content file encoding, display, wire signaling !
@@ -242,7 +248,7 @@ HDR10 is not backwards compatible with SDR signal, the encoding transmitted from
 
 
 
-HDR10 is the basic HDR format for UHD HDR content. It uses *static* metadata, meaning the same tonemapping transfer functions will be used for the entire runtime of your content :
+HDR10 is the basic HDR format for UHD HDR content. It uses *static* metadata, based on the SMPTE ST.2086 norm, meaning the same tonemapping transfer functions will be used for the entire runtime of your content :
 - [DISPLAY] Display min/max luminance (often called mastering luminance) for the screen capabilities (in nits)
 - [CONTENT] MaxFALL (*M*aximum *F*rame *A*verage *L*ight *L*evel), the maximum of the average luminances of each frame of content (in nits)
 - [CONTENT] MaxCLL (*M*aximum *C*ontent *L*ight *L*evel) is the all time maximum light level of any pixel of the content (in nits)
@@ -260,12 +266,15 @@ HDR10+ supports bit depth of 10 bits per channel or more (up to 16 bits).
 
 **Windows supports HDR as its main HDR format since Windows 10 version 1703, but only HDR10, HDR10+ is not supported on Windows.**
 
+### DolbyVision - proprietary
+
 DolbyVision is a proprietary HDR format and standard, widely adopted. It supports up to 12 bits per channel 8K and 10000 nits max brightness with dynamic metadata. The encoding differs from HDR10, but it also uses the ST.2084/PQ EOTF with the Rec.2020 color space.
 Everything is proprietary, you need a licence to build an app that supports DolbyVision. Most streaming services' apps support DolbyVision.
 It must be supported by the container file format and the monitor hardware (certified by Dolby). When available, Windows uses DolbyVision as its preferred HDR mode. It is the premium option.
 - Windows 10 version 1803 added the components to make DolbyVision work, but it isn't supported by D3D
 - This is meant as a video playback format
 
+### AMD FreenSync HDR - certification
 
 FreeSync HDR is just an AMD certification for monitors it ensures that the display hardware supports :
 - Low latency in HDR-enabled mode
@@ -273,8 +282,29 @@ FreeSync HDR is just an AMD certification for monitors it ensures that the displ
 - Proper tonemapping pipeline
 - Variable Refresh Rate support (HDMI2.1, DisplayPort) : VESA Adaptive Sync open standard (AMD FreeSync is the implementation of VESA Adaptive Sync on their GPUs, NVidia GSync requires an extra chip on the monitor)
 
+### NVidia GSync HDR and RTX HDR
+
 GSync HDR needs dedicated hardware (licenced by NVidia) in the monitor. It usually supports at least 1000 nits and DXI-P3 color gamut.
 NVidia RTX HDR is an NVidia-exclusive feature of RTX remix that uses AI to upgrades frames rendered in SDR to some kind of reconstructed HDR in realtime. Think of it for dynamic range as to what DLSS is to resolution.
+
+### VESA DisplayHDR certifications
+
+VESA (*V*ideo *E*lectronics *S*tandards *A*ssociation) created the DisplayHDR certification as an attempt to disambiguate display HDR capabilities for consumers.
+
+It defines a number of HDR "levels", all of them requiring HDR10 support (but can be lower than 10 bits per channel). It is not a format, not a signaling technology/protocol, just a standard for HDR monitor certification aimed at creating trust in the customers minds.
+
+They [website](https://displayhdr.org/) details certification evaluation methods, performance levels and provides a list of certified monitor hardware.
+
+I recommend you read the performance criteria [page](https://displayhdr.org/performance-criteria/).
+
+TODO : display condensed performance criteria table
+
+DisplayHDR levels 400 and 500 (the lowest) are usually insufficient for proper HDR viewing experience.
+Most importantly, DisplayHDR 400 only uses 8 bits per channel and screen-level dimming (no local dimming) : it doesn't meet the full HDR10 requirements.
+- It accepts HDR10 input signal but tonemaps it and displays on a 8 bit panel
+
+
+### Recap
 
 *Recap :*
 
@@ -514,12 +544,10 @@ Full Avanced Color support, the hardware should be at least :
 
 Query from a HWND :
 
-````c++
+```c++
 	auto factory{ winrt::get_activation_factory<DisplayInformation,
 		IDisplayInformationStaticsInterop>() };
 
-	// GetAdvancedColorInfo was added in Windows 10 version 1803 (SDK 17134)
-	// TODO : add test for this and don't define function
 	DisplayInformation display_info{ nullptr };
 
 	winrt::check_hresult(
@@ -539,8 +567,6 @@ Query from a HMONITOR :
 	auto factory{ winrt::get_activation_factory<DisplayInformation,
 		IDisplayInformationStaticsInterop>() };
 
-	// GetAdvancedColorInfo was added in Windows 10 version 1803 (SDK 17134)
-	// TODO : add test for this and don't define function
 	DisplayInformation display_info{ nullptr };
 
 	winrt::check_hresult(
@@ -567,10 +593,13 @@ For a UWP/CoreWindow app (not compatible with Win32) :
 - [https://learn.microsoft.com/fr-fr/uwp/api/windows.graphics.display.displayinformation?view=winrt-26100](https://learn.microsoft.com/fr-fr/uwp/api/windows.graphics.display.displayinformation?view=winrt-26100)
 - Get information about DPI, resolution scale, resolution
 - Use GetAdvancedColorInfo method to get a AdvancedColorInfo instance
+- Register a callback on DisplayInformation::AdvancedColorInfoChanged to know if Advanced Color configuration changed (such as toggling HDR on or off, changing luminance or color gamut settings at runtime)
 
 #### AdvancedColorInfo
 
 Only available for UWP apps (which have a core window).
+GetAdvancedColorInfo was added in Windows 10 version 1803 (SDK 17134)
+
 Use [DisplayInformation::GetAdvancedColorInfo](https://learn.microsoft.com/en-us/uwp/api/windows.graphics.display.displayinformation.getadvancedcolorinfo?view=winrt-26100) to get a [AdvancedColorInfo](https://learn.microsoft.com/en-us/uwp/api/windows.graphics.display.advancedcolorinfo?view=winrt-26100) instance.
 Using its [AdvancedColorInfo::CurrentAdvancedColorKind](https://learn.microsoft.com/en-us/uwp/api/windows.graphics.display.advancedcolorinfo.currentadvancedcolorkind?view=winrt-26100) property, know what type of advanced color management is supported :
 - SDR (composition in RGB 24 bits, sRGB gamma)
@@ -592,9 +621,10 @@ Supports regular and UWP apps, compatible with DirectX.
 Only supports HDR, no SDR with advanced color capabilities (like Windows 11 2022 auto color management).
 
 [IDXGIOutput6::GetDesc1](https://learn.microsoft.com/en-us/windows/win32/api/dxgi1_6/nf-dxgi1_6-idxgioutput6-getdesc1) returns a [DXGI_OUTPUT_DESC1](https://learn.microsoft.com/en-us/windows/win32/api/DXGI1_6/ns-dxgi1_6-dxgi_output_desc1) instance.
+It is obtained from the ST.2086 HDR static metadata.
 Check the [DXGI_OUTPUT_DESC1::ColorSpace](https://learn.microsoft.com/en-us/windows/win32/api/dxgicommon/ne-dxgicommon-dxgi_color_space_type) property, determine which advanced color features are active :
-- DXGI_COLOR_SPACE_RGB_FULL_G22_NONE_P709 : standard SDR, standard gamut with no advanced color capabilities
-- DXGI_COLOR_SPACE_RGB_FULL_G2084_NONE_P2020 : HDR display with advanced color capabilities (HDR10, PQ EOTF) or SDR display with advanced color capabilities (no distinguishable). Windows will usually report this when HDR is enabled at OS level.
+- DXGI_COLOR_SPACE_RGB_FULL_G22_NONE_P709 : standard SDR, standard gamut (no HDR, no WCG) or SDR with advanced color capabilities (WCG), it is unfortunate that windows doesn't distinguish the two !
+- DXGI_COLOR_SPACE_RGB_FULL_G2084_NONE_P2020 : HDR display with **ALL** advanced color capabilities (HDR10, PQ EOTF). Windows will usually report this when HDR is enabled at OS level.
 - DXGI_COLOR_SPACE_RGB_FULL_G22_NONE_P2020  : HDR display with advanced color capabilities (scRGB)
 
 Returns info about the main display (= the display that contains the center of the window).
@@ -603,9 +633,10 @@ DXGI_OUTPUT_DESC1 also contains min/max luminance, number of bits per channel, a
 
 DXGI doesn't allow you to query for other supported but not active advanced color kinds !
 
-Check IDXGIFactory1::IsCurrent every frame, if FALSE, or in reaction to a WM_DISPLAYCHANGE message, query a new DXGI_OUTPUT_DESC1 to get updated values.
+Check IDXGIFactory1::IsCurrent every frame, if FALSE, or in reaction to a WM_DISPLAYCHANGE/WM_SIZE message, query a new DXGI_OUTPUT_DESC1 to get updated values.
 - Indeed, the values can change at runtime, is the OS changes HDR settings or a new display is plugged
 - Even if IDXGIFactory1::IsCurrent returns TRUE, the OS might still have updated the display configuration (ex : luminance or color gamut), or the screen's OSD menu can be used to change settings. Do not cache these values !
+- If available, a reliable way to know if these values changed is the DisplayInformation::AdvancedColorInfoChanged event
 
 For a more complete example, see the section [Windows EDID API to query HDR metadata](#windows-edid-api-to-query-hdr-metadata) above.
 
