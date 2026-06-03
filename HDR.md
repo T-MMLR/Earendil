@@ -10,9 +10,9 @@ In signal processing, the _dynamic range_ (*DR*) of a signal is the ratio (divis
 - This defines the **operating window** of the system.
 - It is a constant, a property of a given system configuration.
 
-$$ DR = \frac{I_{max}}{I_{min}} $$
+$$ DR = \frac{A_{max}}{A_{min}} $$
 
-*"I" being the intensity values.*
+*"A" being the signal intensity values.*
 
 Although easy to understand, this definition expressed as a bare ratio only works for linear quantities and doesn't hold well for _power quantities_.
 These ratios can also get pretty extreme in values, making them hard to grasp and to compare for humans.
