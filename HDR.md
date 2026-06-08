@@ -240,16 +240,20 @@ HDR10 and HDR10+ are open HDR consumer content standards (created by Samsung, 20
 They define that data can be represented, delivered and transmitted using 10 bits per channel (even up to 16 bits for HDR10+). This is used for the whole pipeline : content mastering, content file encoding, display, wire signaling !
 HDR10 usually has a peak brightness of 1000 nits (the maximum theoretical limit is 10000 nits) whereas HDR10+ typically supports a peak luminance of 4000 nits.
 HDR10 is not backwards compatible with SDR signal, the encoding transmitted from the GPU to the monitor (through HDMI2.0 or newer, DisplayPort 1.4 or newer, USB-C with DisplayPort mode) differs.
-| HDMI Version           | HDR10 Support | Max Bandwidth | Typical Use                  |
-|------------------------|---------------|----------------|-----------------------------|
-| HDMI 1.4               | ❌ No        | 10.2 Gbps      | 1080p, early 4K (no HDR)     |
-| HDMI 2.0 / 2.0a / 2.0b | ✔ Yes        | 18 Gbps        | 4K HDR10 at 60 Hz           |
-| HDMI 2.1               | ✔ Yes        | 48 Gbps        | 4K120, 8K, VRR, HDR10+      |
+
+| HDMI Version           | HDR10 Support | Max Bandwidth | Typical Use                                                                  |
+|------------------------|----------|----------------|------------------------------------------------------------------------------|
+| HDMI 1.4               | ❌ No    | 10.2 Gbps      | 1080p, early 4K (no HDR)                                                     |
+| HDMI 2.0               | ❌ No        | 18 Gbps        | 4K HDR10 at 60Hz (no HDR)                                                    |
+| HDMI 2.0a              | ✔ Yes   | 18 Gbps        | 4K HDR10 at 60Hz (HDR10 static metadata)                                     |
+| HDMI 2.0b              | ✔ Yes   | 18 Gbps        | 4K HDR10 at 60Hz (added metadata support for HLG signaling)                  |
+| HDMI 2.1               | ✔ Yes   | 48 Gbps        | 4K at 120Hz, 8K, VRR, HDR10+, HDR dynamic metadata, HDR HLG, HDR DolbyVision |
 
 
 
 HDR10 is the basic HDR format for UHD HDR content. It uses *static* metadata, based on the SMPTE ST.2086 norm, meaning the same tonemapping transfer functions will be used for the entire runtime of your content :
-- [DISPLAY] Display min/max luminance (often called mastering luminance) for the screen capabilities (in nits)
+- [DISPLAY] Display min/max luminance (often called mastering luminance) for the screen capabilities (in nits).
+  - The max luminance is the "peak" for a single pixel/dimming zone. The display will usually not handle this value applied to the whole screen.
 - [CONTENT] MaxFALL (*M*aximum *F*rame *A*verage *L*ight *L*evel), the maximum of the average luminances of each frame of content (in nits)
 - [CONTENT] MaxCLL (*M*aximum *C*ontent *L*ight *L*evel) is the all time maximum light level of any pixel of the content (in nits)
 - We need those because not all displays actually support the theoretical 10000 nits range
@@ -421,8 +425,8 @@ You can also check DXGI_OUTPUT_DESC1::BitsPerColor and the gamut primaries on to
 *Disambiguating MaxLuminance and MaxFullFrameLuminance* :
 - In Win RT API, these correspond, respectively to AdvancedColorInfo::MaxLuminanceInNits and AdvancedColorInfo::MaxAverageFullFrameLuminanceInNits
 - The Dolby documentation explains this in more details [here](https://professionalsupport.dolby.com/s/article/Calculation-of-MaxFALL-and-MaxCLL-metadata?language=en_US)
-- MaxLuminance is also called MaxCLL (*Maximum* *C*ontent *L*ight *L*evel) in HDR signal static metadata. It is the maximum luminance (in nits) which can be displayed for a single pixel (or small areas covering the screen). This is the "advertised" peak brightness (like 2000 or 1000 nits).
-- MaxAverageFullFrameLuminanceInNits is also called MaxFALL (*Maximum* *F*rame *A*verage *L*ight *L*evel) in HDR signal static metadata. Because the peak brightness can not be sustained for the whole display on a large area, this is the practical max brightness if the whole display was set to the brightest color.
+- MaxLuminance is also called MaxCLL (*Maximum* *C*ontent *L*ight *L*evel) when talking about the source content being mastered in HDR signal static metadata. It is the maximum luminance (in nits) which can be displayed for a single pixel (or small areas covering the screen). This is the "advertised" peak brightness (like 2000 or 1000 nits).
+- MaxAverageFullFrameLuminanceInNits is also called MaxFALL (*Maximum* *F*rame *A*verage *L*ight *L*evel) in HDR signal static metadata. Because the peak brightness can not be sustained for the whole display on a large area, but only for a single pixel or dimming zone, this is the practical max brightness if the whole display was set uniformly to the brightest color.
 - ABL (*A*uto *B*rightness *L*imiter) for OLED displays reduces overall brightness when large areas of the screen are too bright. It helps avoid burn-in and reduce power consumption.
 - This is a HDR10 static metadata, while DolbyVision allows these values to be dynamic metadata (per scene or per frame).
 
@@ -711,6 +715,15 @@ NVidia provides access to this feature for NVidia hardware through the [*NVAPI*]
 I recommend using this mirror git repo : [https://github.com/NVIDIA/nvapi/tree/main](https://github.com/NVIDIA/nvapi/tree/main). You can use it in your project as a git submodule (or download it with `FetchContent_Declare` if you are using CMake). It doesn't contain the full source code of NVidia proprietary software, only the headers and compiled x84/x64 static libraries.
 NVidia's NVAPI is only available on Windows.
 
+For controlling HDR settings, use `NvAPI_Disp_HdrColorControl` :
+- Will only return valid gamut and luminance values if HDR is enabled
+- Otherwise, use `NvAPI_Disp_ColorControl` for SDR
+- 
+
+`NvAPI_Disp_ColorControl` provides basic data :
+Color format (NV_COLOR_FORMAT)
+- Bits per channel (NV_BPC)
+- Color depth (this seems redundant, NV_DESKTOP_COLOR_DEPTH), adds HDR information to previous member field
 
 On AMD's side, they provide the AGS (*A*MD *G*PU *S*ervice) library :
 

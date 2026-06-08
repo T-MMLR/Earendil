@@ -7,6 +7,8 @@
 
 #include <service/SelfRegisteringService.h> // SelfRegisteringService
 
+#include <nvapi.h> // NvU32
+
 namespace Earendil::Graphics
 {
 	class NVidiaDisplayManagementService final : public Service::SelfRegisteringService<IDisplayManagementService>
@@ -22,7 +24,7 @@ namespace Earendil::Graphics
 
 		[[nodiscard]] Earendil::Result<HDRStandard, std::string> GetCurrentHDRMode(MonitorHandle Monitor) const override;
 		[[nodiscard]] Earendil::Result<Earendil::Graphics::DisplayColorProperties, std::string> GetCurrentDisplayColorProperties(MonitorHandle Monitor) const override;
-		[[nodiscard]] Earendil::Graphics::ResourceFormat GetBestResourceFormatForHDRMode(HDRStandard Mode) const override;
+		[[nodiscard]] std::optional<Earendil::Graphics::ResourceFormat> GetBestResourceFormatForHDRMode(HDRStandard Mode) const override;
 
 	protected:
 		/**
@@ -31,6 +33,9 @@ namespace Earendil::Graphics
 		 * @return
 		 */
 		[[nodiscard]] bool IsContextCompatible_Internal(const ContextCompatibilityType& Context) const override;
+
+	private:
+		[[nodiscard]] Earendil::Result<Earendil::Graphics::DisplayColorProperties, std::string> GetCurrentDisplayColorPropertiesSDR(::NvU32 DisplayID) const;
 
 	private:
 		// Arbitrary initialization, update if needed

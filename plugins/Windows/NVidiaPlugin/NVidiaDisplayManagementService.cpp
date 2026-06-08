@@ -188,6 +188,15 @@ Earendil::Result<Earendil::Graphics::DisplayColorProperties, std::string> Earend
 		return Earendil::Error<std::string>(std::format("NvAPI_Disp_HdrColorControl (GET) failed. Error : '{}'", error_message));
 	}
 
+	// It seems like trying to access gamut or luminance information if hdr_settings.hdrMode is NV_HDR_MODE_OFF always returns 0
+	if (hdr_settings.hdrMode == NV_HDR_MODE::NV_HDR_MODE_OFF)
+	{ 
+		// Use NvAPI_Disp_ColorControl
+		return GetCurrentDisplayColorPropertiesSDR(nv_display_id);
+	}
+
+	
+
 	// TODO : is this needed, querying metadata in SDR mode might be allowed
 	if (hdr_settings.hdrMode == NV_HDR_MODE::NV_HDR_MODE_SDR)
 	{
@@ -202,6 +211,7 @@ Earendil::Result<Earendil::Graphics::DisplayColorProperties, std::string> Earend
 	// Since they are encoded as uint16, they are scaled by a factor of 50000 (HDR10 standard), defined as HDR10_META_DATA_SCALE in NVAPIUtils.h.
 	// The inverse value can be multiplied to decode back to [0 ; 1] float.
 
+	
 	ColorGamut gamut
 	{
 		.RedPrimary = CIExyPoint{HDR10_META_DATA_CHROMATICITY_INVERSE_SCALE * hdr_settings.mastering_display_data.displayPrimary_x0, HDR10_META_DATA_CHROMATICITY_INVERSE_SCALE * hdr_settings.mastering_display_data.displayPrimary_y0},
@@ -230,7 +240,7 @@ Earendil::Result<Earendil::Graphics::DisplayColorProperties, std::string> Earend
 	return Earendil::Valid<DisplayColorProperties>(color_properties);
 }
 
-ResourceFormat NVidiaDisplayManagementService::GetBestResourceFormatForHDRMode(HDRStandard Mode) const
+std::optional<ResourceFormat> NVidiaDisplayManagementService::GetBestResourceFormatForHDRMode(HDRStandard Mode) const
 {
 	UNREACHEABLE();
 	return Earendil::Graphics::ResourceFormat();
@@ -274,4 +284,44 @@ Earendil::Result<HDRStandard, std::string> NVidiaDisplayManagementService::GetCu
 bool NVidiaDisplayManagementService::IsContextCompatible_Internal(const ContextCompatibilityType& Context) const
 {
 	return Context.GraphicsDevice.GetKnownVendor() == GraphicsDeviceVendor::NVIDIA;
+}
+
+Earendil::Result<Earendil::Graphics::DisplayColorProperties, std::string> Earendil::Graphics::NVidiaDisplayManagementService::GetCurrentDisplayColorPropertiesSDR(::NvU32 DisplayID) const
+{
+	::NV_COLOR_DATA sdr_settings{};
+	// Mandatory
+	sdr_settings.version = NV_COLOR_DATA_VER;
+	sdr_settings.cmd = NV_COLOR_CMD_GET;
+
+	if (::NvAPI_Status status{ ::NvAPI_Disp_ColorControl(DisplayID, &sdr_settings) }; status != ::NvAPI_Status::NVAPI_OK)
+	{
+		::NvAPI_ShortString error_message{};
+		std::ignore = NvAPI_GetErrorMessage(status, error_message);
+		return Earendil::Error<std::string>(std::format("NvAPI_Disp_ColorControl (GET) failed. Error : '{}'", error_message));
+	}
+	return Earendil::Error<std::string>(std::format("NvAPI_Disp_ColorControl (GET)"));
+
+	// It seems like trying to access gamut or luminance information if hdr_settings.hdrMode is NV_HDR_MODE_OFF always returns 0
+	/*ColorGamut gamut
+	{
+		.RedPrimary = CIExyPoint{HDR10_META_DATA_CHROMATICITY_INVERSE_SCALE * hdr_settings.mastering_display_data.displayPrimary_x0, HDR10_META_DATA_CHROMATICITY_INVERSE_SCALE * hdr_settings.mastering_display_data.displayPrimary_y0},
+		.GreenPrimary = CIExyPoint{HDR10_META_DATA_CHROMATICITY_INVERSE_SCALE * hdr_settings.mastering_display_data.displayPrimary_x1, HDR10_META_DATA_CHROMATICITY_INVERSE_SCALE * hdr_settings.mastering_display_data.displayPrimary_y1},
+		.BluePrimary = CIExyPoint{HDR10_META_DATA_CHROMATICITY_INVERSE_SCALE * hdr_settings.mastering_display_data.displayPrimary_x2, HDR10_META_DATA_CHROMATICITY_INVERSE_SCALE * hdr_settings.mastering_display_data.displayPrimary_y2},
+		.WhitePoint = CIExyPoint{HDR10_META_DATA_CHROMATICITY_INVERSE_SCALE * hdr_settings.mastering_display_data.displayWhitePoint_x, HDR10_META_DATA_CHROMATICITY_INVERSE_SCALE * hdr_settings.mastering_display_data.displayWhitePoint_y},
+	};
+
+	DisplayColorProperties color_properties
+	{
+		.DisplayKnownColorSpace = ColorSpace::DCI_P3,
+		.BitsPerChannel = NVAPIBitsPerChannel(sdr_settings.data.bpc),
+		.Gamut = gamut,
+		.HDRMode = HDRStandard::SDR,
+		.MinLuminanceNits = HDR10_META_DATA_LUMINANCE_INVERSE_SCALE * hdr_settings.mastering_display_data.min_display_mastering_luminance,
+		.MaxLuminanceNits = HDR10_META_DATA_LUMINANCE_INVERSE_SCALE * hdr_settings.mastering_display_data.max_display_mastering_luminance,
+		// TODO : is this also needed for these fields
+		.MaxCLLNits = hdr_settings.mastering_display_data.max_content_light_level,
+		.MaxFALLNits = hdr_settings.mastering_display_data.max_frame_average_light_level,
+		// .WhiteLevelLuminanceNits can not be set as no corresponding data is available in NVAPI
+		// TODO : WCG ?
+	};*/
 }

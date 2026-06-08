@@ -11,6 +11,7 @@
 #include <common/Result.h> // Result
 
 #include <string> // std::string
+#include <optional> // std::optional
 
 namespace Earendil::Graphics
 {
@@ -102,7 +103,12 @@ namespace Earendil::Graphics
 		// TODO : this should call GetCurrentDisplayColorProperties(), check if valid, and return HDRMode
 		[[nodiscard]] virtual Earendil::Result<HDRStandard, std::string> GetCurrentHDRMode(MonitorHandle Monitor) const = 0;
 		[[nodiscard]] virtual Earendil::Result<Earendil::Graphics::DisplayColorProperties, std::string> GetCurrentDisplayColorProperties(MonitorHandle Monitor) const = 0;
-		[[nodiscard]] virtual Earendil::Graphics::ResourceFormat GetBestResourceFormatForHDRMode(HDRStandard Mode) const = 0;
+		/**
+		 * @brief The return type is optional in case the service wants to let the IGraphicsService decide.
+		 * @param Mode 
+		 * @return 
+		 */
+		[[nodiscard]] virtual std::optional<Earendil::Graphics::ResourceFormat> GetBestResourceFormatForHDRMode(HDRStandard Mode) const = 0;
 
 		[[nodiscard]] static inline constexpr const std::string_view GetServiceUniqueName()
 		{
