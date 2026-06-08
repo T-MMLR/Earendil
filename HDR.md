@@ -708,22 +708,98 @@ See [this](https://learn.microsoft.com/en-us/windows/win32/direct3darticles/high
 #### Setting HDR metadata using vendor-specific API
 
 Since IDXGISwapChain4::SetHDRMetaData might not be available (pre DXGI1.5) or not working as expected, there are more reliable ways to set HDR metadata per monitor.
-This depends on vendor-specific APIs.
+Microsoft explains in their own documentation that the values in `DXGI_OUTPUT_DESC1` (obtained from a call to `IDXGIOutput6::GetDesc1`) might contain invalid or default data. Indeed, if EDID properties could not be queried, it fills the missing values with default ones from a SDR configuration.
+Furthermore, DXGI doesn't provide any reliable way to enable HDR for a specific display, Windows might detect it when setting display color space and swapchain format, but it isn't guaranteed.
 
-NVidia provides access to this feature for NVidia hardware through the [*NVAPI*](https://developer.nvidia.com/nvapi/get-started). You can also use it for GPU driver management, using NVidia HLSL extensions or querying advanced hardware and memory information.
+
+Vendor-specific APIs will give you the most control, at the expanse of being non portable.
+
+##### NVidia
+
+All NVidia GPUs from the 900 and 1000 series (and above) support HDR output : [source](https://developer.nvidia.com/high-dynamic-range-display-development).
+
+NVidia provides access to this feature for NVidia hardware through the [*NVAPI*](https://developer.nvidia.com/nvapi/get-started). You can also use it for GPU driver management, enabling NVidia HLSL extensions or querying advanced hardware and memory information.
 
 I recommend using this mirror git repo : [https://github.com/NVIDIA/nvapi/tree/main](https://github.com/NVIDIA/nvapi/tree/main). You can use it in your project as a git submodule (or download it with `FetchContent_Declare` if you are using CMake). It doesn't contain the full source code of NVidia proprietary software, only the headers and compiled x84/x64 static libraries.
-NVidia's NVAPI is only available on Windows.
+
+**Note : NVidia's NVAPI is only available on Windows.**
+
+Most functions related to display and color management will be prefixed with `NvAPI_Disp_`.
+
+TODO : how to get monitor ID
+
+`NvAPI_Disp_GetHdrCapabilities` allows to query HDR capabilities of a display/monitor, without HDR being necessarily enabled on Windows or on the current display mode :
+- isST2084EotfSupported : is PQ supported (= is HDR10 supported)
+- isTraditionalHdrGammaSupported : is older HDR+gamma supported (you most likely don't want to support this)
+- isEdrSupported : Extended Dynamic Range on SDR displays (Apple specific)
+- driverExpandDefaultHdrParameters : if some values are 0 (from EDID), this value indicates if the driver can replace them with meaningful values or if the reported zero values should be kept
+- isTraditionalSdrGammaSupported : regular HDMI2.0a SDR gamma
+- isDolbyVisionSupported
+- isHdr10PlusSupported
+- isHdr10PlusGamingSupported
+- isNvidiaCertifiedDisplay : GSync HDR certification
+- Display gamut primaries and white point. Values are 16 bits integer which need to be mapped from [0 ; 50000] to [0 ; 1]. Just divide by 50000.
+- Luminance ranges
+  - desired_content_max_luminance : [0 ; 65535] nits, no mapping needed
+  - desired_content_min_luminance : [0 ; 65535] to [0 ; 6.5535] nits, divide by 10000
+  - desired_content_max_frame_average_luminance : [0 ; 65535] nits, no mapping needed
+- You can also access raw HDR static metadata, but this may be useless or redundant with the previous fields
+
+**Use this `NvAPI_Disp_GetHdrCapabilities` method for querying HDR compatibility and display hardware capabilities even if the display isn't currently in an HDR display mode.**
+
+`NvAPI_Disp_GetHdrToneMapping` can query how tonemapping is performed for a monitor :
+- NV_HDR_TONEMAPPING_APP specifies that tonemapping to the expected output color space has to be done on the application side (you have to code it)
+- NV_HDR_TONEMAPPING_GPU specified that the GPU hardware will perform tonemapping from the application's source color space to the display's expected color space
+- Most code I have seen keep this setting at NV_HDR_TONEMAPPING_GPU to remove the hassle of implementing this step
+- There is a setter function `NvAPI_Disp_SetHdrToneMapping`
+
+`NvAPI_Disp_GetOutputMode` queries which signaling technology is being used for output :
+- SDR
+- HDR10
+- HDR10+ Gaming
+- (no HDR10+, no DolbyVision)
+- There is a setter function `NvAPI_Disp_SetOutputMode` which returns the old output mode through the inout parameter
+
+`NvAPI_Disp_GetSourceColorSpace` queries the rendered source color space of an application :
+- The application is identified by the last parameter (`NvU64 sourcePID`), which is a process ID (you can use Windows' `GetCurrentProcessId`)
+- The color space types are
+  - sRGB (which corresponds to `DXGI_COLOR_SPACE_RGB_FULL_G22_NONE_P709`)
+  - xRGB (which corresponds to scRGB/linear float16 `DXGI_COLOR_SPACE_RGB_FULL_G10_NONE_P709`)
+  - REC2100 (which corresponds to BT.2100 HDR10 `DXGI_COLOR_SPACE_RGB_FULL_G2084_NONE_P2020`)
+- There is a setter function `NvAPI_Disp_SetSourceColorSpace`
+
+You can also similarly use `NvAPI_Disp_GetSourceHdrMetadata` to get the static HDR metadata set by an application (such as a call to IDXGISwapChain4::SetHDRMetaData).
+- There is a setter function `NvAPI_Disp_SetSourceHdrMetadata`
 
 For controlling HDR settings, use `NvAPI_Disp_HdrColorControl` :
+- Can get or set `NV_HDR_COLOR_DATA`
 - Will only return valid gamut and luminance values if HDR is enabled
 - Otherwise, use `NvAPI_Disp_ColorControl` for SDR
-- 
 
-`NvAPI_Disp_ColorControl` provides basic data :
-Color format (NV_COLOR_FORMAT)
-- Bits per channel (NV_BPC)
-- Color depth (this seems redundant, NV_DESKTOP_COLOR_DEPTH), adds HDR information to previous member field
+For controlling SDR settings, use `NvAPI_Disp_ColorControl`. It provides basic data :
+- Color format (`NV_COLOR_FORMAT`) for data transmission. This is what we can also call the color model.
+  - NV_COLOR_FORMAT_RGB             = 0,
+  - NV_COLOR_FORMAT_YUV422,
+  - NV_COLOR_FORMAT_YUV444,
+  - NV_COLOR_FORMAT_YUV420, 
+  - NV_COLOR_FORMAT_DEFAULT         = 0xFE, 
+  - NV_COLOR_FORMAT_AUTO            = 0xFF
+- Bits per channel (NV_BPC) : 6, 8, 10, 12, 16
+- Desktop color depth (this seems redundant, `NV_DESKTOP_COLOR_DEPTH`), adds HDR and WCG usage information to previous member field
+  - NV_DESKTOP_COLOR_DEPTH_DEFAULT         = 0x0,                                    // set if the current setting should be kept
+  - NV_DESKTOP_COLOR_DEPTH_8BPC            = 0x1,                                    //8 bit int per color component (8 bit int alpha)
+  - NV_DESKTOP_COLOR_DEPTH_10BPC           = 0x2,                                    //10 bit int per color component (2 bit int alpha)
+  - NV_DESKTOP_COLOR_DEPTH_16BPC_FLOAT     = 0x3,                                    //16 bit float per color component (16 bit float alpha)
+  - NV_DESKTOP_COLOR_DEPTH_16BPC_FLOAT_WCG = 0x4,                                    //16 bit float per color component (16 bit float alpha) wide color gamut
+  - NV_DESKTOP_COLOR_DEPTH_16BPC_FLOAT_HDR = 0x5,                                    //16 bit float per color component (16 bit float alpha) HDR
+  - NV_DESKTOP_COLOR_DEPTH_MAX_VALUE       = NV_DESKTOP_COLOR_DEPTH_16BPC_FLOAT_HDR, // must be set to highest enum value
+
+All these API functions come with versioned payload structs :
+- Ex : `NV_HDR_COLOR_DATA` has `NV_HDR_COLOR_DATA_VER` which is defined to either `NV_HDR_COLOR_DATA_VER2` or `NV_HDR_COLOR_DATA_VER1`
+- I recommend using this version macro, as it should match the latest version
+- Find the corresponding version types for each payload struct !
+- Check the return type (`NvAPI_Status`) for failure, and display error message with `NvAPI_GetErrorMessage`
+- I have seen some code patterns that first try explicitly with `NV_HDR_COLOR_DATA_VER2` and, in case of failure, retry with the older `NV_HDR_COLOR_DATA_VER1`
 
 On AMD's side, they provide the AGS (*A*MD *G*PU *S*ervice) library :
 

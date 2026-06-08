@@ -4,12 +4,31 @@
 #define EARENDIL_CORE_GRAPHICS_DRIVER_GRAPHICS_DRIVER_SERVICE_H
 
 #include <common/EarendilExport.h> // EARENDIL_API
+#include <common/Result.h> // Result
+#include <common/Version.h> // Version
 #include <service/Service.h>
 
 #include <string> // std::string
 
 namespace Earendil::Graphics
 {
+	/**
+	 * @brief Type representing a graphics driver version.
+	 * The number of version numbers is arbitrary. 4 is usually enough for :
+	 * - Major
+	 * - Minor
+	 * - Patch
+	 * - Build
+	 */
+	using GraphicsDriverVersion = Earendil::Version<4>;
+
+	enum class GraphicsDriverCompatibility
+	{
+		INCOMPATIBLE,
+		COMPATIBLE_OUTDATED,
+		COMPATIBLE_UP_TO_DATE
+	};
+
 	/**
 	 * @brief Service for exposing graphics device driver features and details.
 	 */
@@ -20,7 +39,13 @@ namespace Earendil::Graphics
 
 		[[nodiscard]] inline bool IsContextCompatible() const { return true; };
 
+		/**
+		 * @brief Getter for the graphics driver current version, as a universal Version struct. It is useful for comparision between driver versions.
+		 * @return The current driver version.
+		 */
+		[[nodiscard]] virtual Earendil::Result<Earendil::Graphics::GraphicsDriverVersion, std::string> GetDriverVersion() const = 0;
 		// Implement feature such as : agsCheckDriverVersion which should return if graphics driver is compatible, compatible but outdated or incompatible with current GAL
+		[[nodiscard]] virtual Earendil::Result<Earendil::Graphics::GraphicsDriverCompatibility, std::string> GetDriverVersionCompatibility() const = 0;
 		// Implement feature such as : agsGetVersionNumber (as string, for display) or NvAPI_SYS_GetDriverAndBranchVersion
 		[[nodiscard]] virtual std::string GetDriverVersionDescription() const = 0;
 		// Implement a clear shader cache like Unreal Engine -clearPSODriverCache
@@ -33,6 +58,8 @@ namespace Earendil::Graphics
 			return "GRAPHICS_DRIVER_SERVICE";
 		}
 	};
+
+	static_assert(Earendil::Service::ServiceInterface<IGraphicsDriverService>);
 }
 
 

@@ -81,7 +81,7 @@ bool Earendil::Graphics::NVidiaDisplayManagementService::IsHDRCapable(MonitorHan
 	if (::NvAPI_Status status{ ::NvAPI_Disp_GetHdrCapabilities(nv_display_id, &capabilities) }; status != NvAPI_Status::NVAPI_OK)
 	{
 		::NvAPI_ShortString error_message{};
-		std::ignore = NvAPI_GetErrorMessage(status, error_message);
+		std::ignore = ::NvAPI_GetErrorMessage(status, error_message);
 		LOG_ERROR(::NVidia::NVIDIA_LOGGER, "Failed to call NvAPI_Disp_GetHdrCapabilities. Error : '{}'.", error_message);
 		return false;
 	}
@@ -117,7 +117,7 @@ Earendil::Result<HDRStandard, std::string> Earendil::Graphics::NVidiaDisplayMana
 	if (::NvAPI_Status status{ ::NvAPI_Disp_HdrColorControl(nv_display_id, &current_hdr_settings) }; status != ::NvAPI_Status::NVAPI_OK)
 	{
 		::NvAPI_ShortString error_message{};
-		std::ignore = NvAPI_GetErrorMessage(status, error_message);
+		std::ignore = ::NvAPI_GetErrorMessage(status, error_message);
 		return Earendil::Error<std::string>(std::format("NvAPI_Disp_HdrColorControl (GET) failed. Error : '{}'", error_message));
 	}
 
@@ -184,7 +184,7 @@ Earendil::Result<Earendil::Graphics::DisplayColorProperties, std::string> Earend
 	if (::NvAPI_Status status{ ::NvAPI_Disp_HdrColorControl(nv_display_id, &hdr_settings) }; status != ::NvAPI_Status::NVAPI_OK)
 	{
 		::NvAPI_ShortString error_message{};
-		std::ignore = NvAPI_GetErrorMessage(status, error_message);
+		std::ignore = ::NvAPI_GetErrorMessage(status, error_message);
 		return Earendil::Error<std::string>(std::format("NvAPI_Disp_HdrColorControl (GET) failed. Error : '{}'", error_message));
 	}
 
@@ -266,7 +266,7 @@ Earendil::Result<HDRStandard, std::string> NVidiaDisplayManagementService::GetCu
 	if (::NvAPI_Status status{ ::NvAPI_Disp_HdrColorControl(nv_display_id, &hdr_settings) }; status != ::NvAPI_Status::NVAPI_OK)
 	{
 		::NvAPI_ShortString error_message{};
-		std::ignore = NvAPI_GetErrorMessage(status, error_message);
+		std::ignore = ::NvAPI_GetErrorMessage(status, error_message);
 		return Earendil::Error<std::string>(std::format("NvAPI_Disp_HdrColorControl failed. Error : '{}'", error_message));
 	}
 
@@ -296,9 +296,10 @@ Earendil::Result<Earendil::Graphics::DisplayColorProperties, std::string> Earend
 	if (::NvAPI_Status status{ ::NvAPI_Disp_ColorControl(DisplayID, &sdr_settings) }; status != ::NvAPI_Status::NVAPI_OK)
 	{
 		::NvAPI_ShortString error_message{};
-		std::ignore = NvAPI_GetErrorMessage(status, error_message);
+		std::ignore = ::NvAPI_GetErrorMessage(status, error_message);
 		return Earendil::Error<std::string>(std::format("NvAPI_Disp_ColorControl (GET) failed. Error : '{}'", error_message));
 	}
+
 	return Earendil::Error<std::string>(std::format("NvAPI_Disp_ColorControl (GET)"));
 
 	// It seems like trying to access gamut or luminance information if hdr_settings.hdrMode is NV_HDR_MODE_OFF always returns 0

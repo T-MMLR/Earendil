@@ -5,21 +5,65 @@
 
 #include <common/EarendilExport.h> // EARENDIL_API
 
-#include <vector> // std::vector
-#include <cstdint> // uint32_t
-#include <string> // std::string
+#include <cstdint> // std::uint32_t, std::size_t
+#include <array> // std::array
+#include <string> // std::string, std::to_string
 #include <optional> // std::optional
+#include <type_traits> // std::conjunction_v, std::is_convertible
+#include <utility> // std::move, std::strong_ordering::equal
 
 namespace Earendil
 {
+	template<std::size_t N>
 	class Version final
 	{
 	public:
+		using NumbersCount = N;
+
 		Version() = delete;
 
-		EARENDIL_API [[nodiscard]] const std::string& ToString() const
+		constexpr Version(std::array<std::uint32_t, N> VersionNumbers) : VersionNumbers{ VersionNumbers }, CachedFormattedVersion{ std::nullopt }
+		{ }
+
+		template<typename... Args>
+		requires (sizeof...(Args) == N) && (std::conjunction_v<std::is_convertible<Args, std::uint32_t>...>)
+		constexpr Version(Args... Values) : VersionNumbers{ static_cast<std::uint32_t>(Values)...  }, CachedFormattedVersion{ std::nullopt }
+		{ }
+
+		[[nodiscard]] constexpr const std::string& ToString() const
+		{
+			if (!CachedFormattedVersion.has_value())
+			{
+				std::string formatted{};
+				// Around 4 digits for each number + dot separator
+				formatted.reserve(N * 5);
+				for (std::size_t i{ 0 }; i < N; ++i)
+				{
+					formatted.append(std::to_string(VersionNumbers[i]));
+					if (i < N - 1)
+					{
+						formatted.append(".");
+					}
+				}
+
+				CachedFormattedVersion = std::move(formatted);
+			}
+			return CachedFormattedVersion.value();
+		}
+
+		constexpr auto operator<=>(const Version& Other) const
+		{
+			for (std::size_t i{ 0 }; i < N; ++i)
+			{
+				if (auto cmp{ lhs.VersionNumbers[i] <=> rhs.VersionNumbers[i] }); cmp != 0)
+				{
+					return cmp;
+				}
+			}
+			return std::strong_ordering::equal;
+		}
 	private:
-		std::vector<std::uint32_t> Numbers;
+		std::array<std::uint32_t, N> VersionNumbers;
 		mutable std::optional<std::string> CachedFormattedVersion;
 	};
 }

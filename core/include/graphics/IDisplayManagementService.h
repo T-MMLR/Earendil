@@ -118,6 +118,8 @@ namespace Earendil::Graphics
 	protected:
 		[[nodiscard]] virtual bool IsContextCompatible_Internal(const ContextCompatibilityType& Context) const = 0;
 	};
+
+	static_assert(Earendil::Service::ServiceInterface<IDisplayManagementService>);
 }
 
 #endif // EARENDIL_CORE_GRAPHICS_DISPLAY_MANAGEMENT_SERVICE_H

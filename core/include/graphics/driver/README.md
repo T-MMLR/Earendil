@@ -1,3 +1,11 @@
+In this directory, you will find files related to graphics driver information and management.
+This is not a mandatory feature of the project, but helps debugging and identify incompatibilities.
+In the future, I would like :
+- To store the driver version in the crash report
+- To warn users if their driver version is outdated for the features that are requested
+- To clear shaders caches on launch, for profiling in the worst case scenario
+- To allow GPU (IGraphicsDevice) selection based on driver version (to avoid selecting a GPU with a known incompatible driver)
+
 Unreal wraps driver versions in FDriverVersion structs (GenericPlatformDriver.h) :
 - TArray<uint32>
 - Can be constructed from a string, using a unified format
