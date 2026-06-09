@@ -23,8 +23,13 @@ namespace Earendil::NVidia
 	constexpr inline float HDR10_META_DATA_CHROMATICITY_SCALE{ 50'000.0f };
 	constexpr inline float HDR10_META_DATA_CHROMATICITY_INVERSE_SCALE{ 1.0f / HDR10_META_DATA_CHROMATICITY_SCALE };
 	/**
-	 * @brief The scaling factor for HDR10 metadata luminance min/max values.
-	 * Encoded in uint16 values, scaled by this factor (10000).
+	 * @brief The scaling factor for HDR10 metadata luminance min values.
+	 * 
+	 * Encoded in uint16 values, scaled by this factor (10000), amps uint16 ranges [0 ; 50000] to [0 ; 1]
+	 * 
+	 * See : NV_HDR_COLOR_DATA::mastering_display_data::min_display_mastering_luminance [1.0 ; 6.5535] nits
+	 * See : NV_HDR_METADATA::min_display_mastering_luminance [0.0 ; 6.5535] nits
+	 * See : NV_HDR_CAPABILITIES::display_data::desired_content_min_luminance [1.0 ; 6.5535] nits
 	 * 
 	 * See : https://developer.download.nvidia.com/assets/gameworks/downloads/secure/GDC18_Slides/HDR_GDC2018.pdf
 	 */

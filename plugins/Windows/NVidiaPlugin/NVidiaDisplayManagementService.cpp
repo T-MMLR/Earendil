@@ -228,8 +228,9 @@ Earendil::Result<Earendil::Graphics::DisplayColorProperties, std::string> Earend
 		.BitsPerChannel = NVAPIBitsPerChannel(hdr_settings.hdrBpc),
 		.Gamut = gamut,
 		.HDRMode = hdr_mode,
+		// Divsion by 10000 is only needed for min luminance values 
 		.MinLuminanceNits = HDR10_META_DATA_LUMINANCE_INVERSE_SCALE * hdr_settings.mastering_display_data.min_display_mastering_luminance,
-		.MaxLuminanceNits = HDR10_META_DATA_LUMINANCE_INVERSE_SCALE * hdr_settings.mastering_display_data.max_display_mastering_luminance,
+		.MaxLuminanceNits = hdr_settings.mastering_display_data.max_display_mastering_luminance,
 		// TODO : is this also needed for these fields
 		.MaxCLLNits = hdr_settings.mastering_display_data.max_content_light_level,
 		.MaxFALLNits = hdr_settings.mastering_display_data.max_frame_average_light_level,
@@ -318,7 +319,7 @@ Earendil::Result<Earendil::Graphics::DisplayColorProperties, std::string> Earend
 		.Gamut = gamut,
 		.HDRMode = HDRStandard::SDR,
 		.MinLuminanceNits = HDR10_META_DATA_LUMINANCE_INVERSE_SCALE * hdr_settings.mastering_display_data.min_display_mastering_luminance,
-		.MaxLuminanceNits = HDR10_META_DATA_LUMINANCE_INVERSE_SCALE * hdr_settings.mastering_display_data.max_display_mastering_luminance,
+		.MaxLuminanceNits = hdr_settings.mastering_display_data.max_display_mastering_luminance,
 		// TODO : is this also needed for these fields
 		.MaxCLLNits = hdr_settings.mastering_display_data.max_content_light_level,
 		.MaxFALLNits = hdr_settings.mastering_display_data.max_frame_average_light_level,

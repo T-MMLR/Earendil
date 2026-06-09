@@ -774,10 +774,12 @@ I recommend using this mirror git repo : [https://github.com/NVIDIA/nvapi/tree/m
 
 Most functions related to display and color management will be prefixed with `NvAPI_Disp_`.
 
-TODO : how to get monitor ID
+You can get NVidia monitor ID (NvU32) from display name using `NvAPI_DISP_GetDisplayIdByDisplayName` :
+- First use Windows' `GetMonitorInfoA` to get monitor name from HMONITOR (access the `MONITORINFOEX::szDevice` field)
+- NVidia doc ([https://archive.docs.nvidia.com/gameworks/content/gameworkslibrary/coresdk/nvapi/group__dispcontrol.html#ga5845ed3c1a568167d3ab658e667d7d11](https://archive.docs.nvidia.com/gameworks/content/gameworkslibrary/coresdk/nvapi/group__dispcontrol.html#ga5845ed3c1a568167d3ab658e667d7d11)) states that the expected display names on Windows should be formatted like "\\\\DISPLAY1", while Windows display names contain a trailing slash : "\\\\DISPLAY1\\".
 
-`NvAPI_Disp_GetHdrCapabilities` allows to query HDR capabilities of a display/monitor, without HDR being necessarily enabled on Windows or on the current display mode :
-- isST2084EotfSupported : is PQ supported (= is HDR10 supported)
+`NvAPI_Disp_GetHdrCapabilities` allows to query HDR capabilities of a display/monitor, without HDR being necessarily enabled on Windows or on the current display mode, returning a `NV_HDR_CAPABILITIES` type :
+- isST2084EotfSupported : is HDR10 (PQ) supported
 - isTraditionalHdrGammaSupported : is older HDR+gamma supported (you most likely don't want to support this)
 - isEdrSupported : Extended Dynamic Range on SDR displays (Apple specific)
 - driverExpandDefaultHdrParameters : if some values are 0 (from EDID), this value indicates if the driver can replace them with meaningful values or if the reported zero values should be kept
@@ -787,7 +789,7 @@ TODO : how to get monitor ID
 - isHdr10PlusGamingSupported
 - isNvidiaCertifiedDisplay : GSync HDR certification
 - Display gamut primaries and white point. Values are 16 bits integer which need to be mapped from [0 ; 50000] to [0 ; 1]. Just divide by 50000.
-- Luminance ranges
+- Luminance ranges of the display
   - desired_content_max_luminance : [0 ; 65535] nits, no mapping needed
   - desired_content_min_luminance : [0 ; 65535] to [0 ; 6.5535] nits, divide by 10000
   - desired_content_max_frame_average_luminance : [0 ; 65535] nits, no mapping needed
@@ -821,8 +823,24 @@ You can also similarly use `NvAPI_Disp_GetSourceHdrMetadata` to get the static H
 
 For controlling HDR settings, use `NvAPI_Disp_HdrColorControl` :
 - Can get or set `NV_HDR_COLOR_DATA`
+- Check field `NV_HDR_MODE hdrMode`
+  - `NV_HDR_MODE_OFF` : SDR
+  - `NV_HDR_MODE_UHDA` : **Use this for HDR**, HDR enabled (source : Windows CCCS = scRGB, output display : HDR10, RGB or YCC, 10 or 12 bits, PQ EOTF)
+  - `NV_HDR_MODE_UHDA_PASSTHROUGH` : HDR enabled (HDR10, no tonemap, 10 bits, signal already assumed to be in HDR10 format)
+  - `NV_HDR_MODE_DOLBY_VISION`, `NV_HDR_MODE_EDR`, `NV_HDR_MODE_SDR`, `NV_HDR_MODE_UHDA_NB` and `NV_HDR_MODE_UHDBD` are obsolete
 - Will only return valid gamut and luminance values if HDR is enabled
-- Otherwise, use `NvAPI_Disp_ColorControl` for SDR
+  - max_display_mastering_luminance : [1 ; 65535] to [1.0 ; 65535] nits, no mapping needed
+  - min_display_mastering_luminance : [1 ; 65535] to [1.0 ; 6.5535] nits, divide by 10000
+  - max_content_light_level (MaxCLL) : [1 ; 65535] to [1.0 ; 65535] nits, no mapping needed
+  - max_frame_average_light_level (MaxFALL) : [1 ; 65535] to [1.0 ; 65535] nits, no mapping needed
+  - Just like for the `NV_HDR_CAPABILITIES` type, division by 10000 for luminance values is only needed for min luminance
+  - Gamut values (primaries and white point) : [0.0 ; 50000] to [0 ; 1], divide by 50000
+- Otherwise, if invalid data or HDR mode not HDR enabled, use `NvAPI_Disp_ColorControl` for SDR
+
+**As a quick recap, apply the 10000 nits division to these luminance values :**
+- `NV_HDR_COLOR_DATA::mastering_display_data::min_display_mastering_luminance` [1.0 ; 6.5535] nits
+- `NV_HDR_METADATA::min_display_mastering_luminance` [0.0 ; 6.5535] nits
+- `NV_HDR_CAPABILITIES::display_data::desired_content_min_luminance` [1.0 ; 6.5535] nits
 
 For controlling SDR settings, use `NvAPI_Disp_ColorControl`. It provides basic data :
 - Color format (`NV_COLOR_FORMAT`) for data transmission. This is what we can also call the color model.
