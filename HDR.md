@@ -197,7 +197,7 @@ HDR was coined in opposition to SDR (*S*tandard *D*ynamic *R*ange), which was re
 SDR is sometimes also called LDR (*L*ow *D*ynamic *R*ange).
 
 
-It corresponds to the characteristic of a cathode ray tube (CRT) display :
+SDR corresponds to the characteristic of a cathode ray tube (CRT) display :
 - SDR relies on the classic gamma curve for its electro-optical transfer function (EOTF)
 - The maximum luminance is 100 cd/m² = 100 nits for a single pixel/point of the mosaic
 - The minimum luminance (black level) is 0.1 cd/m² = 0.1 nits
@@ -215,9 +215,14 @@ A 2.2 gamma transfer function is sometimes also used.
 
 SDR provides 6 stops of Dynamic Range, whereas the human vision system can perceive around 14 stops.
 
+High dynamic range doesn't only allow for higher brightness on the highlights but also enables darker shadows and smoother in-between gradients.
+HDR avoids blown out highlights (saturated intense colors) and crushed shadows.
+
 ## Do these terms correspond to actual technologies or are they broad terms ?
 
 ## HDR10 vs HDR10+ vs DolbyVision vs FreesyncHDR vs RTX HDR
+
+HDR10 and HDR10+ rely on two standards : BT.2020 and BT.2100.
 
 Rec.2100 is an international HDR television standard created in 2016 :
 - It uses a wide color gamut color space, *the same primaries as Rec.2020*
@@ -236,7 +241,8 @@ They can implement a subset of the Rec.2100 norm.
 
 ### HDR10 and HDR10+ - open and the most widespread
 
-HDR10 and HDR10+ are open HDR consumer content standards (created by Samsung, 20th Century Fox and Panasonic) that implement Rec.2100 with added static metadata. It needs to be supported by the display.
+HDR10 and HDR10+ are open HDR consumer content standards (created by Samsung, 20th Century Fox and Panasonic, no licensing, no patent) that implement Rec.2100 with added static metadata.
+It needs to be supported by the display hardware and GPU manufacturer. This ecosystem is intended for both content creator and hardware vendors.
 They define that data can be represented, delivered and transmitted using 10 bits per channel (even up to 16 bits for HDR10+). This is used for the whole pipeline : content mastering, content file encoding, display, wire signaling !
 HDR10 usually has a peak brightness of 1000 nits (the maximum theoretical limit is 10000 nits) whereas HDR10+ typically supports a peak luminance of 4000 nits.
 HDR10 is not backwards compatible with SDR signal, the encoding transmitted from the GPU to the monitor (through HDMI2.0 or newer, DisplayPort 1.4 or newer, USB-C with DisplayPort mode) differs.
@@ -260,15 +266,43 @@ HDR10 is the basic HDR format for UHD HDR content. It uses *static* metadata, ba
 - These are easy to compute for video/TV as the content is known in advance
 
 See this documentation on HDR10 metadata HDR10 : [https://professionalsupport.dolby.com/s/article/Calculation-of-MaxFALL-and-MaxCLL-metadata?language=en_US](https://professionalsupport.dolby.com/s/article/Calculation-of-MaxFALL-and-MaxCLL-metadata?language=en_US)
+See this documentation on HD10 ecosystem [https://hdr10plus.org/html/HDR10+_Ecosystem_updated_Dec2025.html](https://hdr10plus.org/html/HDR10+_Ecosystem_updated_Dec2025.html).
 
 HDR10's EOTF is ST.2084/PQ (*P*erceptual *Q*uantizer). As said before, the signal is not backwards compatible with SDR signals, as opposed to HLG. The color primaries are Rec.2020.
 
 *Note : the standard Rec.2020 and Rec.2100 share the same color primaries, but different luminance ranges. You can also find the names BT2020 and BT2100.*
 
-HDR10+ relies on *dynamic* metadata, allowing the tonemapping settings to change per frameor per scene.
+HDR10+ relies on *dynamic* metadata, allowing the tonemapping settings to change per frame or per scene, and was formalized as standard ST 2094-40.
 HDR10+ supports bit depth of 10 bits per channel or more (up to 16 bits).
+HDR10+ is managed by a 2018 created company : HDR10+ Technologies LLC.
 
 **Windows supports HDR as its main HDR format since Windows 10 version 1703, but only HDR10, HDR10+ is not supported on Windows.**
+
+### HDR10+ Gaming
+
+HDR10+ Gaming is an extension of the HDR10+ standard, created by Samsung, announced in 2022.
+It provides a certification for HDR10+ compatible gaming displays and a new signaling mode.
+
+It standardizes :
+- Source (game program) tone mapping to display color space
+- Automated HDR calibration, ensuring minimal effort to calibrate colors
+- Low latency HDR mode
+- Support for Variable Refresh Rate
+
+A developer documentation is available here : [https://hdr10plus.org/developer-documentation/?](https://hdr10plus.org/developer-documentation/?).
+- You need to register with your identity, email address and phone number
+
+A compatible GPU can send a HDR10+ gaming signal, which will be detected by an HDR10+ Gaming compatible display to switch to "HDR10+ Game mode".
+
+HDR10+ Gaming API is not available per-se :
+- NVidia : use NVAPI (starting R525 which is compatible with HDR10+ Gaming), with HDMI only. NV_DISPLAY_OUTPUT_MODE::NV_DISPLAY_OUTPUT_MODE_HDR10PLUS_GAMING which was added in that release.
+- Intel : use Intel GPU Control Library (IGCL), supported for ARC dedicated GPUs and Meteor Lake CPUs with iGPUs, with HDMI only
+- Unreal Engine plugin, available on fab ([https://www.fab.com/listings/82da4a90-e93b-47a8-b001-28c763265b80](https://www.fab.com/listings/82da4a90-e93b-47a8-b001-28c763265b80)), wrapper over NVapi and IGCL. Demo project can be downloaded and source code of the plugin can be browsed.
+
+Recommendations :
+- Use HDR10+ Gaming if available, enable HDR10+ Gaming signal on the display
+- Enable game mode on the display (using OSD) in order for HDR10+ Gaming to be available
+- For verification and compliance inquiries, contact info[at]hdr10plus[dot]org. If HDR10+ correctly adopted, usage of the HDR10+ logo is granted.
 
 ### DolbyVision - proprietary
 
@@ -307,6 +341,20 @@ DisplayHDR levels 400 and 500 (the lowest) are usually insufficient for proper H
 Most importantly, DisplayHDR 400 only uses 8 bits per channel and screen-level dimming (no local dimming) : it doesn't meet the full HDR10 requirements.
 - It accepts HDR10 input signal but tonemaps it and displays on a 8 bit panel
 
+### HGIG - advocates HDR for gaming, provides recommendations
+
+HGIG stands for *H*DR *G*aming *I*nterest *G*roup. It is a coalition of video game and TV industry specialists that make recommendations about HDR for gaming.
+It does not provide any technology or API. Any hardware that advertizes a "HGIG mode" doesn't follow the guidelines.
+
+[This](https://www.hgig.org/doc/ForBetterHDRGaming.pdf) document gives more information on HDR issues for gaming, on the wide variety of platforms :
+- It contains specific guidelines for display manufacturers, console manufacturers and game developers
+- It defines 4 categories (levels) of displays
+  - Category 1 (min luminance = 0.1 nits, max luminance = 600 nits) ~ Vesa DisplayHDR600
+  - Category 2 (min luminance = 0.1 nits, max luminance = 1000 nits) ~ Vesa DisplayHDR1000
+  - Category 3 (min luminance = 0.1 nits, max luminance = 4000 nits)
+  - Category 4 (min luminance = 0.0 nits, max luminance = 10000 nits)
+
+Link : [https://www.hgig.org/](https://www.hgig.org/)
 
 ### Recap
 
