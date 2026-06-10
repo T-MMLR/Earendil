@@ -15,9 +15,9 @@ namespace Earendil::Graphics
 	{
 	public:
 		[[nodiscard]] bool CanAccessMonitor(Earendil::Graphics::MonitorHandle Monitor) const override;
-		[[nodiscard]] bool IsHDRModeSupportedOnPlatform(HDRStandard Mode) const override;
-		[[nodiscard]] bool IsHDRAvailable(MonitorHandle Monitor) const override;
-		[[nodiscard]] bool IsHDRCapable(MonitorHandle Monitor, HDRStandard Mode) const override;
+		[[nodiscard]] bool IsHDRStandardAllowedOnPlatform(HDRStandard Mode) const override;
+		[[nodiscard]] HDRStandardMonitorSupport GetHDRStandardMonitorSupport(MonitorHandle Monitor, HDRStandard Mode) const override;
+		[[nodiscard]] std::vector<HDRStandard> GetSupportedHDRStandardsOnMonitor(MonitorHandle Monitor) const override;
 
 
 		[[nodiscard]] Earendil::Result<HDRStandard, std::string> SetHDRMode(MonitorHandle Monitor, const Earendil::Graphics::DisplayColorProperties& ColorProperties) override;

@@ -78,7 +78,7 @@ namespace Earendil::NVidia
 		}
 	}
 
-	[[nodiscard]] constexpr bool IsHDRModeSupportedByNVAPI(Earendil::Graphics::HDRStandard Mode) noexcept
+	[[nodiscard]] constexpr bool IsHDRModeAllowedByNVAPI(Earendil::Graphics::HDRStandard Mode) noexcept
 	{
 		using Earendil::Graphics::HDRStandard;
 		switch (Mode)
@@ -87,10 +87,11 @@ namespace Earendil::NVidia
 		case HDRStandard::HDR10:
 		case HDRStandard::HDR10_RAW_PASSTHROUGH:
 		case HDRStandard::ANY_HDR:
-			return true;
-			// HDR10+ and HDR10+ Gaming are unsupported on NVidia, we can only test for hardware availability
-		case HDRStandard::HDR10_PLUS:
 		case HDRStandard::HDR10_PLUS_GAMING:
+			return true;
+
+			// HDR10+ is unsupported on NVidia and Windows, we can only test for hardware availability
+		case HDRStandard::HDR10_PLUS:
 			// DolbyVision is supported by NVidia but not by Windows, what to do ?
 		case HDRStandard::DOLBY_VISION:
 			// Freesync HDR is unsupported on NVidia (freesync a.k.a. adaptive sync is supported however)

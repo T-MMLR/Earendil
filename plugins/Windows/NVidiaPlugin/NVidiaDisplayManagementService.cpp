@@ -1,10 +1,10 @@
 #include "NVidiaDisplayManagementService.h"
 
-#include <common/Logger.h> // LOG_ERROR_BREAK
+#include <common/Logger.h> // LOG_ERROR_BREAK, LOG_WARN
 #include <common/Asserts.h> // ASSERT_N_EQUAL, ASSERT_EQUAL
 #include <graphics/IGraphicsDevice.h> // IGraphicsDevice
-#include <graphics/Color_Windows.h>
-#include "NVAPIUtils.h" // IsHDRModeSupportedByNVAPI, HDRStandardToNVAPI, GetNVAPIDisplayIDFromMonitorHandle, NVAPIToHDRStandard, NVAPIBitsPerChannel, HDR10_META_DATA_INVERSE_SCALE
+#include <graphics/Color_Windows.h> // GetDisplayColorProperties, IsHDRStandardAllowedOnWindows
+#include "NVAPIUtils.h" // IsHDRModeAllowedByNVAPI, HDRStandardToNVAPI, GetNVAPIDisplayIDFromMonitorHandle, NVAPIToHDRStandard, NVAPIBitsPerChannel, HDR10_META_DATA_INVERSE_SCALE
 #include "NVidia.h" // NVIDIA_LOGGER
 
 #include <format> // std::format
@@ -27,41 +27,40 @@ bool NVidiaDisplayManagementService::CanAccessMonitor(Earendil::Graphics::Monito
 	return CanNVAPIAccessMonitor(Monitor);
 }
 
-bool NVidiaDisplayManagementService::IsHDRModeSupportedOnPlatform(HDRStandard Mode) const
+bool NVidiaDisplayManagementService::IsHDRStandardAllowedOnPlatform(HDRStandard Mode) const
 {
 	// TODO : add specific check based on OS settings and display configuration
-	return IsHDRModeSupportedByNVAPI(Mode);
+	return IsHDRModeAllowedByNVAPI(Mode) && Earendil::Windows::IsHDRStandardAllowedOnWindows(Mode);
 }
 
-bool NVidiaDisplayManagementService::IsHDRAvailable(MonitorHandle Monitor) const
+HDRStandardMonitorSupport Earendil::Graphics::NVidiaDisplayManagementService::GetHDRStandardMonitorSupport(MonitorHandle Monitor, HDRStandard Mode) const
 {
 	ASSERT_N_EQUAL(Monitor, nullptr);
 
-	using namespace Earendil::Windows;
-
-	const WindowsDisplayColorFeatures color_features{ GetDisplayColorFeatures(Monitor) };
-	return color_features.HDR == WindowsColorFeatureSupport::ENABLED;
-}
-
-bool Earendil::Graphics::NVidiaDisplayManagementService::IsHDRCapable(MonitorHandle Monitor, HDRStandard Mode) const
-{
-	ASSERT_N_EQUAL(Monitor, nullptr);
-
-	if (!IsHDRAvailable(Monitor))
+	// Early return checks
+	if (!IsHDRStandardAllowedOnPlatform(Mode))
 	{
-		return false;
+		return HDRStandardMonitorSupport::UNSUPPORTED_BY_OS;
 	}
 
-	if (!IsHDRModeSupportedOnPlatform(Mode))
+	// Query whether Windows allows HDR (any standard) at OS level
+	Earendil::Result<Earendil::Graphics::HDRStandardMonitorSupport, std::string> result_windows{ Earendil::Windows::GetAnyHDRSupportOnWindows(Monitor) };
+	if (result_windows.IsError())
 	{
-		return false;
+		LOG_ERROR_BREAK(::NVidia::NVIDIA_LOGGER, "{}", result_windows.ErrorValue());
+		return HDRStandardMonitorSupport::UNSUPPORTED;
+	}
+	else if (result_windows.ValidValue() != HDRStandardMonitorSupport::SUPPORTED)
+	{
+		return result_windows.ValidValue();
 	}
 
+	// Get NVAPI display ID from platform agnostic monitor handle
 	Earendil::Result<::NvU32, std::string> result{ GetNVAPIDisplayIDFromMonitorHandle(Monitor) };
 	if (result.IsError())
 	{
 		LOG_ERROR_BREAK(::NVidia::NVIDIA_LOGGER, "{}", result.ErrorValue());
-		return false;
+		return HDRStandardMonitorSupport::UNSUPPORTED;
 	}
 
 	const ::NvU32 nv_display_id{ result.ValidValue() };
@@ -83,21 +82,62 @@ bool Earendil::Graphics::NVidiaDisplayManagementService::IsHDRCapable(MonitorHan
 		::NvAPI_ShortString error_message{};
 		std::ignore = ::NvAPI_GetErrorMessage(status, error_message);
 		LOG_ERROR(::NVidia::NVIDIA_LOGGER, "Failed to call NvAPI_Disp_GetHdrCapabilities. Error : '{}'.", error_message);
-		return false;
+		return HDRStandardMonitorSupport::UNSUPPORTED;
 	}
-
-	// TODO : add a method that returns the set of supported HDRStandard
 	
+	const bool supports_sdr{ capabilities.isTraditionalSdrGammaSupported > 0 };
 	const bool supports_hdr10{ capabilities.isST2084EotfSupported > 0 };
 	const bool supports_hdr10_plus{ capabilities.isHdr10PlusSupported > 0 };
 	const bool supports_hdr10_plus_gaming{ capabilities.isHdr10PlusGamingSupported > 0 };
 	const bool supports_dolby_vision{ capabilities.isDolbyVisionSupported > 0 };
 	const bool supports_wcg{ capabilities.isEdrSupported && capabilities.isTraditionalSdrGammaSupported > 0 };
 
-	return supports_hdr10;
+
+	bool supported{ false };
+	switch (Mode)
+	{
+	case HDRStandard::SDR:
+		supported = supports_sdr;
+		break;
+	case HDRStandard::HDR10:
+		supported = supports_hdr10;
+		break;
+	case HDRStandard::HDR10_PLUS:
+		supported = supports_hdr10_plus;
+		break;
+	case HDRStandard::HDR10_PLUS_GAMING:
+		supported = supports_hdr10_plus_gaming;
+		break;
+	case HDRStandard::DOLBY_VISION:
+		supported = supports_dolby_vision;
+		break;
+	default:
+		supported = false;
+		break;
+	}
+
+	return supported ? HDRStandardMonitorSupport::SUPPORTED : HDRStandardMonitorSupport::UNSUPPORTED;
 }
 
-Earendil::Result<HDRStandard, std::string> Earendil::Graphics::NVidiaDisplayManagementService::SetHDRMode(MonitorHandle Monitor, const Earendil::Graphics::DisplayColorProperties& ColorProperties)
+std::vector<HDRStandard> NVidiaDisplayManagementService::GetSupportedHDRStandardsOnMonitor(MonitorHandle Monitor) const
+{
+	ASSERT_N_EQUAL(Monitor, nullptr);
+
+	std::vector<HDRStandard> supported{};
+
+	for (std::size_t i{ 0 }; i < static_cast<std::size_t>(HDRStandard::ANY_HDR); ++i)
+	{
+		const HDRStandard hdr_standard{ static_cast<HDRStandard>(i) };
+		if (GetHDRStandardMonitorSupport(Monitor, hdr_standard) == HDRStandardMonitorSupport::SUPPORTED)
+		{
+			supported.push_back(hdr_standard);
+		}
+	}
+
+	return supported;
+}
+
+Earendil::Result<HDRStandard, std::string> NVidiaDisplayManagementService::SetHDRMode(MonitorHandle Monitor, const Earendil::Graphics::DisplayColorProperties& ColorProperties)
 {
 	ASSERT_N_EQUAL(Monitor, nullptr);
 
@@ -133,7 +173,7 @@ Earendil::Result<HDRStandard, std::string> Earendil::Graphics::NVidiaDisplayMana
 	{
 		const HDRStandard hdr_mode{ ColorProperties.HDRMode.value() };
 
-		if (!IsHDRModeSupportedOnPlatform(hdr_mode))
+		if (!IsHDRStandardAllowedOnPlatform(hdr_mode))
 		{
 			return Earendil::Error<std::string>(std::format("Tried to set unsupported HDRMode : {}. Keeping current mode.", fmt::underlying(hdr_mode)));
 		}
@@ -274,7 +314,7 @@ Earendil::Result<HDRStandard, std::string> NVidiaDisplayManagementService::GetCu
 	const HDRStandard hdr_standard{ NVAPIToHDRStandard(hdr_settings.hdrMode) };
 	ASSERT_EQUAL(hdr_standard, CachedCurrentHDRMode);
 
-	if (!IsHDRModeSupportedByNVAPI(hdr_standard))
+	if (!IsHDRModeAllowedByNVAPI(hdr_standard))
 	{
 		return Earendil::Error<std::string>("The found HDRStandard is not supported on NVAPI on Windows.");
 	}
@@ -287,7 +327,7 @@ bool NVidiaDisplayManagementService::IsContextCompatible_Internal(const ContextC
 	return Context.GraphicsDevice.GetKnownVendor() == GraphicsDeviceVendor::NVIDIA;
 }
 
-Earendil::Result<Earendil::Graphics::DisplayColorProperties, std::string> Earendil::Graphics::NVidiaDisplayManagementService::GetCurrentDisplayColorPropertiesSDR(::NvU32 DisplayID) const
+Earendil::Result<DisplayColorProperties, std::string> NVidiaDisplayManagementService::GetCurrentDisplayColorPropertiesSDR(::NvU32 DisplayID) const
 {
 	::NV_COLOR_DATA sdr_settings{};
 	// Mandatory
@@ -300,8 +340,9 @@ Earendil::Result<Earendil::Graphics::DisplayColorProperties, std::string> Earend
 		std::ignore = ::NvAPI_GetErrorMessage(status, error_message);
 		return Earendil::Error<std::string>(std::format("NvAPI_Disp_ColorControl (GET) failed. Error : '{}'", error_message));
 	}
-
-	return Earendil::Error<std::string>(std::format("NvAPI_Disp_ColorControl (GET)"));
+	
+	// TODO : implement
+	return Earendil::Valid<DisplayColorProperties>(DisplayColorProperties());
 
 	// It seems like trying to access gamut or luminance information if hdr_settings.hdrMode is NV_HDR_MODE_OFF always returns 0
 	/*ColorGamut gamut

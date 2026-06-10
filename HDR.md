@@ -273,14 +273,15 @@ HDR10's EOTF is ST.2084/PQ (*P*erceptual *Q*uantizer). As said before, the signa
 *Note : the standard Rec.2020 and Rec.2100 share the same color primaries, but different luminance ranges. You can also find the names BT2020 and BT2100.*
 
 HDR10+ relies on *dynamic* metadata, allowing the tonemapping settings to change per frame or per scene, and was formalized as standard ST 2094-40.
+HDR10+ is an whole video playback ecosystem.
 HDR10+ supports bit depth of 10 bits per channel or more (up to 16 bits).
 HDR10+ is managed by a 2018 created company : HDR10+ Technologies LLC.
 
-**Windows supports HDR as its main HDR format since Windows 10 version 1703, but only HDR10, HDR10+ is not supported on Windows.**
+**Windows supports HDR as its main HDR format since Windows 10 version 1703, but only HDR10 or HDR10+ Gaming (see below), HDR10+ is not supported on Windows.**
 
 ### HDR10+ Gaming
 
-HDR10+ Gaming is an extension of the HDR10+ standard, created by Samsung, announced in 2022.
+HDR10+ Gaming is an cousin of the HDR10+ standard, created by Samsung, announced in 2022.
 It provides a certification for HDR10+ compatible gaming displays and a new signaling mode.
 
 It standardizes :
@@ -288,6 +289,11 @@ It standardizes :
 - Automated HDR calibration, ensuring minimal effort to calibrate colors
 - Low latency HDR mode
 - Support for Variable Refresh Rate
+- Dynamic metadata, generated in realtime by the application
+
+HDR10+, on the other hand, also supports dynamic metadata, read from video files, which require a specific playback format.
+
+**HDR10+ Gaming is supported on Windows, whereas HDR10+ isn't.**
 
 A developer documentation is available here : [https://hdr10plus.org/developer-documentation/?](https://hdr10plus.org/developer-documentation/?).
 - You need to register with your identity, email address and phone number
@@ -319,6 +325,11 @@ FreeSync HDR is just an AMD certification for monitors it ensures that the displ
 - At least some minimal HDR support
 - Proper tonemapping pipeline
 - Variable Refresh Rate support (HDMI2.1, DisplayPort) : VESA Adaptive Sync open standard (AMD FreeSync is the implementation of VESA Adaptive Sync on their GPUs, NVidia GSync requires an extra chip on the monitor)
+
+FreSsync HDR is not a hardware technology nor a signaling protocol.
+It is part of the FreeSync Premium Pro certification.
+
+The "FreeSync" and "FreeSync Premium" don't imply FreeSync HDR, only the FreeSync Premium Pro tier.
 
 ### NVidia GSync HDR and RTX HDR
 
@@ -760,9 +771,9 @@ Microsoft explains in their own documentation that the values in `DXGI_OUTPUT_DE
 Furthermore, DXGI doesn't provide any reliable way to enable HDR for a specific display, Windows might detect it when setting display color space and swapchain format, but it isn't guaranteed.
 
 
-Vendor-specific APIs will give you the most control, at the expanse of being non portable.
+Vendor-specific APIs will give you the most control, at the expanse of being non-portable.
 
-##### NVidia
+##### NVidia (NVAPI)
 
 All NVidia GPUs from the 900 and 1000 series (and above) support HDR output : [source](https://developer.nvidia.com/high-dynamic-range-display-development).
 
@@ -772,24 +783,26 @@ I recommend using this mirror git repo : [https://github.com/NVIDIA/nvapi/tree/m
 
 **Note : NVidia's NVAPI is only available on Windows.**
 
-Most functions related to display and color management will be prefixed with `NvAPI_Disp_`.
+Most functions related to display and color management will be prefixed with `NvAPI_Disp_<...>`.
 
-You can get NVidia monitor ID (NvU32) from display name using `NvAPI_DISP_GetDisplayIdByDisplayName` :
+You can get NVidia monitor ID (type NvU32) from display name using `NvAPI_DISP_GetDisplayIdByDisplayName` :
 - First use Windows' `GetMonitorInfoA` to get monitor name from HMONITOR (access the `MONITORINFOEX::szDevice` field)
-- NVidia doc ([https://archive.docs.nvidia.com/gameworks/content/gameworkslibrary/coresdk/nvapi/group__dispcontrol.html#ga5845ed3c1a568167d3ab658e667d7d11](https://archive.docs.nvidia.com/gameworks/content/gameworkslibrary/coresdk/nvapi/group__dispcontrol.html#ga5845ed3c1a568167d3ab658e667d7d11)) states that the expected display names on Windows should be formatted like "\\\\DISPLAY1", while Windows display names contain a trailing slash : "\\\\DISPLAY1\\".
+- It returns a Windows display name such as "\\\\.\\DISPLAY1\"
+- NVidia doc ([https://archive.docs.nvidia.com/gameworks/content/gameworkslibrary/coresdk/nvapi/group__dispcontrol.html#ga5845ed3c1a568167d3ab658e667d7d11](https://archive.docs.nvidia.com/gameworks/content/gameworkslibrary/coresdk/nvapi/group__dispcontrol.html#ga5845ed3c1a568167d3ab658e667d7d11)) states that the expected display names on Windows should be formatted like "\\\\DISPLAY1", while Windows display names contain a slightly different format : "\\\\.\\DISPLAY1\\".
+- It isn't clear if we need to manually reformat this name
 
 `NvAPI_Disp_GetHdrCapabilities` allows to query HDR capabilities of a display/monitor, without HDR being necessarily enabled on Windows or on the current display mode, returning a `NV_HDR_CAPABILITIES` type :
-- isST2084EotfSupported : is HDR10 (PQ) supported
+- isST2084EotfSupported : is HDR10 (PQ EOTF) supported, which means that `NV_HDR_MODE_UHDA` can be enabled
 - isTraditionalHdrGammaSupported : is older HDR+gamma supported (you most likely don't want to support this)
 - isEdrSupported : Extended Dynamic Range on SDR displays (Apple specific)
 - driverExpandDefaultHdrParameters : if some values are 0 (from EDID), this value indicates if the driver can replace them with meaningful values or if the reported zero values should be kept
 - isTraditionalSdrGammaSupported : regular HDMI2.0a SDR gamma
-- isDolbyVisionSupported
-- isHdr10PlusSupported
-- isHdr10PlusGamingSupported
+- isDolbyVisionSupported : DolbyVision support
+- isHdr10PlusSupported : HDR10+ support
+- isHdr10PlusGamingSupported : HDR10+ Gaming support
 - isNvidiaCertifiedDisplay : GSync HDR certification
 - Display gamut primaries and white point. Values are 16 bits integer which need to be mapped from [0 ; 50000] to [0 ; 1]. Just divide by 50000.
-- Luminance ranges of the display
+- Luminance ranges of the currently displayed **content** (not the display's actual capabilities)
   - desired_content_max_luminance : [0 ; 65535] nits, no mapping needed
   - desired_content_min_luminance : [0 ; 65535] to [0 ; 6.5535] nits, divide by 10000
   - desired_content_max_frame_average_luminance : [0 ; 65535] nits, no mapping needed

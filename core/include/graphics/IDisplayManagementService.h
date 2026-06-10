@@ -5,13 +5,14 @@
 
 #include <common/EarendilExport.h> // EARENDIL_API
 #include <service/Service.h>
-#include <graphics/DisplayMode.h> // HDRStandard, MonitorHandle
+#include <graphics/DisplayMode.h> // HDRStandard, HDRStandardMonitorSupport, MonitorHandle
 #include <graphics/ColorSpace.h> // DisplayColorProperties
 #include <graphics/ResourceFormat.h> // ResourceFormat
 #include <common/Result.h> // Result
 
 #include <string> // std::string
 #include <optional> // std::optional
+#include <vector> // std::vector
 
 namespace Earendil::Graphics
 {
@@ -34,6 +35,11 @@ namespace Earendil::Graphics
 
 	/**
 	 * @brief This service is meant to be called by the IGraphicsService and not used directly.
+	 * 
+	 * It handles managing advanced display configuration and information queries :
+	 * - Getting HDR support and capabilities
+	 * - Turning HDR on/off
+	 * - Getting/setting display colorimetry and automatic tonemapping
 	 */
 	class IDisplayManagementService
 	{
@@ -43,7 +49,7 @@ namespace Earendil::Graphics
 		virtual ~IDisplayManagementService() = default;
 
 		/**
-		 * @brief See IsContextCompatible_Internal for virtual implementation
+		 * @brief See IsContextCompatible_Internal for virtual implementation overridden by each derived class.
 		 * @param Context 
 		 * @return 
 		 */
@@ -59,20 +65,19 @@ namespace Earendil::Graphics
 
 		// Query compatibility methods
 
-		virtual bool IsHDRModeSupportedOnPlatform(HDRStandard Mode) const = 0;
 		/**
-		 * @brief Whether the current display is HDR-capable and the platform/OS supports HDR output.
-		 * For example, on windows, HDR support can be toggled on or off in the OS settings.
+		 * @brief Checks whether the platform and OS can allow this HDRStandard at all. This is a very coarse check.
+		 * It doesn't take into account the actual monitor capabilities and configuration.
 		 * 
-		 * Doesn't check for any particular HDRStandard.
-		 * @param Monitor The target monitor.
+		 * On Windows : SDR, HDR10, HDR10_RAW_PASSTHROUGH, ANY_HDR, DOLBY_VISION and HDR10_PLUS_GAMING are supported by the OS.
+		 * @param Mode 
 		 * @return 
 		 */
-		[[nodiscard]] virtual bool IsHDRAvailable(MonitorHandle Monitor) const = 0;
+		virtual bool IsHDRStandardAllowedOnPlatform(HDRStandard Mode) const = 0;
 
 		/**
 		 * @brief This is the method you're the most likely to use.
-		 * It should check all of the above (IsHDRAvailable and IsHDRModeSupportedOnPlatform) but also make sure that
+		 * It should check all of the above (IsHDRStandardAllowedOnPlatform) but also make sure that
 		 * this precise monitor is HDR-capable and doesn't have HDR force disabled in the OSD menu.
 		 * 
 		 * This doesn't man that the monitor is currently set up in HDR mode.
@@ -80,7 +85,8 @@ namespace Earendil::Graphics
 		 * @param Mode The HDR mode to check. HDRStandard::SDR is expected to be supported at all times.
 		 * @return 
 		 */
-		[[nodiscard]] virtual bool IsHDRCapable(MonitorHandle Monitor, HDRStandard Mode) const = 0;
+		[[nodiscard]] virtual Earendil::Graphics::HDRStandardMonitorSupport GetHDRStandardMonitorSupport(MonitorHandle Monitor, HDRStandard Mode) const = 0;
+		[[nodiscard]] virtual std::vector<HDRStandard> GetSupportedHDRStandardsOnMonitor(MonitorHandle Monitor) const = 0;
 
 		// HDR configuration getters/setters
 
@@ -89,8 +95,7 @@ namespace Earendil::Graphics
 		 * 
 		 * This method should check if HDR is available on the current monitor or the platform using one of these :
 		 * - IsHDRSupportedByPlatform
-		 * - IsHDRAvailable
-		 * - IsHDRCapable(MonitorHandle Monitor, HDRStandard Mode) (PREFERRED)
+		 * - GetHDRStandardMonitorSupport(MonitorHandle Monitor, HDRStandard Mode) (PREFERRED)
 		 * 
 		 * The method returns the set HDR mode, which will usually be the same as the requested input "Mode".
 		 * It can differ if the implementation finds a more suitable mode to set based on hardware configuration.

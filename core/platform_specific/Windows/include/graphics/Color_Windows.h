@@ -6,7 +6,7 @@
 #include <common/EarendilExport.h> // EARENDIL_API
 #include <common/Result.h> // Result, EmptyResult
 #include <graphics/ColorSpace.h> // DisplayColorProperties
-#include <graphics/DisplayMode.h> // MonitorHandle
+#include <graphics/DisplayMode.h> // MonitorHandle, HDRStandard
 
 // Windows-specific headers and defines
 #ifndef WIN32_LEAN_AND_MEAN
@@ -20,9 +20,19 @@
 
 #include <string> // std::string
 #include <vector> // std::vector
+#include <array> // std::array
 
 namespace Earendil::Windows
 {
+	constexpr inline const std::array<Earendil::Graphics::HDRStandard, 6> WINDOWS_SUPPORTED_HDR_STANDARDS = { 
+		Earendil::Graphics::HDRStandard::SDR,
+		Earendil::Graphics::HDRStandard::HDR10,
+		Earendil::Graphics::HDRStandard::HDR10_RAW_PASSTHROUGH,
+		Earendil::Graphics::HDRStandard::HDR10_PLUS_GAMING,
+		Earendil::Graphics::HDRStandard::DOLBY_VISION,
+		Earendil::Graphics::HDRStandard::FREESYNC_HDR
+	};
+
 	enum class WindowsColorFeatureSupport
 	{
 		NOT_SUPPORTED,
@@ -61,6 +71,20 @@ namespace Earendil::Windows
 	[[nodiscard]] extern EARENDIL_API Earendil::Result<Earendil::Graphics::DisplayColorProperties, std::string> GetDisplayColorProperties(const std::string& DisplayName);
 	[[nodiscard]] extern EARENDIL_API Earendil::Result<Earendil::Graphics::DisplayColorProperties, std::string> GetDisplayColorProperties(const ::DISPLAYCONFIG_PATH_INFO& DisplayPath);
 	[[nodiscard]] extern EARENDIL_API Earendil::EmptyResult<std::string> SetDisplayInformation(Earendil::Graphics::MonitorHandle Monitor, const Earendil::Graphics::DisplayColorProperties &Properties);
+
+	/**
+	 * @brief Doesn't check for actual support, doesn't query the HDR enabled state or the GPU information.
+	 * This is a very coarse test for the kind of HDR standards that are supported/implemented on Windows :
+	 * - SDR
+	 * - HDR10 and HDR10_RAW_PASSTHROUGH
+	 * - HDR10+ Gaming (but not HDR10+)
+	 * - DolbyVision (for content playback)
+	 * - FreeSync HDR certification (AMD exclusive, not an actual signaling standard)
+	 * @param HDRMode 
+	 * @return 
+	 */
+	[[nodiscard]] extern EARENDIL_API bool IsHDRStandardAllowedOnWindows(Earendil::Graphics::HDRStandard HDRMode);
+	[[nodiscard]] extern EARENDIL_API Earendil::Result<Earendil::Graphics::HDRStandardMonitorSupport, std::string> GetAnyHDRSupportOnWindows(Earendil::Graphics::MonitorHandle Monitor);
 }
 
 #endif // EARENDIL_GRAPHICS_COLOR_WINDOWS_H

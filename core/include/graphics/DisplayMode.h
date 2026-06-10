@@ -193,7 +193,8 @@ namespace Earendil::Graphics
 		 */
 		DOLBY_VISION,
 		/**
-		 * @brief AMD exclusive
+		 * @brief AMD exclusive. Freesync HDR is not a signaling mode, it is just a certification.
+		 * TODO : investigate
 		 * AMD AGS : Mode_FreesyncHDR_scRGB (float16 linear input, scRGB primaries, white point luminance = 80nits)
 		 * AMD AGS : Mode_FreesyncHDR_Gamma22 (R10G10B10A2 UNORM input, gamma 2.2 encoded)
 		 */
@@ -215,6 +216,14 @@ namespace Earendil::Graphics
 			return true;
 		}
 	}
+
+	enum class HDRStandardMonitorSupport
+	{
+		SUPPORTED,
+		UNSUPPORTED_DISABLED_BY_OS,
+		UNSUPPORTED_BY_OS,
+		UNSUPPORTED
+	};
 
 	using MonitorHandle = void *;
 

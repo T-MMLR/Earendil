@@ -5,7 +5,7 @@
 #include "DXGIConstants.h" // DXGIConstants
 #include "../D3D12GALService.h" // D3D12GALService
 #include <common/Utils_Windows.h> // WCharStrToString, GetLastErrorCodeString
-#include <graphics/Color_Windows.h> // GetDisplayColorProperties
+#include <graphics/Color_Windows.h> // GetDisplayColorProperties, WINDOWS_SUPPORTED_HDR_STANDARDS
 #include <graphics/IDisplayManagementService.h> // IDisplayManagementService
 #include <common/Asserts.h> // ASSERT_N_EQUAL, ASSERT
 #include <common/Logger.h> // LOG_ERROR_BREAK, LOG_DEBUG, LOG_WARN
@@ -210,7 +210,7 @@ bool Earendil::D3D12GAL::DXGIOutputDevice::IsHDRDisplaySupported(HDRStandard HDR
 		for (IDisplayManagementService *const service : display_management)
 		{
 			ASSERT_N_EQUAL(service, nullptr);
-			return service->IsHDRCapable(monitor_handle, HDRMode);
+			return service->GetHDRStandardMonitorSupport(monitor_handle, HDRMode) == HDRStandardMonitorSupport::SUPPORTED;
 		}
 	}
 	else
@@ -255,7 +255,67 @@ std::vector<HDRStandard> Earendil::D3D12GAL::DXGIOutputDevice::GetSupportedHDRSt
 {
 	ASSERT_N_EQUAL(Output, nullptr);
 
-	UNREACHEABLE();
+	IDisplayManagementService::ContextCompatibilityType context{
+		.GraphicsDevice = GraphicsDevice,
+		.OutputDevice = this
+	};
+
+	// First query the IDisplayManagementService
+	std::vector<IDisplayManagementService*> display_management{ ServiceRegistry::GetInstance().GetCompatibleImplementations<IDisplayManagementService>(context) };
+	if (display_management.empty())
+	{
+		LOG_DEBUG(DXGIConstants::DXGI_LOGGER, "No compatible IDisplayManagementService implementation found for graphics device '{}' on output '{}'.", GraphicsDevice.GetDeviceName(), GetName());
+	}
+
+	const MonitorHandle monitor_handle{ GetConnectedMonitor() };
+	if (monitor_handle)
+	{
+		for (IDisplayManagementService *const service : display_management)
+		{
+			ASSERT_N_EQUAL(service, nullptr);
+			return service->GetSupportedHDRStandardsOnMonitor(monitor_handle);
+		}
+	}
+	else
+	{
+		LOG_WARN(DXGIConstants::DXGI_LOGGER, "Output '{}' doesn't have a valid MonitorHandle, skipping IDisplayManagementService query for HDR support.", GetName());
+	}
+
+	// Then query current DXGI output color space and capabilities
+
+#if DXGI_MAX_VERSION >= 6
+	// Why isn't this cached in InitializeOutputProperties ?
+	// Because the display's color space can change at runtime :
+	// - Based on OS HDR settings
+	// - Vendor specific GPU app settings (like NVidia Control Panel or AMD Radeon Software)
+	// - The display's OSD menu to update the color space or toggle HDR on or off
+	ComPtr<IDXGIOutput6> output_6{ nullptr };
+	if (SUCCEEDED(Output->QueryInterface(IID_PPV_ARGS(output_6.GetAddressOf()))))
+	{
+
+		DXGI_OUTPUT_DESC1 desc_1{};
+		if (SUCCEEDED(output_6->GetDesc1(&desc_1)))
+		{
+			// DXGI_COLOR_SPACE_RGB_FULL_G2084_NONE_P2020 is HDR10 with PQ EOTF
+			// DXGI_COLOR_SPACE_RGB_FULL_G22_NONE_P2020 is scRGB
+			const bool is_hdr{ desc_1.ColorSpace == DXGI_COLOR_SPACE_RGB_FULL_G2084_NONE_P2020 || desc_1.ColorSpace == DXGI_COLOR_SPACE_RGB_FULL_G22_NONE_P2020 };
+			if (is_hdr)
+			{
+				return std::vector<HDRStandard>(Earendil::Windows::WINDOWS_SUPPORTED_HDR_STANDARDS.cbegin(), Earendil::Windows::WINDOWS_SUPPORTED_HDR_STANDARDS.cend());
+			}
+			else
+			{
+				return std::vector<HDRStandard>();
+			}
+		}
+	}
+	else
+	{
+		// TODO : log error but continue execution
+	}
+#endif
+
+
 	return std::vector<HDRStandard>();
 }
 

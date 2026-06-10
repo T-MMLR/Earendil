@@ -117,8 +117,27 @@ void ApplicationLoop::OnApplicationLoopInitialize()
 				std::shared_ptr<IGraphicsOutputDevice> output_device{ used_device->GetGraphicsOutputDeviceByIndex(output_index) };
 				ASSERT_N_EQUAL(output_device, nullptr);
 				LOG_INFO(EARENDIL_LOGGER, "\t[{}] {} | {} (active on desktop : {}, supports hardware overlay/composition : {}, valid for display (monitor handle valid + active on desktop) : {})", output_index, output_device->GetName(), output_device->GetUniqueId(), output_device->IsCurrentlyActive(), output_device->SupportsHardwareMultiplaneOverlayComposition(), output_device->CanDisplay());
+				
 				const DisplayColorProperties color_properties{ output_device->GetDisplayColorimetry().ValidValue() };
-				LOG_INFO(EARENDIL_LOGGER, "\t ColorSpace : {}, BitsPerChannel : {}, HDR : {}", fmt::underlying(color_properties.DisplayKnownColorSpace.value_or(ColorSpace::SRGB)), color_properties.BitsPerChannel.value_or(0), IsHDRStandardHDR(color_properties.HDRMode.value_or(HDRStandard::SDR)));
+				const bool is_currently_hdr{ IsHDRStandardHDR(color_properties.HDRMode.value_or(HDRStandard::SDR)) };
+				LOG_INFO(EARENDIL_LOGGER, "\t [CURRENT] ColorSpace : {}, BitsPerChannel : {}, HDR : {}", fmt::underlying(color_properties.DisplayKnownColorSpace.value_or(ColorSpace::SRGB)), color_properties.BitsPerChannel.value_or(0), is_currently_hdr);
+				
+
+				std::vector<HDRStandard> supported_hdr{ output_device->GetSupportedHDRStandards() };
+				if (supported_hdr.empty())
+				{
+					// If no HDR standard is supported, then the output device can not be in HDR mode
+					ASSERT_EQUAL(is_currently_hdr, false);
+					LOG_INFO(EARENDIL_LOGGER, "\t No HDR standard supported.");
+				}
+				else
+				{
+					for (HDRStandard hdr_standard : supported_hdr)
+					{
+						LOG_INFO(EARENDIL_LOGGER, "\t -> HDR SUPPORTED : {}", fmt::underlying(hdr_standard));
+					}
+				}
+
 				auto display_format_modes_support = [GAL, output_device](ResourceFormatLayout Layout) -> void {
 					LOG_INFO(EARENDIL_LOGGER, "Format : {}", GAL->GetFormatInfo(Layout).GetName());
 					const ResourceFormat format{ .FormatLayout = Layout, .ValueType = ResourceFormatValueFlags::SRGB };

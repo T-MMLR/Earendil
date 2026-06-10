@@ -36,6 +36,7 @@ void NVidia::OnLoad() noexcept
 		LOG_INFO(::NVidia::NVIDIA_LOGGER, "Successfully initialized NVAPI.");
 	}
 
+	// Display NVAPI version
 	::NvAPI_ShortString version_string{};
 	if (::NvAPI_GetInterfaceVersionStringEx(version_string) == ::NvAPI_Status::NVAPI_OK)
 	{

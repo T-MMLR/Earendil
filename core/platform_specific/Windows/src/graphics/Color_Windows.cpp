@@ -432,3 +432,54 @@ Earendil::EmptyResult<std::string> Earendil::Windows::SetDisplayInformation(Eare
 	}*/
 	return {};
 }
+
+bool Earendil::Windows::IsHDRStandardAllowedOnWindows(HDRStandard HDRMode)
+{
+	/*switch (HDRMode)
+	{
+	case HDRStandard::SDR:
+	case HDRStandard::HDR10:
+	case HDRStandard::HDR10_RAW_PASSTHROUGH:
+	case HDRStandard::HDR10_PLUS_GAMING:
+	case HDRStandard::DOLBY_VISION:
+	case HDRStandard::FREESYNC_HDR:
+		return true;
+	default:
+		return false;
+	}*/
+
+	for (HDRStandard supported : Earendil::Windows::WINDOWS_SUPPORTED_HDR_STANDARDS)
+	{
+		if (supported == HDRMode)
+		{
+			return true;
+		}
+	}
+
+	return false;
+}
+
+Earendil::Result<Earendil::Graphics::HDRStandardMonitorSupport, std::string> Earendil::Windows::GetAnyHDRSupportOnWindows(MonitorHandle Monitor)
+{
+	ASSERT_N_EQUAL(Monitor, nullptr);
+
+	// Query whether Windows allows HDR (any standard) at OS level
+	Earendil::Result<DisplayColorProperties, std::string> result_windows{ Earendil::Windows::GetDisplayColorProperties(Monitor) };
+	if (result_windows.IsError())
+	{
+		return Earendil::Error<std::string>(result_windows.ErrorValue());
+	}
+
+	// Windows will only return ANY_HDR or SDR, no specific HDRStandard, only check if HDRMode is HDR
+	const DisplayColorProperties color_properties_windows{ result_windows.ValidValue() };
+	if (color_properties_windows.HDRMode.has_value() && !IsHDRStandardHDR(color_properties_windows.HDRMode.value()))
+	{
+		return Earendil::Valid<HDRStandardMonitorSupport>(HDRStandardMonitorSupport::UNSUPPORTED_DISABLED_BY_OS);
+	}
+	else if (!color_properties_windows.HDRMode.has_value())
+	{
+		return Earendil::Error<std::string>("Windows GetDisplayColorProperties returned an empty HDRMode field in DisplayColorProperties. Ignoring HDR support query for Windows and assuming supported.");
+	}
+
+	return Earendil::Valid<HDRStandardMonitorSupport>(HDRStandardMonitorSupport::SUPPORTED);
+}
