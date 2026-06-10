@@ -181,7 +181,7 @@ bool Earendil::D3D12GAL::DXGIOutputDevice::DXGIOutputSupportsHardwareMultiplaneO
 	}
 	else
 	{
-		// TODO : log error but continue execution
+		LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "Could not get IDXGIOutput2 in order to call SupportsOverlays : '{}'.", Earendil::Windows::GetLastErrorCodeString());
 	}
 #endif
 	return false;
@@ -190,6 +190,12 @@ bool Earendil::D3D12GAL::DXGIOutputDevice::DXGIOutputSupportsHardwareMultiplaneO
 bool Earendil::D3D12GAL::DXGIOutputDevice::IsHDRDisplaySupported(HDRStandard HDRMode) const
 {
 	ASSERT_N_EQUAL(Output, nullptr);
+
+	// We can assume that SDR support is always true
+	if (!IsHDRStandardHDR(HDRMode))
+	{
+		return true;
+	}
 
 	IDisplayManagementService::ContextCompatibilityType context{
 		.GraphicsDevice = GraphicsDevice,
@@ -236,12 +242,29 @@ bool Earendil::D3D12GAL::DXGIOutputDevice::IsHDRDisplaySupported(HDRStandard HDR
 			// DXGI_COLOR_SPACE_RGB_FULL_G2084_NONE_P2020 is HDR10 with PQ EOTF
 			// DXGI_COLOR_SPACE_RGB_FULL_G22_NONE_P2020 is scRGB
 			const bool is_hdr{ desc_1.ColorSpace == DXGI_COLOR_SPACE_RGB_FULL_G2084_NONE_P2020 || desc_1.ColorSpace == DXGI_COLOR_SPACE_RGB_FULL_G22_NONE_P2020 };
-			return is_hdr;
+			
+
+			// We know that HDRMode is HDR and not SDR (checked in early return above)
+			if (!is_hdr)
+			{
+				return false;
+			}
+
+			switch (HDRMode)
+			{
+			case Earendil::Graphics::HDRStandard::SDR:
+			case Earendil::Graphics::HDRStandard::HDR10:
+			case Earendil::Graphics::HDRStandard::HDR10_RAW_PASSTHROUGH:
+			case Earendil::Graphics::HDRStandard::HDR10_PLUS_GAMING:
+				return true;
+			default:
+				return false;
+			}
 		}
 	}
 	else
 	{
-		// TODO : log error but continue execution
+		LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "Could not get IDXGIOutput6 in order get DXGI_OUTPUT_DESC1 HDR support : '{}'.", Earendil::Windows::GetLastErrorCodeString());
 	}
 #endif
 
@@ -292,7 +315,6 @@ std::vector<HDRStandard> Earendil::D3D12GAL::DXGIOutputDevice::GetSupportedHDRSt
 	ComPtr<IDXGIOutput6> output_6{ nullptr };
 	if (SUCCEEDED(Output->QueryInterface(IID_PPV_ARGS(output_6.GetAddressOf()))))
 	{
-
 		DXGI_OUTPUT_DESC1 desc_1{};
 		if (SUCCEEDED(output_6->GetDesc1(&desc_1)))
 		{
@@ -301,22 +323,24 @@ std::vector<HDRStandard> Earendil::D3D12GAL::DXGIOutputDevice::GetSupportedHDRSt
 			const bool is_hdr{ desc_1.ColorSpace == DXGI_COLOR_SPACE_RGB_FULL_G2084_NONE_P2020 || desc_1.ColorSpace == DXGI_COLOR_SPACE_RGB_FULL_G22_NONE_P2020 };
 			if (is_hdr)
 			{
-				return std::vector<HDRStandard>(Earendil::Windows::WINDOWS_SUPPORTED_HDR_STANDARDS.cbegin(), Earendil::Windows::WINDOWS_SUPPORTED_HDR_STANDARDS.cend());
+				// Ignore Dolby Vision and FreeSync HDR, on return SDR and known D3D HDR10 support
+				return std::vector<HDRStandard>{ HDRStandard::SDR, HDRStandard::HDR10, HDRStandard::HDR10_RAW_PASSTHROUGH, HDRStandard::HDR10_PLUS_GAMING };
 			}
 			else
 			{
-				return std::vector<HDRStandard>();
+				return std::vector<HDRStandard>{ HDRStandard::SDR };
 			}
 		}
 	}
 	else
 	{
-		// TODO : log error but continue execution
+		LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "Could not get IDXGIOutput6 in order get DXGI_OUTPUT_DESC1 HDR support : '{}'.", Earendil::Windows::GetLastErrorCodeString());
 	}
 #endif
 
-
-	return std::vector<HDRStandard>();
+	// Alternatively, return all allowed HDR standards on Windows :
+	// return std::vector<HDRStandard>(Earendil::Windows::WINDOWS_SUPPORTED_HDR_STANDARDS.cbegin(), Earendil::Windows::WINDOWS_SUPPORTED_HDR_STANDARDS.cend());
+	return std::vector<HDRStandard>{ HDRStandard::SDR };
 }
 
 void Earendil::D3D12GAL::DXGIOutputDevice::SetDisplayColorimetry(const DisplayColorProperties &Properties)
@@ -359,7 +383,7 @@ std::vector<DisplayMode> DXGIOutputDevice::GetAllSupportedDisplayModes(ResourceF
 		// First, get mode count
 		if (FAILED(dxgi_output_1->GetDisplayModeList1(dxgi_format.ValidValue(), modes_query_flags, &num_modes, nullptr)))
 		{
-			// TODO : log error
+			LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "Could not call IDXGIOutput1::GetDisplayModeList1 to get display mode count : '{}'.", Earendil::Windows::GetLastErrorCodeString());
 			return {};
 		}
 
@@ -383,7 +407,7 @@ std::vector<DisplayMode> DXGIOutputDevice::GetAllSupportedDisplayModes(ResourceF
 		}
 		else
 		{
-			// TODO : log error
+			LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "Could not call IDXGIOutput1::GetDisplayModeList1 to get display mode values (count : {}) : '{}'.", num_modes, Earendil::Windows::GetLastErrorCodeString());
 			return {};
 		}
 
@@ -397,7 +421,7 @@ std::vector<DisplayMode> DXGIOutputDevice::GetAllSupportedDisplayModes(ResourceF
 	// First, get mode count
 	if (FAILED(Output->GetDisplayModeList(dxgi_format.ValidValue(), modes_query_flags, &num_modes, nullptr)))
 	{
-		// TODO : log error
+		LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "Could not call IDXGIOutput::GetDisplayModeList to get display mode count : '{}'.", Earendil::Windows::GetLastErrorCodeString());
 		return {};
 	}
 
@@ -421,7 +445,7 @@ std::vector<DisplayMode> DXGIOutputDevice::GetAllSupportedDisplayModes(ResourceF
 	}
 	else
 	{
-		// TODO : log error
+		LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "Could not call IDXGIOutput::GetDisplayModeList to get display mode values (count : {}) : '{}'.", num_modes, Earendil::Windows::GetLastErrorCodeString());
 		return {};
 	}
 }
