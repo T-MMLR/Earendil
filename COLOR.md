@@ -13,6 +13,8 @@ The color we perceive come from light reflecting off the world and hitting photo
 ## Color models
 
 
+CIE XYZ uses three imaginary primaries : X, Y and Z, forming a basis in a linear space.
+
 ## Code color representations
 
 [https://github.com/dmilos/color](https://github.com/dmilos/color) :
@@ -95,3 +97,38 @@ See [ColorPicker docs](https://dev.epicgames.com/documentation/en-us/unreal-engi
 The `[ColorUsageAttribute(true,true)]` attribute can be added to a `UnityEngine.Color` field. The first parameter enables HDR color picker, the second one enables alpha in the color picker.
 
 See [HDR color picker docs](https://docs.unity3d.com/6000.3/Documentation/Manual/hdr-color-picker-reference.html).
+
+# Blackbody temperature
+
+This is what Unreal Engine's *Blackbody* material node does :
+
+```hlsl
+// TODO convert to LUT
+float3 MaterialExpressionBlackBody( float Temp )
+{
+	// Technically this approximation to the Planckian locus is only valid within the 1000-15000 temperature range, 
+	// but we need to support temperatures outside this range too; especially the range between 0 and 1000.
+
+	float u = ( 0.860117757f + 1.54118254e-4f * Temp + 1.28641212e-7f * Temp*Temp ) / ( 1.0f + 8.42420235e-4f * Temp + 7.08145163e-7f * Temp*Temp );
+	float v = ( 0.317398726f + 4.22806245e-5f * Temp + 4.20481691e-8f * Temp*Temp ) / ( 1.0f - 2.89741816e-5f * Temp + 1.61456053e-7f * Temp*Temp );
+
+	float x = 3*u / ( 2*u - 8*v + 4 );
+	float y = 2*v / ( 2*u - 8*v + 4 );
+	float z = 1 - x - y;
+
+	float Y = 1;
+	float X = Y/y * x;
+	float Z = Y/y * z;
+
+	// The XYZtoRGB transform can result in negative values, so we need to clamp here.
+	return max( 0.0f, XYZ_2_LinearRGB( float3( X, Y, Z ) ) ) * pow( 0.0004 * Temp, 4 );
+}
+```
+
+It taks a temperature [0 ; 15000] in Kelvin. It uses a polynomial approximation (terms u and v) that fit temperature to (u, v) coordinates of the CIE 1960 UCS space of the Planckian locus.
+
+Then it converts values to CIExy, to CIE XYZ and finally to linear RGB.
+
+The final scaling term `pow(0.0004 * Temp, 4);` corresponds to the Stefan-Boltzmann law which relates radiation itensity to thermal temperature.
+
+This is an attempt to create a believable brightness intensity. The `0.0004` constant is arbitrary.

@@ -2,7 +2,7 @@
 #include <plugin/PluginManager.h>
 #include <common/Asserts.h> // ASSERT_N_EQUAL, ASSERT
 #include <common/Logger.h> // LOG_ERROR_BREAK, LOG_WARN, LOG_INFO
-#include <common/GeneratedPlatformDefines.h> // EARENDIL_VERSION
+#include <common/GeneratedPlatformDefines.h> // EARENDIL_VERSION_NUMBER
 
 #include <string> // std::string, std::string_literals
 #include <filesystem> // std::filesystem::directory_iterator
@@ -103,9 +103,9 @@ namespace Earendil
 			// Call the EARENDIL_PLUGIN_SYMBOL_GET_VERSION function and get the plugin's version
 			const int32_t plugin_version = ((PluginGetVersionFunction) get_version_symbol_result.ValidValue())();
 
-			if (plugin_version > EARENDIL_VERSION)
+			if (plugin_version > EARENDIL_VERSION_NUMBER)
 			{
-				return Error(std::format("Plugin {} was compiled for a more recent version of the software ({}, current : {}).", plugin_unique_name, plugin_version, EARENDIL_VERSION));
+				return Error(std::format("Plugin {} was compiled for a more recent version of the software ({}, current : {}).", plugin_unique_name, plugin_version, EARENDIL_VERSION_NUMBER));
 			}
 
 			const Result<LibrarySymbolHandle, std::string> destroy_instance_symbol_result{ PlatformFindLibrarySymbol(plugin_handle, EARENDIL_PLUGIN_SYMBOL_PLUGIN_INSTANCE_DESTROY_STR) };
@@ -222,7 +222,7 @@ namespace Earendil
 
 		if (!Descriptor.IsVersionCompatible())
 		{
-			return Error(std::format("Plugin compiled version {} not compatible with current version {}.", Descriptor.GetPluginCompatibilityVersion(), EARENDIL_VERSION));
+			return Error(std::format("Plugin compiled version {} not compatible with current version {}.", Descriptor.GetPluginCompatibilityVersion(), EARENDIL_VERSION_NUMBER));
 		}
 
 		IPlugin *const plugin_instance{ Descriptor.PluginCreateFunction() };
@@ -248,7 +248,8 @@ namespace Earendil
 				// which means that when calling Plugins.clear(), we need to make sure that IPlugin's overloaded destructor won't
 				// be called afterwards.
 
-				// Cross-DLL deletion risk : don't let DLL create instance with new and delete here in main executable
+				// Cross-DLL boundary deletion risk : don't let DLL create instance with new and delete here in main executable
+				// See Microsoft documentation : https://learn.microsoft.com/en-us/cpp/c-runtime-library/potential-errors-passing-crt-objects-across-dll-boundaries?view=msvc-170
 				if (plugin_descriptor.PluginDestroyFunction)
 				{
 					plugin_descriptor.PluginDestroyFunction(plugin_descriptor.PluginInstance);

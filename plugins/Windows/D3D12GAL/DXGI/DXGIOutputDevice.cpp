@@ -558,7 +558,7 @@ Earendil::Result<DisplayColorProperties, std::string> DXGIOutputDevice::GetDispl
 		for (IDisplayManagementService *const service : display_management)
 		{
 			ASSERT_N_EQUAL(service, nullptr);
-			Earendil::Result<DisplayColorProperties, std::string> color_properties{ service->GetCurrentDisplayColorProperties(monitor_handle) };
+			Earendil::Result<DisplayColorProperties, std::string> color_properties{ service->GetCurrentColorimetry(monitor_handle) };
 			if (color_properties.IsValid())
 			{
 				return color_properties;

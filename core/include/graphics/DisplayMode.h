@@ -177,10 +177,12 @@ namespace Earendil::Graphics
 		HDR10_RAW_PASSTHROUGH,
 		/**
 		 * @brief Unsupported on Windows
+		 * 
+		 * See : https://forums.developer.nvidia.com/t/does-the-5000-series-support-hdr10-metadata-transmission/342707/3
 		 */
 		HDR10_PLUS,
 		/**
-		 * @brief Unsupported on Windows
+		 * @brief Supported on Windows
 		 */
 		HDR10_PLUS_GAMING,
 		/**
@@ -193,7 +195,7 @@ namespace Earendil::Graphics
 		 */
 		DOLBY_VISION,
 		/**
-		 * @brief AMD exclusive. Freesync HDR is not a signaling mode, it is just a certification.
+		 * @brief AMD exclusive. Freesync HDR is not a signaling mode, it is just a certification. It relies on HDR10
 		 * TODO : investigate
 		 * AMD AGS : Mode_FreesyncHDR_scRGB (float16 linear input, scRGB primaries, white point luminance = 80nits)
 		 * AMD AGS : Mode_FreesyncHDR_Gamma22 (R10G10B10A2 UNORM input, gamma 2.2 encoded)

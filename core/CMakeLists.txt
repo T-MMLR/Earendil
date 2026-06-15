@@ -1,9 +1,9 @@
 include(GenerateExportHeader)
 
 if (CMAKE_PROJECT_VERSION)
-    set(EARENDIL_VERSION ${CMAKE_PROJECT_VERSION})
+    set(EARENDIL_VERSION_NUMBER ${CMAKE_PROJECT_VERSION})
 else(CMAKE_PROJECT_VERSION)
-    set(EARENDIL_VERSION 1)
+    set(EARENDIL_VERSION_NUMBER 1)
 endif(CMAKE_PROJECT_VERSION)
 
 
@@ -117,7 +117,7 @@ add_library(Earendil SHARED
     "include/common/NonCopyable.h"
     "include/common/Guid.h"
     "include/graphics/IDisplayManagementService.h"
-    "src/graphics/IDisplayManagementService.cpp" "include/graphics/driver/IGraphicsDriverService.h")
+    "src/graphics/IDisplayManagementService.cpp" "include/graphics/driver/IGraphicsDriverService.h" "include/graphics/display/EDID.h")
 
 generate_export_header(Earendil EXPORT_MACRO_NAME "EARENDIL_API" EXPORT_FILE_NAME "${CMAKE_CURRENT_SOURCE_DIR}/include/common/EarendilExport.h")
 

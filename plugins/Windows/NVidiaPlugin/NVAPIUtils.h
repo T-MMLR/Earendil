@@ -4,13 +4,14 @@
 #define EARENDIL_PLUGINS_NVIDIA_NVAPI_UTILS_H
 
 #include <graphics/DisplayMode.h> // HDRStandard, MonitorHandle
+#include <graphics/display/EDID.h> // EDIDSource
 #include <common/Asserts.h> // UNREACHEABLE
 #include <common/Result.h> // Result
 
 #include <string> // std::string
 #include <vector> // std::vector
 
-#include <nvapi.h> // NV_HDR_MODE, NvU32, NV_BPC, NvDisplayHandle
+#include <nvapi.h> // NV_HDR_MODE, NV_DISPLAY_OUTPUT_MODE, NvU32, NV_BPC, NvDisplayHandle
 
 namespace Earendil::NVidia
 {
@@ -99,6 +100,69 @@ namespace Earendil::NVidia
 		default:
 			return false;
 		}
+	}
+
+	[[nodiscard]] constexpr ::NV_DISPLAY_OUTPUT_MODE HDRStandardToMatchingOutputMode(Earendil::Graphics::HDRStandard Mode)
+	{
+		using Earendil::Graphics::HDRStandard;
+		switch (Mode)
+		{
+		case HDRStandard::SDR:
+			return ::NV_DISPLAY_OUTPUT_MODE_SDR;
+		case HDRStandard::HDR10:
+		case HDRStandard::HDR10_RAW_PASSTHROUGH:
+		case HDRStandard::ANY_HDR:
+			return ::NV_DISPLAY_OUTPUT_MODE_HDR10;
+		case HDRStandard::HDR10_PLUS_GAMING:
+			return ::NV_DISPLAY_OUTPUT_MODE_HDR10PLUS_GAMING;
+		default:
+			UNREACHEABLE();
+			return ::NV_DISPLAY_OUTPUT_MODE_SDR;
+		}
+		return ::NV_DISPLAY_OUTPUT_MODE_SDR;
+	}
+
+	[[nodiscard]] constexpr ::NV_EDID_FLAG EDIDSourceToEDID_FLAG(Earendil::Graphics::EDIDSource Source)
+	{
+		using Earendil::Graphics::EDIDSource;
+		switch (Source)
+		{
+		case EDIDSource::EDID_RAW_MONITOR:
+			return ::NV_EDID_FLAG::NV_EDID_FLAG_HW;
+		case EDIDSource::EDID_GRAPHICS_DRIVER:
+			return ::NV_EDID_FLAG::NV_EDID_FLAG_COOKED;
+		case EDIDSource::EDID_USER_SOFTWARE:
+			return ::NV_EDID_FLAG::NV_EDID_FLAG_FORCED;
+		case EDIDSource::EDID_OS:
+			return ::NV_EDID_FLAG::NV_EDID_FLAG_INF;
+		default:
+			UNREACHEABLE();
+			return ::NV_EDID_FLAG::NV_EDID_FLAG_DEFAULT;
+		}
+		return ::NV_EDID_FLAG::NV_EDID_FLAG_DEFAULT;
+	}
+
+	[[nodiscard]] constexpr Earendil::Graphics::EDIDSource EDID_FLAGToEDIDSource(::NV_EDID_FLAG Flag)
+	{
+		using Earendil::Graphics::EDIDSource;
+		switch (Flag)
+		{
+			// Ambiguity here
+		case ::NV_EDID_FLAG::NV_EDID_FLAG_RAW:
+			return EDIDSource::EDID_RAW_MONITOR;
+		case ::NV_EDID_FLAG::NV_EDID_FLAG_COOKED:
+			return EDIDSource::EDID_GRAPHICS_DRIVER;
+		case ::NV_EDID_FLAG::NV_EDID_FLAG_FORCED:
+			return EDIDSource::EDID_USER_SOFTWARE;
+		case ::NV_EDID_FLAG::NV_EDID_FLAG_INF:
+			return EDIDSource::EDID_OS;
+		case ::NV_EDID_FLAG::NV_EDID_FLAG_HW:
+			return EDIDSource::EDID_RAW_MONITOR;
+		default:
+			UNREACHEABLE();
+			return EDIDSource::EDID_GRAPHICS_DRIVER;
+		}
+		return EDIDSource::EDID_GRAPHICS_DRIVER;
 	}
 
 	[[nodiscard]] constexpr std::uint32_t NVAPIBitsPerChannel(::NV_BPC BitsPerChannel) noexcept

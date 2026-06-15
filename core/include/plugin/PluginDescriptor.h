@@ -4,12 +4,13 @@
 #define EARENDIL_CORE_PLUGIN_PLUGIN_DESCRIPTOR_H
 
 #include <common/EarendilExport.h> // EARENDIL_API
-#include <common/GeneratedPlatformDefines.h> // EARENDIL_VERSION
+#include <common/GeneratedPlatformDefines.h> // EARENDIL_VERSION_NUMBER
+#include <common/Version.h> // Version
 #include <plugin/CommonPlugin.h> // LibraryHandle, PluginInstanceFactoryFunction
 #include <plugin/IPlugin.h> // IPlugin
 
 #include <string> // std::string
-#include <cstdint> // int32_t
+#include <cstdint> // std::int32_t
 
 namespace Earendil::Plugin
 {
@@ -22,24 +23,27 @@ namespace Earendil::Plugin
 
 		[[nodiscard]] const std::string& GetPluginName() const;
 		[[nodiscard]] const std::string& GetPluginFilePath() const;
-		[[nodiscard]] int32_t GetPluginCompatibilityVersion() const;
+		[[nodiscard]] std::int32_t GetPluginCompatibilityVersion() const;
 		[[nodiscard]] bool IsLoaded() const;
-		[[nodiscard]] bool IsVersionCompatible(int32_t ComparisonVersion=EARENDIL_VERSION);
+		[[nodiscard]] bool IsVersionCompatible(std::int32_t ComparisonVersion=EARENDIL_VERSION_NUMBER);
 		
 
 	private:
 		/**
-		 * @brief Plugin's unique name (identifier).
+		 * @brief Plugin's unique name (identifier). Developers should try and make it as unique as possible.
+		 * TODO : use GUIDs also.
 		*/
 		std::string PluginName;
 		/**
-		 * @brief File path (without extension) to the plugin.
+		 * @brief File path (without extension) to the plugin dynamic library.
 		*/
 		std::string PluginFilePath;
 		/**
 		 * @brief The core library version used to compile this plugin. This is used for compatibility detection.
+		 * 
+		 * TODO : use Earendil::Version
 		*/
-		int32_t PluginVersion;
+		std::int32_t PluginVersion;
 		// The following handles are automatically loaded from plugin (OS-specific)
 		LibraryHandle PluginPlatformHandle;
 		PluginInstanceFactoryFunction PluginCreateFunction;

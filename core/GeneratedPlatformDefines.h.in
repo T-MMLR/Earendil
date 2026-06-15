@@ -5,7 +5,10 @@
 
 // Generated from CMake variables, do not modify directly
 
-#cmakedefine EARENDIL_VERSION @EARENDIL_VERSION@
+/**
+ * Project compatibility version
+ */
+#cmakedefine EARENDIL_VERSION_NUMBER @EARENDIL_VERSION_NUMBER@
 #cmakedefine EARENDIL_PLATFORM_WINDOWS 1
 #cmakedefine EARENDIL_PLATFORM_LINUX 1
 #cmakedefine EARENDIL_PLATFORM_MAC_OS 1

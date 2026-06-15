@@ -132,7 +132,7 @@ _Note : these functions use the term "gamma" as the name of the exponent paramet
 Gamma correction was initially created to compensate CRT display brightness response, although it now serves another visual purpose nowadays.
 
 The way humans perceive color and brightness is non-linear. The human vision system responds non-linearly to scene light stimuli, approximated by a power law function (https://en.wikipedia.org/wiki/Weber%E2%80%93Fechner_law).
-Notably, we are more sensitive to changes in darker tones than brighter highlights.
+Notably, we are more sensitive to changes in darker tones than brighter highlights. That's why, a "middle grey" color is actually generally 18% reflective (and not 50% due to our human vision system's non linearity property). This "middle/18% grey" value may appear in color calibration software.
 
 The idea would be to transform our signal from a physically linear quantity to a perceptually linear representation that better fits our vision system while not increasing the number of bits.
 
@@ -183,7 +183,7 @@ When building a 3D renderer, many texture maps support a sRGB flag :
 CRT displays don't perform any kind of processing.
 
 Modern LCD/OLED displays expect gamma-encoded signal, to which they apply their own EOTF :
-- SDR : gamma 2.2/2.4
+- SDR : gamma 2.2/2.4 or sRGB (which is slightly more complex that basic gamma)
 - HDR : PQ or HLG
 
 ## What does HDR stands for ?
@@ -202,12 +202,14 @@ SDR corresponds to the characteristic of a cathode ray tube (CRT) display :
 - The maximum luminance is 100 cd/m² = 100 nits for a single pixel/point of the mosaic
 - The minimum luminance (black level) is 0.1 cd/m² = 0.1 nits
 - The color gamut used is Rec.709/sRGB
+- In the digital world, we use 8 bits per channel, adding up to 24 bits per pixel (also called 24 bits TrueColor)
 
 *Luminance* is expressed in candelas per square meter (cd/m²) in the SI. It is a photometric (relative to the perceived brightness of the human eye) unit of the luminous intensity	per unit area in a solid angle. The corresponding radiometric (physically objective and independent of the human perception) is radiance (unit Watts per steradian per square meter).
 The *nit* is more commonly used when dealing with display maximum/peak brightness but is not part of the SI. 1 nit = 1 cd/m².
 
 CRT display use an electron gun to emit a collimated (made of parallel rays) beam of electrons to hit a narrow spot on the phosphorescent screen.
 Electrons hitting the screen generate light thanks to the phosphor coating of the glass screen.
+TODO : make a section about display technologies, backlight and dimming, explain the FALL and 10% luminance
 
 There is a non linear relationship between the applied voltage as input of the electron gun and the beam's intensity. This is modeled with a gamma transfer function.
 ITU-R Recommendation BT.1886 describes the EOTF of SDR : a gamma 2.4 transfer function.
@@ -216,7 +218,18 @@ A 2.2 gamma transfer function is sometimes also used.
 SDR provides 6 stops of Dynamic Range, whereas the human vision system can perceive around 14 stops.
 
 High dynamic range doesn't only allow for higher brightness on the highlights but also enables darker shadows and smoother in-between gradients.
-HDR avoids blown out highlights (saturated intense colors) and crushed shadows.
+HDR avoids blown out highlights (saturated intense colors) and crushed shadows. To support brighter display peak luminance (from ~300 nits at most for a LCD display to more than 1000 nits for a HDR display), we also need higher bit depth. 8 bits with sRGB encoding might be enough to hide the quantization errors, but when mapping to a larger color gamut and luminance range (ex : [0 ; 1000]), banding becomes noticeable. Most HDR technologies require at least 10 bits per channel, and up to 16 bits per channel.
+This allows for larger peak brightness while providing more detail at any level in that larger dynamic range.
+
+HDR generally provides larger gamut than sRGB (Rec.709 primaries). This is know as WCG (*W*ide *C*olor *G*amut).
+
+A common reference gamut of object surface colors is called Pointer's gamut (named after scientist Michael R. Pointer).
+It was constructed as a theoretical limit of diffuse surface colors, from 4089 samples.
+It serves as an approximation and a reference for commonly seen colors.
+
+Any other color space is generally compared to Pointer's using a coverage percentage. We aim at displaying, ideally, 100% of Pointer's Gamut.
+
+On a chromaticity CIE xyY diagram, the boundary shape (horseshoe) is the visual locus : the whole set of human perceivable colors.
 
 ## Do these terms correspond to actual technologies or are they broad terms ?
 
@@ -231,7 +244,7 @@ Rec.2100 is an international HDR television standard created in 2016 :
 - HLG is backwards compatible (matches) with the traditional SDR gamma function within the [0 ; 1] range, but avoids clipping for higher intensity values.
 - PQ is not backwards compatible with SDR.
 - It defines a set of supported 16:9 resolutions, up to 8K UHD (7680x4320).
-- It defines a set of supported frale rates.
+- It defines a set of supported frame rates.
 - 10 (mandatory) or 12 (optional) bits per channel.
 - Wire signals in RGB, Ycbcr and Ictcp.
 - **It is a standard that actual formats and protocols (implementations) adhere to**
@@ -247,23 +260,34 @@ They define that data can be represented, delivered and transmitted using 10 bit
 HDR10 usually has a peak brightness of 1000 nits (the maximum theoretical limit is 10000 nits) whereas HDR10+ typically supports a peak luminance of 4000 nits.
 HDR10 is not backwards compatible with SDR signal, the encoding transmitted from the GPU to the monitor (through HDMI2.0 or newer, DisplayPort 1.4 or newer, USB-C with DisplayPort mode) differs.
 
+Regular LCD monitor usually only support luminance up to 300 nits.
+
 | HDMI Version           | HDR10 Support | Max Bandwidth | Typical Use                                                                  |
-|------------------------|----------|----------------|------------------------------------------------------------------------------|
-| HDMI 1.4               | ❌ No    | 10.2 Gbps      | 1080p, early 4K (no HDR)                                                     |
-| HDMI 2.0               | ❌ No        | 18 Gbps        | 4K HDR10 at 60Hz (no HDR)                                                    |
-| HDMI 2.0a              | ✔ Yes   | 18 Gbps        | 4K HDR10 at 60Hz (HDR10 static metadata)                                     |
-| HDMI 2.0b              | ✔ Yes   | 18 Gbps        | 4K HDR10 at 60Hz (added metadata support for HLG signaling)                  |
-| HDMI 2.1               | ✔ Yes   | 48 Gbps        | 4K at 120Hz, 8K, VRR, HDR10+, HDR dynamic metadata, HDR HLG, HDR DolbyVision |
+|------------------------|----------|---------------|------------------------------------------------------------------------------|
+| HDMI 1.4               | ❌ No    | 10.2 Gbps     | 1080p, early 4K (no HDR)                                                     |
+| HDMI 2.0               | ❌ No        | 18 Gbps       | 4K HDR10 at 60Hz (no HDR)                                                    |
+| HDMI 2.0a              | ✔ Yes   | 18 Gbps       | 4K HDR10 at 60Hz (HDR10 static metadata)                                     |
+| HDMI 2.0b              | ✔ Yes   | 18 Gbps       | 4K HDR10 at 60Hz (added metadata support for HLG signaling)                  |
+| HDMI 2.1               | ✔ Yes   | 48 Gbps       | 4K at 120Hz, 8K, VRR, HDR10+, HDR dynamic metadata, HDR HLG, HDR DolbyVision |
 
 
 
 HDR10 is the basic HDR format for UHD HDR content. It uses *static* metadata, based on the SMPTE ST.2086 norm, meaning the same tonemapping transfer functions will be used for the entire runtime of your content :
 - [DISPLAY] Display min/max luminance (often called mastering luminance) for the screen capabilities (in nits).
   - The max luminance is the "peak" for a single pixel/dimming zone. The display will usually not handle this value applied to the whole screen.
+  - 16 bits unsigned integer [1 ; 65535] nits (no mapping needed) for maximum luminance
+  - 16 bits unsigned integer mapped to [0.0001 ; 6.5535] nits for minimum luminance
+  - Often called `max_display_mastering_luminance`, `min_display_mastering_luminance` respectively in the standard
 - [CONTENT] MaxFALL (*M*aximum *F*rame *A*verage *L*ight *L*evel), the maximum of the average luminances of each frame of content (in nits)
-- [CONTENT] MaxCLL (*M*aximum *C*ontent *L*ight *L*evel) is the all time maximum light level of any pixel of the content (in nits)
+  - Also called `max_picture_average_light_level` in the standard
+  - 16 bits unsigned integer
+  - Highest of the average luminance of all frames
+- [CONTENT] MaxCLL (*M*aximum *C*ontent *L*ight *L*evel) is the all time maximum light level of any pixel of the content images (in nits)
+  - `max_content_light_level` in the standard
+  - 16 bits unsigned integer [1 ; 65535] nits (no mapping needed)
 - We need those because not all displays actually support the theoretical 10000 nits range
 - These are easy to compute for video/TV as the content is known in advance
+- See [this](https://uhd-world-association.com/wp-content/uploads/2024/08/HDR-Video-Technology-Part1-MetadatandToneMapping.pdf) document, page 18
 
 See this documentation on HDR10 metadata HDR10 : [https://professionalsupport.dolby.com/s/article/Calculation-of-MaxFALL-and-MaxCLL-metadata?language=en_US](https://professionalsupport.dolby.com/s/article/Calculation-of-MaxFALL-and-MaxCLL-metadata?language=en_US)
 See this documentation on HD10 ecosystem [https://hdr10plus.org/html/HDR10+_Ecosystem_updated_Dec2025.html](https://hdr10plus.org/html/HDR10+_Ecosystem_updated_Dec2025.html).
@@ -318,6 +342,62 @@ It must be supported by the container file format and the monitor hardware (cert
 - Windows 10 version 1803 added the components to make DolbyVision work, but it isn't supported by D3D
 - This is meant as a video playback format
 
+### HLG - broadcasting/TV
+
+HLG stands for *H*ybrid *L*og *G*amma. It both refers to a transfer function and to a HDR signaling and broadcasting system.
+
+HLG is an HDR format, generally used for TV and broadcast, developed by the BBC and NHK.
+
+HLG uses :
+- HLG EOTF
+- 10 bits per channel
+- Rec.2020 color primaries
+- No metadata
+
+HLG transfer functions are also integrated in the broader Rec.2100 standard (with a 1000 nits peak luminance, and adjustable gamma value for the [0 ; 1] domain), making them usable for other HDR technologies.
+
+The HLG EOTF, on the [0 ; 1] domain is exactly the same as SDR gamma, making it somewhat backwards compatible with SDR hardware. The lower part of the curve is a gamma function, whereas above 1.0, it becomes a logarithmic curve. A HLG signal can be displayed on a SDR TV, as long as it supports Rec.2020 primaries, but it won't be HDR obviously. If the display device doesn't support Rec.2020 primaries but only Rec.709, for instance, colors will be visibly distorted. HLG is very popular for broadcasting, as its backwards compatibility property and absence of metadata embedded in the signal makes it suitable to use with existing transmission technology, reducing manufacturing cost.
+
+It is supported on YouTube.
+
+It is supported by H.265, H.264 and VP9 video coding formats.
+
+It requires at least HDMI2.0b.
+
+#### Note : HLG OETF
+
+You can find two common definitions of the HLG OETF, depending on which standard you consider.
+
+**ARIB STD-B67 standard**
+
+$$ E' =
+\begin{cases}
+\hfill r\sqrt{E}   \hfill & 0 \le E \lt 1 & \hfill \text{(gamma part/SDR)} \\
+\hfill a\ln(E-b) + c \hfill & E \ge 1 & \hfill \text{(logarithmic part above 1)} \\
+\end{cases}
+$$
+
+**Rec.2100 standard**
+
+$$ E' =
+\begin{cases}
+\hfill 3\sqrt{E}   \hfill & 0 \le E \lt \frac{1}{12} & \hfill \text{(gamma part/SDR)} \\
+\hfill a\ln(12E-b) + c \hfill & \frac{1}{12} \le E \lt 1 & \hfill \text{(logarithmic part above 1/12)} \\
+\end{cases}
+$$
+
+Where :
+- $ E $ is the luminance (linear light) in the range [0 ; 12] for ARIB STD-B67 standard and normalized [0 ; 1] for Rec.100
+- $ E' $ is the transformed signal
+- $ r $ is the reference white level, which has a signal value of 0.5
+- $ a $, $ b $ and $ c $ are constants. $ a = 0.17883277 $, $ b = 1 - 4a = 0.28466892 $ and $ c = 0.5 - a \ln{4a} = 0.55991073 $
+
+They correspond to the same function, but Rec.2100 applies a normalization by 12 to work with luminance input signals in [0 ; 1].
+
+Source : [https://en.wikipedia.org/wiki/Hybrid_log%E2%80%93gamma#Technical_details](https://en.wikipedia.org/wiki/Hybrid_log%E2%80%93gamma#Technical_details)
+
+The OOTF and EOTF are also defined here.
+
 ### AMD FreenSync HDR - certification
 
 FreeSync HDR is just an AMD certification for monitors it ensures that the display hardware supports :
@@ -326,10 +406,89 @@ FreeSync HDR is just an AMD certification for monitors it ensures that the displ
 - Proper tonemapping pipeline
 - Variable Refresh Rate support (HDMI2.1, DisplayPort) : VESA Adaptive Sync open standard (AMD FreeSync is the implementation of VESA Adaptive Sync on their GPUs, NVidia GSync requires an extra chip on the monitor)
 
-FreSsync HDR is not a hardware technology nor a signaling protocol.
+AMD states that HDR color gamut, luminance accuracy and latency (HDR and SDR) is tested during the certification process.
+
+FreeSync HDR is not a hardware technology nor a signaling protocol : **it still relies on HDR10 and its static metadata, HDMI or DisplayPort for signal carrying and PQ EOTF.**
+
 It is part of the FreeSync Premium Pro certification.
 
 The "FreeSync" and "FreeSync Premium" don't imply FreeSync HDR, only the FreeSync Premium Pro tier.
+
+NVidia 1000 series (Pascal) and newer, with driver version 417.71+ support FreeSync.
+
+`
+The implementation of HDR in FreeSync Premium Pro differs from a conventional HDR pipeline. In the case of FreeSync Premium Pro, the display passes specifications and data straight to the PC. This allows games to directly tone map to the display, skipping bulky intermediate steps and reducing input latency. Furthermore, the baseline HDR requirements in FreeSync Premium Pro are greater than HDR 400 to provide at least twice the perceived color volume as SDR (sRGB).
+`
+
+Takeway : in an inefficient rendering system, you tonemap your content to a given HDR color space, send it to the display, and then the monitor has to tonemap it using its own hardware, to its native color space. This will introduce latency. Ideally, you would tonemap your content to match your display's native color space. **This matches HGIG's recommandations.**
+
+`FreeSync HDR reduces display latency by disabling the monitor’s gamut mapper, reducing processing time on the display side`
+
+Source : [https://www.amd.com/en/products/graphics/technologies/freesync.html#faq](https://www.amd.com/en/products/graphics/technologies/freesync.html#faq)
+
+Tonemapping your content can be done with a LUT texture, which can be combined with a color grading/adjustment LUT, allowing for very fast tonemapping implementation that further reduces latency.
+
+Source (AMD FreeSync Premium Pro demo) : [https://github.com/GPUOpen-LibrariesAndSDKs/FreesyncPremiumProSample/blob/master/readme.md](https://github.com/GPUOpen-LibrariesAndSDKs/FreesyncPremiumProSample/blob/master/readme.md)
+- Uses cauldron (see FreeSync HDR wrapper [https://github.com/GPUOpen-LibrariesAndSDKs/Cauldron/blob/b92d559bd083f44df9f8f42a6ad149c1584ae94c/src/VK/base/FreeSyncHDR.h#L32](https://github.com/GPUOpen-LibrariesAndSDKs/Cauldron/blob/b92d559bd083f44df9f8f42a6ad149c1584ae94c/src/VK/base/FreeSyncHDR.h#L32))
+This official AMD demo supports :
+- Vulkan and Windows
+- HDR10 (PQ or scRGB) or FreeSync HDR (Gamma 2.2 or scRGB)
+- Toggle local dimming from code
+
+AMD AGS exposes two new display color modes :
+- `FreeSync2_scRGB` and `FreeSync2_Gamma22` (now renamed to `Mode_FreesyncHDR_scRGB` and `Mode_FreesyncHDR_Gamma22`)
+
+#### FreeSync HDR scRGB
+
+Rec.709 primaries but color values outside [0 ; 1] allowed and won't be clipped, will be displayed if native display color space supports them.
+
+Framebuffer : R16G16B16A16 float [0 ; 1]
+
+Tonemapping : don't apply gamma, multiply by the monitor's dynamic range (max luminance - min luminance) divided by 80 nits (white level)
+
+#### FreeSync HDR Gamma 2.2
+
+Need a more correct tonemapping implementation : the colors are expected to be encoded in the display's native color space after tonemapping.
+
+Framebuffer : R10G10B10A2 unorm
+
+Tonemapping : gamma 2.2, tonemap to queried display native space (which may not exactly be the standard Rec.709 or Rec.2020)
+
+
+```c++
+DXGI_FORMAT fsHdrGetFormat(DisplayMode displayMode)
+    {
+        switch (displayMode)
+        {
+        case DISPLAYMODE_SDR:
+            return DXGI_FORMAT_R8G8B8A8_UNORM;
+
+        case DISPLAYMODE_FSHDR_Gamma22:
+            return DXGI_FORMAT_R10G10B10A2_UNORM;
+
+        case DISPLAYMODE_FSHDR_SCRGB:
+            return DXGI_FORMAT_R16G16B16A16_FLOAT;
+
+        case DISPLAYMODE_HDR10_2084:
+            return DXGI_FORMAT_R10G10B10A2_UNORM;
+
+        case DISPLAYMODE_HDR10_SCRGB:
+            return DXGI_FORMAT_R16G16B16A16_FLOAT;
+
+        default:
+            return DXGI_FORMAT_UNKNOWN;
+        }
+    }
+```
+They still use `SetHDRMetaData(DXGI_HDR_METADATA_TYPE_HDR10, ...)`.
+
+Source : [https://github.com/GPUOpen-LibrariesAndSDKs/Cauldron/blob/b92d559bd083f44df9f8f42a6ad149c1584ae94c/src/DX12/base/FreesyncHDR.cpp#L235](https://github.com/GPUOpen-LibrariesAndSDKs/Cauldron/blob/b92d559bd083f44df9f8f42a6ad149c1584ae94c/src/DX12/base/FreesyncHDR.cpp#L235)
+
+Saved FreeSync HDR technical doc (part 1) : [https://web.archive.org/web/20230309032155/https://gpuopen.com/learn/using-amd-freesync-2-hdr-color-spaces/](https://web.archive.org/web/20230309032155/https://gpuopen.com/learn/using-amd-freesync-2-hdr-color-spaces/)
+
+Part 2 : [https://web.archive.org/web/20250130012831/https://gpuopen.com/learn/using-amd-freesync-2-hdr-tone-mapping/](https://web.archive.org/web/20250130012831/https://gpuopen.com/learn/using-amd-freesync-2-hdr-tone-mapping/)
+
+Part 3 : [https://web.archive.org/web/20250125000956/https://gpuopen.com/learn/using-amd-freesync-2-hdr-gamut-mapping/](https://web.archive.org/web/20250125000956/https://gpuopen.com/learn/using-amd-freesync-2-hdr-gamut-mapping/)
 
 ### NVidia GSync HDR and RTX HDR
 
@@ -353,6 +512,8 @@ Most importantly, DisplayHDR 400 only uses 8 bits per channel and screen-level d
 - It accepts HDR10 input signal but tonemaps it and displays on a 8 bit panel
 
 ### HGIG - advocates HDR for gaming, provides recommendations
+
+TODO : explain headroom
 
 HGIG stands for *H*DR *G*aming *I*nterest *G*roup. It is a coalition of video game and TV industry specialists that make recommendations about HDR for gaming.
 It does not provide any technology or API. Any hardware that advertizes a "HGIG mode" doesn't follow the guidelines.
@@ -379,6 +540,24 @@ Link : [https://www.hgig.org/](https://www.hgig.org/)
 | Gamut Coverage     | 33% visible color 70% Pointer | 60% visible color 99% Pointer | 100% Pointer       |
 
 *Warning* : HDR10+ is not supported on Windows, only HDR10, DolbyVision, FreesyncHDR, GSync HDR.
+
+### Checking which HDR technology is being used
+
+You can easily query Windows API to know if HDR is in use on a specific monitor.
+
+You can use DXGI or vendor-specific APIs to query color space and luminance information, from which you can infer HDR standard used (HDR10 for example).
+
+But there is no real debug tool that intercepts the signal and gives you acces to the raw metadata, like a "Wireshark" for HDMI.
+
+You can use your monitor's OSD (*O*n *S*creen *D*isplay) to get more information. On my ASUS TUF monitor, I can just go to System Setup > Information :
+- Color Depth : 8 bits
+- Format : RGB
+- Range : Full Range
+- EOTF : sRGB
+- **This is the same with Windows HDR on/off at OS level**
+- We can deduce : SDR
+
+
 
 ## Apple and EDR
 
@@ -433,6 +612,13 @@ E-EDID (Enhanced EDID) supports other fields.
 
 These information can be transferred through HDMI or DisplayPort.
 
+The EDID provided by the monitor can be intercepted and modified by :
+- The OS (through INF files on Windows)
+- The display driver
+- Any user program/kernel mode driver
+
+
+Windows INF files documentation : [https://learn.microsoft.com/en-us/windows-hardware/drivers/display/overriding-monitor-edids](https://learn.microsoft.com/en-us/windows-hardware/drivers/display/overriding-monitor-edids)
 Source : [https://en.wikipedia.org/wiki/Extended_Display_Identification_Data](https://en.wikipedia.org/wiki/Extended_Display_Identification_Data)
 Also see : [https://learn.microsoft.com/en-us/windows-hardware/drivers/display/overriding-monitor-edids](https://learn.microsoft.com/en-us/windows-hardware/drivers/display/overriding-monitor-edids)
 
@@ -455,7 +641,9 @@ You can use DXGI APIs :
 | **WhitePoint[2]**       | Chromaticity coordinates for white point                         | Defines the display’s white point                 |
 | **MinLuminance**        | Minimum luminance in nits                                        | Used for HDR tonemapping metadata                 |
 | **MaxLuminance**        | Peak luminance in nits                                           | Indicates HDR peak brightness capability          |
-| **MaxFullFrameLuminance** | Peak luminance for full‑screen white                             | Important for HDR tone‑mapping and calibration    |
+| **MaxFullFrameLuminance** | Peak luminance for full‑screen white                            | Important for HDR tone‑mapping and calibration    |
+
+It is important to query the display's actual gamut, as it may be slightly different from the common color spaces (Rec.709, Rec.2020).
 
 The DXGI_COLOR_SPACE_TYPE enum encodes several information (look at the [doc](https://learn.microsoft.com/fr-fr/windows/win32/api/dxgicommon/ne-dxgicommon-dxgi_color_space_type) for more information) :
 - Color model (RGB or Ycbcr)
@@ -737,13 +925,16 @@ RGB_FULL_G22_NONE_P709 is the default SDR sRGB Rec.709 gamma 2.2 color space. Us
 RGB_FULL_G10_NONE_P709 is the default HDR color space.
 RGB_FULL_G2084_NONE_P2020 is not the default HDR color space. It is compatible with R8G8B8A8_UNORM and R10G10B10A2_UNORM (best, but forces a conversion to the OS'CCCS).
 
+**This is everything required to setup HDR on Windows with D3D12. The graphics driver will correctly detect HDR and signal the display appropriately.**
+
 #### IDXGISwapChain3
 
 [IDXGISwapChain3::CheckColorSpaceSupport](https://learn.microsoft.com/en-us/windows/win32/api/dxgi1_4/nf-dxgi1_4-idxgiswapchain3-checkcolorspacesupport) checks whether the current swapchain settings support being displayed to the specified color space. This can be useful to later call SetColorSpace1.
 
 #### IDXGISwapChain4
 
-[IDXGISwapChain4::SetHDRMetaData](https://learn.microsoft.com/en-us/windows/win32/api/dxgi1_5/nf-dxgi1_5-idxgiswapchain4-sethdrmetadata) is no longer recommended to call directly.
+**[IDXGISwapChain4::SetHDRMetaData](https://learn.microsoft.com/en-us/windows/win32/api/dxgi1_5/nf-dxgi1_5-idxgiswapchain4-sethdrmetadata) is no longer recommended to call directly.**
+What Microsoft recommends now is to query the display HDR capabilities, color space, gamut and luminance ranges and tonemap your content appropriately.
 
 It allows the app to set the HDR and WCG header matadata for HDR and HDR10+.
 Don't call it unless you know what you are doing.
@@ -766,12 +957,15 @@ See [this](https://learn.microsoft.com/en-us/windows/win32/direct3darticles/high
 
 #### Setting HDR metadata using vendor-specific API
 
-Since IDXGISwapChain4::SetHDRMetaData might not be available (pre DXGI1.5) or not working as expected, there are more reliable ways to set HDR metadata per monitor.
+Since `IDXGISwapChain4::SetHDRMetaData` is not recommended, and it might not be available (pre DXGI1.5) or not working as expected, there are more reliable ways to set HDR metadata per monitor.
 Microsoft explains in their own documentation that the values in `DXGI_OUTPUT_DESC1` (obtained from a call to `IDXGIOutput6::GetDesc1`) might contain invalid or default data. Indeed, if EDID properties could not be queried, it fills the missing values with default ones from a SDR configuration.
 Furthermore, DXGI doesn't provide any reliable way to enable HDR for a specific display, Windows might detect it when setting display color space and swapchain format, but it isn't guaranteed.
 
 
 Vendor-specific APIs will give you the most control, at the expanse of being non-portable.
+Again, it is important to remember that all of this is totally optional to make a D3D12 app work with HDR ! This is just to go the extra step and query more accurate information.
+
+D3D12 and DXGI swapchains are capable of being setup for HDR and the graphics driver will correctly enable HDR automatically (if not disabled at OS level and supported by display).
 
 ##### NVidia (NVAPI)
 
@@ -791,6 +985,11 @@ You can get NVidia monitor ID (type NvU32) from display name using `NvAPI_DISP_G
 - NVidia doc ([https://archive.docs.nvidia.com/gameworks/content/gameworkslibrary/coresdk/nvapi/group__dispcontrol.html#ga5845ed3c1a568167d3ab658e667d7d11](https://archive.docs.nvidia.com/gameworks/content/gameworkslibrary/coresdk/nvapi/group__dispcontrol.html#ga5845ed3c1a568167d3ab658e667d7d11)) states that the expected display names on Windows should be formatted like "\\\\DISPLAY1", while Windows display names contain a slightly different format : "\\\\.\\DISPLAY1\\".
 - It isn't clear if we need to manually reformat this name
 
+Use `NvAPI_DISP_GetEdidData` to query raw EDID data (don't use for tonemapping, don't try to parse every field) :
+- The returned flags also tell you where the EDID data comes from (see `NV_EDID_FLAG` : raw, modified by driver, forced by software, monitor INF file)
+- The EDID data is a raw byte array, with a version number
+- Call in two passes, first to get a buffer size (passing a nullptr buffer), then allocate the buffer and call again
+
 `NvAPI_Disp_GetHdrCapabilities` allows to query HDR capabilities of a display/monitor, without HDR being necessarily enabled on Windows or on the current display mode, returning a `NV_HDR_CAPABILITIES` type :
 - isST2084EotfSupported : is HDR10 (PQ EOTF) supported, which means that `NV_HDR_MODE_UHDA` can be enabled
 - isTraditionalHdrGammaSupported : is older HDR+gamma supported (you most likely don't want to support this)
@@ -802,6 +1001,7 @@ You can get NVidia monitor ID (type NvU32) from display name using `NvAPI_DISP_G
 - isHdr10PlusGamingSupported : HDR10+ Gaming support
 - isNvidiaCertifiedDisplay : GSync HDR certification
 - Display gamut primaries and white point. Values are 16 bits integer which need to be mapped from [0 ; 50000] to [0 ; 1]. Just divide by 50000.
+  - The display's actual native gamut might not be exactly Rec.709, Rec.2020, that's why querying is important to correctly perform tonemapping
 - Luminance ranges of the currently displayed **content** (not the display's actual capabilities)
   - desired_content_max_luminance : [0 ; 65535] nits, no mapping needed
   - desired_content_min_luminance : [0 ; 65535] to [0 ; 6.5535] nits, divide by 10000
@@ -816,7 +1016,7 @@ You can get NVidia monitor ID (type NvU32) from display name using `NvAPI_DISP_G
 - Most code I have seen keep this setting at NV_HDR_TONEMAPPING_GPU to remove the hassle of implementing this step
 - There is a setter function `NvAPI_Disp_SetHdrToneMapping`
 
-`NvAPI_Disp_GetOutputMode` queries which signaling technology is being used for output :
+`NvAPI_Disp_GetOutputMode` queries which actual signaling technology is being used for output :
 - SDR
 - HDR10
 - HDR10+ Gaming
@@ -971,8 +1171,10 @@ Use a known tonemapper, like ACES.
 
 ## Displays
 
+Regular LCD displays can reach up to around 300 nits, and the overall backlight can lead to bleeding and lack of local contrast.
+
 For good HDR you need local brightness control.
-LCD displays benefit from local dimming matrices. DHR LCD monitors can usually reach up to 1000 nits peak luminance.
+LCD displays can benefit from local dimming matrices. DHR LCD monitors can usually reach up to 1000 nits peak luminance.
 LCD displays with quantum dots can display wide color gamuts.
 
 OLED monitors allow each pixel to individually control its brightness, which is good for HDR and provides excellent black levels. Peak brightness is in the 600 nits.
@@ -995,6 +1197,16 @@ In C++, use HDRHelper.h IsHDREnabled() to check everything.
 See FD3D12DynamicRHI::SetupDisplayHDRMetaData for the display HDR support testing (it uses IDXGIOutput6::GetDesc1 internally).
 
 HDR is only supported in fullscreen exclusive mode (use the `fullscreen` command or ALT+ENTER). Borderless of windowed is not supported.
+
+# Acronyms and definitions :
+
+| Name | Definition                                                                                                 |
+|------|------------------------------------------------------------------------------------------------------------|
+| EOTF | Electro-Optical Transfer Function : video signal to output display linear light values                     |
+| OETF | Opto-Electronic Transfer Function : scene light to video signal (camera)                                   |
+| OOTF | Opto-Optical Transfer Function : scene light to displya (full pipeline), composition of OETF and then EOTF |
+
+See : [this](https://en.wikipedia.org/wiki/Transfer_functions_in_imaging) recap for transfer functions in image and signal processing
 
 https://blog.telestream.com/2022/11/transfer-functions-and-their-functions-in-high-dynamic-range-workflow/
 https://en.wikipedia.org/wiki/Transfer_functions_in_imaging
@@ -1023,3 +1235,12 @@ http://asawicki.info/news_1703_programming_hdr_monitor_support_in_direct3d
 https://docs.godotengine.org/en/latest/tutorials/rendering/hdr_output.html
 
 FreeSync and FreeSync HDR support : https://asawicki.info/news_1704_programming_freesync_2_support_in_direct3d.html
+
+Very complete document on HDR, terminology and metadata : https://uhd-world-association.com/wp-content/uploads/2024/08/HDR-Video-Technology-Part1-MetadatandToneMapping.pdf
+
+Part 2 : https://uhd-world-association.com/wp-content/uploads/2024/10/UWA-7-TUWA-005.2-2-2022-HDR-Video-Technology-Part-2-2-Application-Guide-Post-Production-20230906.pdf
+
+Amazing presentation by Timothy Lottes on dynamic range : https://gdcvault.com/play/1023512/Advanced-Graphics-Techniques-Tutorial-Day
+
+https://d29g4g2dyqv443.cloudfront.net/sites/default/files/akamai/gameworks/hdr/UHDColorForGames.pdf
+^ Must read

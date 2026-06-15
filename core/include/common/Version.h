@@ -3,6 +3,7 @@
 #ifndef EARENDIL_CORE_COMMON_VERSION_H
 #define EARENDIL_CORE_COMMON_VERSION_H
 
+#include <common/GeneratedPlatformDefines.h> // EARENDIL_VERSION_NUMBER
 #include <common/EarendilExport.h> // EARENDIL_API
 
 #include <cstdint> // std::uint32_t, std::size_t
@@ -18,7 +19,7 @@ namespace Earendil
 	class Version final
 	{
 	public:
-		using NumbersCount = N;
+		static const std::size_t NumbersCount{ N };
 
 		Version() = delete;
 
@@ -55,7 +56,7 @@ namespace Earendil
 		{
 			for (std::size_t i{ 0 }; i < N; ++i)
 			{
-				if (auto cmp{ lhs.VersionNumbers[i] <=> rhs.VersionNumbers[i] }); cmp != 0)
+				if (auto cmp{ VersionNumbers[i] <=> Other.VersionNumbers[i] }; cmp != 0)
 				{
 					return cmp;
 				}
@@ -66,6 +67,17 @@ namespace Earendil
 		std::array<std::uint32_t, N> VersionNumbers;
 		mutable std::optional<std::string> CachedFormattedVersion;
 	};
+
+	/**
+	 * @brief Type used for Earendil version, using a single number.
+	 */
+	using EarendilVersion = Earendil::Version<1>;
+
+	/**
+	 * @brief Constant that represents the current Earendil version from source.
+	 */
+	constexpr inline Earendil::EarendilVersion EARENDIL_VERSION{ EARENDIL_VERSION_NUMBER };
+
 }
 
 #endif // EARENDIL_CORE_COMMON_VERSION_H

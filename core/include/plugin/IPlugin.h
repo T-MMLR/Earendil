@@ -42,11 +42,16 @@ namespace Earendil::Plugin
 	 * - Discovered : registered in the PluginManager, plugin is identified by its name (string) and associated with a PluginDescriptor instance
 	 * - Loaded : IPlugin class instance created (calling PluginDescriptor::PluginCreateFunction) and then calling the IPlugin::OnLoad virtual method
 	 * - Unloaded : IPlugin::OnUnload virtual method called, IPlugin class instance destroyed and module unloaded by the platform OS
+	 * 
+	 * We can safely assume that we manage the lifecycle of a plugin. The module can't be unloaded when crashing, only explicitely on our side.
+	 * If the PluginDescriptor::PluginPlatformHandle or PluginDescriptor::PluginInstance are valid, then we can assume that it will stay like that until manual unload.
 	 */
 	class EARENDIL_API IPlugin
 	{
 	public:
 		// The destructor is public, so that PluginManager can destroy IPlugin instances
+		// This is a last resort, as the plugin instance has been created by the dynamic library, it should provide a destroy function.
+		// This may violate cross-DLL boundary : https://learn.microsoft.com/en-us/cpp/c-runtime-library/potential-errors-passing-crt-objects-across-dll-boundaries?view=msvc-170
 		virtual ~IPlugin() noexcept = default;
 
 		/**

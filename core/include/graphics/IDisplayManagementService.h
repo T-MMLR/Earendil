@@ -8,6 +8,7 @@
 #include <graphics/DisplayMode.h> // HDRStandard, HDRStandardMonitorSupport, MonitorHandle
 #include <graphics/ColorSpace.h> // DisplayColorProperties
 #include <graphics/ResourceFormat.h> // ResourceFormat
+#include <graphics/display/EDID.h> // EDID
 #include <common/Result.h> // Result
 
 #include <string> // std::string
@@ -55,6 +56,12 @@ namespace Earendil::Graphics
 		 */
 		[[nodiscard]] EARENDIL_API bool IsContextCompatible(ContextCompatibilityType Context) const;
 
+		/**
+		 * @brief If the monitor is not plugged on a certain GPU, it can't be controlled.
+		 * Use this method to know if any of the other methods can work on this monitor.
+		 * @param Monitor The monitor to query.
+		 * @return true if the monitor can be accessed (query information and control display) by this service implementation, false otherwise.
+		 */
 		[[nodiscard]] virtual bool CanAccessMonitor(Earendil::Graphics::MonitorHandle Monitor) const = 0;
 		/**
 		 * @brief Default implementation : calls CanAccessMonitor(Monitor.GetConnectedMonitor()) if Monitor.IsCurrentlyActive() is true, false otherwise.
@@ -62,6 +69,8 @@ namespace Earendil::Graphics
 		 * @return 
 		 */
 		[[nodiscard]] EARENDIL_API virtual bool CanAccessMonitor(const Earendil::Graphics::IGraphicsOutputDevice& Monitor) const;
+
+		[[nodiscard]] virtual Earendil::Result<Earendil::Graphics::EDIDRawData, std::string> GetEDID(Earendil::Graphics::MonitorHandle Monitor, std::optional<Earendil::Graphics::EDIDSource> QueriedSource) const = 0;
 
 		// Query compatibility methods
 
@@ -90,13 +99,16 @@ namespace Earendil::Graphics
 
 		// HDR configuration getters/setters
 
+		[[nodiscard]] virtual Earendil::Result<HDRStandard, std::string> SetHDRMode(MonitorHandle Monitor, HDRStandard HDRMode) = 0;
+		// TODO : this should call GetCurrentColorimetry(), check if valid, and return HDRMode
+		[[nodiscard]] virtual Earendil::Result<HDRStandard, std::string> GetCurrentHDRMode(MonitorHandle Monitor) const = 0;
 		/**
 		 * @brief Sets the new HDR/SDR mode with metadata. Some HDR modes can be unsupported, resulting in an error message being returned.
-		 * 
+		 *
 		 * This method should check if HDR is available on the current monitor or the platform using one of these :
 		 * - IsHDRSupportedByPlatform
 		 * - GetHDRStandardMonitorSupport(MonitorHandle Monitor, HDRStandard Mode) (PREFERRED)
-		 * 
+		 *
 		 * The method returns the set HDR mode, which will usually be the same as the requested input "Mode".
 		 * It can differ if the implementation finds a more suitable mode to set based on hardware configuration.
 		 * @param Monitor The target monitor.
@@ -104,10 +116,8 @@ namespace Earendil::Graphics
 		 * @param ColorProperties The display color properties to use as metadata.
 		 * @return
 		 */
-		[[nodiscard]] virtual Earendil::Result<HDRStandard, std::string> SetHDRMode(MonitorHandle Monitor, const Earendil::Graphics::DisplayColorProperties& ColorProperties) = 0;
-		// TODO : this should call GetCurrentDisplayColorProperties(), check if valid, and return HDRMode
-		[[nodiscard]] virtual Earendil::Result<HDRStandard, std::string> GetCurrentHDRMode(MonitorHandle Monitor) const = 0;
-		[[nodiscard]] virtual Earendil::Result<Earendil::Graphics::DisplayColorProperties, std::string> GetCurrentDisplayColorProperties(MonitorHandle Monitor) const = 0;
+		[[nodiscard]] virtual Earendil::Result<HDRStandard, std::string> SetDisplayColorimetry(MonitorHandle Monitor, const Earendil::Graphics::DisplayColorProperties &ColorProperties) = 0;
+		[[nodiscard]] virtual Earendil::Result<Earendil::Graphics::DisplayColorProperties, std::string> GetCurrentColorimetry(MonitorHandle Monitor) const = 0;
 		/**
 		 * @brief The return type is optional in case the service wants to let the IGraphicsService decide.
 		 * @param Mode 

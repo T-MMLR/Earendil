@@ -26,7 +26,7 @@ bool Earendil::Plugin::PluginDescriptor::IsLoaded() const
 	return PluginInstance != nullptr;
 }
 
-bool Earendil::Plugin::PluginDescriptor::IsVersionCompatible(int32_t ComparisonVersion /*=EARENDIL_VERSION*/)
+bool Earendil::Plugin::PluginDescriptor::IsVersionCompatible(std::int32_t ComparisonVersion /*=EARENDIL_VERSION_NUMBER*/)
 {
 	return ComparisonVersion >= PluginVersion;
 }

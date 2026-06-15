@@ -15,15 +15,19 @@ namespace Earendil::Graphics
 	{
 	public:
 		[[nodiscard]] bool CanAccessMonitor(Earendil::Graphics::MonitorHandle Monitor) const override;
+		[[nodiscard]] Earendil::Result<Earendil::Graphics::EDIDRawData, std::string> GetEDID(Earendil::Graphics::MonitorHandle Monitor, std::optional<Earendil::Graphics::EDIDSource> QueriedSource) const override;
+
+
 		[[nodiscard]] bool IsHDRStandardAllowedOnPlatform(HDRStandard Mode) const override;
 		[[nodiscard]] HDRStandardMonitorSupport GetHDRStandardMonitorSupport(MonitorHandle Monitor, HDRStandard Mode) const override;
 		[[nodiscard]] std::vector<HDRStandard> GetSupportedHDRStandardsOnMonitor(MonitorHandle Monitor) const override;
 
 
-		[[nodiscard]] Earendil::Result<HDRStandard, std::string> SetHDRMode(MonitorHandle Monitor, const Earendil::Graphics::DisplayColorProperties& ColorProperties) override;
-
+		[[nodiscard]] Earendil::Result<HDRStandard, std::string> SetHDRMode(MonitorHandle Monitor, HDRStandard HDRMode) override;
 		[[nodiscard]] Earendil::Result<HDRStandard, std::string> GetCurrentHDRMode(MonitorHandle Monitor) const override;
-		[[nodiscard]] Earendil::Result<Earendil::Graphics::DisplayColorProperties, std::string> GetCurrentDisplayColorProperties(MonitorHandle Monitor) const override;
+
+		Earendil::Result<HDRStandard, std::string> SetDisplayColorimetry(MonitorHandle Monitor, const Earendil::Graphics::DisplayColorProperties& ColorProperties) override;
+		[[nodiscard]] Earendil::Result<Earendil::Graphics::DisplayColorProperties, std::string> GetCurrentColorimetry(MonitorHandle Monitor) const override;
 		[[nodiscard]] std::optional<Earendil::Graphics::ResourceFormat> GetBestResourceFormatForHDRMode(HDRStandard Mode) const override;
 
 	protected:
@@ -35,7 +39,10 @@ namespace Earendil::Graphics
 		[[nodiscard]] bool IsContextCompatible_Internal(const ContextCompatibilityType& Context) const override;
 
 	private:
-		[[nodiscard]] Earendil::Result<Earendil::Graphics::DisplayColorProperties, std::string> GetCurrentDisplayColorPropertiesSDR(::NvU32 DisplayID) const;
+		[[nodiscard]] Earendil::Result<Earendil::Graphics::DisplayColorProperties, std::string> GetDisplayColorimetrySDR(::NvU32 DisplayID) const;
+		[[nodiscard]] Earendil::Result<Earendil::Graphics::DisplayColorProperties, std::string> SetDisplayColorimetrySDR(::NvU32 DisplayID, const Earendil::Graphics::DisplayColorProperties& ColorProperties) const;
+		[[nodiscard]] Earendil::Result<Earendil::Graphics::DisplayColorProperties, std::string> GetDisplayColorimetryHDR(::NvU32 DisplayID) const;
+		[[nodiscard]] Earendil::Result<Earendil::Graphics::DisplayColorProperties, std::string> SetDisplayColorimetryHDR(::NvU32 DisplayID, const Earendil::Graphics::DisplayColorProperties& ColorProperties) const;
 
 	private:
 		// Arbitrary initialization, update if needed

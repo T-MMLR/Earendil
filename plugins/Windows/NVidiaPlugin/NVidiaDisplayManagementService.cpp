@@ -4,13 +4,14 @@
 #include <common/Asserts.h> // ASSERT_N_EQUAL, ASSERT_EQUAL
 #include <graphics/IGraphicsDevice.h> // IGraphicsDevice
 #include <graphics/Color_Windows.h> // GetDisplayColorProperties, IsHDRStandardAllowedOnWindows
-#include "NVAPIUtils.h" // IsHDRModeAllowedByNVAPI, HDRStandardToNVAPI, GetNVAPIDisplayIDFromMonitorHandle, NVAPIToHDRStandard, NVAPIBitsPerChannel, HDR10_META_DATA_INVERSE_SCALE
+#include "NVAPIUtils.h" // IsHDRModeAllowedByNVAPI, HDRStandardToNVAPI, GetNVAPIDisplayIDFromMonitorHandle, NVAPIToHDRStandard, NVAPIBitsPerChannel, HDR10_META_DATA_INVERSE_SCALE, EDIDSourceToEDID_FLAG, EDID_FLAGToEDIDSource
 #include "NVidia.h" // NVIDIA_LOGGER
 
 #include <format> // std::format
 #include <cstdint> // std::uint32_t
+#include <utility> // std::move
 
-#include <nvapi.h> // NV_HDR_COLOR_DATA, NV_HDR_COLOR_DATA_VER, NV_STATIC_METADATA_TYPE_1, NV_HDR_CMD_SET
+#include <nvapi.h> // NV_HDR_COLOR_DATA, NV_HDR_COLOR_DATA_VER, NV_STATIC_METADATA_TYPE_1, NV_HDR_CMD_SET, NvAPI_DISP_GetEdidData
 
 using namespace Earendil::Graphics;
 using namespace Earendil::NVidia;
@@ -25,6 +26,57 @@ bool NVidiaDisplayManagementService::CanAccessMonitor(Earendil::Graphics::Monito
 	}
 
 	return CanNVAPIAccessMonitor(Monitor);
+}
+
+Earendil::Result<Earendil::Graphics::EDIDRawData, std::string> Earendil::Graphics::NVidiaDisplayManagementService::GetEDID(Earendil::Graphics::MonitorHandle Monitor, std::optional<Earendil::Graphics::EDIDSource> QueriedSource) const
+{
+	ASSERT_N_EQUAL(Monitor, nullptr);
+
+	Earendil::Result<::NvU32, std::string> result{ GetNVAPIDisplayIDFromMonitorHandle(Monitor) };
+	if (result.IsError())
+	{
+		return Earendil::Error<std::string>(result.ErrorValue());
+	}
+
+	const ::NvU32 nv_display_id{ result.ValidValue() };
+
+	::NV_EDID_DATA edid_data
+	{
+		.version = 0,
+		.pEDID = nullptr, // First call : set to nullptr to only query size
+		.sizeOfEDID = 0, // First call, set to 0 to query NV_EDID_FLAG type
+	};
+
+	// If query wanted, set flag to a specific value, otherwise use DEFAULT which is what the driver is currently using
+	// The function NvAPI_DISP_GetEdidData should write to this variable the actual source.
+	::NV_EDID_FLAG flag{ QueriedSource.has_value() ? EDIDSourceToEDID_FLAG(QueriedSource.value()) : ::NV_EDID_FLAG::NV_EDID_FLAG_DEFAULT};
+	
+	if (::NvAPI_Status status{ ::NvAPI_DISP_GetEdidData(nv_display_id, &edid_data, &flag) }; status != ::NvAPI_Status::NVAPI_OK)
+	{
+		::NvAPI_ShortString error_message{};
+		std::ignore = ::NvAPI_GetErrorMessage(status, error_message);
+		return Earendil::Error<std::string>(std::format("Failed to get EDID size with NvAPI_DISP_GetEdidData. Error : '{}'.", error_message));
+	}
+
+	ASSERT(edid_data.sizeOfEDID > 0u);
+
+	std::vector<std::byte> edid_buffer{ edid_data.sizeOfEDID, std::byte(0) };
+
+	edid_data.pEDID = reinterpret_cast<::NvU8*>(edid_buffer.data());
+
+	if (::NvAPI_Status status{ ::NvAPI_DISP_GetEdidData(nv_display_id, &edid_data, &flag) }; status != ::NvAPI_Status::NVAPI_OK)
+	{
+		::NvAPI_ShortString error_message{};
+		std::ignore = ::NvAPI_GetErrorMessage(status, error_message);
+		return Earendil::Error<std::string>(std::format("Failed to get EDID data (size : {}) with NvAPI_DISP_GetEdidData. Error : '{}'.", edid_buffer.size(), error_message));
+	}
+
+	return Earendil::Valid<EDIDRawData>(EDIDRawData
+		{
+			.EDIDVersion = edid_data.version,
+			.RawData = std::move(edid_buffer),
+			.Source = EDID_FLAGToEDIDSource(flag)
+		});
 }
 
 bool NVidiaDisplayManagementService::IsHDRStandardAllowedOnPlatform(HDRStandard Mode) const
@@ -77,7 +129,7 @@ HDRStandardMonitorSupport Earendil::Graphics::NVidiaDisplayManagementService::Ge
 	// isHdr10PlusGamingSupported will be set if HDR10+ Gaming is supported
 
 	// NvAPI_Disp_GetHdrCapabilities queries HDR display hardware support, independently of whether it is turned off at OS level
-	if (::NvAPI_Status status{ ::NvAPI_Disp_GetHdrCapabilities(nv_display_id, &capabilities) }; status != NvAPI_Status::NVAPI_OK)
+	if (::NvAPI_Status status{ ::NvAPI_Disp_GetHdrCapabilities(nv_display_id, &capabilities) }; status != ::NvAPI_Status::NVAPI_OK)
 	{
 		::NvAPI_ShortString error_message{};
 		std::ignore = ::NvAPI_GetErrorMessage(status, error_message);
@@ -132,12 +184,13 @@ std::vector<HDRStandard> NVidiaDisplayManagementService::GetSupportedHDRStandard
 		{
 			supported.push_back(hdr_standard);
 		}
+
 	}
 
 	return supported;
 }
 
-Earendil::Result<HDRStandard, std::string> NVidiaDisplayManagementService::SetHDRMode(MonitorHandle Monitor, const Earendil::Graphics::DisplayColorProperties& ColorProperties)
+Earendil::Result<HDRStandard, std::string> Earendil::Graphics::NVidiaDisplayManagementService::SetDisplayColorimetry(MonitorHandle Monitor, const Earendil::Graphics::DisplayColorProperties &ColorProperties)
 {
 	ASSERT_N_EQUAL(Monitor, nullptr);
 
@@ -165,7 +218,7 @@ Earendil::Result<HDRStandard, std::string> NVidiaDisplayManagementService::SetHD
 	// Mandatory
 	new_hdr_settings.version = NV_HDR_COLOR_DATA_VER;
 	new_hdr_settings.cmd = NV_HDR_CMD_SET;
-	
+
 
 	new_hdr_settings.static_metadata_descriptor_id = NV_STATIC_METADATA_TYPE_1;
 
@@ -190,7 +243,7 @@ Earendil::Result<HDRStandard, std::string> NVidiaDisplayManagementService::SetHD
 
 	// See : https://github.com/Filoppi/Luma-Framework/blob/c74dcc049c2edda76bbad7383cc567ac2e66452a/Source/Core/utils/display.hpp#L136
 
-	
+
 	// Set new_hdr_settings.mastering_display_data
 
 	// NvAPI_Disp_HdrColorControl is supported on Windows 10 and higher
@@ -204,7 +257,8 @@ Earendil::Result<HDRStandard, std::string> NVidiaDisplayManagementService::SetHD
 	// NvAPI_Disp_ColorControl
 }
 
-Earendil::Result<Earendil::Graphics::DisplayColorProperties, std::string> Earendil::Graphics::NVidiaDisplayManagementService::GetCurrentDisplayColorProperties(MonitorHandle Monitor) const
+
+Earendil::Result<Earendil::Graphics::DisplayColorProperties, std::string> Earendil::Graphics::NVidiaDisplayManagementService::GetCurrentColorimetry(MonitorHandle Monitor) const
 {
 	ASSERT_N_EQUAL(Monitor, nullptr);
 
@@ -232,7 +286,7 @@ Earendil::Result<Earendil::Graphics::DisplayColorProperties, std::string> Earend
 	if (hdr_settings.hdrMode == NV_HDR_MODE::NV_HDR_MODE_OFF)
 	{ 
 		// Use NvAPI_Disp_ColorControl
-		return GetCurrentDisplayColorPropertiesSDR(nv_display_id);
+		return GetDisplayColorimetrySDR(nv_display_id);
 	}
 
 	
@@ -287,6 +341,12 @@ std::optional<ResourceFormat> NVidiaDisplayManagementService::GetBestResourceFor
 	return Earendil::Graphics::ResourceFormat();
 }
 
+Earendil::Result<HDRStandard, std::string> Earendil::Graphics::NVidiaDisplayManagementService::SetHDRMode(MonitorHandle Monitor, HDRStandard HDRMode)
+{
+
+	return Earendil::Error<std::string>("");
+}
+
 Earendil::Result<HDRStandard, std::string> NVidiaDisplayManagementService::GetCurrentHDRMode(MonitorHandle Monitor) const
 {
 	ASSERT_N_EQUAL(Monitor, nullptr);
@@ -327,7 +387,7 @@ bool NVidiaDisplayManagementService::IsContextCompatible_Internal(const ContextC
 	return Context.GraphicsDevice.GetKnownVendor() == GraphicsDeviceVendor::NVIDIA;
 }
 
-Earendil::Result<DisplayColorProperties, std::string> NVidiaDisplayManagementService::GetCurrentDisplayColorPropertiesSDR(::NvU32 DisplayID) const
+Earendil::Result<DisplayColorProperties, std::string> NVidiaDisplayManagementService::GetDisplayColorimetrySDR(::NvU32 DisplayID) const
 {
 	::NV_COLOR_DATA sdr_settings{};
 	// Mandatory
@@ -367,4 +427,19 @@ Earendil::Result<DisplayColorProperties, std::string> NVidiaDisplayManagementSer
 		// .WhiteLevelLuminanceNits can not be set as no corresponding data is available in NVAPI
 		// TODO : WCG ?
 	};*/
+}
+
+Earendil::Result<DisplayColorProperties, std::string> NVidiaDisplayManagementService::SetDisplayColorimetrySDR(::NvU32 DisplayID, const DisplayColorProperties& ColorProperties) const
+{
+	return Earendil::Error<std::string>("");
+}
+
+Earendil::Result<DisplayColorProperties, std::string> NVidiaDisplayManagementService::GetDisplayColorimetryHDR(::NvU32 DisplayID) const
+{
+	return Earendil::Error<std::string>("");
+}
+
+Earendil::Result<DisplayColorProperties, std::string> NVidiaDisplayManagementService::SetDisplayColorimetryHDR(::NvU32 DisplayID, const DisplayColorProperties& ColorProperties) const
+{
+	return Earendil::Error<std::string>("");
 }
