@@ -164,6 +164,7 @@ namespace Earendil::Graphics
 		 * NVAPI : NV_HDR_MODE_UHDA (UHDA = UHD Alliance HDR)
 		 *         Takes scRGB input (also called CCCS, float16 linear, scRGB primaries, white point luminance = 80nits) and outputs UHDA HDR = HDR10 ST2084 PQ, 10000 nits, Rec.2020 color primaries.
 		 *         Switches the display to PQ + Rec.2020, and sets the appropriate metadata.
+		 *		   On Windows, when HDR10 is enabled, this is generally what will be returned by NvAPI_Disp_HdrColorControl (GET).
 		 * AMD AGS : Mode_HDR10_scRGB (requires a float16 input)
 		 */
 		HDR10,

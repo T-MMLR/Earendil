@@ -432,7 +432,7 @@ Source (AMD FreeSync Premium Pro demo) : [https://github.com/GPUOpen-LibrariesAn
 - Uses cauldron (see FreeSync HDR wrapper [https://github.com/GPUOpen-LibrariesAndSDKs/Cauldron/blob/b92d559bd083f44df9f8f42a6ad149c1584ae94c/src/VK/base/FreeSyncHDR.h#L32](https://github.com/GPUOpen-LibrariesAndSDKs/Cauldron/blob/b92d559bd083f44df9f8f42a6ad149c1584ae94c/src/VK/base/FreeSyncHDR.h#L32))
 This official AMD demo supports :
 - Vulkan and Windows
-- HDR10 (PQ or scRGB) or FreeSync HDR (Gamma 2.2 or scRGB)
+- HDR10 (Rec.2020 primaries + PQ or scRGB primaries linear) or FreeSync HDR (Gamma 2.2 or scRGB primaries linear)
 - Toggle local dimming from code
 
 AMD AGS exposes two new display color modes :
@@ -649,6 +649,7 @@ The DXGI_COLOR_SPACE_TYPE enum encodes several information (look at the [doc](ht
 - Color model (RGB or Ycbcr)
 - Transfer function (gamma 1.0/linear, 2.2, ST.2084 PQ)
 - Channel values encoding range (FULL = [0 ; 255], STUDIO = [16 ; 235] for video content)
+  - You can also find the terminoloy FULL=VESA and STUDIO = CEA (ex : NVAPI `NV_DYNAMIC_RANGE_VESA` and `NV_DYNAMIC_RANGE_CEA`
 - Siting/chroma subsampling (NONE or LEFT), usually only useful for video display
 - Color primaries (Rec.709, Rec.2020)
 
@@ -992,7 +993,7 @@ Use `NvAPI_DISP_GetEdidData` to query raw EDID data (don't use for tonemapping, 
 - The version field should be `NV_EDID_DATA_VER`
 
 `NvAPI_Disp_GetHdrCapabilities` allows to query HDR capabilities of a display/monitor, without HDR being necessarily enabled on Windows or on the current display mode, returning a `NV_HDR_CAPABILITIES` type :
-- isST2084EotfSupported : is HDR10 (PQ EOTF) supported, which means that `NV_HDR_MODE_UHDA` can be enabled
+- isST2084EotfSupported : is HDR10 (PQ EOTF) supported, which means that `NV_HDR_MODE_UHDA` can be enabled (regular HDR10 on Windows)
 - isTraditionalHdrGammaSupported : is older HDR+gamma supported (you most likely don't want to support this)
 - isEdrSupported : Extended Dynamic Range on SDR displays (Apple specific)
 - driverExpandDefaultHdrParameters : if some values are 0 (from EDID), this value indicates if the driver can replace them with meaningful values or if the reported zero values should be kept
@@ -1040,6 +1041,7 @@ For controlling HDR settings, use `NvAPI_Disp_HdrColorControl` :
 - Check field `NV_HDR_MODE hdrMode`
   - `NV_HDR_MODE_OFF` : SDR
   - `NV_HDR_MODE_UHDA` : **Use this for HDR**, HDR enabled (source : Windows CCCS = scRGB, output display : HDR10, RGB or YCC, 10 or 12 bits, PQ EOTF)
+	- On my Windows computer, when HDR is enabled, this is generally what will be returned by `NvAPI_Disp_HdrColorControl` (GET).
   - `NV_HDR_MODE_UHDA_PASSTHROUGH` : HDR enabled (HDR10, no tonemap, 10 bits, signal already assumed to be in HDR10 format)
   - `NV_HDR_MODE_DOLBY_VISION`, `NV_HDR_MODE_EDR`, `NV_HDR_MODE_SDR`, `NV_HDR_MODE_UHDA_NB` and `NV_HDR_MODE_UHDBD` are obsolete
 - Will only return valid gamut and luminance values if HDR is enabled
@@ -1056,7 +1058,7 @@ For controlling HDR settings, use `NvAPI_Disp_HdrColorControl` :
 - `NV_HDR_METADATA::min_display_mastering_luminance` [0.0 ; 6.5535] nits
 - `NV_HDR_CAPABILITIES::display_data::desired_content_min_luminance` [1.0 ; 6.5535] nits
 
-For controlling SDR settings, use `NvAPI_Disp_ColorControl`. It provides basic data :
+For controlling SDR settings, use `NvAPI_Disp_ColorControl` with `NV_COLOR_DATA` struct. It provides basic data :
 - Color format (`NV_COLOR_FORMAT`) for data transmission. This is what we can also call the color model.
   - NV_COLOR_FORMAT_RGB             = 0,
   - NV_COLOR_FORMAT_YUV422,
@@ -1073,6 +1075,10 @@ For controlling SDR settings, use `NvAPI_Disp_ColorControl`. It provides basic d
   - NV_DESKTOP_COLOR_DEPTH_16BPC_FLOAT_WCG = 0x4,                                    //16 bit float per color component (16 bit float alpha) wide color gamut
   - NV_DESKTOP_COLOR_DEPTH_16BPC_FLOAT_HDR = 0x5,                                    //16 bit float per color component (16 bit float alpha) HDR
   - NV_DESKTOP_COLOR_DEPTH_MAX_VALUE       = NV_DESKTOP_COLOR_DEPTH_16BPC_FLOAT_HDR, // must be set to highest enum value
+- NV_DYNAMIC_RANGE
+  - NV_DYNAMIC_RANGE_VESA [0 ; 255] range RGB (a.k.a. FULL in D3D terminology, PC display)
+  - NV_DYNAMIC_RANGE_CEA [16 ; 235] range typically YCbCr (a.k.a. STUDIO in D3D terminology, usually for video content or TV broadcasting)
+  - NV_DYNAMIC_RANGE_AUTO chooses automatically (based on EDID and OS settings I guess)
 
 All these API functions come with versioned payload structs :
 - Ex : `NV_HDR_COLOR_DATA` has `NV_HDR_COLOR_DATA_VER` which is defined to either `NV_HDR_COLOR_DATA_VER2` or `NV_HDR_COLOR_DATA_VER1`
@@ -1080,6 +1086,35 @@ All these API functions come with versioned payload structs :
 - Find the corresponding version types for each payload struct !
 - Check the return type (`NvAPI_Status`) for failure, and display error message with `NvAPI_GetErrorMessage`
 - I have seen some code patterns that first try explicitly with `NV_HDR_COLOR_DATA_VER2` and, in case of failure, retry with the older `NV_HDR_COLOR_DATA_VER1`
+
+
+**Tests :**
+
+On Windows 10 version 22H2
+
+`NvAPI_Disp_SetOutputMode` :
+
+| Requested Mode                           | Current Mode (`NvAPI_Disp_GetOutputMode` beforehand) | Current Mode (`NvAPI_Disp_SetOutputMode` returned inout param)   | `NvAPI_Disp_GetOutputMode` aftrwards     | Windows HDR Setting | Result                                                                                       $   |
+|------------------------------------------|------------------------------------------------------|------------------------------------------------------------------|------------------------------------------|--------------------|--------------------------------------------------------------------------------------------------|
+| NV_DISPLAY_OUTPUT_MODE_SDR               | NV_DISPLAY_OUTPUT_MODE_SDR                           | NV_DISPLAY_OUTPUT_MODE_SDR                                       | NV_DISPLAY_OUTPUT_MODE_SDR               | OFF                | No error. No setting changed.                                                                    |
+| NV_DISPLAY_OUTPUT_MODE_HDR10             | NV_DISPLAY_OUTPUT_MODE_SDR                           | NV_DISPLAY_OUTPUT_MODE_SDR                                       | NV_DISPLAY_OUTPUT_MODE_HDR10             | OFF                | Turns OS HDR On temporarily (Windows Setting)                                                    |
+| NV_DISPLAY_OUTPUT_MODE_HDR10PLUS_GAMING  | NV_DISPLAY_OUTPUT_MODE_SDR                           | NV_DISPLAY_OUTPUT_MODE_SDR                                       | NV_DISPLAY_OUTPUT_MODE_HDR10PLUS_GAMING  | OFF                | Turns OS HDR On temporarily (Windows Setting, no specific indication that this is HDR10+ Gaming) |
+| NV_DISPLAY_OUTPUT_MODE_SDR               | NV_DISPLAY_OUTPUT_MODE_HDR10                         | <untouched : input param> because of error                       | NV_DISPLAY_OUTPUT_MODE_HDR10             | ON                 | Error : `NVAPI_RESOURCE_IN_USE`. No setting changed.                                             |
+| NV_DISPLAY_OUTPUT_MODE_HDR10             | NV_DISPLAY_OUTPUT_MODE_HDR10                         | NV_DISPLAY_OUTPUT_MODE_HDR10                                     | NV_DISPLAY_OUTPUT_MODE_HDR10             | ON                 | No error. No setting changed. Probably because before (HDR10) == after (HDR10).                  |
+| NV_DISPLAY_OUTPUT_MODE_HDR10PLUS_GAMING  | NV_DISPLAY_OUTPUT_MODE_HDR10                         | NV_DISPLAY_OUTPUT_MODE_HDR10                                     | NV_DISPLAY_OUTPUT_MODE_HDR10PLUS_GAMING  | ON                 | No error. No setting changed. Probably because before (HDR10) ~= after (HRD10+ Gaming).          |
+
+
+We can conclude that this function (and its query counterpart `NvAPI_Disp_GetOutputMode`) control **the OS-level** HDR activation.
+This changes the value of "HDR enabled" Windows display setting for this monitor, you can see the toggle changing in the Settings App > Display > [Select your display] > HDR Enabled. It causes a display mode change, with a few seconds of black screen. On my monitor, I can clearly see when HDR is being turned on.
+
+Since this affects a user-level option, which might be turned off voluntarily by the user, the best practice would be to ask before applying this override.
+
+We can also see that both  `NV_DISPLAY_OUTPUT_MODE_HDR10` and `NV_DISPLAY_OUTPUT_MODE_HDR10PLUS_GAMING` enable HDR in Windows but the HDR10+ Gaming mode isn't displayed differently nor explicitly exposed in the settings.
+- `NvAPI_Disp_GetOutputMode` can still correctly return `NV_DISPLAY_OUTPUT_MODE_HDR10PLUS_GAMING` if set from NVAPI
+- The Windows settings toggle (manual user set) gets reported as `NV_DISPLAY_OUTPUT_MODE_HDR100000`
+
+This override is gracefully reverted when the process is terminated !
+
 
 On AMD's side, they provide the AGS (*A*MD *G*PU *S*ervice) library :
 

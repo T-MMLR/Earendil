@@ -122,6 +122,26 @@ namespace Earendil::NVidia
 		return ::NV_DISPLAY_OUTPUT_MODE_SDR;
 	}
 
+	[[nodiscard]] constexpr ::NV_DISPLAY_OUTPUT_MODE HDRStandardToNV_DISPLAY_OUTPUT_MODE(Earendil::Graphics::HDRStandard Mode)
+	{
+		using Earendil::Graphics::HDRStandard;
+
+		switch (Mode)
+		{
+		case HDRStandard::SDR:
+			return ::NV_DISPLAY_OUTPUT_MODE::NV_DISPLAY_OUTPUT_MODE_SDR;
+		case HDRStandard::HDR10:
+		case HDRStandard::HDR10_RAW_PASSTHROUGH:
+		case HDRStandard::ANY_HDR:
+			return ::NV_DISPLAY_OUTPUT_MODE::NV_DISPLAY_OUTPUT_MODE_HDR10;
+		case HDRStandard::HDR10_PLUS_GAMING:
+			return ::NV_DISPLAY_OUTPUT_MODE::NV_DISPLAY_OUTPUT_MODE_HDR10PLUS_GAMING;
+
+		default:
+			return ::NV_DISPLAY_OUTPUT_MODE::NV_DISPLAY_OUTPUT_MODE_SDR;
+		}
+	}
+
 	[[nodiscard]] constexpr ::NV_EDID_FLAG EDIDSourceToEDID_FLAG(Earendil::Graphics::EDIDSource Source)
 	{
 		using Earendil::Graphics::EDIDSource;

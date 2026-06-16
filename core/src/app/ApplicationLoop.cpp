@@ -6,6 +6,7 @@
 #include <common/Asserts.h> // ASSERT, ASSERT_EQUAL, ASSERT_N_EQUAL
 #include <common/Logger.h> // LOG_INFO, LOG_ERROR_BREAK
 #include <graphics/GraphicsProfiler.h> // GraphicsProfiler, ScopedGraphicsGPUEvent
+#include <graphics/IDisplayManagementService.h>
 #include <graphics/DisplayMode.h> // IsHDRStandardHDR, HDRStandard
 
 using namespace Earendil::App;
@@ -134,9 +135,33 @@ void ApplicationLoop::OnApplicationLoopInitialize()
 				{
 					for (HDRStandard hdr_standard : supported_hdr)
 					{
-						LOG_INFO(EARENDIL_LOGGER, "\t -> HDR SUPPORTED : {}", fmt::underlying(hdr_standard));
+						LOG_INFO(EARENDIL_LOGGER, "\t -> HDR STANDARD SUPPORTED : {}", fmt::underlying(hdr_standard));
 					}
 				}
+
+				// TEMP
+
+				IDisplayManagementService::ContextCompatibilityType context{
+	.GraphicsDevice = *used_device.get(),
+	.OutputDevice = output_device.get()
+				};
+
+				// First query the IDisplayManagementService
+				// TODO : this will be common to several implementations, in the future move to base class or create helper methods
+				std::vector<IDisplayManagementService*> display_management{ ServiceRegistry::GetInstance().GetCompatibleImplementations<IDisplayManagementService>(context) };
+				
+
+				const MonitorHandle monitor_handle{ output_device->GetConnectedMonitor() };
+				if (monitor_handle)
+				{
+					for (IDisplayManagementService *const service : display_management)
+					{
+						ASSERT_N_EQUAL(service, nullptr);
+						service->SetHDRMode(monitor_handle, HDRStandard::HDR10_PLUS_GAMING);
+					}
+				}
+
+				// TEMP
 
 				auto display_format_modes_support = [GAL, output_device](ResourceFormatLayout Layout) -> void {
 					LOG_INFO(EARENDIL_LOGGER, "Format : {}", GAL->GetFormatInfo(Layout).GetName());

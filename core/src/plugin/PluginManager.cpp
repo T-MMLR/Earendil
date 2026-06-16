@@ -67,6 +67,7 @@ namespace Earendil
 #endif
 		}
 		// TODO : implement and handle plugins that need auto-register and those that need to be loaded manually, use PluginSearchPaths
+		// TODO : add an event after all plugins automatically discovered (and those that load automatically are loaded)
 	}
 
 	EmptyResult<std::string> PluginManager::RegisterPluginByPath(const std::string& PluginPath)

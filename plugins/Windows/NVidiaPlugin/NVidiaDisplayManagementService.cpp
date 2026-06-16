@@ -1,10 +1,11 @@
 #include "NVidiaDisplayManagementService.h"
 
+#include <common/GeneratedPlatformDefines.h> // EARENDIL_DEBUG
 #include <common/Logger.h> // LOG_ERROR_BREAK, LOG_WARN
 #include <common/Asserts.h> // ASSERT_N_EQUAL, ASSERT_EQUAL
 #include <graphics/IGraphicsDevice.h> // IGraphicsDevice
 #include <graphics/Color_Windows.h> // GetDisplayColorProperties, IsHDRStandardAllowedOnWindows
-#include "NVAPIUtils.h" // IsHDRModeAllowedByNVAPI, HDRStandardToNVAPI, GetNVAPIDisplayIDFromMonitorHandle, NVAPIToHDRStandard, NVAPIBitsPerChannel, HDR10_META_DATA_INVERSE_SCALE, EDIDSourceToEDID_FLAG, EDID_FLAGToEDIDSource
+#include "NVAPIUtils.h" // IsHDRModeAllowedByNVAPI, HDRStandardToNVAPI, GetNVAPIDisplayIDFromMonitorHandle, NVAPIToHDRStandard, NVAPIBitsPerChannel, HDR10_META_DATA_INVERSE_SCALE, EDIDSourceToEDID_FLAG, EDID_FLAGToEDIDSource, HDRStandardToNV_DISPLAY_OUTPUT_MODE
 #include "NVidia.h" // NVIDIA_LOGGER
 
 #include <format> // std::format
@@ -119,7 +120,7 @@ HDRStandardMonitorSupport Earendil::Graphics::NVidiaDisplayManagementService::Ge
 	::NV_HDR_CAPABILITIES capabilities{};
 	capabilities.version = NV_HDR_CAPABILITIES_VER;
 
-	// isST2084EotfSupported will be set if ST 2084 EOTF (PQ) is supported (HDR10) : NV_HDR_MODE_UHDA. In NVidia terminology : UHDA HDR = HDR10
+	// isST2084EotfSupported will be set if ST 2084 EOTF (PQ) is supported (HDR10) : NV_HDR_MODE_UHDA. In NVidia terminology : UHDA HDR = HDR10. This is the typical Windows HDR10 HDR.
 	// isTraditionalHdrGammaSupported will be set if HDMI2.0 basic HDR with gamma is supported, before HDR10 standard, ignore
 	// isTraditionalSdrGammaSupported will be set if HDMI2.0 basic SDR with gamma 2.2/2.4 is supported (usually true)
 	// isEdrSupported will be set if Extended Dynamic Range (range above SDR but not full HDR10). Like P3 or WCG SDR.
@@ -342,8 +343,52 @@ std::optional<ResourceFormat> NVidiaDisplayManagementService::GetBestResourceFor
 
 Earendil::Result<HDRStandard, std::string> Earendil::Graphics::NVidiaDisplayManagementService::SetHDRMode(MonitorHandle Monitor, HDRStandard HDRMode)
 {
+	ASSERT_N_EQUAL(Monitor, nullptr);
 
-	return Earendil::Error<std::string>("");
+	// TODO : first test for HDR standard support as we can't get a valid ::NV_DISPLAY_OUTPUT_MODE from an unsupported HDRStandard
+
+
+	Earendil::Result<::NvU32, std::string> result{ GetNVAPIDisplayIDFromMonitorHandle(Monitor) };
+	if (result.IsError())
+	{
+		return Earendil::Error<std::string>(result.ErrorValue());
+	}
+
+	const ::NvU32 nv_display_id{ result.ValidValue() };
+
+#if defined(EARENDIL_DEBUG)
+	{
+		// Get current HDR mode, if the same, log a warning but continue
+		Earendil::Result<HDRStandard, std::string> current_hdr_result{ GetCurrentHDRMode(Monitor) };
+		if (current_hdr_result.IsError())
+		{
+			LOG_ERROR(::NVidia::NVIDIA_LOGGER, "Could not query HDR mode with GetCurrentHDRMode : '{}'.", current_hdr_result.ErrorValue());
+		}
+		if (current_hdr_result.ValidValue() == HDRMode)
+		{
+			LOG_WARN(::NVidia::NVIDIA_LOGGER, "Requested new HDR mode that is the same as current : '{}'.", fmt::underlying(HDRMode));
+		}
+	}
+#endif
+	::NV_DISPLAY_OUTPUT_MODE current_mode{};
+	auto current_status{ ::NvAPI_Disp_GetOutputMode(nv_display_id, &current_mode) };
+
+	::NV_DISPLAY_OUTPUT_MODE mode{ HDRStandardToNV_DISPLAY_OUTPUT_MODE(HDRMode) };
+	// Sets the new output mode and if succeeds, returns the old one (both through the inout pointer)
+	auto status{ ::NvAPI_Disp_SetOutputMode(nv_display_id, &mode) };
+
+	::NV_DISPLAY_OUTPUT_MODE after_mode{};
+	auto after_status{ ::NvAPI_Disp_GetOutputMode(nv_display_id, &after_mode) };
+
+	// Use NvAPI_Disp_SetOutputMode to set OS HDR mode, overriding Windows ! Only one app at a tile can do that, otherwise will return NVAPI_RESOURCE_IN_USE
+	// Use NvAPI_Disp_SetSourceColorSpace
+	// Use NvAPI_Disp_SetHdrToneMapping
+
+	// And then : NvAPI_Disp_HdrColorControl
+	// colorData.data.dynamicRange = NV_DYNAMIC_RANGE_AUTO;
+
+	// Logic :
+	return Earendil::Error<std::string>("Not implemented");
 }
 
 Earendil::Result<HDRStandard, std::string> NVidiaDisplayManagementService::GetCurrentHDRMode(MonitorHandle Monitor) const
@@ -371,7 +416,7 @@ Earendil::Result<HDRStandard, std::string> NVidiaDisplayManagementService::GetCu
 	}
 
 	const HDRStandard hdr_standard{ NVAPIToHDRStandard(hdr_settings.hdrMode) };
-	ASSERT_EQUAL(hdr_standard, CachedCurrentHDRMode);
+	// ASSERT_EQUAL(hdr_standard, CachedCurrentHDRMode);
 
 	if (!IsHDRModeAllowedByNVAPI(hdr_standard))
 	{
