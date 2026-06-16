@@ -42,7 +42,7 @@ Earendil::Result<Earendil::Graphics::EDIDRawData, std::string> Earendil::Graphic
 
 	::NV_EDID_DATA edid_data
 	{
-		.version = 0,
+		.version = NV_EDID_DATA_VER,
 		.pEDID = nullptr, // First call : set to nullptr to only query size
 		.sizeOfEDID = 0, // First call, set to 0 to query NV_EDID_FLAG type
 	};
@@ -73,9 +73,8 @@ Earendil::Result<Earendil::Graphics::EDIDRawData, std::string> Earendil::Graphic
 
 	return Earendil::Valid<EDIDRawData>(EDIDRawData
 		{
-			.EDIDVersion = edid_data.version,
 			.RawData = std::move(edid_buffer),
-			.Source = EDID_FLAGToEDIDSource(flag)
+			.Source = QueriedSource.value_or(EDIDSource::EDID_RAW_MONITOR) // TODO : fix for DEFAULT EDID_FLAGToEDIDSource(flag)
 		});
 }
 

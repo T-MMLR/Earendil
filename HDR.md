@@ -987,8 +987,9 @@ You can get NVidia monitor ID (type NvU32) from display name using `NvAPI_DISP_G
 
 Use `NvAPI_DISP_GetEdidData` to query raw EDID data (don't use for tonemapping, don't try to parse every field) :
 - The returned flags also tell you where the EDID data comes from (see `NV_EDID_FLAG` : raw, modified by driver, forced by software, monitor INF file)
-- The EDID data is a raw byte array, with a version number
+- The EDID data is a raw byte array
 - Call in two passes, first to get a buffer size (passing a nullptr buffer), then allocate the buffer and call again
+- The version field should be `NV_EDID_DATA_VER`
 
 `NvAPI_Disp_GetHdrCapabilities` allows to query HDR capabilities of a display/monitor, without HDR being necessarily enabled on Windows or on the current display mode, returning a `NV_HDR_CAPABILITIES` type :
 - isST2084EotfSupported : is HDR10 (PQ EOTF) supported, which means that `NV_HDR_MODE_UHDA` can be enabled

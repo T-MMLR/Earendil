@@ -3,7 +3,7 @@
 #ifndef EARENDIL_CORE_GRAPHICS_DISPLAY_EDID_H
 #define EARENDIL_CORE_GRAPHICS_DISPLAY_EDID_H
 
-#include <cstdint> // std::uint32_t, std::byte
+#include <cstdint> // std::byte
 #include <vector> // std::vector
 
 namespace Earendil::Graphics
@@ -24,7 +24,6 @@ namespace Earendil::Graphics
 	class EDIDRawData final
 	{
 	public:
-		std::uint32_t EDIDVersion;
 		std::vector<std::byte> RawData;
 		EDIDSource Source;
 	};
