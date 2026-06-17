@@ -19,12 +19,13 @@ namespace Earendil::Graphics
 
 
 		[[nodiscard]] bool IsHDRStandardAllowedOnPlatform(HDRStandard Mode) const override;
-		[[nodiscard]] HDRStandardMonitorSupport GetHDRStandardMonitorSupport(MonitorHandle Monitor, HDRStandard Mode) const override;
-		[[nodiscard]] std::vector<HDRStandard> GetSupportedHDRStandardsOnMonitor(MonitorHandle Monitor) const override;
+		[[nodiscard]] Earendil::EmptyResult<std::string> SetSystemHDREnabled(MonitorHandle Monitor, HDRStandard Mode) const override;
+		[[nodiscard]] HDRStandardMonitorSupport GetHDRMonitorSupport(MonitorHandle Monitor, HDRStandard Mode) const override;
+		[[nodiscard]] std::vector<HDRStandard> GetAllSupportedHDRStandardsOnMonitor(MonitorHandle Monitor) const override;
 
 
-		[[nodiscard]] Earendil::Result<HDRStandard, std::string> SetHDRMode(MonitorHandle Monitor, HDRStandard HDRMode) override;
-		[[nodiscard]] Earendil::Result<HDRStandard, std::string> GetCurrentHDRMode(MonitorHandle Monitor) const override;
+		[[nodiscard]] Earendil::Result<HDRStandard, std::string> SetHDRDisplayMode(MonitorHandle Monitor, HDRStandard HDRMode) override;
+		[[nodiscard]] Earendil::Result<HDRStandard, std::string> GetCurrentHDRDisplayMode(MonitorHandle Monitor) const override;
 
 		Earendil::Result<HDRStandard, std::string> SetDisplayColorimetry(MonitorHandle Monitor, const Earendil::Graphics::DisplayColorProperties& ColorProperties) override;
 		[[nodiscard]] Earendil::Result<Earendil::Graphics::DisplayColorProperties, std::string> GetCurrentColorimetry(MonitorHandle Monitor) const override;

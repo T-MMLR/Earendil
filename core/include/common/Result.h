@@ -5,9 +5,9 @@
 
 #include <variant> // std::variant
 #include <optional> // std::optional
-#include <utility> // std::move, std::in_place_index
+#include <utility> // std::move, std::forward
 #include <cstddef> // std::size_t
-#include <functional> // std::invoke, std::function
+#include <functional> // std::invoke
 
 #include <iostream> // std::cout
 
@@ -99,13 +99,15 @@ namespace Earendil
 
 		constexpr inline bool IsValid() const { return !Optional.has_value(); }
 		constexpr inline bool IsError() const { return !IsValid(); }
-		[[nodiscard]] constexpr inline ErrorT ErrorValue() const &{ return Optional.value().Value; }
-		[[nodiscard]] constexpr inline ErrorT&& ErrorValue() const &&{ return std::move(Optional.value().Value); }
-		inline EmptyResult<ErrorT>& ThenIfError(std::function<void(const ErrorT&)> Func) const
+		[[nodiscard]] constexpr inline ErrorT ErrorValue() const& { return Optional.value().Value; }
+		[[nodiscard]] constexpr inline ErrorT&& ErrorValue() const&& { return std::move(Optional.value().Value); }
+
+		template<typename F>
+		inline const EmptyResult<ErrorT>& ThenIfError(F&& Func) const
 		{
 			if (IsError())
 			{
-				std::invoke(Func, Optional.value());
+				std::invoke(std::forward<F>(Func), Optional.value().Value);
 			}
 			return *this; 
 		}

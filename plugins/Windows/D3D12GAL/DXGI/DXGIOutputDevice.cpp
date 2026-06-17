@@ -216,7 +216,7 @@ bool Earendil::D3D12GAL::DXGIOutputDevice::IsHDRDisplaySupported(HDRStandard HDR
 		for (IDisplayManagementService *const service : display_management)
 		{
 			ASSERT_N_EQUAL(service, nullptr);
-			return service->GetHDRStandardMonitorSupport(monitor_handle, HDRMode) == HDRStandardMonitorSupport::SUPPORTED;
+			return service->GetHDRMonitorSupport(monitor_handle, HDRMode) == HDRStandardMonitorSupport::SUPPORTED;
 		}
 	}
 	else
@@ -296,7 +296,7 @@ std::vector<HDRStandard> Earendil::D3D12GAL::DXGIOutputDevice::GetSupportedHDRSt
 		for (IDisplayManagementService *const service : display_management)
 		{
 			ASSERT_N_EQUAL(service, nullptr);
-			return service->GetSupportedHDRStandardsOnMonitor(monitor_handle);
+			return service->GetAllSupportedHDRStandardsOnMonitor(monitor_handle);
 		}
 	}
 	else

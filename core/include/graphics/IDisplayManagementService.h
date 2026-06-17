@@ -9,7 +9,7 @@
 #include <graphics/ColorSpace.h> // DisplayColorProperties
 #include <graphics/ResourceFormat.h> // ResourceFormat
 #include <graphics/display/EDID.h> // EDID
-#include <common/Result.h> // Result
+#include <common/Result.h> // Result, EmptyResult
 
 #include <string> // std::string
 #include <optional> // std::optional
@@ -72,7 +72,7 @@ namespace Earendil::Graphics
 
 		[[nodiscard]] virtual Earendil::Result<Earendil::Graphics::EDIDRawData, std::string> GetEDID(Earendil::Graphics::MonitorHandle Monitor, std::optional<Earendil::Graphics::EDIDSource> QueriedSource) const = 0;
 
-		// Query compatibility methods
+		// Query HDR compatibility methods
 
 		/**
 		 * @brief Checks whether the platform and OS can allow this HDRStandard at all. This is a very coarse check.
@@ -82,7 +82,16 @@ namespace Earendil::Graphics
 		 * @param Mode 
 		 * @return 
 		 */
-		virtual bool IsHDRStandardAllowedOnPlatform(HDRStandard Mode) const = 0;
+		[[nodiscard]] virtual bool IsHDRStandardAllowedOnPlatform(HDRStandard Mode) const = 0;
+
+		/**
+		 * @brief Sets the system-wide setting to allow HDR. This doesn't necessarily put the display in HDR mode, just allows it on the OS.
+		 * Passing in nullptr for the Monitor param may be supported on a per-implementation basis. In that case it sets HDR allowed for all displays globally.
+		 * @param Monitor The target monitor or nullptr for all.
+		 * @param Mode The requested mode to enable.
+		 * @return An error if the operation failed or if it can not be changed on this system.
+		 */
+		[[nodiscard]] virtual Earendil::EmptyResult<std::string> SetSystemHDREnabled(MonitorHandle Monitor, HDRStandard Mode) const = 0;
 
 		/**
 		 * @brief This is the method you're the most likely to use.
@@ -94,20 +103,20 @@ namespace Earendil::Graphics
 		 * @param Mode The HDR mode to check. HDRStandard::SDR is expected to be supported at all times.
 		 * @return 
 		 */
-		[[nodiscard]] virtual Earendil::Graphics::HDRStandardMonitorSupport GetHDRStandardMonitorSupport(MonitorHandle Monitor, HDRStandard Mode) const = 0;
-		[[nodiscard]] virtual std::vector<HDRStandard> GetSupportedHDRStandardsOnMonitor(MonitorHandle Monitor) const = 0;
+		[[nodiscard]] virtual Earendil::Graphics::HDRStandardMonitorSupport GetHDRMonitorSupport(MonitorHandle Monitor, HDRStandard Mode) const = 0;
+		[[nodiscard]] virtual std::vector<HDRStandard> GetAllSupportedHDRStandardsOnMonitor(MonitorHandle Monitor) const = 0;
 
 		// HDR configuration getters/setters
 
-		[[nodiscard]] virtual Earendil::Result<HDRStandard, std::string> SetHDRMode(MonitorHandle Monitor, HDRStandard HDRMode) = 0;
+		[[nodiscard]] virtual Earendil::Result<HDRStandard, std::string> SetHDRDisplayMode(MonitorHandle Monitor, HDRStandard HDRMode) = 0;
 		// TODO : this should call GetCurrentColorimetry(), check if valid, and return HDRMode
-		[[nodiscard]] virtual Earendil::Result<HDRStandard, std::string> GetCurrentHDRMode(MonitorHandle Monitor) const = 0;
+		[[nodiscard]] virtual Earendil::Result<HDRStandard, std::string> GetCurrentHDRDisplayMode(MonitorHandle Monitor) const = 0;
 		/**
 		 * @brief Sets the new HDR/SDR mode with metadata. Some HDR modes can be unsupported, resulting in an error message being returned.
 		 *
 		 * This method should check if HDR is available on the current monitor or the platform using one of these :
 		 * - IsHDRSupportedByPlatform
-		 * - GetHDRStandardMonitorSupport(MonitorHandle Monitor, HDRStandard Mode) (PREFERRED)
+		 * - GetHDRMonitorSupport(MonitorHandle Monitor, HDRStandard Mode) (PREFERRED)
 		 *
 		 * The method returns the set HDR mode, which will usually be the same as the requested input "Mode".
 		 * It can differ if the implementation finds a more suitable mode to set based on hardware configuration.
