@@ -1094,7 +1094,7 @@ On Windows 10 version 22H2
 
 `NvAPI_Disp_SetOutputMode` :
 
-| Requested Mode                           | Current Mode (`NvAPI_Disp_GetOutputMode` beforehand) | Current Mode (`NvAPI_Disp_SetOutputMode` returned inout param)   | `NvAPI_Disp_GetOutputMode` aftrwards     | Windows HDR Setting | Result                                                                                       $   |
+| Requested Mode                           | Current Mode (`NvAPI_Disp_GetOutputMode` beforehand) | Current Mode (`NvAPI_Disp_SetOutputMode` returned inout param)   | `NvAPI_Disp_GetOutputMode` aftrwards     | Windows HDR Setting | Result                                                                                          |
 |------------------------------------------|------------------------------------------------------|------------------------------------------------------------------|------------------------------------------|--------------------|--------------------------------------------------------------------------------------------------|
 | NV_DISPLAY_OUTPUT_MODE_SDR               | NV_DISPLAY_OUTPUT_MODE_SDR                           | NV_DISPLAY_OUTPUT_MODE_SDR                                       | NV_DISPLAY_OUTPUT_MODE_SDR               | OFF                | No error. No setting changed.                                                                    |
 | NV_DISPLAY_OUTPUT_MODE_HDR10             | NV_DISPLAY_OUTPUT_MODE_SDR                           | NV_DISPLAY_OUTPUT_MODE_SDR                                       | NV_DISPLAY_OUTPUT_MODE_HDR10             | OFF                | Turns OS HDR On temporarily (Windows Setting)                                                    |
@@ -1103,8 +1103,21 @@ On Windows 10 version 22H2
 | NV_DISPLAY_OUTPUT_MODE_HDR10             | NV_DISPLAY_OUTPUT_MODE_HDR10                         | NV_DISPLAY_OUTPUT_MODE_HDR10                                     | NV_DISPLAY_OUTPUT_MODE_HDR10             | ON                 | No error. No setting changed. Probably because before (HDR10) == after (HDR10).                  |
 | NV_DISPLAY_OUTPUT_MODE_HDR10PLUS_GAMING  | NV_DISPLAY_OUTPUT_MODE_HDR10                         | NV_DISPLAY_OUTPUT_MODE_HDR10                                     | NV_DISPLAY_OUTPUT_MODE_HDR10PLUS_GAMING  | ON                 | No error. No setting changed. Probably because before (HDR10) ~= after (HRD10+ Gaming).          |
 
+On Windows 11 version 23H2 - LG TV SSCR2
 
-We can conclude that this function (and its query counterpart `NvAPI_Disp_GetOutputMode`) control **the OS-level** HDR activation.
+`NvAPI_Disp_SetOutputMode` :
+
+| Requested Mode                           | Current Mode (`NvAPI_Disp_GetOutputMode` beforehand) | Current Mode (`NvAPI_Disp_SetOutputMode` returned inout param)   | `NvAPI_Disp_GetOutputMode` aftrwards     | Windows HDR Setting | Result                                                                                          |
+|------------------------------------------|------------------------------------------------------|------------------------------------------------------------------|------------------------------------------|--------------------|--------------------------------------------------------------------------------------------------|
+| NV_DISPLAY_OUTPUT_MODE_SDR               | NV_DISPLAY_OUTPUT_MODE_SDR                           | NV_DISPLAY_OUTPUT_MODE_SDR                                       | NV_DISPLAY_OUTPUT_MODE_SDR               | OFF                | No error. No setting changed.                                                                    |
+| NV_DISPLAY_OUTPUT_MODE_HDR10             | NV_DISPLAY_OUTPUT_MODE_SDR                           | NV_DISPLAY_OUTPUT_MODE_SDR                                       | NV_DISPLAY_OUTPUT_MODE_HDR10             | OFF                | Turns OS HDR On temporarily (Windows Setting)                                                    |
+| NV_DISPLAY_OUTPUT_MODE_HDR10PLUS_GAMING  | NV_DISPLAY_OUTPUT_MODE_SDR                           | <untouched : input param> because of error                       | NV_DISPLAY_OUTPUT_MODE_SDR               | OFF                | Error : `NVAPI_RESOURCE_IN_USE`. No setting changed.                                             |
+| NV_DISPLAY_OUTPUT_MODE_SDR               | NV_DISPLAY_OUTPUT_MODE_HDR10                         | <untouched : input param> because of error                       | NV_DISPLAY_OUTPUT_MODE_HDR10             | ON                 | Error : `NVAPI_RESOURCE_IN_USE`. No setting changed.                                             |
+| NV_DISPLAY_OUTPUT_MODE_HDR10             | NV_DISPLAY_OUTPUT_MODE_HDR10                         | NV_DISPLAY_OUTPUT_MODE_HDR10                                     | NV_DISPLAY_OUTPUT_MODE_HDR10             | ON                 | No error. No setting changed. Probably because before (HDR10) == after (HDR10).                  |
+| NV_DISPLAY_OUTPUT_MODE_HDR10PLUS_GAMING  | NV_DISPLAY_OUTPUT_MODE_HDR10                         | <untouched : input param> because of error                       | NV_DISPLAY_OUTPUT_MODE_HDR10             | ON                 | Error : `NVAPI_RESOURCE_IN_USE`. No setting changed.                                             |
+
+
+We can conclude that this function (and its query counterpart `NvAPI_Disp_GetOutputMode`) control **the OS-level setting** for HDR activation.
 This changes the value of "HDR enabled" Windows display setting for this monitor, you can see the toggle changing in the Settings App > Display > [Select your display] > HDR Enabled. It causes a display mode change, with a few seconds of black screen. On my monitor, I can clearly see when HDR is being turned on.
 
 Since this affects a user-level option, which might be turned off voluntarily by the user, the best practice would be to ask before applying this override.
@@ -1113,6 +1126,7 @@ We can also see that both  `NV_DISPLAY_OUTPUT_MODE_HDR10` and `NV_DISPLAY_OUTPUT
 - `NvAPI_Disp_GetOutputMode` can still correctly return `NV_DISPLAY_OUTPUT_MODE_HDR10PLUS_GAMING` if set from NVAPI
 - The Windows settings toggle (manual user set) gets reported as `NV_DISPLAY_OUTPUT_MODE_HDR100000`
 
+The difference in behavior in the two tests can not just be explained by the Windows versions, this was conducted on two different computers with disparate driver versions.
 This override is gracefully reverted when the process is terminated !
 
 
