@@ -25,6 +25,7 @@ message(STATUS "NVAPI SDK download source directory from git : ${nvapi_SOURCE_DI
 # Pre-existing target for dependency
 add_library(NVAPI::nvapi INTERFACE IMPORTED)
 
+# The header files are right at the root of the repo
 set_target_properties(NVAPI::nvapi PROPERTIES
     INTERFACE_INCLUDE_DIRECTORIES "${nvapi_SOURCE_DIR}"
 )

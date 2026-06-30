@@ -157,7 +157,7 @@ void ApplicationLoop::OnApplicationLoopInitialize()
 					for (IDisplayManagementService *const service : display_management)
 					{
 						ASSERT_N_EQUAL(service, nullptr);
-						service->SetHDRDisplayMode(monitor_handle, HDRStandard::HDR10_PLUS_GAMING);
+						std::ignore = service->SetHDRDisplayMode(monitor_handle, HDRStandard::HDR10_PLUS_GAMING);
 					}
 				}
 
