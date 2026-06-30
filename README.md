@@ -22,6 +22,8 @@ See : https://github.com/google/dawn/blob/main/src/dawn/native/ for wrapper API 
 See : https://github.com/HenriMichelon/vireo_rhi/blob/main/src/Vireo.ixx
 See : https://github.com/GPUOpen-Drivers/pal/tree/dev/src/core
 
+See : https://dev.epicgames.com/community/learning/tutorials/DEwL/unreal-engine-a-frame-s-life
+
 Integrate AMD AGS : https://gpuopen.com/amd-gpu-services-ags-library/
 Integrate NVidia NVAPI : https://github.com/NVIDIA/nvapi/tree/main
 
