@@ -183,7 +183,7 @@ When building a 3D renderer, many texture maps support a sRGB flag :
 CRT displays don't perform any kind of processing.
 
 Modern LCD/OLED displays expect gamma-encoded signal, to which they apply their own EOTF :
-- SDR : gamma 2.2/2.4 or sRGB (which is slightly more complex that basic gamma)
+- SDR : gamma 2.0 (Rec.709), gamma 2.4 (BT.1886) or sRGB (which is slightly more complex that basic gamma)
 - HDR : PQ or HLG
 
 ## What does HDR stands for ?
@@ -648,8 +648,8 @@ It is important to query the display's actual gamut, as it may be slightly diffe
 The DXGI_COLOR_SPACE_TYPE enum encodes several information (look at the [doc](https://learn.microsoft.com/fr-fr/windows/win32/api/dxgicommon/ne-dxgicommon-dxgi_color_space_type) for more information) :
 - Color model (RGB or Ycbcr)
 - Transfer function (gamma 1.0/linear, 2.2, ST.2084 PQ)
-- Channel values encoding range (FULL = [0 ; 255], STUDIO = [16 ; 235] for video content)
-  - You can also find the terminoloy FULL=VESA and STUDIO = CEA (ex : NVAPI `NV_DYNAMIC_RANGE_VESA` and `NV_DYNAMIC_RANGE_CEA`
+- Channel values encoding range (FULL = [0 ; 255], STUDIO = [16 ; 235] for TV video content)
+  - You can also find the terminology FULL=VESA and STUDIO = LIMITED/CEA (ex : NVAPI `NV_DYNAMIC_RANGE_VESA` and `NV_DYNAMIC_RANGE_CEA`)
 - Siting/chroma subsampling (NONE or LEFT), usually only useful for video display
 - Color primaries (Rec.709, Rec.2020)
 
@@ -1077,7 +1077,8 @@ For controlling SDR settings, use `NvAPI_Disp_ColorControl` with `NV_COLOR_DATA`
   - NV_DESKTOP_COLOR_DEPTH_MAX_VALUE       = NV_DESKTOP_COLOR_DEPTH_16BPC_FLOAT_HDR, // must be set to highest enum value
 - NV_DYNAMIC_RANGE
   - NV_DYNAMIC_RANGE_VESA [0 ; 255] range RGB (a.k.a. FULL in D3D terminology, PC display)
-  - NV_DYNAMIC_RANGE_CEA [16 ; 235] range typically YCbCr (a.k.a. STUDIO in D3D terminology, usually for video content or TV broadcasting)
+  - NV_DYNAMIC_RANGE_CEA [16 ; 235] range typically YCbCr (a.k.a. LIMITED or STUDIO in D3D terminology, usually for video content or TV broadcasting)
+    Values in [0 ; 255] will get clipped to CEA range. Consoles may have dedicated hardware to a avoid clipping and scale/offset to the correct LIMITED range
   - NV_DYNAMIC_RANGE_AUTO chooses automatically (based on EDID and OS settings I guess)
 
 All these API functions come with versioned payload structs :

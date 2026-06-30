@@ -33,7 +33,6 @@
 #  define EARENDIL_DEPRECATED_NO_EXPORT EARENDIL_NO_EXPORT EARENDIL_DEPRECATED
 #endif
 
-/* NOLINTNEXTLINE(readability-avoid-unconditional-preprocessor-if) */
 #if 0 /* DEFINE_NO_DEPRECATED */
 #  ifndef EARENDIL_NO_DEPRECATED
 #    define EARENDIL_NO_DEPRECATED

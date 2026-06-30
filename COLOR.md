@@ -1,4 +1,6 @@
-﻿# Color
+﻿Rec.601 (SDTV) vs Rec.709 (HDTV)
+
+# Color
 
 The notion of _color_ is very much perceptual and cultural. The name we give to specific colors completely depends on the language and culture.
 
