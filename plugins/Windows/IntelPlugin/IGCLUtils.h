@@ -6,9 +6,10 @@
 #include <common/Result.h> // Result
 
 #include <vector> // std::vector
+#include <optional> // std::optional
 #include <string> // std::string
 
-#include <igcl_api.h> // igcl_api_handle_t, ctl_device_adapter_handle_t, ctl_device_adapter_properties_t
+#include <igcl_api.h> // igcl_api_handle_t, ctl_device_adapter_handle_t, ctl_device_adapter_properties_t, ctl_display_output_handle_t 
 
 // Windows-specific headers and defines
 #ifndef WIN32_LEAN_AND_MEAN
@@ -33,7 +34,7 @@ namespace Earendil::Intel
 	 * This wrapper class encapsulates both ctl_device_adapter_properties_t and the LUID.
 	 * It uses RAII-style to safely handle the fact that the pointer ctl_device_adapter_properties_t::pDeviceID points to local member variable WindowsLUID.
 	 * 
-	 * See how it is handled by calling IGCLDeviceProperties::Init in the constructors and assignment operators.
+	 * See how it is handled by calling IGCLDeviceProperties::Update in the constructors and assignment operators.
 	 * It support copy and move. No extra memory is allocated, no hidden new/malloc.
 	 * 
 	 * See : https://intel.github.io/drivers.gpu.control-library/Control/api.html#_CPPv431ctl_device_adapter_properties_t
@@ -43,24 +44,27 @@ namespace Earendil::Intel
 	
 	public:
 		// Default constructor
-		IGCLDeviceProperties() noexcept;
+		IGCLDeviceProperties(::ctl_device_adapter_handle_t Handle) noexcept;
 		// Copy constructor
 		IGCLDeviceProperties(const IGCLDeviceProperties& Other) noexcept;
 		// Move constructor
 		IGCLDeviceProperties(IGCLDeviceProperties&& Other) noexcept;
 
 		// Copy assignment operator
-		IGCLDeviceProperties& operator=(const IGCLDeviceProperties& Other);
+		IGCLDeviceProperties& operator=(const IGCLDeviceProperties& Other) noexcept;
 		// Move assignment operator
-		IGCLDeviceProperties& operator=(IGCLDeviceProperties&& Other);
-
+		IGCLDeviceProperties& operator=(IGCLDeviceProperties&& Other) noexcept;
 
 	private:
-		void Init();
+		void Update(bool GetProperties);
 
 	public:
 		::ctl_device_adapter_properties_t Properties{};
 		::LUID WindowsLUID{};
+		::ctl_device_adapter_handle_t DeviceHandle{};
+
+		// Parsed device properties from Properties
+		std::optional<std::string> DeviceName;
 	};
 
 
@@ -78,6 +82,8 @@ namespace Earendil::Intel
 	[[nodiscard]] bool DeinitializeIGCL(::ctl_api_handle_t Handle);
 
 
+	// ---------------------------- GRAPHICS DEVICE ----------------------------
+
 	/**
 	 * @brief Returns a vector of all device/adapter handles available to IGCL.
 	 * @param Handle A valid IGCL API handle, obtained from InitializeIGCL.
@@ -89,7 +95,13 @@ namespace Earendil::Intel
 	[[nodiscard]] Earendil::Result<::ctl_device_adapter_handle_t, std::string> GetDeviceHandleFromLUID(::ctl_api_handle_t Handle, ::LUID WindowsLUID);
 	[[nodiscard]] Earendil::Result<IGCLDeviceProperties, std::string> GetDevicePropertiesFromLUID(::ctl_api_handle_t Handle, ::LUID WindowsLUID);
 	
-	// TODO : expose ctlEnumerateDisplayOutputs
+	/**
+	 * @brief Returns a vector of all displays connected to the device.
+	 * @param Handle A valid IGCL device, obtained from GetAllDevices.
+	 * @return A vector of display handles or an empty vector if failed.
+	 */
+	[[nodiscard]] std::vector<::ctl_display_output_handle_t> GetAllDisplays(::ctl_device_adapter_handle_t DeviceHandle);
+
 	// TODO : expose ctlGetDisplayProperties
 	// TODO : expose ctlGetFirmwareProperties
 }

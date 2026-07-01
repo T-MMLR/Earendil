@@ -4,7 +4,7 @@
 
 #include <cstddef> // std::uint32_t
 
-#include <igcl_api.h> // ctl_init_args_t, ctl_api_handle_t, ctlInit, ctlClose, ctlEnumerateDevices, ctlGetDeviceProperties, CTL_MAKE_VERSION, CTL_IMPL_MAJOR_VERSION, CTL_IMPL_MINOR_VERSION, CTL_RESULT_SUCCESS
+#include <igcl_api.h> // ctl_init_args_t, ctl_api_handle_t, ctlInit, ctlClose, ctlEnumerateDevices, ctlGetDeviceProperties, ctlEnumerateDisplayOutputs, CTL_MAKE_VERSION, CTL_IMPL_MAJOR_VERSION, CTL_IMPL_MINOR_VERSION, CTL_RESULT_SUCCESS
 
 using namespace Earendil::Intel;
 
@@ -23,7 +23,9 @@ using namespace Earendil::Intel;
 
 	// See : https://intel.github.io/drivers.gpu.control-library/Control/PROG_init.html
 	// See : https://intel.github.io/drivers.gpu.control-library/Control/api.html#ctlinit
-	if (ctlInit(&init_args, &api_handle) == ::CTL_RESULT_SUCCESS)
+
+	const ::ctl_result_t result{ ctlInit(&init_args, &api_handle) };
+	if (result == ::CTL_RESULT_SUCCESS)
 	{
 		return api_handle;
 	}
@@ -61,13 +63,7 @@ Earendil::Result<IGCLDeviceProperties, std::string> Earendil::Intel::GetDevicePr
 {
 	ASSERT_N_EQUAL(DeviceHandle, nullptr);
 
-	IGCLDeviceProperties DeviceProperties{};
-
-	// See : https://intel.github.io/drivers.gpu.control-library/Control/api.html#ctlgetdeviceproperties
-	if (::ctlGetDeviceProperties(DeviceHandle, &DeviceProperties.Properties) != ::CTL_RESULT_SUCCESS)
-	{
-		return Earendil::Error<std::string>("Could not get device properties using ctlGetDeviceProperties.");
-	}
+	IGCLDeviceProperties DeviceProperties(DeviceHandle);
 
 	return Earendil::Valid<IGCLDeviceProperties>(DeviceProperties);
 }
@@ -121,46 +117,84 @@ Earendil::Result<IGCLDeviceProperties, std::string> Earendil::Intel::GetDevicePr
 	return Earendil::Error<std::string>("No device properties found matching LUID.");
 }
 
-
-
-IGCLDeviceProperties::IGCLDeviceProperties() noexcept : Properties{ 0 }, WindowsLUID{ 0 }
+std::vector<::ctl_display_output_handle_t> Earendil::Intel::GetAllDisplays(::ctl_device_adapter_handle_t DeviceHandle)
 {
-	Init();
+	ASSERT_N_EQUAL(DeviceHandle, nullptr);
+
+	std::uint32_t displays_count{ 0u };
+	// See : https://intel.github.io/drivers.gpu.control-library/Control/api.html#ctlenumeratedisplayoutputs
+	if (::ctlEnumerateDisplayOutputs(DeviceHandle, &displays_count, nullptr) != ::CTL_RESULT_SUCCESS)
+	{
+		return {};
+	}
+	std::vector<::ctl_display_output_handle_t> displays{};
+	displays.resize(displays_count);
+	if (::ctlEnumerateDisplayOutputs(DeviceHandle, &displays_count, displays.data()) != ::CTL_RESULT_SUCCESS)
+	{
+		return {};
+	}
+	return displays;
 }
 
-IGCLDeviceProperties::IGCLDeviceProperties(const IGCLDeviceProperties& Other) noexcept : Properties{ Other.Properties }, WindowsLUID{ Other.WindowsLUID }
+
+
+IGCLDeviceProperties::IGCLDeviceProperties(::ctl_device_adapter_handle_t Handle) noexcept : Properties{ 0 }, WindowsLUID{ 0 }, DeviceHandle{ Handle }
 {
-	Init();
+	Update(true);
 }
 
-IGCLDeviceProperties::IGCLDeviceProperties(IGCLDeviceProperties&& Other) noexcept : Properties{ Other.Properties }, WindowsLUID{ Other.WindowsLUID }
+IGCLDeviceProperties::IGCLDeviceProperties(const IGCLDeviceProperties& Other) noexcept : Properties{ Other.Properties }, WindowsLUID{ Other.WindowsLUID }, DeviceHandle{ Other.DeviceHandle }, DeviceName{ Other.DeviceName }
 {
-	Init();
+	Update(false);
 }
 
-IGCLDeviceProperties& IGCLDeviceProperties::operator=(const IGCLDeviceProperties& Other)
+IGCLDeviceProperties::IGCLDeviceProperties(IGCLDeviceProperties&& Other) noexcept : Properties{ Other.Properties }, WindowsLUID{ Other.WindowsLUID }, DeviceHandle{ Other.DeviceHandle }, DeviceName{ Other.DeviceName }
+{
+	Update(false);
+}
+
+IGCLDeviceProperties& IGCLDeviceProperties::operator=(const IGCLDeviceProperties& Other) noexcept
 {
 	if (this != &Other) {
 		Properties = Other.Properties;
 		WindowsLUID = Other.WindowsLUID;
-		Init();
+		DeviceHandle = Other.DeviceHandle;
+		DeviceName = Other.DeviceName;
+		Update(false);
 	}
 	return *this;
 }
 
-IGCLDeviceProperties& IGCLDeviceProperties::operator=(IGCLDeviceProperties&& Other)
+IGCLDeviceProperties& IGCLDeviceProperties::operator=(IGCLDeviceProperties&& Other) noexcept
 {
 	if (this != &Other) {
 		Properties = Other.Properties;
 		WindowsLUID = Other.WindowsLUID;
-		Init();
+		DeviceHandle = Other.DeviceHandle;
+		DeviceName = Other.DeviceName;
+		Update(false);
 	}
 	return *this;
 }
 
-void IGCLDeviceProperties::Init()
+void IGCLDeviceProperties::Update(bool GetProperties)
 {
 	Properties.Size = sizeof(ctl_device_adapter_properties_t);
 	Properties.pDeviceID = &WindowsLUID;
 	Properties.device_id_size = sizeof(::LUID);
+
+
+	if (GetProperties)
+	{
+		// See : https://intel.github.io/drivers.gpu.control-library/Control/api.html#ctlgetdeviceproperties
+		if (::ctlGetDeviceProperties(DeviceHandle, &Properties) == ::CTL_RESULT_SUCCESS)
+		{
+			DeviceName = Properties.name;
+			return;
+		}
+		else
+		{
+			DeviceName = std::nullopt;
+		}
+	}
 }
