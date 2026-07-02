@@ -23,33 +23,28 @@ namespace Earendil
 
 		Version() = delete;
 
-		constexpr Version(std::array<std::uint32_t, N> VersionNumbers) : VersionNumbers{ VersionNumbers }, CachedFormattedVersion{ std::nullopt }
+		constexpr Version(std::array<std::uint32_t, N> VersionNumbers) : VersionNumbers{ VersionNumbers }
 		{ }
 
 		template<typename... Args>
 		requires (sizeof...(Args) == N) && (std::conjunction_v<std::is_convertible<Args, std::uint32_t>...>)
-		constexpr Version(Args... Values) : VersionNumbers{ static_cast<std::uint32_t>(Values)...  }, CachedFormattedVersion{ std::nullopt }
+		constexpr Version(Args... Values) : VersionNumbers{ static_cast<std::uint32_t>(Values)...  }
 		{ }
 
 		[[nodiscard]] constexpr const std::string& ToString() const
 		{
-			if (!CachedFormattedVersion.has_value())
+			std::string formatted{};
+			// Around 4 digits for each number + dot separator
+			formatted.reserve(N * 5);
+			for (std::size_t i{ 0 }; i < N; ++i)
 			{
-				std::string formatted{};
-				// Around 4 digits for each number + dot separator
-				formatted.reserve(N * 5);
-				for (std::size_t i{ 0 }; i < N; ++i)
+				formatted.append(std::to_string(VersionNumbers[i]));
+				if (i < N - 1)
 				{
-					formatted.append(std::to_string(VersionNumbers[i]));
-					if (i < N - 1)
-					{
-						formatted.append(".");
-					}
+					formatted.append(".");
 				}
-
-				CachedFormattedVersion = std::move(formatted);
 			}
-			return CachedFormattedVersion.value();
+			return formatted;
 		}
 
 		constexpr auto operator<=>(const Version& Other) const
@@ -65,7 +60,6 @@ namespace Earendil
 		}
 	private:
 		std::array<std::uint32_t, N> VersionNumbers;
-		mutable std::optional<std::string> CachedFormattedVersion;
 	};
 
 	/**
