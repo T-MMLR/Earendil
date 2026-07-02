@@ -147,7 +147,7 @@ HDRStandardMonitorSupport NVidiaDisplayManagementService::GetHDRMonitorSupport(M
 	if (result_windows.IsError())
 	{
 		LOG_ERROR_BREAK(::NVidia::NVIDIA_LOGGER, "{}", result_windows.ErrorValue());
-		return HDRStandardMonitorSupport::UNSUPPORTED;
+		return HDRStandardMonitorSupport::UNSUPPORTED_MONITOR;
 	}
 	else if (result_windows.ValidValue() != HDRStandardMonitorSupport::SUPPORTED)
 	{
@@ -159,7 +159,7 @@ HDRStandardMonitorSupport NVidiaDisplayManagementService::GetHDRMonitorSupport(M
 	if (result.IsError())
 	{
 		LOG_ERROR_BREAK(::NVidia::NVIDIA_LOGGER, "{}", result.ErrorValue());
-		return HDRStandardMonitorSupport::UNSUPPORTED;
+		return HDRStandardMonitorSupport::UNSUPPORTED_MONITOR;
 	}
 
 	const ::NvU32 nv_display_id{ result.ValidValue() };
@@ -181,7 +181,7 @@ HDRStandardMonitorSupport NVidiaDisplayManagementService::GetHDRMonitorSupport(M
 		::NvAPI_ShortString error_message{};
 		std::ignore = ::NvAPI_GetErrorMessage(status, error_message);
 		LOG_ERROR(::NVidia::NVIDIA_LOGGER, "Failed to call NvAPI_Disp_GetHdrCapabilities. Error : '{}'.", error_message);
-		return HDRStandardMonitorSupport::UNSUPPORTED;
+		return HDRStandardMonitorSupport::UNSUPPORTED_MONITOR;
 	}
 	
 	const bool supports_sdr{ capabilities.isTraditionalSdrGammaSupported > 0 };
@@ -215,7 +215,7 @@ HDRStandardMonitorSupport NVidiaDisplayManagementService::GetHDRMonitorSupport(M
 		break;
 	}
 
-	return supported ? HDRStandardMonitorSupport::SUPPORTED : HDRStandardMonitorSupport::UNSUPPORTED;
+	return supported ? HDRStandardMonitorSupport::SUPPORTED : HDRStandardMonitorSupport::UNSUPPORTED_MONITOR;
 }
 
 std::vector<HDRStandard> NVidiaDisplayManagementService::GetAllSupportedHDRStandardsOnMonitor(MonitorHandle Monitor) const
@@ -317,6 +317,12 @@ Earendil::Result<Earendil::Graphics::DisplayColorProperties, std::string> Earend
 
 	const ::NvU32 nv_display_id{ result.ValidValue() };
 
+	Earendil::Result<DisplayTonemappingSide, std::string> result_tonemapping{ GetDisplayTonemappingSide(nv_display_id) };
+	if (result_tonemapping.IsError())
+	{
+		return Earendil::Error<std::string>(result_tonemapping.ErrorValue());
+	}
+
 	::NV_HDR_COLOR_DATA hdr_settings{};
 	// Mandatory
 	hdr_settings.version = NV_HDR_COLOR_DATA_VER;
@@ -377,6 +383,7 @@ Earendil::Result<Earendil::Graphics::DisplayColorProperties, std::string> Earend
 		.MaxFALLNits = hdr_settings.mastering_display_data.max_frame_average_light_level,
 		// .WhiteLevelLuminanceNits can not be set as no corresponding data is available in NVAPI
 		// TODO : WCG ?
+		.TonemappingSide = result_tonemapping.ValidValue()
 	};
 
 	return Earendil::Valid<DisplayColorProperties>(color_properties);
@@ -427,7 +434,7 @@ Earendil::Result<HDRStandard, std::string> Earendil::Graphics::NVidiaDisplayMana
 	::NV_DISPLAY_OUTPUT_MODE after_mode{};
 	auto after_status{ ::NvAPI_Disp_GetOutputMode(nv_display_id, &after_mode) };
 
-	// Use NvAPI_Disp_SetOutputMode to set OS HDR mode, overriding Windows ! Only one app at a tile can do that, otherwise will return NVAPI_RESOURCE_IN_USE
+	// Use NvAPI_Disp_SetOutputMode to set OS HDR mode, overriding Windows ! Only one app at a time can do that, otherwise will return NVAPI_RESOURCE_IN_USE
 	// Use NvAPI_Disp_SetSourceColorSpace
 	// Use NvAPI_Disp_SetHdrToneMapping
 

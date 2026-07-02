@@ -69,12 +69,12 @@ namespace Earendil
 	};
 
 	/**
-	 * @brief Type used for Earendil version, using a single number.
+	 * @brief Type used for Earendil API version, using a single number.
 	 */
 	using EarendilVersion = Earendil::Version<1>;
 
 	/**
-	 * @brief Constant that represents the current Earendil version from source.
+	 * @brief Constant that represents the current Earendil version from source (EARENDIL_VERSION_NUMBER).
 	 */
 	constexpr inline Earendil::EarendilVersion EARENDIL_VERSION{ EARENDIL_VERSION_NUMBER };
 

@@ -4,7 +4,7 @@
 
 #include <cstddef> // std::uint32_t
 
-#include <igcl_api.h> // ctl_init_args_t, ctl_api_handle_t, ctlInit, ctlClose, ctlEnumerateDevices, ctlGetDeviceProperties, ctlEnumerateDisplayOutputs, CTL_MAKE_VERSION, CTL_IMPL_MAJOR_VERSION, CTL_IMPL_MINOR_VERSION, CTL_RESULT_SUCCESS
+#include <igcl_api.h> // ctl_init_args_t, ctl_api_handle_t, ctlInit, ctlClose, ctlEnumerateDevices, ctlGetDeviceProperties, ctlEnumerateDisplayOutputs, ctlGetDisplayProperties, CTL_MAKE_VERSION, CTL_IMPL_MAJOR_VERSION, CTL_IMPL_MINOR_VERSION, CTL_RESULT_SUCCESS
 
 using namespace Earendil::Intel;
 
@@ -140,6 +140,22 @@ std::vector<::ctl_display_output_handle_t> Earendil::Intel::GetAllDisplays(::ctl
 		return {};
 	}
 	return displays;
+}
+
+Earendil::Result<::ctl_display_properties_t, std::string> Earendil::Intel::GetDisplayProperties(::ctl_display_output_handle_t DisplayHandle)
+{
+	ASSERT_N_EQUAL(DisplayHandle, nullptr);
+
+	::ctl_display_properties_t display_properties{};
+	display_properties.Size = sizeof(ctl_display_properties_t);
+
+	if (::ctlGetDisplayProperties(DisplayHandle, &display_properties) == ::CTL_RESULT_SUCCESS)
+	{
+		return Earendil::Valid<::ctl_display_properties_t>(display_properties);
+	}
+
+
+	return Earendil::Error<std::string>("Failed to get display properties using ctlGetDisplayProperties.");
 }
 
 

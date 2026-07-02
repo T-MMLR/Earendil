@@ -9,7 +9,7 @@
 #include <optional> // std::optional
 #include <string> // std::string
 
-#include <igcl_api.h> // igcl_api_handle_t, ctl_device_adapter_handle_t, ctl_device_adapter_properties_t, ctl_display_output_handle_t 
+#include <igcl_api.h> // igcl_api_handle_t, ctl_device_adapter_handle_t, ctl_device_adapter_properties_t, ctl_display_output_handle_t, ctl_display_properties_t
 
 // Windows-specific headers and defines
 #ifndef WIN32_LEAN_AND_MEAN
@@ -108,6 +108,7 @@ namespace Earendil::Intel
 	 */
 	[[nodiscard]] std::vector<::ctl_display_output_handle_t> GetAllDisplays(::ctl_device_adapter_handle_t DeviceHandle);
 
+	[[nodiscard]] Earendil::Result<::ctl_display_properties_t, std::string> GetDisplayProperties(::ctl_display_output_handle_t DisplayHandle);
 	// TODO : expose ctlGetDisplayProperties
 	// TODO : expose ctlGetFirmwareProperties
 }

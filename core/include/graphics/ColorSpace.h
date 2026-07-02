@@ -210,6 +210,7 @@ namespace Earendil::Graphics
 		std::optional<float> MaxFALLNits;
 		// Usually 80 nits
 		std::optional<float> WhiteLevelLuminanceNits;
+		std::optional<DisplayTonemappingSide> TonemappingSide;
 	};
 
 	constexpr std::array<ColorSpaceProperties, static_cast<std::size_t>(ColorSpace::NUM)> KnownColorSpaceProperties

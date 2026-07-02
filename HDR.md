@@ -1025,16 +1025,19 @@ Use `NvAPI_DISP_GetEdidData` to query raw EDID data (don't use for tonemapping, 
 - (no HDR10+, no DolbyVision)
 - There is a setter function `NvAPI_Disp_SetOutputMode` which returns the old output mode through the inout parameter
 
-`NvAPI_Disp_GetSourceColorSpace` queries the rendered source color space of an application :
+`NvAPI_Disp_GetSourceColorSpace` queries the rendered source color space HDR metadata of an application :
 - The application is identified by the last parameter (`NvU64 sourcePID`), which is a process ID (you can use Windows' `GetCurrentProcessId`)
 - The color space types are
   - sRGB (which corresponds to `DXGI_COLOR_SPACE_RGB_FULL_G22_NONE_P709`)
   - xRGB (which corresponds to scRGB/linear float16 `DXGI_COLOR_SPACE_RGB_FULL_G10_NONE_P709`)
   - REC2100 (which corresponds to BT.2100 HDR10 `DXGI_COLOR_SPACE_RGB_FULL_G2084_NONE_P2020`)
 - There is a setter function `NvAPI_Disp_SetSourceColorSpace`
+- This is a nice, easy to use API if the content you want to display falls in these color spaces
+- If it doesn't fit your needs and you want more control over the static metadata, see the following functions
 
-You can also similarly use `NvAPI_Disp_GetSourceHdrMetadata` to get the static HDR metadata set by an application (such as a call to IDXGISwapChain4::SetHDRMetaData).
-- There is a setter function `NvAPI_Disp_SetSourceHdrMetadata`
+You can also similarly use `NvAPI_Disp_GetSourceHdrMetadata` to get the whole static HDR metadata set by an application (such as a call to IDXGISwapChain4::SetHDRMetaData).
+- There is a setter function `NvAPI_Disp_SetSourceHdrMetadata` for setting HDR static metadata
+- Again, `NvAPI_Disp_SetSourceColorSpace` is just a nice helper, which sets pre-defined color spaces !
 
 For controlling HDR settings, use `NvAPI_Disp_HdrColorControl` :
 - Can get or set `NV_HDR_COLOR_DATA`

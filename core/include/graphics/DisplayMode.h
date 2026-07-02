@@ -225,7 +225,23 @@ namespace Earendil::Graphics
 		SUPPORTED,
 		UNSUPPORTED_DISABLED_BY_OS,
 		UNSUPPORTED_BY_OS,
-		UNSUPPORTED
+		UNSUPPORTED_MONITOR
+	};
+
+	/**
+	 * If the displayed content's metadata doesn't match the diplay's space, tonemapping needs to be performed.
+	 * This enum indicates whether the tonemapping is automatically performed by the GPU hardware or if it is
+	 * the application's developper responsibility to perform the tonemapping in the rendering pipeline.
+	 * 
+	 * Ideally, you want your rendering pipeline to output the same color space as the display's color space, so that no GPU tonemapping is performed.
+	 * See HGIG reccommendations for HDR10.
+	 */
+	enum class DisplayTonemappingSide
+	{
+		// This is the most performant option but requires manual implementation
+        MANUAL_APP,
+		// This is the less cumbersome option, but may introduce more latency
+		AUTOMATIC_GPU
 	};
 
 	using MonitorHandle = void *;
