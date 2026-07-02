@@ -2,7 +2,7 @@
 
 #include <common/GeneratedPlatformDefines.h> // EARENDIL_PLATFORM_WINDOWS
 #include <common/Asserts.h> // ASSERT_EQUAL, ASSERT_N_EQUAL
-#include <common/Logger.h> // LOG_INFO, LOG_ERROR
+#include <common/Logger.h> // LOG_INFO, LOG_ERROR_BREAK
 
 #include "IGCLUtils.h" // InitializeIGCL, DeinitializeIGCL, GetAllDevices, GetDeviceProperties
 

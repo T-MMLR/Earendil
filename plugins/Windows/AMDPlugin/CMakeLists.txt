@@ -30,9 +30,11 @@ set_target_properties(AGS::ags PROPERTIES
 
 # 64 bits or 32 bits static library
 if (CMAKE_SIZEOF_VOID_P EQUAL 8)
-    set(AGS_LIB "${ags_SOURCE_DIR}/ags_lib/lib/amd_ags_x64.dll")
+    set(AGS_LIB "${ags_SOURCE_DIR}/ags_lib/lib/amd_ags_x64.lib")
+    set(AGS_DLL "${ags_SOURCE_DIR}/ags_lib/lib/amd_ags_x64.dll")
 else()
-    set(AGS_LIB "${ags_SOURCE_DIR}/ags_lib/lib/amd_ags_x64.dll")
+    set(AGS_LIB "${ags_SOURCE_DIR}/ags_lib/lib/amd_ags_x64.lib")
+    set(AGS_DLL "${ags_SOURCE_DIR}/ags_lib/lib/amd_ags_x64.dll")
 endif()
 
 set_target_properties(AGS::ags PROPERTIES
@@ -61,4 +63,10 @@ set_target_properties(AMDPlugin PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_RUN
 # Unfortunately, vcpkg toolchain file injects extra steps and copies dependencies binaries to all runtime output directories.
 # Here, because AMDPlugin depends on Earendil, which publicly links agains spdlog (and therefore fmt), two extra (non-plugin) DLLs will be copied to the /plugin/ directory.
 
-# TODO : copy the AMD AGS DLL to the plugin directory
+# Copy the AMD AGS DLL to the Earendil directory
+
+add_custom_command(TARGET AMDPlugin POST_BUILD
+           COMMAND ${CMAKE_COMMAND} -E copy_if_different
+           ${AGS_DLL}
+           ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}
+)
