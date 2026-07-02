@@ -5,7 +5,7 @@
 #include <common/Asserts.h> // ASSERT_N_EQUAL, ASSERT_EQUAL
 #include <graphics/IGraphicsDevice.h> // IGraphicsDevice
 #include <graphics/Color_Windows.h> // GetDisplayColorProperties, IsHDRStandardAllowedOnWindows
-#include "NVAPIUtils.h" // IsHDRModeAllowedByNVAPI, HDRStandardToNVAPI, GetNVAPIDisplayIDFromMonitorHandle, NVAPIToHDRStandard, NVAPIBitsPerChannel, HDR10_META_DATA_INVERSE_SCALE, EDIDSourceToEDID_FLAG, EDID_FLAGToEDIDSource, HDRStandardToNV_DISPLAY_OUTPUT_MODE
+#include "NVAPIUtils.h" // IsHDRModeAllowedByNVAPI, HDRStandardToNVAPI, GetNVAPIDisplayIDFromMonitorHandle, NVAPIToHDRStandard, NVAPIBitsPerChannel, HDR10_META_DATA_INVERSE_SCALE, EDIDSourceToEDID_FLAG, EDID_FLAGToEDIDSource, HDRStandardToNV_DISPLAY_OUTPUT_MODE, GetDisplayTonemappingSide, SetDisplayTonemappingSide
 #include "NVidia.h" // NVIDIA_LOGGER
 
 #include <format> // std::format
@@ -288,8 +288,15 @@ Earendil::Result<HDRStandard, std::string> Earendil::Graphics::NVidiaDisplayMana
 		new_hdr_settings.hdrMode = current_hdr_settings.hdrMode;
 	}
 
+	if (ColorProperties.TonemappingSide.has_value())
+	{
+		SetDisplayTonemappingSide(nv_display_id, ColorProperties.TonemappingSide.value());
+	}
+
 	// See : https://github.com/Filoppi/Luma-Framework/blob/c74dcc049c2edda76bbad7383cc567ac2e66452a/Source/Core/utils/display.hpp#L136
 
+
+	
 
 	// Set new_hdr_settings.mastering_display_data
 
