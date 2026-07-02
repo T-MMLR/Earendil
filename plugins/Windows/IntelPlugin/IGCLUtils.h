@@ -69,10 +69,14 @@ namespace Earendil::Intel
 
 
 	/**
-	 * @brief Initializes IGCL API. Don't forget to keep the returned API handle to later call DeinitializeIGCL
-	 * @return The API handle or nullptr on failure.
+	 * @brief Initializes IGCL API. Don't forget to keep the returned API handle to later call DeinitializeIGCL.
+	 * 
+	 * IGCL is available on all intel CPUs starting with Alder Lake (12th generation, with P-cores) and newer.
+	 * It is a library provided by the Intel graphics driver, not to be included with the application.
+	 * 
+	 * @return The API handle (not nullptr) or an error message on failure.
 	 */
-	[[nodiscard]] ::ctl_api_handle_t InitializeIGCL();
+	[[nodiscard]] Earendil::Result<::ctl_api_handle_t, std::string> InitializeIGCL();
 
 	/**
 	 * @brief Deinitializes IGCL API. Call with a valid API handle obtained from InitializeIGCL.
@@ -95,6 +99,8 @@ namespace Earendil::Intel
 	[[nodiscard]] Earendil::Result<::ctl_device_adapter_handle_t, std::string> GetDeviceHandleFromLUID(::ctl_api_handle_t Handle, ::LUID WindowsLUID);
 	[[nodiscard]] Earendil::Result<IGCLDeviceProperties, std::string> GetDevicePropertiesFromLUID(::ctl_api_handle_t Handle, ::LUID WindowsLUID);
 	
+	// ---------------------------- GRAPHICS DISPLAY ----------------------------
+
 	/**
 	 * @brief Returns a vector of all displays connected to the device.
 	 * @param Handle A valid IGCL device, obtained from GetAllDevices.

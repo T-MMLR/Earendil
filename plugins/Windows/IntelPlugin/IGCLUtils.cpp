@@ -8,7 +8,7 @@
 
 using namespace Earendil::Intel;
 
-::ctl_api_handle_t Earendil::Intel::InitializeIGCL()
+Earendil::Result<::ctl_api_handle_t, std::string> Earendil::Intel::InitializeIGCL()
 {
 	// See : https://intel.github.io/drivers.gpu.control-library/Control/api.html#ctl-init-args-t
 	::ctl_init_args_t init_args{};
@@ -27,9 +27,15 @@ using namespace Earendil::Intel;
 	const ::ctl_result_t result{ ctlInit(&init_args, &api_handle) };
 	if (result == ::CTL_RESULT_SUCCESS)
 	{
-		return api_handle;
+		ASSERT_N_EQUAL(api_handle, nullptr);
+		return Earendil::Valid<::ctl_api_handle_t>(api_handle);
 	}
-	return nullptr;
+	else if (result == ::CTL_RESULT_ERROR_LOAD)
+	{
+		return Earendil::Error<std::string>("Failed to load IGCL library. Make sure the Intel Graphics Driver is installed and up to date.");
+	}
+
+	return Earendil::Error<std::string>("Failed to initialize IGCL.");
 }
 
 bool Earendil::Intel::DeinitializeIGCL(::ctl_api_handle_t Handle)

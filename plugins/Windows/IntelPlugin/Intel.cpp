@@ -22,15 +22,19 @@ using namespace Earendil::Intel;
 
 void Intel::OnLoad() noexcept
 {
-	LOG_INFO(::Intel::INTEL_LOGGER, "OnLoad called. Registering Intel display management service.");
+	ASSERT_EQUAL(IGCLAPIHandle, nullptr);
 
-	IGCLAPIHandle = InitializeIGCL();
+	LOG_INFO(::Intel::INTEL_LOGGER, "OnLoad called. Starting Intel plugin.");
 
-	if (IGCLAPIHandle == nullptr)
+	Earendil::Result<::ctl_api_handle_t, std::string> result{ InitializeIGCL() };
+	
+	if (result.IsError())
 	{
-		LOG_ERROR_BREAK(::Intel::INTEL_LOGGER, "Failed to initialize IGCL.");
+		LOG_ERROR_BREAK(::Intel::INTEL_LOGGER, "{}", result.ErrorValue());
 		return;
 	}
+
+	IGCLAPIHandle = result.ValidValue();
 
 	std::vector<::ctl_device_adapter_handle_t> devices{ GetAllDevices(IGCLAPIHandle) };
 	if (devices.empty())
@@ -62,7 +66,7 @@ void Intel::OnLoad() noexcept
 
 void Intel::OnUnload() noexcept
 {
-	LOG_INFO(::Intel::INTEL_LOGGER, "OnUnload called. Unregistering Intel display management service.");
+	LOG_INFO(::Intel::INTEL_LOGGER, "OnUnload called. Unloading Intel plugin.");
 
 	if (IGCLAPIHandle)
 	{
