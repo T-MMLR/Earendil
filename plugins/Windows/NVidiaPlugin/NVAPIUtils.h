@@ -6,7 +6,7 @@
 #include <graphics/DisplayMode.h> // HDRStandard, MonitorHandle, DisplayTonemappingSide
 #include <graphics/display/EDID.h> // EDIDSource
 #include <common/Asserts.h> // UNREACHEABLE
-#include <common/Result.h> // Result
+#include <common/Result.h> // Result, EmptyResult
 
 #include <string> // std::string
 #include <vector> // std::vector
@@ -206,17 +206,33 @@ namespace Earendil::NVidia
 		}
 	}
 
-	[[nodiscard]] constexpr Earendil::Graphics::DisplayTonemappingSide NV_TONEMAPPING_METHODToDisplayTonemappingSide(::NV_HDR_TONEMAPPING_METHOD Method) noexcept
+	[[nodiscard]] constexpr Earendil::Graphics::DisplayTonemappingSide NV_HDR_TONEMAPPING_METHODToDisplayTonemappingSide(::NV_HDR_TONEMAPPING_METHOD Method) noexcept
 	{
+		using Earendil::Graphics::DisplayTonemappingSide;
 		switch (Method)
 		{
 		case ::NV_HDR_TONEMAPPING_METHOD::NV_HDR_TONEMAPPING_APP:
-			return Earendil::Graphics::DisplayTonemappingSide::MANUAL_APP;
+			return DisplayTonemappingSide::MANUAL_APP;
 		case ::NV_HDR_TONEMAPPING_METHOD::NV_HDR_TONEMAPPING_GPU:
-			return Earendil::Graphics::DisplayTonemappingSide::AUTOMATIC_GPU;
+			return DisplayTonemappingSide::AUTOMATIC_GPU;
 		default:
 			UNREACHEABLE();
-			return Earendil::Graphics::DisplayTonemappingSide::MANUAL_APP;
+			return DisplayTonemappingSide::MANUAL_APP;
+		}
+	}
+
+	[[nodiscard]] constexpr ::NV_HDR_TONEMAPPING_METHOD DisplayTonemappingSideToNV_HDR_TONEMAPPING_METHOD(Earendil::Graphics::DisplayTonemappingSide Side) noexcept
+	{
+		using Earendil::Graphics::DisplayTonemappingSide;
+		switch (Side)
+		{
+		case DisplayTonemappingSide::MANUAL_APP:
+			return ::NV_HDR_TONEMAPPING_METHOD::NV_HDR_TONEMAPPING_APP;
+		case DisplayTonemappingSide::AUTOMATIC_GPU:
+			return ::NV_HDR_TONEMAPPING_METHOD::NV_HDR_TONEMAPPING_GPU;
+		default:
+			UNREACHEABLE();
+			return ::NV_HDR_TONEMAPPING_METHOD::NV_HDR_TONEMAPPING_APP;
 		}
 	}
 
@@ -231,8 +247,10 @@ namespace Earendil::NVidia
 	 */
 	bool IsRunningOnNonMUXLaptop() noexcept;
 
-	Earendil::Result<Earendil::Graphics::DisplayTonemappingSide, std::string> GetDisplayTonemappingSide(Earendil::Graphics::MonitorHandle Monitor) noexcept;
 	Earendil::Result<Earendil::Graphics::DisplayTonemappingSide, std::string> GetDisplayTonemappingSide(::NvU32 DisplayID) noexcept;
+	Earendil::Result<Earendil::Graphics::DisplayTonemappingSide, std::string> GetDisplayTonemappingSide(Earendil::Graphics::MonitorHandle Monitor) noexcept;
+	Earendil::EmptyResult<std::string> SetDisplayTonemappingSide(::NvU32 DisplayID, Earendil::Graphics::DisplayTonemappingSide Side) noexcept;
+	Earendil::EmptyResult<std::string> SetDisplayTonemappingSide(Earendil::Graphics::MonitorHandle Monitor, Earendil::Graphics::DisplayTonemappingSide Side) noexcept;
 }
 
 #endif // EARENDIL_PLUGINS_NVIDIA_NVAPI_UTILS_H

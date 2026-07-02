@@ -140,6 +140,19 @@ bool Earendil::NVidia::IsRunningOnNonMUXLaptop() noexcept
 	return CanNVAPIAccessMonitor(primary_monitor);
 }
 
+Earendil::Result<Earendil::Graphics::DisplayTonemappingSide, std::string> Earendil::NVidia::GetDisplayTonemappingSide(::NvU32 DisplayID) noexcept
+{
+	::NV_HDR_TONEMAPPING_METHOD tonemapping_method{};
+	if (::NvAPI_Status status{ ::NvAPI_Disp_GetHdrToneMapping(DisplayID, &tonemapping_method) }; status != ::NvAPI_Status::NVAPI_OK)
+	{
+		::NvAPI_ShortString error_message{};
+		std::ignore = NvAPI_GetErrorMessage(status, error_message);
+		return Earendil::Error<std::string>(error_message);
+	}
+
+	return Earendil::Valid<Earendil::Graphics::DisplayTonemappingSide>(NV_HDR_TONEMAPPING_METHODToDisplayTonemappingSide(tonemapping_method));
+}
+
 Earendil::Result<Earendil::Graphics::DisplayTonemappingSide, std::string> Earendil::NVidia::GetDisplayTonemappingSide(Earendil::Graphics::MonitorHandle Monitor) noexcept
 {
 	ASSERT_N_EQUAL(Monitor, nullptr);
@@ -155,15 +168,30 @@ Earendil::Result<Earendil::Graphics::DisplayTonemappingSide, std::string> Earend
 	return GetDisplayTonemappingSide(display_id);
 }
 
-Earendil::Result<Earendil::Graphics::DisplayTonemappingSide, std::string> Earendil::NVidia::GetDisplayTonemappingSide(::NvU32 DisplayID) noexcept
+Earendil::EmptyResult<std::string> Earendil::NVidia::SetDisplayTonemappingSide(::NvU32 DisplayID, Earendil::Graphics::DisplayTonemappingSide Side) noexcept
 {
-	::NV_HDR_TONEMAPPING_METHOD tonemapping_method{};
-	if (::NvAPI_Status status{ ::NvAPI_Disp_GetHdrToneMapping(DisplayID, &tonemapping_method) }; status != ::NvAPI_Status::NVAPI_OK)
+	const ::NV_HDR_TONEMAPPING_METHOD tonemapping_method{ DisplayTonemappingSideToNV_HDR_TONEMAPPING_METHOD(Side) };
+
+	if (::NvAPI_Status status{ ::NvAPI_Disp_SetHdrToneMapping(DisplayID, tonemapping_method) }; status != ::NvAPI_Status::NVAPI_OK)
 	{
 		::NvAPI_ShortString error_message{};
 		std::ignore = NvAPI_GetErrorMessage(status, error_message);
 		return Earendil::Error<std::string>(error_message);
 	}
+	return {};
+}
 
-	return Earendil::Valid<Earendil::Graphics::DisplayTonemappingSide>(NV_TONEMAPPING_METHODToDisplayTonemappingSide(tonemapping_method));
+Earendil::EmptyResult<std::string> Earendil::NVidia::SetDisplayTonemappingSide(Earendil::Graphics::MonitorHandle Monitor, Earendil::Graphics::DisplayTonemappingSide Side) noexcept
+{
+	ASSERT_N_EQUAL(Monitor, nullptr);
+
+	Earendil::Result<::NvU32, std::string> result_display_id{ GetNVAPIDisplayIDFromMonitorHandle(Monitor) };
+
+	if (result_display_id.IsError())
+	{
+		return Earendil::Error<std::string>(result_display_id.ErrorValue());
+	}
+
+	const ::NvU32 display_id{ result_display_id.ValidValue() };
+	return SetDisplayTonemappingSide(display_id, Side);
 }
