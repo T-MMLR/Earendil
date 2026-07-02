@@ -58,7 +58,7 @@ if(EARENDIL_PLATFORM_WINDOWS)
             COMMAND ${CMAKE_COMMAND} -E copy_if_different
             $<TARGET_FILE:Microsoft::WinPixEventRuntime>
             $<TARGET_FILE_DIR:TestApp>
-)
+        )
     endif(TARGET WinPix)
 
 endif(EARENDIL_PLATFORM_WINDOWS)
