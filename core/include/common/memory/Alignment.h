@@ -1,0 +1,98 @@
+#pragma once
+
+#ifndef EARENDIL_CORE_COMMON_MEMORY_ALIGNMENT_H
+#define EARENDIL_CORE_COMMON_MEMORY_ALIGNMENT_H
+
+#include <common/Asserts.h> // ASSERT_RUNTIME
+
+#include <cstddef> // std::size_t
+#include <concepts> // std::integral
+#include <bit> // std::has_single_bit
+#include <type_traits> // std::make_unsigned_t, std::type_identity_t
+#include <memory> // std::align
+
+#include <limits> // std::numeric_limits
+
+namespace Earendil
+{
+    /**
+     * @brief 
+     * 
+     * std::type_identity is needed here for the second parameter to make it not participate in context deduction.
+     * Since the function takes two parameters, this forces/fixes the second one, to be based on the first parameter's deduction.
+     * @tparam T 
+     * @param SizeOrPtr 
+     * @param Alignment 
+     * @return 
+     */
+    template<std::integral T>
+	[[nodiscard]] constexpr std::size_t AlignUp_Integral_PowerOfTwo(T SizeOrPtr, std::type_identity_t<T> Alignment) noexcept
+	{
+        ASSERT_RUNTIME(Alignment > 0);
+        // Power of two
+        ASSERT_RUNTIME(std::has_single_bit(static_cast<std::make_unsigned_t<T>>(Alignment)));
+        
+        // The input value (SizeOrPtr) can be a data size (obtained with sizeof(...)), that must be turned into a multiple of Alignment.
+        // Or a pointer, passed as an integer (ex : uintptr_t)
+        
+
+        // This is a trick that only works if Alignment is a power of two and > 0
+
+        return (SizeOrPtr + Alignment - 1) & ~(Alignment - 1);
+	}
+
+    template<std::integral T>
+    [[nodiscard]] constexpr T AlignUp_Integral_Arbitrary(T SizeOrPtr, std::type_identity_t<T> Alignment) noexcept
+    {
+        ASSERT_RUNTIME(Alignment > 0);
+
+        T remainder{ SizeOrPtr % Alignment };
+        if (remainder == 0)
+        {
+            // Already aligned
+            return SizeOrPtr;
+        }
+
+        // Bump up to next multiple of Alignment
+        return SizeOrPtr + (Alignment - remainder);
+    }
+
+    template<std::integral T>
+    [[nodiscard]] constexpr std::size_t AlignUp_Integral(T SizeOrPtr, std::type_identity_t<T> Alignment) noexcept
+    {
+        // If only one bit is set, then the Alignment is power of two
+        if (std::has_single_bit(static_cast<std::make_unsigned_t<T>>(Alignment)))
+        {
+            return AlignUp_Integral_PowerOfTwo(SizeOrPtr, Alignment);
+        }
+        else
+        {
+            return AlignUp_Integral_Arbitrary(SizeOrPtr, Alignment);
+        }
+    }
+
+    template<typename T>
+    [[nodiscard]] constexpr T* AlignUp_Pointer(T *UnalignedPtr, std::size_t Alignment) noexcept
+    {
+        ASSERT_RUNTIME(Alignment > 0);
+        // Power of two
+        ASSERT_RUNTIME(std::has_single_bit(static_cast<std::make_unsigned_t<T>>(Alignment)));
+
+        // We don't use C++23 std::start_lifetime_as because we run placement new afterwards (usually)
+
+        // Source : Source : https://en.cppreference.com/cpp/memory/align
+
+        // Current, unaligned pointer
+        // This will be modified if std::align succeeds, and should advance it to make it point to the aligned memory address where the data can safely be written
+        void *raw_ptr{ static_cast<void *>(UnalignedPtr) };
+
+        // std::align takes in the currently available/remaining space. We pass a maximum space to align up without checks failing
+        constexpr std::size_t MAX_SPACE{ std::numeric_limits<std::size_t>::max() };
+
+        // If it succeeds, the return value should be the exact same as the modified raw_ptr : the aligned memory address
+        // If it fails, it retuns nullptr
+        return static_cast<T*>(std::align(Alignment, sizeof(T), /* ref out */ raw_ptr, MAX_SPACE));
+    }
+}
+
+#endif // EARENDIL_CORE_COMMON_MEMORY_ALIGNMENT_H

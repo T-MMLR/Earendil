@@ -21,10 +21,25 @@ See : https://github.com/Agrael1/Wisdom/blob/master/src/include/wisdom/dx12/dx12
 See : https://github.com/google/dawn/blob/main/src/dawn/native/ for wrapper API for graphics
 See : https://github.com/HenriMichelon/vireo_rhi/blob/main/src/Vireo.ixx
 See : https://github.com/GPUOpen-Drivers/pal/tree/dev/src/core
+See : https://github.com/confettifx/the-forge
+See : https://github.com/gopro/ngfx
+See : https://media.contentapi.ea.com/content/dam/ea/seed/presentations/wihlidal-halcyonarchitecture-notes.pdf
+^ EA SEED Halcyon architecture abstraction, must read
+See : https://www.gijskaerts.com/wordpress/?p=112
+See : https://gpuopen.com/learn/understanding-gpu-context-rolls/
 
-See : https://dev.epicgames.com/community/learning/tutorials/DEwL/unreal-engine-a-frame-s-life*
+See : https://zeux.io/2020/02/27/writing-an-efficient-vulkan-renderer/
+
+See : https://dev.epicgames.com/community/learning/tutorials/DEwL/unreal-engine-a-frame-s-life
+
+See : https://alextardif.com/RenderingAbstractionLayers.html
+
+See : https://www.gijskaerts.com/wordpress/?p=112
 
 TODO : Resizeable BAR memory
+https://therealmjp.github.io/posts/gpu-memory-pool/
+https://asawicki.info/news_1755_untangling_direct3d_12_memory_heap_types_and_pools
+https://gpuopen.com/learn/get-the-most-out-of-smart-access-memory/
 
 Integrate AMD AGS : https://gpuopen.com/amd-gpu-services-ags-library/
 Integrate NVidia NVAPI : https://github.com/NVIDIA/nvapi/tree/main

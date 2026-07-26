@@ -13,3 +13,21 @@ void GraphicsDeviceFeatures::Reset()
 	IsUMA.Reset();
 	MaxSwapChainBufferCount.Reset();
 }
+
+bool Earendil::Graphics::GraphicsDeviceFeatures::IsCompatibleWith(const GraphicsDeviceFeatures& Requirements) const
+{
+#define CHECK_COMPATIBILITY(FeatureVariable) \
+	if (!FeatureVariable.IsCompatibleWith(Requirements.FeatureVariable)) return false;
+	
+	CHECK_COMPATIBILITY(HardwareNodeCount)
+	CHECK_COMPATIBILITY(SupportsDoubleFloat)
+	CHECK_COMPATIBILITY(SupportsOutputMergerLogicOp)
+	CHECK_COMPATIBILITY(MinimumSupportedShaderPrecision)
+	CHECK_COMPATIBILITY(SupportsShaderStencilRefAccess)
+	CHECK_COMPATIBILITY(SupportsShaderTypedUAVLoad)
+	CHECK_COMPATIBILITY(IsUMA)
+	CHECK_COMPATIBILITY(MaxSwapChainBufferCount)
+
+#undef CHECK_COMPATIBILIY
+	return true;
+}

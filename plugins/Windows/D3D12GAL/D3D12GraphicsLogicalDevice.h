@@ -20,7 +20,7 @@ namespace Earendil::D3D12GAL
 	class D3D12GraphicsLogicalDevice final : public Earendil::Graphics::IGraphicsLogicalDevice
 	{
 	public:
-		explicit D3D12GraphicsLogicalDevice(Microsoft::WRL::ComPtr<ID3D12Device> D3D12Device, DXGIGraphicsDevice &GraphicsDevice);
+		explicit D3D12GraphicsLogicalDevice(Microsoft::WRL::ComPtr<ID3D12Device> D3D12Device, DXGIGraphicsDevice& GraphicsDevice);
 		~D3D12GraphicsLogicalDevice() override;
 
 		// Inherited via IGraphicsLogicalDevice
@@ -39,6 +39,9 @@ namespace Earendil::D3D12GAL
 		 * The underlying D3D12 device.
 		 */
 		Microsoft::WRL::ComPtr<ID3D12Device> D3D12Device{ nullptr };
+		/**
+		 * @brief The IGraphicsDevice that created this logical device.
+		 */
 		DXGIGraphicsDevice& GraphicsDevice;
 
 		// Each logical device should own its set of queue of each type

@@ -117,7 +117,11 @@ add_library(Earendil SHARED
     "include/common/NonCopyable.h"
     "include/common/Guid.h"
     "include/graphics/IDisplayManagementService.h"
-    "src/graphics/IDisplayManagementService.cpp" "include/graphics/driver/IGraphicsDriverService.h" "include/graphics/display/EDID.h")
+    "src/graphics/IDisplayManagementService.cpp"
+    "include/graphics/driver/IGraphicsDriverService.h"
+    "include/graphics/display/EDID.h"
+    "include/graphics/ICommandList.h"
+    "include/graphics/commands/ICommand.h" "include/graphics/commands/ICommandExecutionLane.h" "include/common/Hash.h" "include/common/memory/Alignment.h")
 
 generate_export_header(Earendil EXPORT_MACRO_NAME "EARENDIL_API" EXPORT_FILE_NAME "${CMAKE_CURRENT_SOURCE_DIR}/include/common/EarendilExport.h")
 

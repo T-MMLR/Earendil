@@ -4,11 +4,13 @@
 #define EARENDIL_CORE_GRAPHICS_GRAPHICS_DEVICE_FEATURE_H
 
 #include <common/EarendilExport.h> // EARENDIL_API
+#include <common/Asserts.h> // ASSERT_EQUAL_DEBUG
 #include <memory> // std::shared_ptr
 #include <string> // std::string
 #include <string_view> // std::string_view
 #include <cstddef> // std::size_t, std::int8_t
 #include <optional> // std::optional, std::nullopt
+#include <array> // std::to_array
 
 namespace Earendil::Graphics
 {
@@ -28,12 +30,6 @@ namespace Earendil::Graphics
 
 		explicit GraphicsFeature(const std::string& FeatureName) : FeatureName{FeatureName}, Value{ std::nullopt }
 		{}
-
-		GraphicsFeature(const GraphicsFeature&) = delete;
-		GraphicsFeature(GraphicsFeature&&) = delete;
-
-		GraphicsFeature& operator=(const GraphicsFeature&) = delete;
-		GraphicsFeature& operator=(GraphicsFeature&&) = delete;
 
 		void Set(T&& NewValue)
 		{
@@ -60,8 +56,26 @@ namespace Earendil::Graphics
 			return Value;
 		}
 
+		[[nodiscard]] bool IsCompatibleWith(const GraphicsFeature<T>& Requirement) const
+		{
+			ASSERT_EQUAL_DEBUG(GetFeatureName(), Requirement.GetFeatureName());
+			if (Requirement.IsSet())
+			{
+				if (IsSet())
+				{
+					return GetValue() >= Requirement.GetValue();
+				}
+				else
+				{
+					return false;
+				}
+			}
+			// If the requirement is not set consider this feature/capability as compatible
+			return true;
+		}
+
 	private:
-		const std::string FeatureName;
+		std::string FeatureName;
 		std::optional<Type> Value;
 	};
 
@@ -69,6 +83,7 @@ namespace Earendil::Graphics
 	{
 	public:
 		void Reset();
+		bool IsCompatibleWith(const GraphicsDeviceFeatures& Requirements) const;
 
 	public:
 		GraphicsFeature<std::size_t> HardwareNodeCount{ "Physical Hardware Node Count" };

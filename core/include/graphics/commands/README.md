@@ -1,0 +1,299 @@
+﻿# Godot
+
+Godot defines the enum `RecordedCommand::Type` which uniquely identifies command types :
+- TYPE_BOTTOM_LEVEL_ACCELERATION_STRUCTURE_BUILD
+- TYPE_BUFFER_CLEAR
+- TYPE_BUFFER_COPY
+- TYPE_BUFFER_UPDATE
+- TYPE_DRAW_LIST
+- TYPE_COMPUTE_LIST
+- etc...
+
+Note that only around 15 command types are provided.
+
+Resource creation operations are not handled through this command system.
+
+Inside the `RenderingDeviceGraph` class, equivalent methods expose command creation.
+
+For instance `add_buffer_clear` inserts a `TYPE_BUFFER_CLEAR` command.
+
+Each command type has its own packet/data struct, with a common field for the type. They all derive from `RecordedCommand` :
+- Type (enum)
+- adjacent_command_list_index ("pointer" to the next command in the memory buffer)
+- Number of barriers
+
+
+Here, the `RecordedBufferClearCommand` command type derives from `RecordedCommand` :
+- It adds three fields for the buffer resource ID/handle, the offset and size
+
+When recording this command :
+- Memory is allocated using `_allocate_command(sizeof(RecordedBufferClearCommand), command_index)` which performs aligned alloc
+- They don't seem to be using placement new, like Unreal Engine does, they just copy assign into the allocated memory with the base class constructor
+- Then each field is manually initialized, starting with the type : `TYPE_BUFFER_CLEAR`
+
+*I don't want to follow the same approach, having to manually set the type of command (enum) while the derived type of the class is already specified is error-prone and could lead to mismatches !*
+
+Commands are 8 byte aligned, and stored in a `LocalVector<uint8_t>`.
+
+The command is then registered using `_add_command_to_graph` which sets up resource tracking.
+
+# Dawn
+
+```c++
+template <typename T>
+DAWN_FORCE_INLINE T* AlignPtr(T* ptr, size_t alignment) {
+    DAWN_RELEASE_ASSUME(IsPowerOfTwo(alignment));
+    DAWN_RELEASE_ASSUME(alignment != 0);
+    return reinterpret_cast<T*>((reinterpret_cast<size_t>(ptr) + (alignment - 1)) &
+                                ~(alignment - 1));
+}
+
+template <typename T, partition_alloc::internal::RawPtrTraits Traits>
+DAWN_FORCE_INLINE T* AlignPtr(raw_ptr<T, Traits> ptr, size_t alignment) {
+    return AlignPtr(ptr.get(), alignment);
+}
+```
+
+The [EncodingContext](https://github.com/google/dawn/src/dawn/native/EncodingContext.h) allocates and provides methods for iterating over registered commands.
+
+Has a current state among :
+
+```c++
+enum class Status {
+        Open,
+        Finished,
+        ErrorAtCreation,
+        ErrorInRecording,
+        Destroyed,
+ };
+```
+
+Commands are stored in `CommandAllocator mPendingCommands;`.
+
+The `CommandAllocator` is a NonCopyable class that efficiently stores the representation (small payload of each command).
+```c++
+CommandAllocator allocator;
+DrawCommand* cmd = allocator.Allocate<DrawCommand>(CommandType::Draw);
+// Initialize command payload
+// Repeat allocation and filling commands
+
+CommandIterator commands(allocator);
+CommandType type;
+while(commands.NextCommandId(&type)) {
+    switch(type) {
+    case CommandType::Draw:
+        DrawCommand* draw = commands.NextCommand<DrawCommand>();
+        // Do the draw
+        break;
+    }
+}
+```
+
+The commands have to be consumed/extracted before destroying the command allocator.
+Internally commands are linearly allocated in blocks, to amortize the cost of individual allocations :
+```c++
+using BlockDef = HeapArray<char>;
+using CommandBlocks = std::vector<BlockDef>;
+```
+
+The `CommandAllocator` owns the `CommandBlock` where commands are allocated and recorded.
+
+`CommandIterator` iterates over the commands:
+- in a single `CommandAllocator` (constructor)
+- or from a vector of `CommandAllocator` (`AcquireCommandBlocks` methods)
+- The command blocks end up getting copied to a local member of `CommandIterator`, of type `CommandBlocks`
+
+It provides several utility template methods :
+```c++
+template <typename E>
+bool NextCommandId(E* commandId) {
+    return NextCommandId(reinterpret_cast<uint32_t*>(commandId));
+}
+template <typename T>
+T* NextCommand() {
+    return static_cast<T*>(NextCommand(sizeof(T), alignof(T)));
+}
+template <typename T>
+T* NextData(size_t count) {
+    return static_cast<T*>(NextData(sizeof(T) * count, alignof(T)));
+}
+```
+
+Under the hood it's just maths, pointer alignment and casts.
+
+Command IDs are `uint32_t`. The command payload data is just after that.
+
+
+# Unity (modern SRP architectures)
+
+You can create your own derived class (script) based on `RenderPipeline` and override the following method :
+
+```cs
+protected override void Render(ScriptableRenderContext context, List<Camera> cameras)
+```
+
+You also have to create a derived class of `RenderPipelineAsset`, a scriptable object which holds configuration properties for your SRP and provides a `CreatePipeline` method constructing a new instance of your `RenderPipeline` class.
+
+HDRP and URP are both derived classes of `RenderPipeline`.
+
+See [this](https://docs.unity3d.com/Packages/com.unity.render-pipelines.core@17.6/manual/srp-custom.html) guide for creating your own SRP.
+
+The `ScriptableRenderContext` is the main abstraction for execution commands :
+- You can call commands directly on it (usually some high level commands like `DrawGizmos`)
+- Or pass it a pre-recorded `CommandBuffer` (old API made compatible) with `ExecuteCommandBuffer`, adding the command buffer to the internal list of commands to execute
+- After recording commands, just call `Submit`, and all commands will be translated and executed in that step, no matter which API you used to record them
+
+*To execute a CommandBuffer immediately without deferring translation, use the old-style API : ` Graphics.ExecuteCommandBuffer`, `Camera.AddCommandBuffer` and `Light.AddCommandBuffer`.*
+
+Source : https://docs.unity3d.com/Packages/com.unity.render-pipelines.core@17.6/manual/srp-using-scriptable-render-context.html
+Source : https://docs.unity3d.com/6000.6/Documentation/ScriptReference/Rendering.ScriptableRenderContext.ExecuteCommandBuffer.html
+
+# Dilligent Engine
+
+The `DeviceContext` is the interfacce for implementstions that holds the main logic for recoding commands in a platform agnostic way.
+
+It provides dozens of pure virtual methods for common operations :
+- BuildTLAS
+- SetShadingRate
+- CopyTexture
+- DispatchComputeIndirect
+
+The arguments of these methods are unique structs payload :
+- BuildTLASAttribs
+- etc...
+
+`DeviceContextBase` is the base implementation :
+- It adds a few static functions for checking and validating some of these payload structs
+- Some of the pure virtual methods are overridden for calling these validations functions on the payload parameter
+- Ex : `DeviceContextBase<ImplementationTraits>::BuildBLAS` calls `VerifyBuildBLASAttribs`,
+  Followed by `++m_Stats.CommandCounters.BuildBLAS;`
+  It seems like these special commands that require special care have specific counters on top of `m_State.NumCommands`
+- The rest stay pure virtual
+
+
+Each graphics API backend has its own derived class, implementing each command's translation and execution :
+- Performs direct command list recording, through ID3D12CommandList for example
+- ++m_State.NumCommands;
+
+The `DeviceContextStats` is owned by each `DeviceContext` :
+- `m_Stats` in `DeviceContextBase`
+- Counts the number of primitives (total, triangle, line and point)
+- Stores a `DeviceContextCommandCounters` instance, which has many uint32 counters for total command cound and specific command numbers
+
+A certain fixed number of deferred contexts can be created during initialization (they have their deferred flag set to true) :
+- `IEngineFactoryD3D12::CreateDeviceAndContextsD3D12()`
+- Number of contexts `EngineCI.NumImmediateContexts` and `EngineCI.NumDeferredContexts` read from a `EngineD3D12CreateInfo` struct passed in parameter, some kind of per-platform configuration struct
+- An immediate context owns a command queue
+- The [comments](https://github.com/DiligentGraphics/DiligentCore/blob/d4fe9c85a2011b4fd030a3cd107f5c46c94fbe8b/Graphics/GraphicsEngine/interface/GraphicsTypes.h#L3519) state that usually only 1 immediate context is present per type (copy, compute, graphics)
+- If non zero number of deferred context, `CreateDeviceAndContextsD3D12` will create and return (through the pointer parameter) the requested number of deferred contexts
+- For each immediate context, creates the appropriate queue automatically
+- If `NumImmediateContexts` is 0, create the default immediate context and queue automatically
+- When an immediate context is created, it is given a name, a supproted queue type enum (copy, compute, graphics), deferred is set to false, and it is given the queue inded (no queue reference)
+- The creation of a deferred context is handled by the `RenderDevice` implementation, per graphics API backend, `CreateDeferredContext`, with queue type enum `COMMAND_QUEUE_TYPE_UNKNOWN`, deferred to true, and a base immediate context index, they are then added to and std::vector
+
+Immediate contexts have access to a command queue while deferred contexts reference a base immediate context by index.
+
+Each worker thread can then access its local deferred context in a thread safe manner if there is a 1-to-1 mapping between threads and deferred contexts. The creation of deferred contexts is protected by a mutex.
+
+The deferred context associated with a thread can be queried using :
+- `GetDeferredContext(thread_id)` on the render device
+
+
+Call `FinishCommandList` on a deferred context (it is not allowed on immediate contexts) to get a command list (ex : `CommandListD3D12Impl`).
+The deferred context is cleaned up and ready to be reused.
+`ExecuteCommandLists` must then be called on an immediate context with that command list.
+
+
+## D3D12
+
+The D3D12 implementation adds its own layer, with `CommandContext`, which is just a wrapper over a ID3D12CommandList for convenience, with pooling.
+This seems to be used by the Buffer and Texture implementations to execute creation commands directly, bypassing all device contexts and using a D3D12 command list directly, from a pool to avoid uneccessary memory allocation and creation overhead.
+
+Regular device contexts in D3D12 also allocate the ID3D12CommandList using this method.
+
+`CloseAndExecuteCommandContexts` does the final execution on the render device :
+- Iterate over all contexts (immediate ?)
+- Check that command list type matches the context's command list type
+- Close the context, with an ID3D12CommandAllocator argument, which yields a ID3D12CommandList*, emplaced to a vector
+- Free the command context : lock the pool's mutex, add the pointer back to the pool (`m_ContextPool`)
+- You can then get a command context from the pool with `AllocateCommandContext`, requesting a queue enum type, which will be searched in the pool or newly allocated if not found
+
+Source : https://github.com/DiligentGraphics/DiligentCore/blob/d4fe9c85a2011b4fd030a3cd107f5c46c94fbe8b/Graphics/GraphicsEngine/interface/DeviceContext.h#L1805
+
+# BGFX
+
+A `bgfx::Encoder` allows to record commands in a multithreaded architecture.
+
+Obtain a new encoder for the current thread with `bgfx::begin(bool)`, optionally passing true if you want to get a new encoder from the pool even if called from the "API thread", which usually returns the same one.
+
+After recording commands, call `bgfx::end(encoder)` on the previous encoder to submit the commands to be executed next frame.
+The encoder is returned to the pool and must not be reused directly.
+
+The encoder provides methods for the common operations :
+- setScissor(uint16_t _x, uint16_t _y, uint16_t _width, uint16_t _height)
+- setBuffer(uint8_t _stage, IndexBufferHandle _handle, Access::Enum _access)
+- etc.
+
+# Unreal Engine 5
+
+FRHICommandList :
+- "Deferred command list"
+- Used by RDG and parallel rendering task on the render thread
+- One per worker thread (TODO : how ? why ?)
+- Doesn't execute anything, just records commands in memory blocks
+- Call `FinishRecording` which sends an event
+- `QueueAsyncCommandListSubmit` which does : GRHICommandList.Submit(BaseCmdLists, ERHISubmitFlags::None);
+- `GRHICommandList` is the current `FRHICommandListExecutor`
+
+FRHICommandListImmediate :
+- The "real" command list
+- One per frame (`FRHICommandListExecutor::GetImmediateCommandList()`)
+
+The RHI Thread performs translation of recorded commands into the underlying graphics API's commands.
+The RHI Thread is ignored if bypass is on.
+
+RHI Submission Thread : 
+- Created in `FD3D12DynamicRHI::InitializeSubmissionPipe()`
+- Only enabled if :
+    - `FPlatformProcess::SupportsMultithreading()`
+    - `rhi.UseSubmissionThread` is either 1 (enabled but not if multi GPU) or 2 (always enabled)
+    - If an `IRenderCaptureProvider` is available, check that `CanSupportSubmissionThread`
+- Has highest priority (`TPri_Highest`) and name *RHISubmissionThread*
+- When running, does an infinite loop and dequeus one `PendingPayloadsForSubmission` : `TArray<FD3D12Payload*>*`
+- Each payload references a command queue, and it gets enqueued in this queue's `PendingSubmission`
+- Then, for each queue, pop the `PendingSubmission`'s top
+- Each payload contains a `CommandListsToExecute` array, and a bunch of barrier command lists
+
+
+RHI Interrupt Thread :
+- Created in `FD3D12DynamicRHI::InitializeSubmissionPipe()`
+- Always created if `FPlatformProcess::SupportsMultithreading()`
+
+https://www.youtube.com/watch?v=dKSHw_8vz3I
+
+# Ideas
+
+The command encoder provides method to start/stop recording and to emplace a new command.
+
+Calling stop returns a CommandBuffer (containing the underlying graphics API command list).
+
+Once a CommandBuffer has been created and has commands recorded, it can not be modified.
+
+We must make sure that a command buffer is recorded within a single frame, so that it doesn't reference resources that may have been freed.
+
+## Separation of APIs for resource creation and commands
+
+All this deferred CommandBuffer handling is just for copy/compute/graphics commands.
+
+Resource creation APIs should be much simpler and separate :
+- Heaps
+- Buffers
+- Textures
+- Descriptor tables
+- PSO
+- Root Signatures
+
+
+Commands are stateful.
+
+Must read : https://www.gijskaerts.com/wordpress/?p=112

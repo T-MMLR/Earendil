@@ -14,7 +14,7 @@
 
 // This also comes from the DirectX-Headers package
 #include <directx/d3dx12.h> // CD3DX12FeatureSupport. This class requires the stdlib. If this is not wanted, disable its definition by defining D3DX12_NO_CHECK_FEATURE_SUPPORT_CLASS
-#include <array> // std::array
+#include <array> // std::to_array
 #include <optional> // std::optional
 
 using Microsoft::WRL::ComPtr;
@@ -174,7 +174,7 @@ void DXGIGraphicsDevice::InitializeDeviceFeatures()
 	CachedDeviceFeatures.Reset();
 
 	// Start from the highest feature level
-	static constexpr std::array<const D3D_FEATURE_LEVEL, 3> D3D12FeatureLevels{ D3D_FEATURE_LEVEL_12_2, D3D_FEATURE_LEVEL_12_1, D3D_FEATURE_LEVEL_12_0 };
+	static constexpr auto D3D12FeatureLevels{ std::to_array<D3D_FEATURE_LEVEL>({D3D_FEATURE_LEVEL_12_2, D3D_FEATURE_LEVEL_12_1, D3D_FEATURE_LEVEL_12_0}) };
 
 	// Reset
 	HighestSupportedD3D12FeatureLevel = std::nullopt;

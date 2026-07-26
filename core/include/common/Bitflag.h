@@ -24,6 +24,8 @@ namespace Earendil
 	concept BitFlag = IsBitFlag_v<T> && std::is_enum_v<T>;
 }
 
+// TODO : use std::to_underlying here
+
 template<Earendil::BitFlag T>
 constexpr T& operator|=(T& L, T R) { return L = static_cast<T>(static_cast<std::underlying_type_t<T>>(L) | static_cast<std::underlying_type_t<T>>(R)); }
 
@@ -57,6 +59,7 @@ constexpr int FlagsCount(T Value)
 template<Earendil::BitFlag T>
 constexpr bool IsSingleFlagSet(T Value)
 {
+	// TODO : use std::has_single_bit
 	return FlagsCount(Value) == 1;
 }
 

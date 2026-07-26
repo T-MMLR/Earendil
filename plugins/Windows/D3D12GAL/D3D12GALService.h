@@ -107,8 +107,8 @@ namespace Earendil::D3D12GAL
 		// See : https://learn.microsoft.com/en-us/windows/win32/api/d3d12/nf-d3d12-id3d12device-getdeviceremovedreason
 		void LogDREDOutput();
 
-
 		[[nodiscard]] std::shared_ptr<DXGIGraphicsDevice> GetPreferredGraphicsDeviceOrDefault() const;
+		[[nodiscard]] std::vector<std::shared_ptr<DXGIGraphicsDevice>> GetGraphicsDevicesMatchingRequirements(const Earendil::Graphics::GraphicsDeviceFeatures& Requirements) const;
 
 		// Call this on each frame, before render (in BeforeRenderFrame), and recreate DXGI factory if the return value is true
 		// Source : https://github.com/microsoft/DirectX-Graphics-Samples/blob/master/Samples/Desktop/D3D12xGPU/src/D3D12xGPU.cpp

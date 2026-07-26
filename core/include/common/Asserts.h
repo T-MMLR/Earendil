@@ -110,6 +110,14 @@
 	ASSUME(x); \
 } while(0) \
 
+#define ASSERT_RUNTIME(x) do { \
+	if (!std::is_constant_evaluated()) \
+	{ \
+		ASSERT((x)); \
+	} \
+	ASSUME(x); \
+} while(0) \
+
 
 /**
  * All build types

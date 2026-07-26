@@ -5,6 +5,7 @@
 
 #include <common/EarendilExport.h> // EARENDIL_API
 #include <service/Service.h>
+#include <graphics/GraphicsDeviceFeature.h> // GraphicsDeviceFeature
 #include <graphics/IGraphicsDevice.h> // IGraphicsDevice, Earendil::Graphics::DeviceLUID, Earendil::Graphics::INVALID_LUID
 #include <graphics/ResourceFormat.h> // ResourceFormatInfo, ResourceFormat, ResourceFormatValueFlags
 #include <graphics/ISwapChain.h> // SwapChainCreationSettings, ISwapChain
@@ -17,6 +18,7 @@
 #include <array> // std::array
 #include <optional> // std::optional
 #include <unordered_map> // std::unordered_map
+#include <concepts> // std::copyable, std::movable
 
 namespace Earendil::Graphics
 {
@@ -36,7 +38,12 @@ namespace Earendil::Graphics
 		std::optional<GraphicsDeviceVendor> Vendor;
 		// 5th : HW/SW or keep to default (UNKNOWN) if you want to ignore
 		GraphicsDeviceType DeviceType{ GraphicsDeviceType::UNKNOWN };
+
+		// Always checked
+		GraphicsDeviceFeatures RequiredFeatures;
 	};
+	static_assert(std::copyable<GraphicsDeviceFeatures>);
+	static_assert(std::movable<GraphicsDeviceFeatures>);
 
 	class IGraphicsService
 	{

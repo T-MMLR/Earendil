@@ -16,7 +16,7 @@
 #include <dwmapi.h> // DwmIsCompositionEnabled
 
 #include <initializer_list> // std::initializer_list
-#include <utility> // std::to_underlying
+#include <utility> // std::to_underlying, std::move
 
 using namespace Microsoft::WRL;
 
@@ -215,13 +215,14 @@ std::shared_ptr<Earendil::Graphics::IGraphicsDevice> Earendil::D3D12GAL::D3D12GA
 
 std::shared_ptr<Earendil::Graphics::IGraphicsDevice> Earendil::D3D12GAL::D3D12GALService::FindBestMatchingDevice(const Earendil::Graphics::GraphicsDeviceFilter& Filter) const
 {
+	std::vector<std::shared_ptr<Earendil::D3D12GAL::DXGIGraphicsDevice>> filtered{ GetGraphicsDevicesMatchingRequirements(Filter.RequiredFeatures) };
+
 	// If a device LUID is provided, the function must return a matching device or nullptr
 	if (Filter.LUID.has_value())
 	{
 		const Earendil::Graphics::DeviceLUID& searched_LUID{ Filter.LUID.value() };
-		for (std::size_t i{ 0 }; i < GetGraphicsDevicesCount(); ++i)
+		for (const std::shared_ptr<Earendil::D3D12GAL::DXGIGraphicsDevice>& device : filtered)
 		{
-			std::shared_ptr<Earendil::Graphics::IGraphicsDevice> device{ GetGraphicsDeviceByIndex(i) };
 			ASSERT_N_EQUAL(device, nullptr);
 			if (device->GetLUID() == searched_LUID)
 			{
@@ -235,13 +236,13 @@ std::shared_ptr<Earendil::Graphics::IGraphicsDevice> Earendil::D3D12GAL::D3D12GA
 	if (Filter.DeviceIndex.has_value())
 	{
 		const std::size_t device_index{ Filter.DeviceIndex.value() };
-		if (device_index < GetGraphicsDevicesCount())
+		if (device_index < filtered.size())
 		{
-			return GetGraphicsDeviceByIndex(device_index);
+			return filtered[device_index];
 		}
 		else
 		{
-			LOG_ERROR_BREAK(::D3D12GAL::D3D12GAL_LOGGER, "Requested graphics device index {} out of bounds ({} devices).", device_index, GetGraphicsDevicesCount());
+			LOG_ERROR_BREAK(::D3D12GAL::D3D12GAL_LOGGER, "Requested graphics device index {} out of bounds ({} devices matching requirements, {} total).", device_index, filtered.size(), GetGraphicsDevicesCount());
 			return nullptr;
 		}
 		return nullptr;
@@ -250,9 +251,8 @@ std::shared_ptr<Earendil::Graphics::IGraphicsDevice> Earendil::D3D12GAL::D3D12GA
 	if (Filter.Description.has_value())
 	{
 		const std::string& searched_description{ Filter.Description.value() };
-		for (std::size_t i{ 0 }; i < GetGraphicsDevicesCount(); ++i)
+		for (const std::shared_ptr<Earendil::D3D12GAL::DXGIGraphicsDevice>& device : filtered)
 		{
-			std::shared_ptr<Earendil::Graphics::IGraphicsDevice> device{ GetGraphicsDeviceByIndex(i) };
 			ASSERT_N_EQUAL(device, nullptr);
 			if (device->GetDeviceName() == searched_description)
 			{
@@ -265,9 +265,8 @@ std::shared_ptr<Earendil::Graphics::IGraphicsDevice> Earendil::D3D12GAL::D3D12GA
 	if (Filter.Vendor.has_value())
 	{
 		const Earendil::Graphics::GraphicsDeviceVendor searched_vendor{ Filter.Vendor.value() };
-		for (std::size_t i{ 0 }; i < GetGraphicsDevicesCount(); ++i)
+		for (const std::shared_ptr<Earendil::D3D12GAL::DXGIGraphicsDevice>& device : filtered)
 		{
-			std::shared_ptr<Earendil::Graphics::IGraphicsDevice> device{ GetGraphicsDeviceByIndex(i) };
 			ASSERT_N_EQUAL(device, nullptr);
 			if (device->GetKnownVendor() == searched_vendor)
 			{
@@ -280,9 +279,8 @@ std::shared_ptr<Earendil::Graphics::IGraphicsDevice> Earendil::D3D12GAL::D3D12GA
 	// If a device type (hardware or software) is set
 	if (Filter.DeviceType != Earendil::Graphics::GraphicsDeviceType::UNKNOWN)
 	{
-		for (std::size_t i{ 0 }; i < GetGraphicsDevicesCount(); ++i)
+		for (const std::shared_ptr<Earendil::D3D12GAL::DXGIGraphicsDevice>& device : filtered)
 		{
-			std::shared_ptr<Earendil::Graphics::IGraphicsDevice> device{ GetGraphicsDeviceByIndex(i) };
 			ASSERT_N_EQUAL(device, nullptr);
 			if (device->GetDeviceType() == Filter.DeviceType)
 			{
@@ -294,9 +292,9 @@ std::shared_ptr<Earendil::Graphics::IGraphicsDevice> Earendil::D3D12GAL::D3D12GA
 	// In the future, allow to search for other criteria without the constraint of strict matching
 
 	// If none found, return the first one or nullptr if no devices found
-	if (GetGraphicsDevicesCount() > 0)
+	if (filtered.size() > 0)
 	{
-		return GetGraphicsDeviceByIndex(0);
+		return filtered[0];
 	}
 	else
 	{
@@ -728,6 +726,26 @@ void Earendil::D3D12GAL::D3D12GALService::InitializeDXGIFactory()
 	}
 }
 
+static bool CheckCanCreateD3D12Device(IDXGIAdapter1 *Adapter)
+{
+	// Passing in nullptr is allowed, it will just test if D3D12 device could be created
+	if (SUCCEEDED(D3D12CreateDevice(Adapter, D3D_FEATURE_LEVEL_12_0, __uuidof(ID3D12Device), nullptr)))
+	{
+		return true;
+	}
+
+	std::string adapter_name{ "<unknown>" };
+	DXGI_ADAPTER_DESC1 desc_1{};
+	if (SUCCEEDED(Adapter->GetDesc1(&desc_1)))
+	{
+		adapter_name = Earendil::Windows::WCharStrToString(desc_1.Description);
+	}
+
+
+	LOG_ERROR(::D3D12GAL::D3D12GAL_LOGGER, "DXGI adapter {} can't support D3D12 device creation, skipping. Error : '{}'.", adapter_name, Earendil::Windows::GetLastErrorCodeString());
+	return false;
+}
+
 void Earendil::D3D12GAL::D3D12GALService::EnumerateAdapters()
 {
 	// There is no difference in functionality between EnumAdapters and EnumAdapters1.
@@ -747,6 +765,10 @@ void Earendil::D3D12GAL::D3D12GALService::EnumerateAdapters()
 		// Here, external and dedicated GPUs will appear first.
 		for (UINT adapter_index{ 0u }; factory_6->EnumAdapterByGpuPreference(adapter_index, DXGI_GPU_PREFERENCE::DXGI_GPU_PREFERENCE_HIGH_PERFORMANCE, IID_PPV_ARGS(adapter.GetAddressOf())) != DXGI_ERROR_NOT_FOUND; adapter_index++)
 		{
+			if (!CheckCanCreateD3D12Device(adapter.Get()))
+			{
+				continue;
+			}
 			Adapters.emplace_back(std::make_shared<DXGIGraphicsDevice>(adapter));
 		}
 		return;
@@ -755,12 +777,15 @@ void Earendil::D3D12GAL::D3D12GALService::EnumerateAdapters()
 #endif
 
 	// TODO : make sure that each adapter enumerated supports D3D12, follow Unreal Engine's logic (SafeTestD3D12CreateDevice)
-	// Call D3D12CreateDevice with feature level 12, check SUCCEEDED
 	// Make a bunch of check (shader model, resource tiers, wave ops, atomics)
 
 
 	for (UINT adapter_index{ 0u }; Factory->EnumAdapters1(adapter_index, adapter.GetAddressOf()) != DXGI_ERROR_NOT_FOUND; adapter_index++)
 	{
+		if (!CheckCanCreateD3D12Device(adapter.Get()))
+		{
+			continue;
+		}
 		Adapters.emplace_back(std::make_shared<DXGIGraphicsDevice>(adapter));
 	}
 }
@@ -1174,6 +1199,23 @@ std::shared_ptr<Earendil::D3D12GAL::DXGIGraphicsDevice> Earendil::D3D12GAL::D3D1
 			return std::dynamic_pointer_cast<Earendil::D3D12GAL::DXGIGraphicsDevice>(GetSoftwareGraphicsDevice());
 		}
 	}
+}
+
+std::vector<std::shared_ptr<Earendil::D3D12GAL::DXGIGraphicsDevice>> Earendil::D3D12GAL::D3D12GALService::GetGraphicsDevicesMatchingRequirements(const Earendil::Graphics::GraphicsDeviceFeatures& Requirements) const
+{
+	std::vector<std::shared_ptr<DXGIGraphicsDevice>> matching_requirements{};
+
+	for (std::shared_ptr<Earendil::D3D12GAL::DXGIGraphicsDevice> Adapter : Adapters)
+	{
+		ASSERT_N_EQUAL(Adapter, nullptr);
+
+		if (Adapter->GetDeviceFeatures().IsCompatibleWith(Requirements))
+		{
+			matching_requirements.emplace_back(std::move(Adapter));
+		}
+	}
+
+	return matching_requirements;
 }
 
 bool Earendil::D3D12GAL::D3D12GALService::QueryAdapterChanged()

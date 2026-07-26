@@ -3,10 +3,21 @@
 #ifndef EARENDIL_CORE_GRAPHICS_COMMAND_LIST_H
 #define EARENDIL_CORE_GRAPHICS_COMMAND_LIST_H
 
+#include <common/Asserts.h> // ASSERT_N_EQUAL
+#include <graphics/commands/ICommand.h> // CommandPacket
+#include <graphics/commands/ICommandExecutionLane.h> // CommandExecutionLaneType
+
+
+#include <vector> // std::vector
+#include <cstdint> // std::byte, std::size_t
+#include <memory> // std::align
+#include <type_traits> // std::alignment_of
+
+
 namespace Earendil::Graphics
 {
 	/**
-	 * Unreal Engine equivalent : FRHICommandListBase, FRHIComputeCommandList, FRHICommandList, FRHICommandListImmediate, FD3D12CommandList
+	 * Unreal Engine equivalent : FRHICommandListBase, FRHIComputeCommandList, FRHICommandList, FRHICommandListImmediate, FD3D12CommandList, FRHICommandBase
 	 * D3D : ID3D12CommandList
 	 * D3D : ID3D12GraphicsCommandList  pre Windows 1703 (requirement)
 	 * D3D : ID3D12GraphicsCommandList1 pre Windows 1709 (requirement
@@ -18,6 +29,11 @@ namespace Earendil::Graphics
 	 * D3D : ID3D12GraphicsCommandList7 Requires DirectX 12 Agilility SDK 1.7 or newer
 	 * Vulkan : CommandBuffer
 	 * NVidia NRI : https://github.com/NVIDIA-RTX/NRI/blob/main/Source/D3D12/CommandBufferD3D12.h
+	 * 
+	 * Vulkan Multithreading and safety : https://docs.vulkan.org/tutorial/latest/17_Multithreading.html
+	 * D3D CPU efficiency : https://microsoft.github.io/DirectX-Specs/d3d/CPUEfficiency.html
+	 * D3D12 command lists and bundles recording : https://learn.microsoft.com/en-us/windows/win32/direct3d12/recording-command-lists-and-bundles
+	 * D3D12 abstraction, command "context" : https://alextardif.com/RenderingAbstractionLayers.html
 	 * 
 	 * Vulkan and D3D command recording is not thread safe. Each command list should be recorded on a single thread.
 	 * 
@@ -43,13 +59,146 @@ namespace Earendil::Graphics
 	 * What we need :
 	 * - A base interface for commands
 	 * - A class for command list, that stores commands in recording order and allows multithreaded recording
+	 * - Two threads can't record commands to the same command list or command lists that have the same command memory allocator
 	 * - A base interface for command executor, which may support several phases (first analyze the command list, optimize, translate and execute each command)
+	 * - The ability to execute all commands immediately, bypassing any platform agnostic command creation and translation, for easier debugging
+	 * - Some command classes may be unsupported by some backends, we need to detect this and provide fallback
+	 * 
+	 * The context object handles the creation of command objects or their immediate execution if bypass is on.
+	 * 
+	 * Unreal :
+	 * - FRHICommandBase, has a pointer to the next command, and a pure abstract ExecuteAndDestruct(FRHICommandListBase& CmdList)
+	 * - TRHILambdaCommand is a specialization, allowing to initialize with a lambda, executed in ExecuteAndDestruct
+	 * - Some command list operations do a direct call to the underlying RHI (ex : GDynamicRHI->RHIEndUpdateTexture3D)
+	 * - Some other record and enqueue a platform agnostic command  (ALLOC_COMMAND(FRHICommandSetStaticUniformBuffers)(UniformBuffers))
+	 * - The reason why some command are recorderd directly to the underlying RHI command list while others are recorded in a platform agnostic way is unclear
+	 * - Command "wrapper" are recorded in FMemStackBase MemManager (in FRHICommandListBase)
+	 * 
+	 * FRHICommandListImmediate :
+	 * - The command list abstraction
+	 * - Usually one instance per frame, global GRHICommandList::GetImmediateCommandList()
+	 * 
+	 * 
+	 * FRHICommandList :
+	 * - Secondary command lists
+	 * - Don't allow pipeline state change or resource creation, only draw and dispatch commands
+	 * - Can be used for recording in other threads, in parallel
+	 * - The render thread might start several tasks in parallel (using the task graph), each worker thread having its own FRHICommandList
+	 * - The commands are merged back in the common FRHICommandListImmediate, which is then executed on the GPU
+	 * 
+	 * FRHICommandListExecutor :
+	 * - One instance per frame, global GRHICommandList
+	 * 
+	 * r.RHICmdBypass 0/1 allows commands to be directly executed on the FRHICommandListImmediate, bypassing the platform agnostic command recording
+	 * 
+	 * 
+	 * 
 	 */
 	class ICommandList
 	{
+	private:
+		struct alignas(COMMAND_ALIGNMENT) CommandHeader
+		{
+		public:
+			/**
+			 * @brief A short (4 bytes) unique command type identifier.
+			 * Can be compared with ==.
+			 */
+			Earendil::Graphics::CommandID TypeID;
+			/**
+			 * @brief Size of the CommandPacket in memory, without this header.
+			 */
+			std::size_t PacketSize;
+		};
+
+	public:
 		virtual void Begin() = 0;
 		virtual void Close() = 0;
+		// TODO : call destructors of command packets
 		virtual void Cleanup() = 0;
+		
+		template<CommandPacket T, typename... ArgsType>
+		T* EmplaceCommand(ArgsType&&... Args)
+		{
+			if (IsImmediateExecution)
+			{
+				// TODO : execute command and don't store in buffer
+				return nullptr;
+			}
+
+			// Align up ptr to write CommandHeader
+			// std::byte *const header_ptr{ AlignUp_Pointer(ptr, std::alignment_of_v<CommandHeader>) };
+			// ASSERT_N_EQUAL(aligned_header_ptr, nullptr);
+
+			// std::byte *const aligned_packet_ptr{ AlignUp_Pointer(aligned_header_ptr + sizeof(*aligned_header_ptr), std::alignment_of_v<T>)};
+			// ASSERT_N_EQUAL(aligned_packet_ptr, nullptr);
+
+			// They should both have the same alignment, so we can safely assume that no padding is needed
+			const std::size_t bytes_needed{ sizeof(CommandHeader) + sizeof(T) };
+			
+			if ((DeferredCommandBuffer.size() + bytes_needed) > DeferredCommandBuffer.capacity())
+			{
+				// Basic incremental grow, in the future, adopt a smarter strategy, such as growing the required number of bytes + a percentage of headroom
+				DeferredCommandBuffer.reserve(DeferredCommandBuffer.size() + bytes_needed);
+			}
+
+			// Beware that after a reserve, the backing memory of the std::vector may have been reallocated, we need to query the end pointer afterwards
+
+			std::byte *const ptr{ DeferredCommandBuffer.data() + DeferredCommandBuffer.size() };
+
+			// Placement new the header and initialize
+			CommandHeader *const header{ new (ptr) CommandHeader() };
+			header->ID = T::TypeID;
+			header->PacketSize = sizeof(T);
+
+			constexpr std::size_t header_size{ sizeof(*header) };
+
+			// Placement new the packet and initialize
+			return new (ptr + header_size) T(std::formward<ArgsType>(Args)...);
+		}
+
+		template<CommandPacket T>
+		[[nodiscard]] bool SupportsCommandType() const
+		{
+			if (IsExecutionLaneTypeCompatible(T::QueueCompatibility, CompatibleQueueType))
+			{
+				return false;
+			}
+			return SupportsCommandType(T::CommandGuid);
+		}
+
+		template<typename Func>
+		void ForEachCommand(Func&& Functor) const
+		{
+			std::byte *const start_ptr{ DeferredCommandBuffer.data() };
+			std::byte *ptr{ start_ptr };
+			
+			// TODO : find which project used a CommandIterator
+			while ((ptr - start_ptr) < (DeferredCommandBuffer.size() - sizeof(CommandHeader)))
+			{
+				CommandHeader *const header{ reinterpret_cast<CommandHeader*>(ptr) };
+				header->ID;
+
+				ptr += sizeof(CommandHeader);
+				ASSERT((ptr + header->PacketSize - start_ptr) <= DeferredCommandBuffer.size());
+
+				Functor(ptr);
+
+				ptr += header->PacketSize;
+			}
+		}
+
+	protected:
+		[[nodiscard]] virtual bool SupportsCommandType(const Earendil::Graphics::CommandID& ID) const = 0;
+
+	private:
+		CommandExecutionLaneType CompatibleQueueType;
+		/**
+		 * @brief The backing memory for deferred commands.
+		 * Stored as : CommandHeader followed by the command packet (derived from CommandPacketBase)
+		 */
+		std::vector<std::byte> DeferredCommandBuffer;
+		bool IsImmediateExecution{ false };
 	};
 }
 
