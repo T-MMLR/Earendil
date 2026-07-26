@@ -8,6 +8,8 @@
 namespace Earendil
 {
 	/*
+	 * Prevents move operations.
+	 *
 	 * Has no data member and no virtual destructor/functions (standard layout and empty) : elligible for Empty Base Optimization (EBO).
 	 * To benefit from EBO, don't use virtual inheritance.
 	 * 
@@ -39,7 +41,7 @@ namespace Earendil
 	 *     ...
 	 * }
 	 * 
-	 * Each base class will have its own unique NonCopyable base, EBO can be applied.
+	 * Each base class will have its own unique NonCopyableMultipleInheritance specialized base, EBO can be applied.
 	 * 
 	 * CASE 2 - Composition
 	 * 

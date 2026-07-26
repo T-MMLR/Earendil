@@ -115,6 +115,7 @@ add_library(Earendil SHARED
     "include/service/SelfRegisteringService.h"
     "include/common/ScopedExitExecutor.h"
     "include/common/NonCopyable.h"
+    "include/common/NonMovable.h"
     "include/common/Guid.h"
     "include/graphics/IDisplayManagementService.h"
     "src/graphics/IDisplayManagementService.cpp"
