@@ -13,6 +13,7 @@
 
 namespace Earendil::Graphics
 {
+	// Opcode
 	using CommandID = std::uint32_t;
 
 	// Usually 8 bytes
@@ -41,6 +42,9 @@ namespace Earendil::Graphics
 		{
 			// TODO : add to registry for mapping ID <-> types
 		}
+
+		virtual CommandID GetCommandID() const { return ID; };
+		virtual const char* GetCommandName() const { return CommandName; };
 
 		// Each implementation can add members
 
