@@ -155,7 +155,7 @@ namespace Earendil::Graphics
 	{
 		/**
 		 * @brief SDR
-		 * NVAPI : NV_HDR_MODE_OFF
+		 * NVAPI : NV_HDR_MODE_OFF and obsolete NV_HDR_MODE_SDR
 		 * AMD AGS : Mode_SDR
 		 */
 		SDR,

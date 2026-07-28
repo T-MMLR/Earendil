@@ -28,7 +28,7 @@ namespace Earendil::Graphics
 	 * Useful resource for Vulkan : https://www.intel.com/content/dam/develop/external/us/en/documents/api-without-secrets-introduction-to-vulkan-part-2-623623.pdf
 	 * See DXGI recommendations : https://learn.microsoft.com/en-us/windows/win32/direct3ddxgi/for-best-performance--use-dxgi-flip-model
 	 * 
-	 * Flip modes are generally more performant and support multiplane/overlay composition, they also allow HDR content without clipping (like in BTBLT).
+	 * Flip modes are generally more performant and support multiplane/overlay composition, they also allow HDR content without clipping range (which usually happens with BTBLT).
 	 * They allow windowed (and bordeless windowed) to be as effective as fullscreen exclusive, with faster ALT+TAB.
 	 * 
 	 * In modern Windows DWM (Desktop Window Manager), flip models can benefit from several optimization in different use cases :
@@ -40,7 +40,7 @@ namespace Earendil::Graphics
 	 * - Direct FLIP with MPO : the swapchain buffers resolution are within some scaling factor of the window size. The window doesn't have to cover the whole screen.
 	 *                          DWM can decide to selectively bypass compositing and present that rect directly to screen using GPU scanout hardware.
 	 *                          Limited number of these hardware overlay available
-     * Whatever Direct FLIP scenario is encountered, DWM has bypassed compositing.
+     * Whatever Direct FLIP scenario is encountered, DWM has bypassed compositing. This can be checked using Intel's PresentMon tool : https://game.intel.com/us/intel-presentmon/.
 	 * If nothing else changes on the screen, the application will just continue bypassing DWM, outputting at maximum frequency and minimum latency, independently of DWM.
 	 * If another application updates other content on screen on top of our application, DWM will "wake up" and peform composition on top, also known as "reverse composition" or keep using MPO hardware.
 	 * - Reverse composition is possible, using DXGI_SWAP_EFFECT_FLIP_DISCARD, as DWM can reuse the buffer to draw the top content directly in place
@@ -107,6 +107,10 @@ namespace Earendil::Graphics
 			return Type == SwapChainPresentType::SWAP_FLIP_DISCARD_BACK || Type == SwapChainPresentType::SWAP_FLIP_PERSIST_BACK;
 		}
 
+		/*
+		 * @param Type The BITBLT type to convert to the corresponding FLIP type.
+		 * @return The matching FLIP type if BITBLT or the argument as-is if already a FLIP type.
+		 */
 		[[nodiscard]] constexpr SwapChainPresentType GetMatchingFlipPresentType(SwapChainPresentType Type)
 		{
 			switch (Type)
@@ -116,6 +120,7 @@ namespace Earendil::Graphics
 			case Earendil::Graphics::SwapChainPresentType::SWAP_BITBLT_PERSIST_BACK:
 				return SwapChainPresentType::SWAP_FLIP_PERSIST_BACK;
 			default:
+				// Already a FLIP type
 				return Type;
 			}
 		}
@@ -187,6 +192,9 @@ namespace Earendil::Graphics
 	/**
 	 * @brief A struct that holds all the settings required to set up the buffers of a swap chain.
 	 * Can be used during swap chain creation or buffer resizing.
+	 * All buffers of a swap chain will be created with the same resolution and resource format.
+	 * 
+	 * A IsValid method is provided to check that the values are correct.
 	 */
 	struct SwapChainBufferSettings
 	{
@@ -204,7 +212,7 @@ namespace Earendil::Graphics
 		 */
 		std::size_t Height;
 		/**
-		 * @brief Numbers of buffer in the swap chain, including front buffer. Must be at least 1.
+		 * @brief Numbers of buffer in the swap chain, including front buffer. Must be at least 1, for the mandatory front-buffer.
 		 */
 		std::size_t BufferCount;
 
@@ -283,7 +291,7 @@ namespace Earendil::Graphics
 		 */
 		OVERLAY = 1 << 5,
 		/**
-		 * @brief Allow tearing/VRR.
+		 * @brief Allow tearing and support for VRR.
 		 * 
 		 * D3D : DXGI_SWAP_CHAIN_FLAG_ALLOW_TEARING
 		 */
@@ -298,6 +306,9 @@ namespace Earendil::Graphics
 	 */
 	enum class ResourceUsageFlags
 	{
+		/**
+		 * D3D : DXGI_USAGE_BACK_BUFFER (not mandatory when creating a swap chain, set automatically)
+		 */
 		BACK_BUFFER,
 		RENDER_TARGET_ATTACHMENT,
 		UAV,

@@ -297,3 +297,5 @@ Resource creation APIs should be much simpler and separate :
 Commands are stateful.
 
 Must read : https://www.gijskaerts.com/wordpress/?p=112
+
+See Qt QRhi resource : https://doc.qt.io/qt-6/qrhiresource.html

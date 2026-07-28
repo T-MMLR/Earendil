@@ -13,6 +13,13 @@
 
 namespace Earendil
 {
+	/**
+	 * @brief This is a simple utility class for representing a 128 bits UUID/GUID.
+	 * 
+	 * Actually, this doesn't really follow ISO 9834-8:2008.
+	 * 
+	 * It's just meant to be a 128 bits ID, which can be initialized from a string (by hashing its content).
+	 */
 	class Guid final
 	{
 	public:
