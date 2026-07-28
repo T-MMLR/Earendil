@@ -7,7 +7,7 @@
 #include "NVidiaDisplayManagementService.h" // NVidiaDisplayManagementService
 #include "NVAPIUtils.h" // IsRunningOnNonMUXLaptop
 
-#include <nvapi.h> // NvAPI_Initialize, NvAPI_Unload, NvAPI_Status, NvAPI_GetErrorMessage, NvAPI_GetInterfaceVersionStringEx
+#include <nvapi.h> // NvAPI_Initialize, NvAPI_Unload, NvAPI_Status, NvAPI_GetErrorMessage, NvAPI_GetInterfaceVersionStringEx, NvAPI_Event_RegisterCallback
 
 #if !defined(EARENDIL_PLATFORM_WINDOWS)
 	#error "NVAPI is only compatible with Windows platforms. This plugin shouldn't be compiled on a non Windows platform."
@@ -19,6 +19,20 @@
 // Calling NvAPI_Initialize() must be called (before any other NVAPI function), which will load the nvapi.dll at runtime provided by the driver.
 
 EARENDIL_PLUGIN(NVidia)
+
+static void __cdecl HandleOutputModeChange(NV_DISPLAY_OUTPUT_MODE_CHANGE_EVENT_DATA *Data, void *Params)
+{
+	ASSERT_N_EQUAL(Data, nullptr);
+
+	// TODO : make these member methods and access the service instance
+}
+
+static void __cdecl HandleColorimetryChange(NV_DISPLAY_COLORIMETRY_CHANGE_EVENT_DATA *Data, void *Params)
+{
+	ASSERT_N_EQUAL(Data, nullptr);
+
+	// TODO : make these member methods and access the service instance
+}
 
 void NVidia::OnLoad() noexcept
 {
@@ -47,6 +61,30 @@ void NVidia::OnLoad() noexcept
 		LOG_ERROR(::NVidia::NVIDIA_LOGGER, "Failed to get NVAPI version string using NvAPI_GetInterfaceVersionStringEx.");
 	}
 
+	// Output display mode change callback
+	::NV_EVENT_REGISTER_CALLBACK nvapi_callback_output_mode{};
+	nvapi_callback_output_mode.nvCallBackFunc.nvDisplayOutputModeChangeEventCallback = &HandleOutputModeChange;
+	nvapi_callback_output_mode.eventId = NV_EVENT_TYPE_DISPLAY_OUTPUT_MODE_CHANGE;
+	nvapi_callback_output_mode.version = NV_EVENT_REGISTER_CALLBACK_VERSION;
+	if (const ::NvAPI_Status callback_status{ ::NvAPI_Event_RegisterCallback(&nvapi_callback_output_mode, &EventOutputModeChangeHandle) }; callback_status != ::NvAPI_Status::NVAPI_OK)
+	{
+		::NvAPI_ShortString error_message{};
+		std::ignore = NvAPI_GetErrorMessage(callback_status, error_message);
+		LOG_ERROR(::NVidia::NVIDIA_LOGGER, "Failed to register NVAPI event 'Output mode change' callback. NvAPI_Event_RegisterCallback error : '{}'.", error_message);
+	}
+
+	// Colorimetry change callback
+	::NV_EVENT_REGISTER_CALLBACK nvapi_callback_colorimetry{};
+	nvapi_callback_colorimetry.nvCallBackFunc.nvDisplayColorimetryChangeEventCallback = &HandleColorimetryChange;
+	nvapi_callback_colorimetry.eventId = NV_EVENT_TYPE_DISPLAY_COLORIMETRY_CHANGE;
+	nvapi_callback_colorimetry.version = NV_EVENT_REGISTER_CALLBACK_VERSION;
+	if (const ::NvAPI_Status callback_status{ ::NvAPI_Event_RegisterCallback(&nvapi_callback_colorimetry, &EventOutputModeChangeHandle) }; callback_status != ::NvAPI_Status::NVAPI_OK)
+	{
+		::NvAPI_ShortString error_message{};
+		std::ignore = NvAPI_GetErrorMessage(callback_status, error_message);
+		LOG_ERROR(::NVidia::NVIDIA_LOGGER, "Failed to register NVAPI event 'Colorimetry change' callback. NvAPI_Event_RegisterCallback error : '{}'.", error_message);
+	}
+
 	ASSERT_EQUAL(ServiceInstance, nullptr);
 	ServiceInstance = std::make_shared<Earendil::Graphics::NVidiaDisplayManagementService>();
 
@@ -59,6 +97,28 @@ void NVidia::OnUnload() noexcept
 
 	ASSERT_N_EQUAL(ServiceInstance, nullptr);
 	ServiceInstance = nullptr;
+
+	if (EventOutputModeChangeHandle)
+	{
+		if (const ::NvAPI_Status unregister_status{ ::NvAPI_Event_UnregisterCallback(EventOutputModeChangeHandle) }; unregister_status != ::NvAPI_Status::NVAPI_OK)
+		{
+			::NvAPI_ShortString error_message{};
+			std::ignore = NvAPI_GetErrorMessage(unregister_status, error_message);
+			LOG_ERROR(::NVidia::NVIDIA_LOGGER, "Failed to unregister NVAPI event 'Output mode change' callback. NvAPI_Event_UnregisterCallback error : '{}'.", error_message);
+		}
+		EventOutputModeChangeHandle = NVAPI_DEFAULT_HANDLE;
+	}
+
+	if (EventColorimetryChangeHandle)
+	{
+		if (const ::NvAPI_Status unregister_status{ ::NvAPI_Event_UnregisterCallback(EventColorimetryChangeHandle) }; unregister_status != ::NvAPI_Status::NVAPI_OK)
+		{
+			::NvAPI_ShortString error_message{};
+			std::ignore = NvAPI_GetErrorMessage(unregister_status, error_message);
+			LOG_ERROR(::NVidia::NVIDIA_LOGGER, "Failed to unregister NVAPI event 'Colorimetry change' callback. NvAPI_Event_UnregisterCallback error : '{}'.", error_message);
+		}
+		EventColorimetryChangeHandle = NVAPI_DEFAULT_HANDLE;
+	}
 
 	const ::NvAPI_Status unload_status{ ::NvAPI_Unload() };
 	if (unload_status != ::NvAPI_Status::NVAPI_OK)

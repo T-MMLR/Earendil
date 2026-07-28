@@ -40,8 +40,10 @@ namespace Earendil::Graphics
 		[[nodiscard]] bool IsContextCompatible_Internal(const ContextCompatibilityType& Context) const override;
 
 	private:
+		// There are utility wrapper methodd for NVAPI, which are meant to be called by the overridden public methods
+
 		[[nodiscard]] Earendil::Result<Earendil::Graphics::DisplayColorProperties, std::string> GetDisplayColorimetrySDR(::NvU32 DisplayID) const;
-		[[nodiscard]] Earendil::Result<Earendil::Graphics::DisplayColorProperties, std::string> SetDisplayColorimetrySDR(::NvU32 DisplayID, const Earendil::Graphics::DisplayColorProperties& ColorProperties) const;
+		[[nodiscard]] Earendil::Result<Earendil::Graphics::DisplayColorProperties, std::string> SetDisplayColorimetrySDR(::NvU32 DisplayID, const Earendil::Graphics::DisplayColorProperties& NewColorProperties) const;
 		[[nodiscard]] Earendil::Result<Earendil::Graphics::DisplayColorProperties, std::string> GetDisplayColorimetryHDR(::NvU32 DisplayID) const;
 		[[nodiscard]] Earendil::Result<Earendil::Graphics::DisplayColorProperties, std::string> SetDisplayColorimetryHDR(::NvU32 DisplayID, const Earendil::Graphics::DisplayColorProperties& ColorProperties) const;
 

@@ -523,8 +523,98 @@ Earendil::Result<DisplayColorProperties, std::string> NVidiaDisplayManagementSer
 	return Earendil::Valid<DisplayColorProperties>(result);
 }
 
-Earendil::Result<DisplayColorProperties, std::string> NVidiaDisplayManagementService::SetDisplayColorimetrySDR(::NvU32 DisplayID, const DisplayColorProperties& ColorProperties) const
+Earendil::Result<DisplayColorProperties, std::string> NVidiaDisplayManagementService::SetDisplayColorimetrySDR(::NvU32 DisplayID, const DisplayColorProperties& NewColorProperties) const
 {
+	// TODO : too complicated, separate responsabilities, this should just handle calling NvAPI_Disp_ColorControl
+
+	// Check requested HDR standard, if provided
+	if (NewColorProperties.HDRMode.has_value())
+	{
+		const HDRStandard new_hdr_mode{ NewColorProperties.HDRMode.value() };
+
+		if (IsHDRStandardHDR(NewColorProperties.HDRMode.value()))
+		{
+			return Earendil::Error<std::string>(std::format("Tried to set HDR mode in SetDisplayColorimetrySDR, please request SDR or use SetDisplayColorimetryHDR."));
+		}
+
+		if (!IsHDRStandardAllowedOnPlatform(new_hdr_mode))
+		{
+			return Earendil::Error<std::string>(std::format("Tried to set unsupported new HDRMode : {}. Keeping current mode.", fmt::underlying(new_hdr_mode)));
+		}
+	}
+
+	// Get current settings
+
+	::NV_COLOR_DATA current_sdr_settings{};
+	// Mandatory
+	current_sdr_settings.version = NV_COLOR_DATA_VER;
+	current_sdr_settings.size = sizeof(current_sdr_settings);
+	current_sdr_settings.cmd = NV_COLOR_CMD_GET;
+
+	if (::NvAPI_Status status{ ::NvAPI_Disp_ColorControl(DisplayID, &current_sdr_settings) }; status != ::NvAPI_Status::NVAPI_OK)
+	{
+		::NvAPI_ShortString error_message{};
+		std::ignore = ::NvAPI_GetErrorMessage(status, error_message);
+		return Earendil::Error<std::string>(std::format("NvAPI_Disp_ColorControl (GET) failed. Error : '{}'", error_message));
+	}
+
+	::NV_COLOR_DATA new_sdr_settings{};
+	new_sdr_settings.version = NV_COLOR_DATA_VER;
+	new_sdr_settings.size = sizeof(new_sdr_settings);
+	new_sdr_settings.cmd = NV_COLOR_CMD_GET;
+
+	// Query current HDR settings to see if HDR is enabled and needs to be disabled
+
+	Earendil::Result<DisplayColorProperties, std::string> current_hdr{ GetDisplayColorimetryHDR(DisplayID) };
+	if (current_hdr.IsError())
+	{
+		return Earendil::Error<std::string>(current_hdr.ErrorValue());
+	}
+
+	// If HDR is enabled, disable
+	if (auto current_hdr_mode{ current_hdr.ValidValue().HDRMode }; current_hdr_mode.has_value() && IsHDRStandardHDR(current_hdr_mode.value()))
+	{
+		::NV_HDR_COLOR_DATA new_hdr_off_settings{};
+		new_hdr_off_settings.version = NV_HDR_COLOR_DATA_VER;
+		new_hdr_off_settings.cmd = NV_HDR_CMD_SET;
+
+		if (NewColorProperties.HDRMode.has_value())
+		{
+			const HDRStandard new_hdr_mode{ NewColorProperties.HDRMode.value() };
+			const ::NV_HDR_MODE nv_hdr_mode{ HDRStandardToNVAPI(new_hdr_mode) };
+			new_hdr_off_settings.hdrMode = nv_hdr_mode;
+			LOG_INFO(::NVidia::NVIDIA_LOGGER, "Setting explicit HDR mode to SDR : {} (corresponding NVAPI mode {}).", fmt::underlying(new_hdr_mode), fmt::underlying(nv_hdr_mode));
+		}
+		else
+		{
+			new_hdr_off_settings.hdrMode = ::NV_HDR_MODE::NV_HDR_MODE_OFF;
+		}
+
+		// Set new HDR mode to SDR
+		if (::NvAPI_Status status{ ::NvAPI_Disp_HdrColorControl(DisplayID, &new_hdr_off_settings) }; status != ::NvAPI_Status::NVAPI_OK)
+		{
+			::NvAPI_ShortString error_message{};
+			std::ignore = ::NvAPI_GetErrorMessage(status, error_message);
+			return Earendil::Error<std::string>(std::format("NvAPI_Disp_HdrColorControl (SET) failed. Error : '{}'", error_message));
+		}
+	}
+
+
+
+
+	// Set new_hdr_settings.mastering_display_data
+
+	// NvAPI_Disp_HdrColorControl is supported on Windows 10 and higher
+
+	/*new_hdr_settings.hdrMode = nv_hdr_mode;
+
+	new_hdr_settings.static_metadata_descriptor_id = NV_STATIC_METADATA_TYPE_1;
+
+	NvAPI_Disp_HdrColorControl()*/
+
+	// NvAPI_Disp_ColorControl
+
+
 	return Earendil::Error<std::string>("");
 }
 
