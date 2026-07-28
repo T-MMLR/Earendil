@@ -5,7 +5,7 @@
 #include <common/Asserts.h> // ASSERT_N_EQUAL, ASSERT_EQUAL
 #include <graphics/IGraphicsDevice.h> // IGraphicsDevice
 #include <graphics/Color_Windows.h> // GetDisplayColorProperties, IsHDRStandardAllowedOnWindows
-#include "NVAPIUtils.h" // IsHDRModeAllowedByNVAPI, HDRStandardToNVAPI, GetNVAPIDisplayIDFromMonitorHandle, NVAPIToHDRStandard, NVAPIBitsPerChannel, HDR10_META_DATA_INVERSE_SCALE, EDIDSourceToEDID_FLAG, EDID_FLAGToEDIDSource, HDRStandardToNV_DISPLAY_OUTPUT_MODE, GetDisplayTonemappingSide, SetDisplayTonemappingSide
+#include "NVAPIUtils.h" // IsHDRModeAllowedByNVAPI, HDRStandardToNVAPI, GetNVAPIDisplayIDFromMonitorHandle, NVAPIToHDRStandard, NVAPIBitsPerChannel, HDR10_META_DATA_INVERSE_SCALE, EDIDSourceToEDID_FLAG, EDID_FLAGToEDIDSource, HDRStandardToNV_DISPLAY_OUTPUT_MODE, GetDisplayTonemappingSide, SetDisplayTonemappingSide, NV_COLOR_COLORIMETRYToColorSpace
 #include "NVidia.h" // NVIDIA_LOGGER
 
 #include <format> // std::format
@@ -497,6 +497,7 @@ Earendil::Result<DisplayColorProperties, std::string> NVidiaDisplayManagementSer
 	::NV_COLOR_DATA sdr_settings{};
 	// Mandatory
 	sdr_settings.version = NV_COLOR_DATA_VER;
+	sdr_settings.size = sizeof(sdr_settings);
 	sdr_settings.cmd = NV_COLOR_CMD_GET;
 
 	if (::NvAPI_Status status{ ::NvAPI_Disp_ColorControl(DisplayID, &sdr_settings) }; status != ::NvAPI_Status::NVAPI_OK)
@@ -505,33 +506,14 @@ Earendil::Result<DisplayColorProperties, std::string> NVidiaDisplayManagementSer
 		std::ignore = ::NvAPI_GetErrorMessage(status, error_message);
 		return Earendil::Error<std::string>(std::format("NvAPI_Disp_ColorControl (GET) failed. Error : '{}'", error_message));
 	}
-	
-	// TODO : implement
-	return Earendil::Valid<DisplayColorProperties>(DisplayColorProperties());
 
-	// It seems like trying to access gamut or luminance information if hdr_settings.hdrMode is NV_HDR_MODE_OFF always returns 0
-	/*ColorGamut gamut
-	{
-		.RedPrimary = CIExyPoint{HDR10_META_DATA_CHROMATICITY_INVERSE_SCALE * hdr_settings.mastering_display_data.displayPrimary_x0, HDR10_META_DATA_CHROMATICITY_INVERSE_SCALE * hdr_settings.mastering_display_data.displayPrimary_y0},
-		.GreenPrimary = CIExyPoint{HDR10_META_DATA_CHROMATICITY_INVERSE_SCALE * hdr_settings.mastering_display_data.displayPrimary_x1, HDR10_META_DATA_CHROMATICITY_INVERSE_SCALE * hdr_settings.mastering_display_data.displayPrimary_y1},
-		.BluePrimary = CIExyPoint{HDR10_META_DATA_CHROMATICITY_INVERSE_SCALE * hdr_settings.mastering_display_data.displayPrimary_x2, HDR10_META_DATA_CHROMATICITY_INVERSE_SCALE * hdr_settings.mastering_display_data.displayPrimary_y2},
-		.WhitePoint = CIExyPoint{HDR10_META_DATA_CHROMATICITY_INVERSE_SCALE * hdr_settings.mastering_display_data.displayWhitePoint_x, HDR10_META_DATA_CHROMATICITY_INVERSE_SCALE * hdr_settings.mastering_display_data.displayWhitePoint_y},
+	DisplayColorProperties result{
+		.DisplayKnownColorSpace = NV_COLOR_COLORIMETRYToColorSpace(static_cast<::NV_COLOR_COLORIMETRY>(sdr_settings.data.colorimetry)),
+		.BitsPerChannel = NVAPIBitsPerChannel(sdr_settings.data.bpc),
+		.HDRMode = HDRStandard::SDR
 	};
 
-	DisplayColorProperties color_properties
-	{
-		.DisplayKnownColorSpace = ColorSpace::DCI_P3,
-		.BitsPerChannel = NVAPIBitsPerChannel(sdr_settings.data.bpc),
-		.Gamut = gamut,
-		.HDRMode = HDRStandard::SDR,
-		.MinLuminanceNits = HDR10_META_DATA_LUMINANCE_INVERSE_SCALE * hdr_settings.mastering_display_data.min_display_mastering_luminance,
-		.MaxLuminanceNits = hdr_settings.mastering_display_data.max_display_mastering_luminance,
-		// TODO : is this also needed for these fields
-		.MaxCLLNits = hdr_settings.mastering_display_data.max_content_light_level,
-		.MaxFALLNits = hdr_settings.mastering_display_data.max_frame_average_light_level,
-		// .WhiteLevelLuminanceNits can not be set as no corresponding data is available in NVAPI
-		// TODO : WCG ?
-	};*/
+	return Earendil::Valid<DisplayColorProperties>(result);
 }
 
 Earendil::Result<DisplayColorProperties, std::string> NVidiaDisplayManagementService::SetDisplayColorimetrySDR(::NvU32 DisplayID, const DisplayColorProperties& ColorProperties) const

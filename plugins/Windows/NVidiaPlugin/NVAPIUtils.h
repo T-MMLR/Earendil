@@ -5,6 +5,7 @@
 
 #include <graphics/DisplayMode.h> // HDRStandard, MonitorHandle, DisplayTonemappingSide
 #include <graphics/display/EDID.h> // EDIDSource
+#include <graphics/ColorSpace.h> // ColorSpace
 #include <common/Asserts.h> // UNREACHEABLE
 #include <common/Result.h> // Result, EmptyResult
 
@@ -233,6 +234,22 @@ namespace Earendil::NVidia
 		default:
 			UNREACHEABLE();
 			return ::NV_HDR_TONEMAPPING_METHOD::NV_HDR_TONEMAPPING_APP;
+		}
+	}
+
+	[[nodiscard]] constexpr Earendil::Graphics::ColorSpace NV_COLOR_COLORIMETRYToColorSpace(::NV_COLOR_COLORIMETRY Colorimetry) noexcept
+	{
+		using Earendil::Graphics::ColorSpace;
+		switch (Colorimetry)
+		{
+		case ::NV_COLOR_COLORIMETRY_RGB:
+			return ColorSpace::SRGB;
+		case ::NV_COLOR_COLORIMETRY_BT2020RGB:
+			return ColorSpace::HDR10_REC_2020;
+		default:
+			// Not implemented
+			UNREACHEABLE();
+			return ColorSpace::NUM;
 		}
 	}
 
