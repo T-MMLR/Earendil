@@ -67,6 +67,7 @@ namespace Earendil::NVidia
 		switch (Mode)
 		{
 		case ::NV_HDR_MODE::NV_HDR_MODE_OFF:
+		// Obsolete NVAPI enum ::NV_HDR_MODE::NV_HDR_MODE_SDR:
 			return HDRStandard::SDR;
 		case ::NV_HDR_MODE::NV_HDR_MODE_UHDA:
 			return HDRStandard::HDR10;

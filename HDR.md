@@ -1042,7 +1042,7 @@ You can also similarly use `NvAPI_Disp_GetSourceHdrMetadata` to get the whole st
 For controlling HDR settings, use `NvAPI_Disp_HdrColorControl` :
 - Can get or set `NV_HDR_COLOR_DATA`
 - Check field `NV_HDR_MODE hdrMode`
-  - `NV_HDR_MODE_OFF` : SDR
+  - `NV_HDR_MODE_OFF` (and obsolete `NV_HDR_MODE_SDR`) : SDR
   - `NV_HDR_MODE_UHDA` : **Use this for HDR**, HDR enabled (source : Windows CCCS = scRGB, output display : HDR10, RGB or YCC, 10 or 12 bits, PQ EOTF)
 	- On my Windows computer, when HDR is enabled, this is generally what will be returned by `NvAPI_Disp_HdrColorControl` (GET).
   - `NV_HDR_MODE_UHDA_PASSTHROUGH` : HDR enabled (HDR10, no tonemap, 10 bits, signal already assumed to be in HDR10 format)

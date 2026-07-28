@@ -507,10 +507,17 @@ Earendil::Result<DisplayColorProperties, std::string> NVidiaDisplayManagementSer
 		return Earendil::Error<std::string>(std::format("NvAPI_Disp_ColorControl (GET) failed. Error : '{}'", error_message));
 	}
 
+	Earendil::Result<DisplayTonemappingSide, std::string> result_tonemapping{ GetDisplayTonemappingSide(DisplayID) };
+	if (result_tonemapping.IsError())
+	{
+		return Earendil::Error<std::string>(result_tonemapping.ErrorValue());
+	}
+
 	DisplayColorProperties result{
 		.DisplayKnownColorSpace = NV_COLOR_COLORIMETRYToColorSpace(static_cast<::NV_COLOR_COLORIMETRY>(sdr_settings.data.colorimetry)),
 		.BitsPerChannel = NVAPIBitsPerChannel(sdr_settings.data.bpc),
-		.HDRMode = HDRStandard::SDR
+		.HDRMode = HDRStandard::SDR,
+		.TonemappingSide = result_tonemapping.ValidValue()
 	};
 
 	return Earendil::Valid<DisplayColorProperties>(result);
@@ -523,7 +530,70 @@ Earendil::Result<DisplayColorProperties, std::string> NVidiaDisplayManagementSer
 
 Earendil::Result<DisplayColorProperties, std::string> NVidiaDisplayManagementService::GetDisplayColorimetryHDR(::NvU32 DisplayID) const
 {
-	return Earendil::Error<std::string>("");
+	Earendil::Result<DisplayTonemappingSide, std::string> result_tonemapping{ GetDisplayTonemappingSide(DisplayID) };
+	if (result_tonemapping.IsError())
+	{
+		return Earendil::Error<std::string>(result_tonemapping.ErrorValue());
+	}
+
+	::NV_HDR_COLOR_DATA hdr_settings{};
+	// Mandatory
+	hdr_settings.version = NV_HDR_COLOR_DATA_VER;
+	hdr_settings.cmd = NV_HDR_CMD_GET;
+
+	if (::NvAPI_Status status{ ::NvAPI_Disp_HdrColorControl(DisplayID, &hdr_settings) }; status != ::NvAPI_Status::NVAPI_OK)
+	{
+		::NvAPI_ShortString error_message{};
+		std::ignore = ::NvAPI_GetErrorMessage(status, error_message);
+		return Earendil::Error<std::string>(std::format("NvAPI_Disp_HdrColorControl (GET) failed. Error : '{}'", error_message));
+	}
+
+	// It seems like trying to access gamut or luminance information if hdr_settings.hdrMode is NV_HDR_MODE_OFF always returns 0
+	// ::NV_HDR_MODE::NV_HDR_MODE_SDR is obsolete, we just check it here for safety but it shouldn't be returned by NVAPI
+	if (hdr_settings.hdrMode == ::NV_HDR_MODE::NV_HDR_MODE_OFF || hdr_settings.hdrMode == ::NV_HDR_MODE::NV_HDR_MODE_SDR)
+	{
+		return Earendil::Error<std::string>("The queried display is currently in SDR (NV_HDR_MODE_OFF), please use GetDisplayColorimetrySDR instead.");
+	}
+
+	// ::NV_HDR_COLOR_DATA::mastering_display_data contains gamut information, expressed in CIE xy color space, encoded as uint16 numbers :
+	// (x0, y0) is the red primary
+	// (x1, y1) is the green primary
+	// (x2, y2) is the blue primary
+	// (displayWhitePoint_x, displayWhitePoint_y) is the white point's chromaticity values
+	// Since they are encoded as uint16, they are scaled by a factor of 50000 (HDR10 standard), defined as HDR10_META_DATA_SCALE in NVAPIUtils.h.
+	// The inverse value can be multiplied to decode back to [0 ; 1] float.
+
+
+	ColorGamut gamut
+	{
+		.RedPrimary = CIExyPoint{HDR10_META_DATA_CHROMATICITY_INVERSE_SCALE * hdr_settings.mastering_display_data.displayPrimary_x0, HDR10_META_DATA_CHROMATICITY_INVERSE_SCALE * hdr_settings.mastering_display_data.displayPrimary_y0},
+		.GreenPrimary = CIExyPoint{HDR10_META_DATA_CHROMATICITY_INVERSE_SCALE * hdr_settings.mastering_display_data.displayPrimary_x1, HDR10_META_DATA_CHROMATICITY_INVERSE_SCALE * hdr_settings.mastering_display_data.displayPrimary_y1},
+		.BluePrimary = CIExyPoint{HDR10_META_DATA_CHROMATICITY_INVERSE_SCALE * hdr_settings.mastering_display_data.displayPrimary_x2, HDR10_META_DATA_CHROMATICITY_INVERSE_SCALE * hdr_settings.mastering_display_data.displayPrimary_y2},
+		.WhitePoint = CIExyPoint{HDR10_META_DATA_CHROMATICITY_INVERSE_SCALE * hdr_settings.mastering_display_data.displayWhitePoint_x, HDR10_META_DATA_CHROMATICITY_INVERSE_SCALE * hdr_settings.mastering_display_data.displayWhitePoint_y},
+	};
+
+	const HDRStandard hdr_mode{ NVAPIToHDRStandard(hdr_settings.hdrMode) };
+	// If the queried HDR mode is SDR, we should have been calling GetDisplayColorimetrySDR, this is already checked above
+	ASSERT(IsHDRStandardHDR(hdr_mode));
+
+	DisplayColorProperties color_properties
+	{
+		.DisplayKnownColorSpace = ColorSpace::DCI_P3,
+		.BitsPerChannel = NVAPIBitsPerChannel(hdr_settings.hdrBpc),
+		.Gamut = gamut,
+		.HDRMode = hdr_mode,
+		// Divsion by 10000 is only needed for min luminance values 
+		.MinLuminanceNits = HDR10_META_DATA_LUMINANCE_INVERSE_SCALE * hdr_settings.mastering_display_data.min_display_mastering_luminance,
+		.MaxLuminanceNits = hdr_settings.mastering_display_data.max_display_mastering_luminance,
+		// TODO : is this also needed for these fields
+		.MaxCLLNits = hdr_settings.mastering_display_data.max_content_light_level,
+		.MaxFALLNits = hdr_settings.mastering_display_data.max_frame_average_light_level,
+		// .WhiteLevelLuminanceNits can not be set as no corresponding data is available in NVAPI
+		// TODO : WCG ?
+		.TonemappingSide = result_tonemapping.ValidValue()
+	};
+
+	return Earendil::Valid<DisplayColorProperties>(color_properties);
 }
 
 Earendil::Result<DisplayColorProperties, std::string> NVidiaDisplayManagementService::SetDisplayColorimetryHDR(::NvU32 DisplayID, const DisplayColorProperties& ColorProperties) const
