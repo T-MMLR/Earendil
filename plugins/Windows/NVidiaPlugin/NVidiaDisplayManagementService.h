@@ -44,9 +44,13 @@ namespace Earendil::Graphics
 		// There are utility wrapper methods for NVAPI, which are meant to be called by the overridden public methods
 
 		[[nodiscard]] Earendil::Result<Earendil::Graphics::DisplayColorProperties, std::string> GetDisplayColorimetrySDR(::NvU32 DisplayID) const;
+		// Sets SDR colorimetry and SDR mode
 		[[nodiscard]] Earendil::Result<Earendil::Graphics::DisplayColorProperties, std::string> SetDisplayColorimetrySDR(::NvU32 DisplayID, const Earendil::Graphics::DisplayColorProperties& NewColorProperties) const;
 		[[nodiscard]] Earendil::Result<Earendil::Graphics::DisplayColorProperties, std::string> GetDisplayColorimetryHDR(::NvU32 DisplayID) const;
-		[[nodiscard]] Earendil::Result<Earendil::Graphics::DisplayColorProperties, std::string> SetDisplayColorimetryHDR(::NvU32 DisplayID, const Earendil::Graphics::DisplayColorProperties& ColorProperties) const;
+		// Sets HDR colorimetry and HDR mode
+		[[nodiscard]] Earendil::Result<Earendil::Graphics::DisplayColorProperties, std::string> SetDisplayColorimetryHDR(::NvU32 DisplayID, const Earendil::Graphics::DisplayColorProperties& NewColorProperties) const;
+		
+		[[nodiscard]] Earendil::Result<Earendil::Graphics::DisplayColorProperties, std::string> SetDisplayDynamicRange(::NvU32 DisplayID, const Earendil::Graphics::HDRStandard& DynamicRangeMode) const;
 
 	private:
 		// Arbitrary initialization, update if needed

@@ -102,10 +102,10 @@ namespace Earendil::Graphics
 
 		/**
 		 * @brief This is the method you're the most likely to use.
-		 * It should check all of the above (IsHDRStandardAllowedOnPlatform) but also make sure that
+		 * It should check IsHDRStandardAllowedOnPlatform but also make sure that
 		 * this precise monitor is HDR-capable and doesn't have HDR force disabled in the OSD menu.
 		 * 
-		 * This doesn't man that the monitor is currently set up in HDR mode.
+		 * This doesn't man that the monitor is currently set up in HDR mode nor that HDR is enabled in the OS settings (which can be checked with GetSystemHDREnabled).
 		 * @param Monitor The target monitor.
 		 * @param Mode The HDR mode to check. HDRStandard::SDR is expected to be supported at all times.
 		 * @return 

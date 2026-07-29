@@ -42,8 +42,10 @@ namespace Earendil::Graphics
 		CIE_xy,
 		CIE_LAB,
 		YCBCR,
-		YCOCR,
-		YUV
+		YCOCG,
+		YUV_420,
+		YUV_422,
+		YUV_444
 	};
 
 	// TODO : support other color spaces through plugins ?

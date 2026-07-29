@@ -5,12 +5,13 @@
 
 #include <graphics/DisplayMode.h> // HDRStandard, MonitorHandle, DisplayTonemappingSide
 #include <graphics/display/EDID.h> // EDIDSource
-#include <graphics/ColorSpace.h> // ColorSpace
+#include <graphics/ColorSpace.h> // ColorSpace, ColorModel
 #include <common/Asserts.h> // UNREACHEABLE
 #include <common/Result.h> // Result, EmptyResult
 
 #include <string> // std::string
 #include <vector> // std::vector
+#include <optional> // std::optional
 
 #include <nvapi.h> // NV_HDR_MODE, NV_DISPLAY_OUTPUT_MODE, NvU32, NV_BPC, NvDisplayHandle
 
@@ -186,7 +187,7 @@ namespace Earendil::NVidia
 		return EDIDSource::EDID_GRAPHICS_DRIVER;
 	}
 
-	[[nodiscard]] constexpr std::uint32_t NVAPIBitsPerChannel(::NV_BPC BitsPerChannel) noexcept
+	[[nodiscard]] constexpr std::uint32_t NVAPIToBitsPerChannel(::NV_BPC BitsPerChannel) noexcept
 	{
 		// TODO : how to handle ::NV_BPC::NV_BPC_DEFAULT
 		switch (BitsPerChannel)
@@ -204,6 +205,70 @@ namespace Earendil::NVidia
 		default:
 			UNREACHEABLE();
 			return 0;
+		}
+	}
+
+	[[nodiscard]] constexpr ::NV_BPC BitsPerChannelToNVAPI(std::uint32_t BitsPerChannel) noexcept
+	{
+		// TODO : how to handle ::NV_BPC::NV_BPC_DEFAULT
+		switch (BitsPerChannel)
+		{
+		case 6u:
+			return ::NV_BPC::NV_BPC_6;
+		case 8u:
+			return ::NV_BPC::NV_BPC_8;
+		case 10u:
+			return ::NV_BPC::NV_BPC_10;
+		case 12u:
+			return ::NV_BPC::NV_BPC_12;
+		case 16u:
+			return ::NV_BPC::NV_BPC_16;
+		default:
+			UNREACHEABLE();
+			return ::NV_BPC::NV_BPC_8;
+		}
+	}
+
+	[[nodiscard]] constexpr ::NV_BPC NV_BPCForHDRStandard(Earendil::Graphics::HDRStandard Mode) noexcept
+	{
+		using Earendil::Graphics::HDRStandard;
+
+		switch (Mode)
+		{
+		case HDRStandard::SDR:
+			return ::NV_BPC::NV_BPC_8;
+		case HDRStandard::HDR10:
+		case HDRStandard::HDR10_RAW_PASSTHROUGH:
+		case HDRStandard::HDR10_PLUS:
+		case HDRStandard::HDR10_PLUS_GAMING:
+		case HDRStandard::FREESYNC_HDR:
+		case HDRStandard::ANY_HDR:
+			return ::NV_BPC::NV_BPC_10;
+		case HDRStandard::DOLBY_VISION:
+			return ::NV_BPC::NV_BPC_12;
+		default:
+			UNREACHEABLE();
+			return ::NV_BPC::NV_BPC_8;
+		}
+	}
+
+	[[nodiscard]] constexpr ::NV_COLOR_FORMAT ColorModelToNV_COLOR_FORMAT(Earendil::Graphics::ColorModel Model) noexcept
+	{
+		using Earendil::Graphics::ColorModel;
+		switch (Model)
+		{
+		case ColorModel::RGB:
+			return ::NV_COLOR_FORMAT::NV_COLOR_FORMAT_RGB;
+		case ColorModel::YUV_420:
+			return ::NV_COLOR_FORMAT::NV_COLOR_FORMAT_YUV420;
+		case ColorModel::YUV_422:
+			return ::NV_COLOR_FORMAT::NV_COLOR_FORMAT_YUV422;
+		case ColorModel::YUV_444:
+			return ::NV_COLOR_FORMAT::NV_COLOR_FORMAT_YUV444;
+		// TODO : add support for YCbCr and YCoCg
+		default:
+			UNREACHEABLE();
+			return ::NV_COLOR_FORMAT::NV_COLOR_FORMAT_AUTO;
 		}
 	}
 
@@ -270,6 +335,8 @@ namespace Earendil::NVidia
 	Earendil::EmptyResult<std::string> SetDisplayTonemappingSide(Earendil::Graphics::MonitorHandle Monitor, Earendil::Graphics::DisplayTonemappingSide Side) noexcept;
 	Earendil::Result<Earendil::Graphics::HDRStandard, std::string> GetSystemHDRSettingEnabled(::NvU32 DisplayID) noexcept;
 	Earendil::EmptyResult<std::string> SetSystemHDRSettingEnabled(::NvU32 DisplayID, Earendil::Graphics::HDRStandard NewHDRMode) noexcept;
+
+	std::optional<Earendil::Graphics::ResourceFormat> GetBestResourceFormatForNV_HDR_MODE(::NV_HDR_MODE Mode) noexcept;
 }
 
 #endif // EARENDIL_PLUGINS_NVIDIA_NVAPI_UTILS_H

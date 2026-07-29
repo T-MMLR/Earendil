@@ -5,7 +5,7 @@
 #include <common/Asserts.h> // ASSERT_N_EQUAL, ASSERT_EQUAL
 #include <graphics/IGraphicsDevice.h> // IGraphicsDevice
 #include <graphics/Color_Windows.h> // GetDisplayColorProperties, IsHDRStandardAllowedOnWindows
-#include "NVAPIUtils.h" // IsHDRModeAllowedByNVAPI, HDRStandardToNVAPI, GetNVAPIDisplayIDFromMonitorHandle, NVAPIToHDRStandard, NVAPIBitsPerChannel, HDR10_META_DATA_INVERSE_SCALE, EDIDSourceToEDID_FLAG, EDID_FLAGToEDIDSource, HDRStandardToNV_DISPLAY_OUTPUT_MODE, GetDisplayTonemappingSide, SetDisplayTonemappingSide, NV_COLOR_COLORIMETRYToColorSpace
+#include "NVAPIUtils.h" // IsHDRModeAllowedByNVAPI, HDRStandardToNVAPI, GetNVAPIDisplayIDFromMonitorHandle, NVAPIToHDRStandard, NVAPIBitsPerChannel, HDR10_META_DATA_INVERSE_SCALE, EDIDSourceToEDID_FLAG, EDID_FLAGToEDIDSource, HDRStandardToNV_DISPLAY_OUTPUT_MODE, GetDisplayTonemappingSide, SetDisplayTonemappingSide, NV_COLOR_COLORIMETRYToColorSpace, GetBestResourceFormatForNV_HDR_MODE
 #include "NVidia.h" // NVIDIA_LOGGER
 
 #include <format> // std::format
@@ -388,7 +388,7 @@ Earendil::Result<Earendil::Graphics::DisplayColorProperties, std::string> Earend
 	DisplayColorProperties color_properties
 	{
 		.DisplayKnownColorSpace = ColorSpace::DCI_P3,
-		.BitsPerChannel = NVAPIBitsPerChannel(hdr_settings.hdrBpc),
+		.BitsPerChannel = NVAPIToBitsPerChannel(hdr_settings.hdrBpc),
 		.Gamut = gamut,
 		.HDRMode = hdr_mode,
 		// Divsion by 10000 is only needed for min luminance values 
@@ -407,8 +407,8 @@ Earendil::Result<Earendil::Graphics::DisplayColorProperties, std::string> Earend
 
 std::optional<ResourceFormat> NVidiaDisplayManagementService::GetBestResourceFormatForHDRMode(HDRStandard Mode) const
 {
-	UNREACHEABLE();
-	return Earendil::Graphics::ResourceFormat();
+	::NV_HDR_MODE hdr_mode{ HDRStandardToNVAPI(Mode) };
+	return GetBestResourceFormatForNV_HDR_MODE(hdr_mode);
 }
 
 Earendil::Result<HDRStandard, std::string> Earendil::Graphics::NVidiaDisplayManagementService::SetHDRDisplayMode(MonitorHandle Monitor, HDRStandard HDRMode)
@@ -524,7 +524,7 @@ Earendil::Result<DisplayColorProperties, std::string> NVidiaDisplayManagementSer
 
 	DisplayColorProperties result{
 		.DisplayKnownColorSpace = NV_COLOR_COLORIMETRYToColorSpace(static_cast<::NV_COLOR_COLORIMETRY>(sdr_settings.data.colorimetry)),
-		.BitsPerChannel = NVAPIBitsPerChannel(sdr_settings.data.bpc),
+		.BitsPerChannel = NVAPIToBitsPerChannel(sdr_settings.data.bpc),
 		.HDRMode = HDRStandard::SDR,
 		.TonemappingSide = result_tonemapping.ValidValue()
 	};
@@ -534,9 +534,9 @@ Earendil::Result<DisplayColorProperties, std::string> NVidiaDisplayManagementSer
 
 Earendil::Result<DisplayColorProperties, std::string> NVidiaDisplayManagementService::SetDisplayColorimetrySDR(::NvU32 DisplayID, const DisplayColorProperties& NewColorProperties) const
 {
-	// TODO : too complicated, separate responsabilities, this should just handle calling NvAPI_Disp_ColorControl
+	// TODO : too complicated, separate responsibilities, this should just handle calling NvAPI_Disp_ColorControl
 
-	// Check requested HDR standard, if provided
+	// Check that requested HDR standard is HDR, if provided
 	if (NewColorProperties.HDRMode.has_value())
 	{
 		const HDRStandard new_hdr_mode{ NewColorProperties.HDRMode.value() };
@@ -678,7 +678,7 @@ Earendil::Result<DisplayColorProperties, std::string> NVidiaDisplayManagementSer
 	DisplayColorProperties color_properties
 	{
 		.DisplayKnownColorSpace = ColorSpace::DCI_P3,
-		.BitsPerChannel = NVAPIBitsPerChannel(hdr_settings.hdrBpc),
+		.BitsPerChannel = NVAPIToBitsPerChannel(hdr_settings.hdrBpc),
 		.Gamut = gamut,
 		.HDRMode = hdr_mode,
 		// Divsion by 10000 is only needed for min luminance values 
@@ -695,7 +695,81 @@ Earendil::Result<DisplayColorProperties, std::string> NVidiaDisplayManagementSer
 	return Earendil::Valid<DisplayColorProperties>(color_properties);
 }
 
-Earendil::Result<DisplayColorProperties, std::string> NVidiaDisplayManagementService::SetDisplayColorimetryHDR(::NvU32 DisplayID, const DisplayColorProperties& ColorProperties) const
+Earendil::Result<DisplayColorProperties, std::string> NVidiaDisplayManagementService::SetDisplayColorimetryHDR(::NvU32 DisplayID, const DisplayColorProperties& NewColorProperties) const
+{
+	// Check that requested HDR standard is SDR, if provided
+	if (NewColorProperties.HDRMode.has_value())
+	{
+		const HDRStandard new_hdr_mode{ NewColorProperties.HDRMode.value() };
+
+		if (IsHDRStandardHDR(NewColorProperties.HDRMode.value()))
+		{
+			return Earendil::Error<std::string>(std::format("Tried to set SDR mode in SetDisplayColorimetryHDR, please request HDR or use SetDisplayColorimetrySDR."));
+		}
+
+		if (!IsHDRStandardAllowedOnPlatform(new_hdr_mode))
+		{
+			return Earendil::Error<std::string>(std::format("Tried to set unsupported new HDRMode : {}. Keeping current mode.", fmt::underlying(new_hdr_mode)));
+		}
+	}
+
+	::NV_HDR_COLOR_DATA new_hdr_settings{};
+	new_hdr_settings.version = NV_HDR_COLOR_DATA_VER;
+	new_hdr_settings.cmd = NV_HDR_CMD_SET;
+	new_hdr_settings.static_metadata_descriptor_id = NV_STATIC_METADATA_TYPE_1;
+
+	// We don't support CESA/VESA (Studio/Full) ranges yet
+	new_hdr_settings.hdrDynamicRange = ::NV_DYNAMIC_RANGE::NV_DYNAMIC_RANGE_AUTO;
+
+	if (NewColorProperties.DisplayKnownColorSpace.has_value())
+	{
+		new_hdr_settings.hdrColorFormat = ColorModelToNV_COLOR_FORMAT(GetColorSpaceProperties(NewColorProperties.DisplayKnownColorSpace.value()).UnderlyingColorModel);
+	}
+	else
+	{
+		// Otherwise use default format
+		new_hdr_settings.hdrColorFormat = ::NV_COLOR_FORMAT::NV_COLOR_FORMAT_AUTO;
+	}
+
+	// TODO : get current HDR mode, and keep if is HDR
+	HDRStandard new_hdr_mode{ HDRStandard::HDR10 };
+
+	if (NewColorProperties.HDRMode.has_value())
+	{
+		new_hdr_mode = NewColorProperties.HDRMode.value();
+
+		if (!IsHDRStandardAllowedOnPlatform(new_hdr_mode))
+		{
+			return Earendil::Error<std::string>(std::format("Tried to set unsupported HDRMode : {}. Keeping current mode.", fmt::underlying(new_hdr_mode)));
+		}
+	}
+
+	const ::NV_HDR_MODE nv_hdr_mode{ HDRStandardToNVAPI(new_hdr_mode) };
+	new_hdr_settings.hdrMode = nv_hdr_mode;
+	LOG_INFO(::NVidia::NVIDIA_LOGGER, "Setting HDR mode to : {} (corresponding NVAPI mode {}).", fmt::underlying(new_hdr_mode), fmt::underlying(nv_hdr_mode));
+
+	// By default fallback to a value queried using a new function that returns a value for each HDR mode
+	new_hdr_settings.hdrBpc = BitsPerChannelToNVAPI(NewColorProperties.BitsPerChannel.value_or(NV_BPCForHDRStandard(new_hdr_mode)));
+
+	// Will also set HDR mode to HDR and set colorimetry data
+	if (::NvAPI_Status status{ ::NvAPI_Disp_HdrColorControl(DisplayID, &new_hdr_settings) }; status != ::NvAPI_Status::NVAPI_OK)
+	{
+		::NvAPI_ShortString error_message{};
+		std::ignore = ::NvAPI_GetErrorMessage(status, error_message);
+		return Earendil::Error<std::string>(std::format("NvAPI_Disp_HdrColorControl (SET) failed. Error : '{}'", error_message));
+	}
+
+	if (NewColorProperties.TonemappingSide.has_value())
+	{
+		SetDisplayTonemappingSide(DisplayID, NewColorProperties.TonemappingSide.value());
+	}
+
+	// Call NvAPI_Disp_SetSourceColorSpace
+
+	return Earendil::Error<std::string>("");
+}
+
+Earendil::Result<Earendil::Graphics::DisplayColorProperties, std::string> Earendil::Graphics::NVidiaDisplayManagementService::SetDisplayDynamicRange(::NvU32 DisplayID, const Earendil::Graphics::HDRStandard& DynamicRangeMode) const
 {
 	return Earendil::Error<std::string>("");
 }

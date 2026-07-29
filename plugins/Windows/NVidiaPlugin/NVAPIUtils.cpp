@@ -241,3 +241,22 @@ Earendil::EmptyResult<std::string> Earendil::NVidia::SetSystemHDRSettingEnabled(
 
 	return {};
 }
+
+std::optional<Earendil::Graphics::ResourceFormat> Earendil::NVidia::GetBestResourceFormatForNV_HDR_MODE(::NV_HDR_MODE Mode) noexcept
+{
+	switch (Mode)
+	{
+		// TODO : set resource formats
+	case ::NV_HDR_MODE::NV_HDR_MODE_OFF:
+		return {};
+	case ::NV_HDR_MODE::NV_HDR_MODE_UHDA:
+		return {};
+	case ::NV_HDR_MODE::NV_HDR_MODE_UHDA_PASSTHROUGH:
+		return {};
+	case ::NV_HDR_MODE::NV_HDR_MODE_DOLBY_VISION:
+		return {};
+	default:
+		UNREACHEABLE();
+		return {};
+	}
+}
