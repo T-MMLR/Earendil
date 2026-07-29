@@ -20,18 +20,35 @@
 
 EARENDIL_PLUGIN(NVidia)
 
-static void __cdecl HandleOutputModeChange(NV_DISPLAY_OUTPUT_MODE_CHANGE_EVENT_DATA *Data, void *Params)
+// __cdecl is not portable, but as this plugin is only meant for Windows, this is okay
+static void __cdecl HandleOutputModeChange(NV_DISPLAY_OUTPUT_MODE_CHANGE_EVENT_DATA* Data, void* Params)
 {
 	ASSERT_N_EQUAL(Data, nullptr);
+	ASSERT_N_EQUAL(Params, nullptr);
 
-	// TODO : make these member methods and access the service instance
+	LOG_INFO(::NVidia::NVIDIA_LOGGER, "Output mode change event : display ID {}, mode {}.", Data->displayId, Data->outputMode);
+
+	NVidia* plugin{ static_cast<NVidia*>(Params) };
+	std::shared_ptr<Earendil::Graphics::NVidiaDisplayManagementService> service{ plugin->GetDisplayManagementService() };
+	if (!service)
+	{
+		return;
+	}
 }
 
 static void __cdecl HandleColorimetryChange(NV_DISPLAY_COLORIMETRY_CHANGE_EVENT_DATA *Data, void *Params)
 {
 	ASSERT_N_EQUAL(Data, nullptr);
+	ASSERT_N_EQUAL(Params, nullptr);
 
-	// TODO : make these member methods and access the service instance
+	LOG_INFO(::NVidia::NVIDIA_LOGGER, "Colorimetry mode change event : display ID {}.", Data->displayId);
+
+	NVidia* plugin{ static_cast<NVidia*>(Params) };
+	std::shared_ptr<Earendil::Graphics::NVidiaDisplayManagementService> service{ plugin->GetDisplayManagementService() };
+	if (!service)
+	{
+		return;
+	}
 }
 
 void NVidia::OnLoad() noexcept
@@ -64,6 +81,7 @@ void NVidia::OnLoad() noexcept
 	// Output display mode change callback
 	::NV_EVENT_REGISTER_CALLBACK nvapi_callback_output_mode{};
 	nvapi_callback_output_mode.nvCallBackFunc.nvDisplayOutputModeChangeEventCallback = &HandleOutputModeChange;
+	nvapi_callback_output_mode.callbackParam = this;
 	nvapi_callback_output_mode.eventId = NV_EVENT_TYPE_DISPLAY_OUTPUT_MODE_CHANGE;
 	nvapi_callback_output_mode.version = NV_EVENT_REGISTER_CALLBACK_VERSION;
 	if (const ::NvAPI_Status callback_status{ ::NvAPI_Event_RegisterCallback(&nvapi_callback_output_mode, &EventOutputModeChangeHandle) }; callback_status != ::NvAPI_Status::NVAPI_OK)
@@ -76,6 +94,7 @@ void NVidia::OnLoad() noexcept
 	// Colorimetry change callback
 	::NV_EVENT_REGISTER_CALLBACK nvapi_callback_colorimetry{};
 	nvapi_callback_colorimetry.nvCallBackFunc.nvDisplayColorimetryChangeEventCallback = &HandleColorimetryChange;
+	nvapi_callback_colorimetry.callbackParam = this;
 	nvapi_callback_colorimetry.eventId = NV_EVENT_TYPE_DISPLAY_COLORIMETRY_CHANGE;
 	nvapi_callback_colorimetry.version = NV_EVENT_REGISTER_CALLBACK_VERSION;
 	if (const ::NvAPI_Status callback_status{ ::NvAPI_Event_RegisterCallback(&nvapi_callback_colorimetry, &EventOutputModeChangeHandle) }; callback_status != ::NvAPI_Status::NVAPI_OK)
@@ -131,4 +150,9 @@ void NVidia::OnUnload() noexcept
 	{
 		LOG_INFO(::NVidia::NVIDIA_LOGGER, "Successfully unloaded NVAPI.");
 	}
+}
+
+std::shared_ptr<Earendil::Graphics::NVidiaDisplayManagementService> NVidia::GetDisplayManagementService()
+{
+	return ServiceInstance;
 }

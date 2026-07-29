@@ -24,6 +24,8 @@ public:
 
 	virtual void OnUnload() noexcept override;
 
+	std::shared_ptr<Earendil::Graphics::NVidiaDisplayManagementService> GetDisplayManagementService();
+
 private:
 	std::shared_ptr<Earendil::Graphics::NVidiaDisplayManagementService> ServiceInstance{ nullptr };
 	::NvEventHandle EventOutputModeChangeHandle{ NVAPI_DEFAULT_HANDLE };

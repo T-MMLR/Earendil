@@ -57,6 +57,8 @@ bool Earendil::NVidia::CanNVAPIAccessMonitor(Earendil::Graphics::MonitorHandle M
 	::NvDisplayHandle display_handle{ nullptr };
 	::NvU32 id{ 0u };
 
+
+	// NvAPI_EnumNvidiaDisplayHandle only lists the Monitors that are connected to the Nvidia GPU
 	while (::NvAPI_EnumNvidiaDisplayHandle(id, &display_handle) == ::NvAPI_Status::NVAPI_OK)
 	{
 		::NvAPI_ShortString name{};
