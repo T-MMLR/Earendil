@@ -1,7 +1,6 @@
 #include "NVAPIUtils.h"
 
 #include <common/Asserts.h> // ASSERT_N_EQUAL
-#include <common/Logger.h> // LOG_ERROR_BREAK
 #include <common/Utils_Windows.h> // GetLastErrorCodeString, WCharStrToString
 
 #include <format> // std::format
@@ -194,4 +193,49 @@ Earendil::EmptyResult<std::string> Earendil::NVidia::SetDisplayTonemappingSide(E
 
 	const ::NvU32 display_id{ result_display_id.ValidValue() };
 	return SetDisplayTonemappingSide(display_id, Side);
+}
+
+Earendil::Result<Earendil::Graphics::HDRStandard, std::string> Earendil::NVidia::GetSystemHDRSettingEnabled(::NvU32 DisplayID) noexcept
+{
+	// Check if current mode is the same and new mode
+	::NV_DISPLAY_OUTPUT_MODE current_mode{};
+	if (NvAPI_Status current_status{ ::NvAPI_Disp_GetOutputMode(DisplayID, &current_mode) }; current_status != NvAPI_Status::NVAPI_OK)
+	{
+		::NvAPI_ShortString error_message{};
+		std::ignore = ::NvAPI_GetErrorMessage(current_status, error_message);
+		return Earendil::Error<std::string>(std::format("NvAPI_Disp_GetOutputMode failed. Error : '{}'", error_message));
+	}
+
+	return Earendil::Valid<Earendil::Graphics::HDRStandard>(NV_DISPLAY_OUTPUT_MODEToHDRStandard(current_mode));
+}
+
+Earendil::EmptyResult<std::string> Earendil::NVidia::SetSystemHDRSettingEnabled(::NvU32 DisplayID, Earendil::Graphics::HDRStandard NewHDRMode) noexcept
+{
+	::NV_DISPLAY_OUTPUT_MODE target_mode{ HDRStandardToNV_DISPLAY_OUTPUT_MODE(NewHDRMode) };
+
+#if defined(EARENDIL_DEBUG)
+
+	Earendil::Result<Earendil::Graphics::HDRStandard, std::string> current_mode_result{ GetSystemHDRSettingEnabled(DisplayID) };
+	if (current_mode_result.IsError())
+	{
+		return Earendil::Error<std::string>(current_mode_result.ErrorValue());
+	}
+	
+	if (current_mode_result.ValidValue() == NewHDRMode)
+	{
+		return Earendil::Error<std::string>("Tried to call to call SetSystemHDRSettingEnabled to set the same HDR standard that is currently active.");
+	}
+
+#endif
+
+
+	// Sets the new output mode and if succeeds, returns the old one (both through the inout pointer)
+	if (NvAPI_Status status{ ::NvAPI_Disp_SetOutputMode(DisplayID, &target_mode) }; status != NvAPI_Status::NVAPI_OK)
+	{
+		::NvAPI_ShortString error_message{};
+		std::ignore = ::NvAPI_GetErrorMessage(status, error_message);
+		return Earendil::Error<std::string>(std::format("NvAPI_Disp_SetOutputMode failed. Error : '{}'", error_message));
+	}
+
+	return {};
 }

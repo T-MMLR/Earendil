@@ -102,34 +102,43 @@ Earendil::EmptyResult<std::string> NVidiaDisplayManagementService::SetSystemHDRE
 
 	const ::NvU32 nv_display_id{ result.ValidValue() };
 
-	::NV_DISPLAY_OUTPUT_MODE target_mode{ HDRStandardToNV_DISPLAY_OUTPUT_MODE(Mode) };
+	Earendil::EmptyResult<std::string> hdr_setting_result{ SetSystemHDRSettingEnabled(nv_display_id, Mode) };
 
-#if defined(EARENDIL_DEBUG)
-
-	::NV_DISPLAY_OUTPUT_MODE current_mode{};
-	if (NvAPI_Status current_status{ ::NvAPI_Disp_GetOutputMode(nv_display_id, &current_mode) }; current_status != NvAPI_Status::NVAPI_OK)
+	if (hdr_setting_result.IsError())
 	{
-		::NvAPI_ShortString error_message{};
-		std::ignore = ::NvAPI_GetErrorMessage(current_status, error_message);
-		LOG_ERROR_BREAK(::NVidia::NVIDIA_LOGGER, "NvAPI_Disp_GetOutputMode failed. Error : '{}'", error_message);
-	}
-	else if (current_mode == target_mode)
-	{
-		LOG_WARN(::NVidia::NVIDIA_LOGGER, "Tried to call to call SetSystemHDREnabled to set the same HDR standard that is currently active.");
-	}
-
-#endif
-
-	
-	// Sets the new output mode and if succeeds, returns the old one (both through the inout pointer)
-	if (NvAPI_Status status{ ::NvAPI_Disp_SetOutputMode(nv_display_id, &target_mode) }; status != NvAPI_Status::NVAPI_OK)
-	{
-		::NvAPI_ShortString error_message{};
-		std::ignore = ::NvAPI_GetErrorMessage(status, error_message);
-		return Earendil::Error<std::string>(std::format("NvAPI_Disp_SetOutputMode failed. Error : '{}'", error_message));
+		return Earendil::Error<std::string>(hdr_setting_result.ErrorValue());
 	}
 
 	return {};
+}
+
+Earendil::Result<HDRStandard, std::string> Earendil::Graphics::NVidiaDisplayManagementService::GetSystemHDREnabled(MonitorHandle Monitor) const
+{
+	ASSERT_N_EQUAL(Monitor, nullptr);
+
+	Earendil::Result<::NvU32, std::string> result{ GetNVAPIDisplayIDFromMonitorHandle(Monitor) };
+	if (result.IsError())
+	{
+		return Earendil::Error<std::string>(result.ErrorValue());
+	}
+
+	const ::NvU32 nv_display_id{ result.ValidValue() };
+
+	Earendil::Result<Earendil::Graphics::HDRStandard, std::string> hdr_setting_result{ GetSystemHDRSettingEnabled(nv_display_id) };
+
+	if (hdr_setting_result.IsError())
+	{
+		return Earendil::Error<std::string>(hdr_setting_result.ErrorValue());
+	}
+
+	const HDRStandard hdr_mode{ hdr_setting_result.ValidValue() };
+
+	if (!IsHDRStandardAllowedOnPlatform(hdr_mode))
+	{
+		return Earendil::Error<std::string>("Unsupported HDR standard.");
+	}
+
+	return Earendil::Valid<HDRStandard>(hdr_mode);
 }
 
 HDRStandardMonitorSupport NVidiaDisplayManagementService::GetHDRMonitorSupport(MonitorHandle Monitor, HDRStandard Mode) const

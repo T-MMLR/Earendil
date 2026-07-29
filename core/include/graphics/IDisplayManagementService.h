@@ -76,7 +76,7 @@ namespace Earendil::Graphics
 
 		/**
 		 * @brief Checks whether the platform and OS can allow this HDRStandard at all. This is a very coarse check.
-		 * It doesn't take into account the actual monitor capabilities and configuration.
+		 * It doesn't take into account the actual monitor capabilities and configuration, nor the current enabled status.
 		 * 
 		 * On Windows : SDR, HDR10, HDR10_RAW_PASSTHROUGH, ANY_HDR, DOLBY_VISION and HDR10_PLUS_GAMING are supported by the OS.
 		 * @param Mode 
@@ -92,6 +92,13 @@ namespace Earendil::Graphics
 		 * @return An error if the operation failed or if it can not be changed on this system.
 		 */
 		[[nodiscard]] virtual Earendil::EmptyResult<std::string> SetSystemHDREnabled(MonitorHandle Monitor, HDRStandard Mode) const = 0;
+		/**
+		 * @brief Gets the system-wide setting for HDR. It doesn't necessarily correspond to the current monitor HDR mode, just to the OS HDR enabled state.
+		 * Passing in nullptr for the Monitor param may be supported on a per-implementation basis. In that case it gets HDR enables OS status for all displays globally.
+		 * @param Monitor The target monitor or nullptr for all.
+		 * @return The OS HDR enabled standard.
+		 */
+		[[nodiscard]] virtual Earendil::Result<HDRStandard, std::string> GetSystemHDREnabled(MonitorHandle Monitor) const = 0;
 
 		/**
 		 * @brief This is the method you're the most likely to use.

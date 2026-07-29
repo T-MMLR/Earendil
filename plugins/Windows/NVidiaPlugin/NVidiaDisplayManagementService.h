@@ -20,6 +20,7 @@ namespace Earendil::Graphics
 
 		[[nodiscard]] bool IsHDRStandardAllowedOnPlatform(HDRStandard Mode) const override;
 		[[nodiscard]] Earendil::EmptyResult<std::string> SetSystemHDREnabled(MonitorHandle Monitor, HDRStandard Mode) const override;
+		[[nodiscard]] Earendil::Result<HDRStandard, std::string> GetSystemHDREnabled(MonitorHandle Monitor) const override;
 		[[nodiscard]] HDRStandardMonitorSupport GetHDRMonitorSupport(MonitorHandle Monitor, HDRStandard Mode) const override;
 		[[nodiscard]] std::vector<HDRStandard> GetAllSupportedHDRStandardsOnMonitor(MonitorHandle Monitor) const override;
 
@@ -40,7 +41,7 @@ namespace Earendil::Graphics
 		[[nodiscard]] bool IsContextCompatible_Internal(const ContextCompatibilityType& Context) const override;
 
 	private:
-		// There are utility wrapper methodd for NVAPI, which are meant to be called by the overridden public methods
+		// There are utility wrapper methods for NVAPI, which are meant to be called by the overridden public methods
 
 		[[nodiscard]] Earendil::Result<Earendil::Graphics::DisplayColorProperties, std::string> GetDisplayColorimetrySDR(::NvU32 DisplayID) const;
 		[[nodiscard]] Earendil::Result<Earendil::Graphics::DisplayColorProperties, std::string> SetDisplayColorimetrySDR(::NvU32 DisplayID, const Earendil::Graphics::DisplayColorProperties& NewColorProperties) const;
@@ -49,7 +50,7 @@ namespace Earendil::Graphics
 
 	private:
 		// Arbitrary initialization, update if needed
-		HDRStandard CachedCurrentHDRMode{ HDRStandard::SDR };
+		HDRStandard CachedCurrentHDRMode{ HDRStandard::SDR };		
 	};
 }
 

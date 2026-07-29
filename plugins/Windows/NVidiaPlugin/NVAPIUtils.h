@@ -104,26 +104,6 @@ namespace Earendil::NVidia
 		}
 	}
 
-	[[nodiscard]] constexpr ::NV_DISPLAY_OUTPUT_MODE HDRStandardToMatchingOutputMode(Earendil::Graphics::HDRStandard Mode)
-	{
-		using Earendil::Graphics::HDRStandard;
-		switch (Mode)
-		{
-		case HDRStandard::SDR:
-			return ::NV_DISPLAY_OUTPUT_MODE_SDR;
-		case HDRStandard::HDR10:
-		case HDRStandard::HDR10_RAW_PASSTHROUGH:
-		case HDRStandard::ANY_HDR:
-			return ::NV_DISPLAY_OUTPUT_MODE_HDR10;
-		case HDRStandard::HDR10_PLUS_GAMING:
-			return ::NV_DISPLAY_OUTPUT_MODE_HDR10PLUS_GAMING;
-		default:
-			UNREACHEABLE();
-			return ::NV_DISPLAY_OUTPUT_MODE_SDR;
-		}
-		return ::NV_DISPLAY_OUTPUT_MODE_SDR;
-	}
-
 	[[nodiscard]] constexpr ::NV_DISPLAY_OUTPUT_MODE HDRStandardToNV_DISPLAY_OUTPUT_MODE(Earendil::Graphics::HDRStandard Mode)
 	{
 		using Earendil::Graphics::HDRStandard;
@@ -140,7 +120,26 @@ namespace Earendil::NVidia
 			return ::NV_DISPLAY_OUTPUT_MODE::NV_DISPLAY_OUTPUT_MODE_HDR10PLUS_GAMING;
 
 		default:
+			UNREACHEABLE();
 			return ::NV_DISPLAY_OUTPUT_MODE::NV_DISPLAY_OUTPUT_MODE_SDR;
+		}
+	}
+
+	[[nodiscard]] constexpr Earendil::Graphics::HDRStandard NV_DISPLAY_OUTPUT_MODEToHDRStandard(::NV_DISPLAY_OUTPUT_MODE Mode)
+	{
+		using Earendil::Graphics::HDRStandard;
+
+		switch (Mode)
+		{
+		case ::NV_DISPLAY_OUTPUT_MODE::NV_DISPLAY_OUTPUT_MODE_SDR:
+			return HDRStandard::SDR;
+		case ::NV_DISPLAY_OUTPUT_MODE::NV_DISPLAY_OUTPUT_MODE_HDR10:
+			return HDRStandard::HDR10;
+		case ::NV_DISPLAY_OUTPUT_MODE::NV_DISPLAY_OUTPUT_MODE_HDR10PLUS_GAMING:
+			return HDRStandard::HDR10_PLUS_GAMING;
+		default:
+			UNREACHEABLE();
+			return HDRStandard::SDR;
 		}
 	}
 
@@ -269,6 +268,8 @@ namespace Earendil::NVidia
 	Earendil::Result<Earendil::Graphics::DisplayTonemappingSide, std::string> GetDisplayTonemappingSide(Earendil::Graphics::MonitorHandle Monitor) noexcept;
 	Earendil::EmptyResult<std::string> SetDisplayTonemappingSide(::NvU32 DisplayID, Earendil::Graphics::DisplayTonemappingSide Side) noexcept;
 	Earendil::EmptyResult<std::string> SetDisplayTonemappingSide(Earendil::Graphics::MonitorHandle Monitor, Earendil::Graphics::DisplayTonemappingSide Side) noexcept;
+	Earendil::Result<Earendil::Graphics::HDRStandard, std::string> GetSystemHDRSettingEnabled(::NvU32 DisplayID) noexcept;
+	Earendil::EmptyResult<std::string> SetSystemHDRSettingEnabled(::NvU32 DisplayID, Earendil::Graphics::HDRStandard NewHDRMode) noexcept;
 }
 
 #endif // EARENDIL_PLUGINS_NVIDIA_NVAPI_UTILS_H
