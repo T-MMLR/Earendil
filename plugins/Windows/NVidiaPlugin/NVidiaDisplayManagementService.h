@@ -50,7 +50,9 @@ namespace Earendil::Graphics
 		// Sets HDR colorimetry and HDR mode
 		[[nodiscard]] Earendil::Result<Earendil::Graphics::DisplayColorProperties, std::string> SetDisplayColorimetryHDR(::NvU32 DisplayID, const Earendil::Graphics::DisplayColorProperties& NewColorProperties) const;
 		
-		[[nodiscard]] Earendil::Result<Earendil::Graphics::DisplayColorProperties, std::string> SetDisplayDynamicRange(::NvU32 DisplayID, const Earendil::Graphics::HDRStandard& DynamicRangeMode) const;
+
+		[[nodiscard]] Earendil::Result<Earendil::Graphics::HDRStandard, std::string> GetDisplayDynamicRange(::NvU32 DisplayID) const;
+		[[nodiscard]] Earendil::Result<Earendil::Graphics::HDRStandard, std::string> SetDisplayDynamicRange(::NvU32 DisplayID, const Earendil::Graphics::HDRStandard& DynamicRangeMode) const;
 
 	private:
 		// Arbitrary initialization, update if needed
