@@ -13,8 +13,6 @@ void AMD::OnLoad() noexcept
 {
 	ASSERT_EQUAL(AGSContext, nullptr);
 
-	Compatible = false;
-
 	// agsInitialize must be called before any other AGS function
 	// agsInitialize must be called before ID3D12Device creation
 	// agsInitialize can fail if no AMD GPU is present in the system or if no driver is installed
@@ -43,7 +41,6 @@ void AMD::OnLoad() noexcept
 	{
 		ASSERT_N_EQUAL(AGSContext, nullptr);
 		LOG_INFO(::AMD::AMD_LOGGER, "AMD AGS initialization succeeded. AMD driver version : {}, Radeon Software version : {}, Number of AMD GPUs in system : {}.", gpu_info.driverVersion, gpu_info.radeonSoftwareVersion, gpu_info.numDevices);
-		Compatible = true;
 	}
 
 	LOG_INFO(::AMD::AMD_LOGGER, "AMD AGS library version : {} (compiled against : {}).", agsGetVersionNumber(), AGS_CURRENT_VERSION);
@@ -51,10 +48,8 @@ void AMD::OnLoad() noexcept
 
 void AMD::OnUnload() noexcept
 {
-	if (Compatible)
+	if (AGSContext)
 	{
-		ASSERT_N_EQUAL(AGSContext, nullptr);
-
 		if (::AGSReturnCode status{ ::agsDeInitialize(AGSContext) }; status != ::AGS_SUCCESS)
 		{
 			LOG_ERROR_BREAK(::AMD::AMD_LOGGER, "agsDeInitialize failed with error code : {}.", static_cast<int>(status));

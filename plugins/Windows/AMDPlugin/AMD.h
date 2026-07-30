@@ -26,7 +26,6 @@ public:
 
 private:
 	::AGSContext *AGSContext{ nullptr };
-	bool Compatible{ false };
 
 public:
 	static constexpr inline const char *const AMD_LOGGER{ "LogAMD" };
