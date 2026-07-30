@@ -149,7 +149,7 @@ namespace Earendil::Graphics
 	};
 
 	/**
-	 * A RGB color space gamut, expressed in CIE xy coordinates model.
+	 * A RGB color space gamut primaries, expressed in CIE xy coordinates model.
 	 * 
 	 * Defined by R, G and B primaries and the reference white point.
 	 */

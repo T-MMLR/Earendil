@@ -318,6 +318,31 @@ namespace Earendil::NVidia
 		}
 	}
 
+	/**
+	 * 
+	 * @param Space 
+	 * @return The color primaries for the color space.
+	 */
+	[[nodiscard]] constexpr ::NV_COLORSPACE_TYPE ColorSpaceToNV_COLORSPACE_TYPE(Earendil::Graphics::ColorSpace Space) noexcept
+	{
+		using Earendil::Graphics::ColorSpace;
+		switch (Space)
+		{
+		case ColorSpace::SRGB:
+		case ColorSpace::YCBCR:
+			return ::NV_COLORSPACE_TYPE::NV_COLORSPACE_sRGB; // Rec.709 primaries, gamma 2.2 : DXGI_COLOR_SPACE_RGB_FULL_G22_NONE_P709
+		case ColorSpace::SCRGB:
+			return ::NV_COLORSPACE_TYPE::NV_COLORSPACE_xRGB; // Rec.709 primaries, gamma 1.0 FP16 linear == DXGI_COLOR_SPACE_RGB_FULL_G10_NONE_P709
+		case ColorSpace::SRGB_REC_2020:
+		case ColorSpace::HDR10_REC_2020:
+			return ::NV_COLORSPACE_TYPE::NV_COLORSPACE_REC2100; // WCG Rec.2100 (Rec.2020 primaries) DXGI_COLOR_SPACE_RGB_FULL_G2084_NONE_P2020
+		default:
+			// DCI_P3 not supported by NVAPI ::NV_COLORSPACE_TYPE
+			UNREACHEABLE();
+			return ::NV_COLORSPACE_TYPE::NV_COLORSPACE_sRGB;
+		}
+	}
+
 	Earendil::Result<::NvU32, std::string> GetNVAPIDisplayIDFromMonitorHandle(Earendil::Graphics::MonitorHandle Monitor) noexcept;
 	bool CanNVAPIAccessMonitor(Earendil::Graphics::MonitorHandle Monitor) noexcept;
 	Earendil::Result<std::string, std::string> GetMonitorNameFromNVAPIDisplayHandle(::NvDisplayHandle DisplayHandle) noexcept;

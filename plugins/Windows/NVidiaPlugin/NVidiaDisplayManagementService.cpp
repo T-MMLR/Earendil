@@ -5,7 +5,7 @@
 #include <common/Asserts.h> // ASSERT_N_EQUAL, ASSERT_EQUAL
 #include <graphics/IGraphicsDevice.h> // IGraphicsDevice
 #include <graphics/Color_Windows.h> // GetDisplayColorProperties, IsHDRStandardAllowedOnWindows
-#include "NVAPIUtils.h" // IsHDRModeAllowedByNVAPI, HDRStandardToNVAPI, GetNVAPIDisplayIDFromMonitorHandle, NVAPIToHDRStandard, NVAPIBitsPerChannel, HDR10_META_DATA_INVERSE_SCALE, EDIDSourceToEDID_FLAG, EDID_FLAGToEDIDSource, HDRStandardToNV_DISPLAY_OUTPUT_MODE, GetDisplayTonemappingSide, SetDisplayTonemappingSide, NV_COLOR_COLORIMETRYToColorSpace, GetBestResourceFormatForNV_HDR_MODE
+#include "NVAPIUtils.h" // IsHDRModeAllowedByNVAPI, HDRStandardToNVAPI, GetNVAPIDisplayIDFromMonitorHandle, NVAPIToHDRStandard, NVAPIBitsPerChannel, HDR10_META_DATA_INVERSE_SCALE, EDIDSourceToEDID_FLAG, EDID_FLAGToEDIDSource, HDRStandardToNV_DISPLAY_OUTPUT_MODE, GetDisplayTonemappingSide, SetDisplayTonemappingSide, NV_COLOR_COLORIMETRYToColorSpace, GetBestResourceFormatForNV_HDR_MODE, ColorSpaceToNV_COLORSPACE_TYPE
 #include "NVidia.h" // NVIDIA_LOGGER
 
 #include <format> // std::format
@@ -745,7 +745,24 @@ Earendil::Result<DisplayColorProperties, std::string> NVidiaDisplayManagementSer
 
 	SetDisplayTonemappingSide(DisplayID, NewColorProperties.TonemappingSide.value_or(DisplayTonemappingSide::MANUAL_APP));
 
-	// Call NvAPI_Disp_SetSourceColorSpace
+
+	if (NewColorProperties.DisplayKnownColorSpace.has_value())
+	{
+		// Call NvAPI_Disp_SetSourceColorSpace
+		if (::NvAPI_Status status{ NvAPI_Disp_SetSourceColorSpace(DisplayID, ColorSpaceToNV_COLORSPACE_TYPE(NewColorProperties.DisplayKnownColorSpace.value())) })
+		{
+			::NvAPI_ShortString error_message{};
+			std::ignore = ::NvAPI_GetErrorMessage(status, error_message);
+			return Earendil::Error<std::string>(std::format("NvAPI_Disp_SetSourceColorSpace failed. Error : '{}'", error_message));
+		}
+
+		if (NewColorProperties.TonemappingSide.has_value() && NewColorProperties.TonemappingSide.value() == DisplayTonemappingSide::AUTOMATIC_GPU)
+		{
+			// Setting the source (application output content) color space should only be useful when doing display-side tonemapping, so that the display (or GPU) knows what color space the application is using
+			// IDXGISwapChain3::SetColorSpace1 seems better for most cases
+			LOG_WARN(::NVidia::NVIDIA_LOGGER, "You are using automatic tonemapping on the GPU. This doesn't follow HGIG recommendations, but NvAPI_Disp_SetSourceColorSpace was called to best inform the GPU driver and display about the application's content color space.")
+		}
+	}	
 
 	// Return previous_hdr_mode
 	return Earendil::Error<std::string>("");
