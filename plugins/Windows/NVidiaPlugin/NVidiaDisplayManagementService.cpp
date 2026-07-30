@@ -733,7 +733,40 @@ Earendil::Result<DisplayColorProperties, std::string> NVidiaDisplayManagementSer
 
 	// By default fallback to a BPC value corresponding to the default for this HDR mode
 	new_hdr_settings.hdrBpc = BitsPerChannelToNVAPI(NewColorProperties.BitsPerChannel.value_or(NV_BPCForHDRStandard(new_hdr_mode)));
-	// Set new_hdr_settings.mastering_display_data
+	
+	if (NewColorProperties.Gamut.has_value() || NewColorProperties.DisplayKnownColorSpace.has_value())
+	{
+		ColorGamut new_gamut{ NewColorProperties.Gamut.value_or(GetColorSpaceProperties(NewColorProperties.DisplayKnownColorSpace.value()).TheoreticalGamut) };
+		new_hdr_settings.mastering_display_data.displayPrimary_x0 = static_cast<::NvU16>(HDR10_META_DATA_CHROMATICITY_SCALE * new_gamut.RedPrimary.x);
+		new_hdr_settings.mastering_display_data.displayPrimary_y0 = static_cast<::NvU16>(HDR10_META_DATA_CHROMATICITY_SCALE * new_gamut.RedPrimary.y);
+		new_hdr_settings.mastering_display_data.displayPrimary_x1 = static_cast<::NvU16>(HDR10_META_DATA_CHROMATICITY_SCALE * new_gamut.GreenPrimary.x);
+		new_hdr_settings.mastering_display_data.displayPrimary_y1 = static_cast<::NvU16>(HDR10_META_DATA_CHROMATICITY_SCALE * new_gamut.GreenPrimary.y);
+		new_hdr_settings.mastering_display_data.displayPrimary_x2 = static_cast<::NvU16>(HDR10_META_DATA_CHROMATICITY_SCALE * new_gamut.BluePrimary.x);
+		new_hdr_settings.mastering_display_data.displayPrimary_y2 = static_cast<::NvU16>(HDR10_META_DATA_CHROMATICITY_SCALE * new_gamut.BluePrimary.y);
+		new_hdr_settings.mastering_display_data.displayWhitePoint_x = static_cast<::NvU16>(HDR10_META_DATA_CHROMATICITY_SCALE * new_gamut.WhitePoint.x);
+		new_hdr_settings.mastering_display_data.displayWhitePoint_y = static_cast<::NvU16>(HDR10_META_DATA_CHROMATICITY_SCALE * new_gamut.WhitePoint.y);
+	}
+
+	if (NewColorProperties.MaxCLLNits.has_value())
+	{
+		new_hdr_settings.mastering_display_data.max_content_light_level = static_cast<::NvU16>(HDR10_META_DATA_LUMINANCE_SCALE * NewColorProperties.MaxCLLNits.value());
+	}
+
+	if (NewColorProperties.MaxFALLNits.has_value())
+	{
+		new_hdr_settings.mastering_display_data.max_frame_average_light_level = static_cast<::NvU16>(HDR10_META_DATA_LUMINANCE_SCALE * NewColorProperties.MaxFALLNits.value());
+	}
+
+	if (NewColorProperties.MaxLuminanceNits.has_value())
+	{
+		new_hdr_settings.mastering_display_data.max_display_mastering_luminance = static_cast<::NvU16>(HDR10_META_DATA_LUMINANCE_SCALE * NewColorProperties.MaxLuminanceNits.value());
+	}
+
+	if (NewColorProperties.MinLuminanceNits.has_value())
+	{
+		new_hdr_settings.mastering_display_data.min_display_mastering_luminance = static_cast<::NvU16>(HDR10_META_DATA_LUMINANCE_SCALE * NewColorProperties.MinLuminanceNits.value());
+	}
+	
 
 	// Will also set HDR mode to HDR and set colorimetry data
 	if (::NvAPI_Status status{ ::NvAPI_Disp_HdrColorControl(DisplayID, &new_hdr_settings) }; status != ::NvAPI_Status::NVAPI_OK)
@@ -762,7 +795,7 @@ Earendil::Result<DisplayColorProperties, std::string> NVidiaDisplayManagementSer
 			// IDXGISwapChain3::SetColorSpace1 seems better for most cases
 			LOG_WARN(::NVidia::NVIDIA_LOGGER, "You are using automatic tonemapping on the GPU. This doesn't follow HGIG recommendations, but NvAPI_Disp_SetSourceColorSpace was called to best inform the GPU driver and display about the application's content color space.")
 		}
-	}	
+	}
 
 	// Return previous_hdr_mode
 	return Earendil::Error<std::string>("");

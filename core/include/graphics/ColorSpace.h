@@ -204,7 +204,7 @@ namespace Earendil::Graphics
 		 */
 		std::optional<HDRStandard> HDRMode;
 		/**
-		 * @brief Black level luminance of the display.
+		 * @brief Black level luminance of the display or of the content (depending on if we are getting this value from a display or setting it).
 		 */
 		std::optional<float> MinLuminanceNits;
 		std::optional<float> MaxLuminanceNits;
