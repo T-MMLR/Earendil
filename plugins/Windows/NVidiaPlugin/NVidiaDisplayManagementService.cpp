@@ -675,7 +675,7 @@ Earendil::Result<DisplayColorProperties, std::string> NVidiaDisplayManagementSer
 	return Earendil::Valid<DisplayColorProperties>(color_properties);
 }
 
-Earendil::Result<DisplayColorProperties, std::string> NVidiaDisplayManagementService::SetDisplayColorimetryHDR(::NvU32 DisplayID, const DisplayColorProperties& NewColorProperties) const
+Earendil::Result<HDRStandard, std::string> NVidiaDisplayManagementService::SetDisplayColorimetryHDR(::NvU32 DisplayID, const DisplayColorProperties& NewColorProperties) const
 {
 	// Check that requested HDR standard is SDR, if provided
 	if (NewColorProperties.HDRMode.has_value())
@@ -713,7 +713,7 @@ Earendil::Result<DisplayColorProperties, std::string> NVidiaDisplayManagementSer
 
 
 	Earendil::Result<Earendil::Graphics::HDRStandard, std::string> current_hdr_result{ GetDisplayDynamicRange(DisplayID) };
-	HDRStandard previous_hdr_mode{ current_hdr_result.IsValid() ? current_hdr_result.ValidValue() : HDRStandard::SDR };
+	const HDRStandard previous_hdr_mode{ current_hdr_result.IsValid() ? current_hdr_result.ValidValue() : HDRStandard::SDR };
 	// Get current HDR mode, and keep if is HDR
 	HDRStandard new_hdr_mode{ IsHDRStandardHDR(previous_hdr_mode) ? previous_hdr_mode : HDRStandard::ANY_HDR };
 
@@ -797,11 +797,10 @@ Earendil::Result<DisplayColorProperties, std::string> NVidiaDisplayManagementSer
 		}
 	}
 
-	// Return previous_hdr_mode
-	return Earendil::Error<std::string>("");
+	return Earendil::Valid<HDRStandard>(previous_hdr_mode);
 }
 
-Earendil::Result<Earendil::Graphics::HDRStandard, std::string> Earendil::Graphics::NVidiaDisplayManagementService::GetDisplayDynamicRange(::NvU32 DisplayID) const
+Earendil::Result<HDRStandard, std::string> NVidiaDisplayManagementService::GetDisplayDynamicRange(::NvU32 DisplayID) const
 {
 	::NV_HDR_COLOR_DATA hdr_settings{};
 	// Mandatory
@@ -825,7 +824,7 @@ Earendil::Result<Earendil::Graphics::HDRStandard, std::string> Earendil::Graphic
 	return Earendil::Valid<HDRStandard>(hdr_standard);
 }
 
-Earendil::Result<Earendil::Graphics::DisplayColorProperties, std::string> Earendil::Graphics::NVidiaDisplayManagementService::SetDisplayDynamicRange(::NvU32 DisplayID, const Earendil::Graphics::HDRStandard& DynamicRangeMode) const
+Earendil::Result<HDRStandard, std::string> NVidiaDisplayManagementService::SetDisplayDynamicRange(::NvU32 DisplayID, const HDRStandard& DynamicRangeMode) const
 {
 	return Earendil::Error<std::string>("");
 }
