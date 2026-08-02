@@ -271,6 +271,17 @@ RHI Interrupt Thread :
 
 https://www.youtube.com/watch?v=dKSHw_8vz3I
 
+FRHIResource :
+- Has a `std::atomic_uint` (32 bits) for the reference count and flags (first 30 bits : refcount, last 2 bits : IsMarkedForDelete, IsBeingDeleted)
+- Has a `ERHIResourceType` enum for the resource type
+- Has a `bCommitted` boolean
+- `FRHIResource::GetResourceInfo(FRHIResourceInfo& OutResourceInfo) const` gives access to resource type, resource name, resource VRAM start and size, transient/valid/resident booleans
+- `AddRef`/`Release`/`GetRefCount` access the refererence count and flags
+- Derived classes : `FRHIView`, `FRHIBuffer`...
+
+FRenderResource :
+- Owned by the Render thread
+
 # Ideas
 
 The command encoder provides method to start/stop recording and to emplace a new command.

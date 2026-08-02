@@ -17,6 +17,8 @@ namespace Earendil
 	// https://docs.vulkan.org/tutorial/latest/Building_a_Simple_Engine/Engine_Architecture/04_resource_management.html
 	// Unreal Engine : FTextureRHIRef for example
 
+	constexpr std::uint32_t INVALID_HANDLE_NUMBER{ std::numeric_limits<std::uint32_t>::max() };
+
 	/**
 	 * @brief 
 	 * @tparam T The underlying resource type.
@@ -25,15 +27,15 @@ namespace Earendil
 	class Handle
 	{
 	public:
-		std::uint32_t Index;
-		std::uint32_t Generation;
+		std::uint32_t Index{ INVALID_HANDLE_NUMBER };
+		std::uint32_t Generation{ INVALID_HANDLE_NUMBER };
 
 		// 64 bits
 		static_assert(sizeof(Handle<T>) == 8);
 	};
 
 	template<typename T>
-	constexpr Handle<T> INVALID_HANDLE{ std::numeric_limits<decltype(Handle::Index)>::max(), std::numeric_limits<decltype(Handle::Generation)>::max()  };
+	constexpr Handle<T> INVALID_HANDLE{ INVALID_HANDLE_NUMBER, INVALID_HANDLE_NUMBER };
 
 	
 }
