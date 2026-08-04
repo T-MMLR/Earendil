@@ -803,7 +803,6 @@ Earendil::Result<HDRStandard, std::string> NVidiaDisplayManagementService::SetDi
 Earendil::Result<HDRStandard, std::string> NVidiaDisplayManagementService::GetDisplayDynamicRange(::NvU32 DisplayID) const
 {
 	::NV_HDR_COLOR_DATA hdr_settings{};
-	// Mandatory
 	hdr_settings.version = NV_HDR_COLOR_DATA_VER;
 	hdr_settings.cmd = NV_HDR_CMD_GET;
 
@@ -826,5 +825,35 @@ Earendil::Result<HDRStandard, std::string> NVidiaDisplayManagementService::GetDi
 
 Earendil::Result<HDRStandard, std::string> NVidiaDisplayManagementService::SetDisplayDynamicRange(::NvU32 DisplayID, const HDRStandard& DynamicRangeMode) const
 {
-	return Earendil::Error<std::string>("");
+	if (!IsHDRModeAllowedByNVAPI(DynamicRangeMode))
+	{
+		return Earendil::Error<std::string>("The requested HDRStandard is not supported on NVAPI on Windows.");
+	}
+
+	// First query currently used HDR standard of the display
+	Earendil::Result<HDRStandard, std::string> current_hdr_standard_result{ GetDisplayDynamicRange(DisplayID) };
+	
+	if (current_hdr_standard_result.IsError())
+	{
+		return Earendil::Error<std::string>(current_hdr_standard_result.ErrorValue());
+	}
+
+	const HDRStandard current_hdr_standard{ current_hdr_standard_result.ValidValue() };
+
+	ASSERT_DEBUG(current_hdr_standard != DynamicRangeMode);
+
+	// Set new HDR standard
+	::NV_HDR_COLOR_DATA hdr_settings{};
+	hdr_settings.version = NV_HDR_COLOR_DATA_VER;
+	hdr_settings.cmd = NV_HDR_CMD_SET;
+	hdr_settings.hdrMode = HDRStandardToNVAPI(DynamicRangeMode);
+
+	if (::NvAPI_Status status{ ::NvAPI_Disp_HdrColorControl(DisplayID, &hdr_settings) }; status != ::NvAPI_Status::NVAPI_OK)
+	{
+		::NvAPI_ShortString error_message{};
+		std::ignore = ::NvAPI_GetErrorMessage(status, error_message);
+		return Earendil::Error<std::string>(std::format("NvAPI_Disp_HdrColorControl (SET) failed. Error : '{}'", error_message));
+	}
+
+	return Earendil::Valid<HDRStandard>(current_hdr_standard);
 }
