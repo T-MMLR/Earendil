@@ -282,6 +282,50 @@ FRHIResource :
 FRenderResource :
 - Owned by the Render thread
 
+# Godot
+
+`DriverResource` enum for resource types :
+- DRIVER_RESOURCE_LOGICAL_DEVICE,
+- DRIVER_RESOURCE_PHYSICAL_DEVICE
+- DRIVER_RESOURCE_TOPMOST_OBJECT
+- DRIVER_RESOURCE_COMMAND_QUEUE
+- DRIVER_RESOURCE_QUEUE_FAMILY
+- DRIVER_RESOURCE_TEXTURE
+- DRIVER_RESOURCE_TEXTURE_VIEW
+- DRIVER_RESOURCE_TEXTURE_DATA_FORMAT
+- DRIVER_RESOURCE_SAMPLER
+- DRIVER_RESOURCE_UNIFORM_SET
+- DRIVER_RESOURCE_BUFFER
+- DRIVER_RESOURCE_COMPUTE_PIPELINE
+- DRIVER_RESOURCE_RENDER_PIPELINE
+
+Resources identified by a 64 bits resource ID (`RID`) : https://github.com/godotengine/godot/blob/master/core/templates/rid.h#L38
+- `std::uint_64_t` under the hood
+- `RID_AllocBase` is the base class for generating new `RID`, without any kind of resource management
+
+`RID_AllocBase` stores the current `std::uint64_t` in an atomic value, increments and returns as a new `RID`.
+
+`RID_Alloc` is a derived class that adds a way to allocate memory for resource (in chunks) and identifying them by `RID` :
+- Templated to allow a THREAD_SAFE bool variant, which is used in `if constexpr` blocks
+- A Chunk contains a piece of data (in-place) T and a "validation" std::uint32_t
+- Allocated but uninitialized chunks have a validation value of `0xFFFFFFFF`
+- Chunks are stored in member `Chunk **chunks = nullptr`
+- `_allocate_rid`
+- The new RID is generated from then base `_gen_id`
+- It is then taken, modulus with 0x7FFFFFFF, and truncated to 32 bits
+
+The rendering device gives access to the resources through this method :
+- `uint64_t get_driver_resource(DriverResource p_resource, RID p_rid = RID(), uint64_t p_index = 0)`
+- https://github.com/godotengine/godot/blob/457470a8d0109b994bb8d6951b3abe5299fb6ee6/servers/rendering/rendering_device.cpp#L8713
+- Giant switch statement to select an ID
+- And pass it to `get_resource_native_handle`
+- DRIVER_RESOURCE_COMMAND_QUEUE and DRIVER_RESOURCE_QUEUE_FAMILY use the member `main_queue.id` and `main_queue_family.id` and ignore the paramers
+- DRIVER_RESOURCE_LOGICAL_DEVICE, DRIVER_RESOURCE_PHYSICAL_DEVICE and DRIVER_RESOURCE_TOPMOST_OBJECT are ignored
+- For buffers, first search the ID in order in vertex, index, uniform, texture, storage buffers
+- DRIVER_RESOURCE_SAMPLER
+
+Each resource type has its own ID type : RDD:TextureID, RDD:SamplerID, ...
+
 # Ideas
 
 The command encoder provides method to start/stop recording and to emplace a new command.
@@ -310,3 +354,5 @@ Commands are stateful.
 Must read : https://www.gijskaerts.com/wordpress/?p=112
 
 See Qt QRhi resource : https://doc.qt.io/qt-6/qrhiresource.html
+
+Resources in D3D12 with D3DX12 : https://stefanpijnacker.nl/article/directx12-resources-key-concepts/

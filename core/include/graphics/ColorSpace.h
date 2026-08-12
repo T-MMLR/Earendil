@@ -22,6 +22,18 @@
     This is the chromaticity of a white object under an illuminant.
   - A transfer function/response curve
 
+  In Blender, input data (textures, vertex colors) has an associated color space. Specific textures like normal maps are considered non-color, linear.
+
+  Rendering, compositing and lighting calculations are done in linear space;
+
+  Blender supports displays and image of the following color spaces (through its OCIO configuration file) :
+  - sRGB (Rec.709 primaries, D65 white point)
+  - Rec.2020 (WCG)
+  - Rec.1886
+  - Display P3 (Apple)
+  - Rec.2100 PQ EOTF (HDR, WCG), 10000 nits max luminance
+  - Rec.2100 HLG EOTF (HDR, WCG) 1000 nits max luminance
+
 */
 namespace Earendil::Graphics
 {

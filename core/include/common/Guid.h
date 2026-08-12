@@ -3,13 +3,15 @@
 #ifndef EARENDIL_CORE_COMMON_GUID_H
 #define EARENDIL_CORE_COMMON_GUID_H
 
+#include <common/EarendilExport.h> // EARENDIL_API
 #include <common/Hash.h>
 
 #include <array> // std::array
-#include <cstddef> // std::uint32_t, std::uint8_t, std::byte
+#include <cstddef> // std::uint32_t, std::uint8_t, std::byte, std::size_t
 #include <bit> // std::bit_cast
 #include <span> // std::span
 #include <string_view> // std::string_view
+#include <format> // std::format
 
 namespace Earendil
 {
@@ -20,12 +22,12 @@ namespace Earendil
 	 * 
 	 * It's just meant to be a 128 bits ID, which can be initialized from a string (by hashing its content).
 	 */
-	class Guid final
+	class EARENDIL_API Guid final
 	{
 	public:
 		consteval Guid() noexcept = default;
 
-		consteval explicit Guid(std::string_view String) noexcept
+		constexpr explicit Guid(std::string_view String) noexcept
 		{
 			Data[0] = 0xA1B2C3D4 ^ FNV1a32Hash(String);
 			Data[1] = 0x11223344 ^ FNV1a32Hash(String);
@@ -43,6 +45,26 @@ namespace Earendil
 			return std::as_bytes(std::span<const std::uint32_t, 4>{ Data });
 		}
 
+		// This method is not constexpr as std::format is not constexpr yet (in C++23)
+		std::string ToString() const
+		{
+			return std::format("{:08X}-{:08X}-{:08X}-{:08X}", Data[0], Data[1], Data[2], Data[3]);
+		}
+
+		constexpr std::size_t Hash() const
+		{
+			std::size_t hash{ 0ull };
+			auto combine = [&hash](std::uint32_t val) {
+				hash ^= static_cast<std::size_t>(val) + 0x9e3779b9 + (hash << 6) + (hash >> 2);
+				};
+
+			combine(Data[0]);
+			combine(Data[1]);
+			combine(Data[2]);
+			combine(Data[3]);
+			return hash;
+		}
+
 		constexpr auto operator<=>(const Guid&) const = default;
 
 	private:
@@ -51,10 +73,22 @@ namespace Earendil
 
 	namespace Operators
 	{
-		consteval Earendil::Guid operator"" _guid(const char *String, std::size_t Length) {
+		consteval Earendil::Guid operator"" _guid(const char *String, std::size_t Length)
+		{
 			return Earendil::Guid{ std::string_view(String, Length) };
 		}
 	}
+}
+
+// std::hash specialization for GUID
+namespace std {
+	template <>
+	struct hash<Earendil::Guid> {
+		std::size_t operator()(const Earendil::Guid& g) const
+		{
+			return g.Hash();
+		}
+	};
 }
 
 #endif // EARENDIL_CORE_COMMON_GUID_H

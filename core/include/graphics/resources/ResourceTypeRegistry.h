@@ -1,0 +1,47 @@
+#pragma once
+
+#ifndef EARENDIL_CORE_GRAPHICS_RESOURCES_RESOURCE_TYPE_REGISTRY_H
+#define EARENDIL_CORE_GRAPHICS_RESOURCES_RESOURCE_TYPE_REGISTRY_H
+
+#include <common/EarendilExport.h> // EARENDIL_API
+#include <common/GeneratedPlatformDefines.h> // EARENDIL_DEBUG
+#include <common/Result.h> // EmptyResult
+#include <common/Handle.h> // Handle
+#include <common/Guid.h> // Guid
+
+#include <string> // std::string
+#include <unordered_map> // std::unordered_map
+
+namespace Earendil::Graphics::Resources
+{
+	struct ResourceTypeInfo
+	{
+#if defined(EARENDIL_DEBUG)
+		// The display name is only kept in DEBUG builds, only the TypeUniqueID is needed all the time
+		std::string TypeDisplayName;
+#endif
+		Guid TypeUniqueID;
+		// Add vtable functions
+	};
+
+	/**
+	 * @brief Only one instance should exist per IGraphicsService.
+	 */
+	class ResourceTypeRegistry
+	{
+	public:
+		[[nodiscard]] EARENDIL_API Earendil::EmptyResult<std::string> RegisterResourceType(const char *TypeDisplayName);
+		[[nodiscard]] EARENDIL_API Earendil::EmptyResult<std::string> RegisterResourceType(Guid TypeUniqueID);
+		EARENDIL_API bool IsResourceTypeRegistered(const Guid& TypeUniqueID) const;
+		EARENDIL_API const ResourceTypeInfo& GetResourceTypeInfo(const Guid& TypeUniqueID) const;
+
+	private:
+		[[nodiscard]] Earendil::EmptyResult<std::string> RegisterResourceTypeInternal(ResourceTypeInfo Info);
+
+	private:
+		// Guid can be used as a key for std::unordered map as it provides operator == (through the spaceship operator) and a specialized std::hash implementation
+		std::unordered_map<Guid, ResourceTypeInfo> ResourceTypes{};
+	};
+}
+
+#endif // EARENDIL_CORE_GRAPHICS_RESOURCES_RESOURCE_TYPE_REGISTRY_H

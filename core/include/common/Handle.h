@@ -3,7 +3,7 @@
 #ifndef EARENDIL_CORE_COMMON_HANDLE_H
 #define EARENDIL_CORE_COMMON_HANDLE_H
 
-#include <cstdint> // std::uint32_t
+#include <cstdint> // std::uint32_t, std::uint64_t
 
 #include <limits> // std::numeric_limits
 
@@ -20,22 +20,46 @@ namespace Earendil
 	constexpr std::uint32_t INVALID_HANDLE_NUMBER{ std::numeric_limits<std::uint32_t>::max() };
 
 	/**
-	 * @brief 
-	 * @tparam T The underlying resource type.
+	 * @brief Generic type for a handle, mostly used for graphics resources.
 	 */
-	template<typename T>
 	class Handle
 	{
-	public:
+	private:
 		std::uint32_t Index{ INVALID_HANDLE_NUMBER };
 		std::uint32_t Generation{ INVALID_HANDLE_NUMBER };
 
-		// 64 bits
-		static_assert(sizeof(Handle<T>) == 8);
+	public:
+		explicit constexpr Handle(std::uint32_t Index, std::uint32_t Generation) noexcept : Index{ Index }, Generation{ Generation }
+		{
+		}
+
+		// static_cast safely truncates
+		explicit constexpr Handle(std::uint64_t Encoded) noexcept : Index{ static_cast<std::uint32_t>(Encoded) }, Generation{ static_cast<std::uint32_t>(Encoded >> 32) }
+		{
+		}
+
+		constexpr Handle() noexcept = default;
+
+		constexpr bool IsValid() const noexcept
+		{
+			return Index > INVALID_HANDLE_NUMBER && Generation > INVALID_HANDLE_NUMBER;
+		}
+
+		constexpr std::uint32_t GetIndex() const noexcept
+		{
+			return Index;
+		}
+
+		constexpr std::uint32_t GetGeneration() const noexcept
+		{
+			return Generation;
+		}
 	};
 
-	template<typename T>
-	constexpr Handle<T> INVALID_HANDLE{ INVALID_HANDLE_NUMBER, INVALID_HANDLE_NUMBER };
+	// 64 bits
+	static_assert(sizeof(Handle) == sizeof(std::uint64_t));
+
+	constexpr Handle INVALID_HANDLE{ INVALID_HANDLE_NUMBER, INVALID_HANDLE_NUMBER };
 
 	
 }
