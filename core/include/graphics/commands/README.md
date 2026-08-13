@@ -279,6 +279,27 @@ FRHIResource :
 - `AddRef`/`Release`/`GetRefCount` access the refererence count and flags
 - Derived classes : `FRHIView`, `FRHIBuffer`...
 
+FRHITransientResource :
+- Constructed from a `FRHIResource*`, a GPU virtual address (uint64), the hash and the size of the memory allocation
+- `ERHITransientResourceType` : only Texture or Buffer
+- Represents a short lived texture or buffer which can be reused between frames, to avoid creating and destroying resources every frame for intermediate computations
+- This seems to be built mostly for the higher level RDG
+- Passes are identified by an index and can call `Acquire` on this class
+- This adds a small struct to a member array keeping track of which passes uses the resource. The first pass is found with `AcquirePasses.Min`
+- The `DiscardPass` index is computed automatically using resource aliasing tracking (see `AddAliasingOverlap`)
+
+Derived classes :
+- `FRHITransientTexture`, provides a few casts and utility methods, such as creating SRV and UAV
+- `FRHITransientBuffer`, provides the same
+
+IRHITransientResourceAllocator :
+- `FRHITransientResourceHeapAllocator` and `FRHITransientResourcePageAllocator` derived classes
+- `virtual bool SupportsResourceType(ERHITransientResourceType Type) const = 0`
+- Can create resources "inline" (directly) or asynchronously using the task system
+- `CreateTexture`, `CreateBuffer` methods, which return a `FRHITransientTexture*` or `FRHITransientBuffer*` respectively
+- `DeallocateMemory` method
+- `Flush` to flush any pending allocation
+
 FRenderResource :
 - Owned by the Render thread
 
@@ -300,31 +321,140 @@ FRenderResource :
 - DRIVER_RESOURCE_RENDER_PIPELINE
 
 Resources identified by a 64 bits resource ID (`RID`) : https://github.com/godotengine/godot/blob/master/core/templates/rid.h#L38
-- `std::uint_64_t` under the hood
+- `std::uint_64_t` id available through `get_id` under the hood
 - `RID_AllocBase` is the base class for generating new `RID`, without any kind of resource management
 
-`RID_AllocBase` stores the current `std::uint64_t` in an atomic value, increments and returns as a new `RID`.
+There is also a basic `ID` :
+- `std::uint_64_t` id available through `get_id` under the hood
+- Each resource type provides its own subtype (TextureID, BufferID...)
+- Can be initialized from a `std::uint64_t` or a `void*`
+- This is generally used to encode the graphics API specific pointer to a custom struct
+- ```c++
+  #define DEFINE_ID(m_name) \
+	struct m_name##ID : public ID { \
+		_ALWAYS_INLINE_ explicit operator bool() const { \
+			return id != 0; \
+		} \
+		_ALWAYS_INLINE_ m_name##ID &operator=(m_name##ID p_other) { \
+			id = p_other.id; \
+			return *this; \
+		} \
+		_ALWAYS_INLINE_ bool operator<(const m_name##ID &p_other) const { \
+			return id < p_other.id; \
+		} \
+		_ALWAYS_INLINE_ bool operator==(const m_name##ID &p_other) const { \
+			return id == p_other.id; \
+		} \
+		_ALWAYS_INLINE_ bool operator!=(const m_name##ID &p_other) const { \
+			return id != p_other.id; \
+		} \
+		_ALWAYS_INLINE_ m_name##ID(const m_name##ID &p_other) : ID(p_other.id) {} \
+		_ALWAYS_INLINE_ explicit m_name##ID(uint64_t p_int) : ID(p_int) {} \
+		_ALWAYS_INLINE_ explicit m_name##ID(void *p_ptr) : ID((uint64_t)p_ptr) {} \
+		_ALWAYS_INLINE_ m_name##ID() = default; \
+	};
+  ```
+
+
+
+`RID_AllocBase` stores the current `std::uint64_t` in a static atomic value (counter), increments and returns as a new `RID`.
 
 `RID_Alloc` is a derived class that adds a way to allocate memory for resource (in chunks) and identifying them by `RID` :
-- Templated to allow a THREAD_SAFE bool variant, which is used in `if constexpr` blocks
+- Templated (`<typename T, bool THREAD_SAFE = false>`) to allow a THREAD_SAFE bool variant, which is used in `if constexpr` blocks
+- T is the type of the resource to allocate, so each RID_Alloc instance is for a specific resource type
 - A Chunk contains a piece of data (in-place) T and a "validation" std::uint32_t
 - Allocated but uninitialized chunks have a validation value of `0xFFFFFFFF`
-- Chunks are stored in member `Chunk **chunks = nullptr`
-- `_allocate_rid`
+- Chunks are stored in member `Chunk **chunks = nullptr` (continguous list of Chunk pointers, each scattered on the heap)
+- A `uint32_t **free_list_chunks` member stores chunk indices which are free
+- The constructor allows to choose the size of chunks (in bytes) and the maximum number of resources (elements T) allowed
+  Default : 65536 bytes per Chunk, 262144 elements max
+- Based on this, `elements_in_chunk` (number of T elements per chunk) is computed : `sizeof(T) > p_target_chunk_byte_size ? 1 : (p_target_chunk_byte_size / sizeof(T))`
+- If THREAD_SAFE, chunk and free list memory is allocated in that constructor (`chunk_limit = (p_maximum_number_of_elements / elements_in_chunk) + 1`)
+- The destructor checks if the current allocated resources count is > 0, in that case some memory wasn't freed. It loops over the chunks, checks if they are initialized (validation value MSB at 0) and calls the T destructor, then frees all chunk memory and free list memory
+- `_allocate_rid` returns a new free RID, allocating new chunks if needed (especially in the non THREAD_SAFE case, where nothing is allocated in the constructor)
 - The new RID is generated from then base `_gen_id`
 - It is then taken, modulus with 0x7FFFFFFF, and truncated to 32 bits
+- Like so :
+  ```c++
+  uint32_t validator = 1 + (uint32_t)(_gen_id() % 0x7FFFFFFF);
+  uint64_t id = validator;
+  id <<= 32;
+  id |= free_index;
+  ```
+  It encodes the index of the element in the WHOLE list as the lowest 32 bits, and a generation index in the next 32 bits
+- `get_or_null` returns a `T*` from a RID.
+  ```c++
+  uint64_t id = p_rid.get_id();
+  uint32_t idx = uint32_t(id & 0xFFFFFFFF);
+  ```
+  If idx is higher than the max alloc, then it doesn't correspond to a valid resource (nullptr returned).
+  Chunk is obtained like so :
+  ```c++
+  uint32_t idx_chunk = idx / elements_in_chunk;
+  uint32_t idx_element = idx % elements_in_chunk;
+  Chunk &c = chunks[idx_chunk][idx_element];
+  ```
+
+This class is never used directly, only through other utility classes :
+- `RID_PtrOwner` uses composition and has a `RID_Alloc<T *, THREAD_SAFE> alloc` member : the resources aren't owned, just referenced
+- `RID_Owner` the most common one, uses composition and has a `RID_Alloc<T, THREAD_SAFE> alloc;` member : resources are owned inline
+- Used like : `RID_Owner<Buffer, true>` or `RID_Owner<VertexArray, true>`
 
 The rendering device gives access to the resources through this method :
 - `uint64_t get_driver_resource(DriverResource p_resource, RID p_rid = RID(), uint64_t p_index = 0)`
 - https://github.com/godotengine/godot/blob/457470a8d0109b994bb8d6951b3abe5299fb6ee6/servers/rendering/rendering_device.cpp#L8713
-- Giant switch statement to select an ID
+- Giant switch statement that transforms the input RID into a "driver ID" (uint64)
 - And pass it to `get_resource_native_handle`
-- DRIVER_RESOURCE_COMMAND_QUEUE and DRIVER_RESOURCE_QUEUE_FAMILY use the member `main_queue.id` and `main_queue_family.id` and ignore the paramers
+- DRIVER_RESOURCE_COMMAND_QUEUE and DRIVER_RESOURCE_QUEUE_FAMILY use the member `main_queue.id` and `main_queue_family.id` and ignore the RID parameter
 - DRIVER_RESOURCE_LOGICAL_DEVICE, DRIVER_RESOURCE_PHYSICAL_DEVICE and DRIVER_RESOURCE_TOPMOST_OBJECT are ignored
-- For buffers, first search the ID in order in vertex, index, uniform, texture, storage buffers
+- For buffers, first search the RID in order in vertex, index, uniform, texture, storage buffers
 - DRIVER_RESOURCE_SAMPLER
 
-Each resource type has its own ID type : RDD:TextureID, RDD:SamplerID, ...
+The logic is as follows :
+- RID are used as indices in the RID_AllocBase registries, agnostic of the type
+- Strongly typed IDs (TextureID, BufferID) offer type checking
+- These strongly typed IDs are constructed from the TextureInfo or BufferInfo pointers (per graphics API)
+- See `RenderingDeviceDriverD3D12::buffer_create`
+
+```c++
+struct Buffer {
+		RDD::BufferID driver_id;
+		uint32_t size = 0;
+		BitField<RDD::BufferUsageBits> usage = {};
+		RDG::ResourceTracker *draw_tracker = nullptr;
+		int32_t transfer_worker_index = -1;
+		uint64_t transfer_worker_operation = 0;
+};
+```
+
+Stored in :
+```c++
+RID_Owner<Buffer, true> uniform_buffer_owner;
+RID_Owner<Buffer, true> storage_buffer_owner;
+RID_Owner<Buffer, true> texture_buffer_owner;
+```
+
+`get_resource_native_handle` is implemented per API backend (driver) :
+- Takes as an imput a DriverResource (resource type enum) and a uint64 (resource driver ID)
+- The ID is usually cast to a pointer type
+- For textures (and buffers which also use the TextureInfo struct) :
+  ```c++
+  case DRIVER_RESOURCE_TEXTURE:
+    const TextureInfo *tex_info = (const TextureInfo *)p_driver_id.id;
+	if (tex_info->main_texture) {
+	  tex_info = tex_info->main_texture;
+	}
+	return (uint64_t)tex_info->resource;
+  ```
+- TextureInfo is a D3D12 struct that contains : CD3DX12_RESOURCE_DESC, mip count, format, etc...
+- Derives from ResourceInfo (D3D12 only), containing a ID3D12Resource pointer
+
+Usage : `RDD::TextureID(RD::get_singleton()->get_driver_resource(RDC::DRIVER_RESOURCE_TEXTURE, p_src)`
+
+
+# D3D12
+
+
 
 # Ideas
 
@@ -356,3 +486,16 @@ Must read : https://www.gijskaerts.com/wordpress/?p=112
 See Qt QRhi resource : https://doc.qt.io/qt-6/qrhiresource.html
 
 Resources in D3D12 with D3DX12 : https://stefanpijnacker.nl/article/directx12-resources-key-concepts/
+
+D3D12 docs : https://learn.microsoft.com/en-us/windows/win32/api/d3d12/ns-d3d12-d3d12_resource_desc
+- They only consider Textures and Buffers as resources, not heaps, descriptor tables, views, PSO, root signatures, etc...
+
+Vulkan : https://www.asawicki.info/news_1682_human-friendly_classification_of_vulkan_resources
+
+Vulkan objects : https://gpuopen.com/learn/understanding-vulkan-objects/#:~:text=Buffer%20and%20Image%20are%20two,graphics%20APIs%20as%20a%20texture.
+
+Transient resource management in D3D12 : https://pavelsmejkal.net/Posts/TransientResourceManagement
+
+https://interplayoflight.wordpress.com/2022/03/12/abstracting-the-api-for-a-toy-renderer/
+
+https://www.kevin-gibson.com/blog/writing-a-bindless-gpu-abstraction-layer/

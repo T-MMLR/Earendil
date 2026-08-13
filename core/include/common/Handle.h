@@ -54,6 +54,11 @@ namespace Earendil
 		{
 			return Generation;
 		}
+
+		constexpr bool DoGenerationMatch(std::uint32_t GenerationOther) const noexcept
+		{
+			return GetGeneration() == GenerationOther;
+		}
 	};
 
 	// 64 bits

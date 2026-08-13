@@ -32,6 +32,7 @@ namespace Earendil::Graphics::Resources
 	public:
 		[[nodiscard]] EARENDIL_API Earendil::EmptyResult<std::string> RegisterResourceType(const char *TypeDisplayName);
 		[[nodiscard]] EARENDIL_API Earendil::EmptyResult<std::string> RegisterResourceType(Guid TypeUniqueID);
+		// This can be used to check if a resource type is supported
 		EARENDIL_API bool IsResourceTypeRegistered(const Guid& TypeUniqueID) const;
 		EARENDIL_API const ResourceTypeInfo& GetResourceTypeInfo(const Guid& TypeUniqueID) const;
 
