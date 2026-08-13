@@ -2,11 +2,11 @@
 
 ## What is the dynamic range of a signal ?
 
-In signal processing, the _dynamic range_ (*DR*) of a signal is the ratio (division) between the largest and the smallest measurable values (intensity) processed by the system.
+In signal processing, the _dynamic range_ (*DR*) of a signal is the ratio (division) between the largest and the smallest measurable intensity values processed by the system.
 
-- Dynamic range measures how effectively the system can handle that full span from very weak to very intense values.
+- Dynamic range measures how effectively the system can handle the full span from very weak to very intense values.
 - Above the maximum level of intensity, values are usually clipped/clamped, ignoring/flattening any peak outside this range.
-- Below the minimum threshold, values are meaningless and indistinguishable from random noise (such as static electricity).
+- Below the minimum threshold, values are meaningless and indistinguishable from random noise (such as static electricity or background noise).
 - This defines the **operating window** of the system.
 - It is a constant, a property of a given system configuration.
 
@@ -19,12 +19,12 @@ These ratios can also get pretty extreme in values, making them hard to grasp an
 
 ### Types of quantities
 
-**Power (or root-power) quantities** are physical signal values that are proportional to physical power (= amount of energy per unit of time, units Watts in SI).
+**Power (and root-power) quantities** are physical signal values that are proportional to physical power (= amount of energy per unit of time, units Watts in SI).
 Root-power quantities are physical signal values whose square are proportional to physical power (thus the name root power as their values need to be squared to behave like power quantities).
 
-When dealing with power (or root-power) quantities or when the Dynamic Range spans a large range, logarithmic formulations of the Dynamic Range are much more manageable.
+When dealing with power (or root-power) quantities or when the Dynamic Range gets very large, logarithmic formulations of the Dynamic Range are much more manageable.
 
-Many aspects of human perception respond logarithmically, these scales make more **perceptive** sense.
+Many aspects of human perception respond logarithmically, therefore these scales make more **perceptive** sense.
 
 Power quantities :
 - Electrical Power (SI : Watt)
@@ -35,10 +35,10 @@ Power quantities :
 $$ DR =  10 \log_{10} \left(\frac{A_{max}}{A_{min}}\right) $$
 
 Where $` A `$ is a signal that measures a power quantity.
-Dynamic Range is now expressed in bel *B* or decibel *dB*, which is a unitless, *base 10* relative power measurement in logarithmic scale. Bel and decibel are not part of the SI, it could work with any power or root-power quantity unit to indicate a relative change on a logarithmic scale.
+Dynamic Range is now expressed in bel *B* or decibel *dB* (a tenth of a bel), which is a unitless, *base 10* relative power measurement in logarithmic scale. Bel and decibel are not part of the SI, it could work with any power or root-power quantity unit to indicate a relative change on a logarithmic scale.
 A change of 1 bel (10 decibels) value corresponds to a factor of 10 in power, logarithmic scales transforms additions into multiplications and powers into multiplications. We often use decibel dB, one tenth of bel, *thus the 10 factor in the formula, otherwise the output would be in bel*.
 
-Ex :
+__Ex__ :
 - Gain of 10 : add 10 dB which corresponds to a multiplication by 10 of power
 
 
@@ -69,7 +69,7 @@ $$ DR = \log_{2} \left(\frac{A_{max}}{A_{min}}\right) $$
 
 When the signal values correspond to amplitudes, use the root-power formula with the 20 factor. When measuring power quantities directly (like a power spectral density/PSD from a Fourier Transform, noise power or optical power), use the power equivalent, with the 10 factor.
 
-## Stops VS EV in photography
+### Stops VS EV in photography
 
 In photography, the *E*xposure *V*alue (EV) is a made-up unit (not recognized by SI) that combines shutter speed and f-number.
 This way, all the possible combinations that produces the same exposure have the same EV in the same scene.
@@ -82,26 +82,26 @@ EV and stops are the same unit, but they are used in different context.
 
 A change of 1 EV is a change of 1 stop, effectively doubling or halving the exposure of the camera (either by affecting exposure time through shutter speed or exposure area through f-number).
 
-EV is absolute level, whereas stops are relative to the current settings, making EV suitable for describing the absolute, contextless brightness of a scene or a color.
+**EV is absolute level, whereas stops are relative to the current settings, making EV suitable for describing the absolute, contextless brightness of a scene or a color.**
 
 ## What about SNR ?
 
-SNR stands for *S*ignal to *N*oise *R*atio. It is the ratio between a single measured value of a signal and its noise floor (constant).
+SNR stands for *S*ignal to *N*oise *R*atio. It is the ratio between a single measured value of a signal and its noise floor (constant, the threshold below which thé signal gets undistinguishable from noise).
 The formula (and its power variants) is the same as the Dynamic Range : just replace $` A_{max} `$ with a measure of signal $` A(t) `$, and $` A_{min} `$ with $` A_{noise} `$.
 
 From this definition, we can see that SNR is not a constant (as it varies based on the real measured signal) as opposed to Dynamic Range.
-Dynamic Range uses extrema values, whereas SNR uses the actual given actual signal energy measurement.
+Dynamic Range uses extrema values, whereas SNR uses the actual given actual signal energy measurement at any point in time.
 Higher SNR means cleaner signal (the noise denominator becomes less significant).
 
 We can infer that :
 $$ SNR(A(t)) \le DR(A) \forall t \forall A $$
 
-PSNR (Peak SNR) is used to measure compression and reconstruction quality of a digital content (sound, image, video), using normalization by the highest pixel value, allowing to compare different reconstructions of different images.
+PSNR (Peak SNR) is used to measure compression and reconstruction quality of a digital content (sound, image, video), using normalization by the highest pixel value, allowing to compare different reconstructions of different images using a common comparable value range.
 
 ## Optical transfer functions
 
 In order to process an image or a video (such as recording with a camera or displaying), several signals come into play :
-- The real scene's light (luminance)
+- The real scene's light intensity (luminance)
 - An electrical signal
 - Emitted light for display
 
