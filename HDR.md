@@ -129,9 +129,9 @@ Rec.709 and sRGB are a mix of a small linear part, followed by a gamma curve (2.
 
 ## Gamma transfer functions and gamma correction
 
-_Note : these functions use the term "gamma" as the name of the exponent parameter, but this has no relationship to the $` \Gamma `$ function in mathematics._
+_Note : these functions use the term "gamma" as the name of the exponent parameter, but this has no relationship to the $` \Gamma `$ function in mathematics (the more général case of the factorial function, applied to complex numbers)._
 
-Gamma correction was initially created to compensate CRT display brightness response, although it now serves another visual purpose nowadays.
+Gamma correction was initially created to compensate CRT display brightness response, although it now serves another visual purpose nowadays. The emitted light intensity wasn't proportional to the input signal voltage : it followed a power law. Pre-transforming this electrical data by a correction function, such as the aforementionned inverse power function that we now call gamma, provided a more natural response and avoided crushing colors.
 
 The way humans perceive color and brightness is non-linear. The human vision system responds non-linearly to scene light stimuli, approximated by a power law function (https://en.wikipedia.org/wiki/Weber%E2%80%93Fechner_law).
 Notably, we are more sensitive to changes in darker tones than brighter highlights. That's why, a "middle grey" color is actually generally 18% reflective (and not 50% due to our human vision system's non linearity property). This "middle/18% grey" value may appear in color calibration software.
