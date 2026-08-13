@@ -452,8 +452,28 @@ RID_Owner<Buffer, true> texture_buffer_owner;
 Usage : `RDD::TextureID(RD::get_singleton()->get_driver_resource(RDC::DRIVER_RESOURCE_TEXTURE, p_src)`
 
 
+# Wicked Engine
+
+https://github.com/turanszkij/WickedEngine/blob/5f9f13c66080b25c4b897b95c5588037f63f8b55/WickedEngine/wiGraphicsDevice_DX12.cpp#L3212
+
+Simple `Buffer` struct.
+Containing a pointer to platform-specific data :
+```c++
+auto internal_state = wi::allocator::make_shared<Resource_DX12>();
+internal_state->allocationhandler = allocationhandler;
+buffer->internal_state = internal_state;
+buffer->type = GPUResource::Type::BUFFER;
+buffer->mapped_data = nullptr;
+buffer->mapped_size = 0;
+buffer->desc = *desc;
+```
+
 # D3D12
 
+There are two tiers of resource heaps support :
+- In TIER 1, heaps can only support resources of the same category. The categories are BUFFER, TEXTURES and RT (color, depth, stencil). In that case, when creating the heap, use one of the exclusive flags `D3D12_HEAP_FLAG_ALLOW_ONLY_BUFFERS`, `D3D12_HEAP_FLAG_ALLOW_ONLY_NON_RT_DS_TEXTURES` and `D3D12_HEAP_FLAG_ALLOW_ONLY_RT_DS_TEXTURES`
+- In TIER 2, resources of different categories can be present in the same heap. You can use the flag `D3D12_HEAP_FLAG_ALLOW_ALL_BUFFERS_AND_TEXTURES`
+- Query using `D3D12_FEATURE_DATA_D3D12_OPTIONS::ResourceHeapTier` (`D3D12_RESOURCE_HEAP_TIER` enum) or `CD3DX12FeatureSupport::ResourceHeapTier` method
 
 
 # Ideas
@@ -489,6 +509,8 @@ Resources in D3D12 with D3DX12 : https://stefanpijnacker.nl/article/directx12-re
 
 D3D12 docs : https://learn.microsoft.com/en-us/windows/win32/api/d3d12/ns-d3d12-d3d12_resource_desc
 - They only consider Textures and Buffers as resources, not heaps, descriptor tables, views, PSO, root signatures, etc...
+
+https://learn.microsoft.com/en-us/windows/win32/direct3d12/memory-management-strategies
 
 Vulkan : https://www.asawicki.info/news_1682_human-friendly_classification_of_vulkan_resources
 
