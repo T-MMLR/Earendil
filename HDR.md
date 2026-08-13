@@ -102,10 +102,11 @@ PSNR (Peak SNR) is used to measure compression and reconstruction quality of a d
 
 In order to process an image or a video (such as recording with a camera or displaying), several signals come into play :
 - The real scene's light intensity (luminance)
-- An electrical signal
+- An electrical signal within the camera's sensor and recording system
+- An electrical signal within the viewer's computer
 - Emitted light for display
 
-A transfer function gives the response (output) for each possible input, when converting from one signal to another, because the transfer might not always be modeled as linear/proportional.
+A transfer function gives the response (output) for each possible input, when converting from one signal to another, because the transfer might not always be modeled as exactly linear/proportional.
 -> Every time in our system an energy is converted into another one, a transfer function models the relationship in intensities between the two
 
 For the human vision system (our eyes), these transfer functions are particularly useful to define how we perceive light stimuli. Photometry is the branch of physics that studies light phenomenon with respect to the perceived brightness for the average human eye.
@@ -122,8 +123,9 @@ Common transfer function curves :
 - Gamma
 - Logarithmic, used by _log_ formats on digital camera to help represent more of the dynamic range. Sony S-Log helps preserve both shadows and bright highlights without increasing format bit count.
 - Perceptual Quantizer (PQ), for HDR content (as part of standard Rec.2100)
+- Hybrid Log Gamma (HLG), for HDR TV broadcast content (as part of standard Rec.2100)
 
-Rec.709 and sRGB are a mix of a small linear part, followed by a gamma curve.
+Rec.709 and sRGB are a mix of a small linear part, followed by a gamma curve (2.4 gamma for Rec.709 and 2.2 gamma for sRGB). Actually the Rec.709 standard uses a curve that is defined in Rec.1886.
 
 ## Gamma transfer functions and gamma correction
 
