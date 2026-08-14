@@ -162,10 +162,13 @@ $$ A_{linear} = A_{encoded}^{\gamma} $$
 
 These formulas are just expansion of the same first formula, but with the emphasis put on encoding and decoding with the same gamma value.
 
-The common storage format 24-bits RGB (8 bits per channel) is gamma encoded (with a 2.2 gamma) :
-- RGB(128, 128, 128) is not halfway emitted brightness (50%), but only 22%. But to our eyes, it appears as the mid level grey.
+## 24 bits (Truecolor)
 
-sRGB is specification with defines a color gamut along with a transfer function for encoding, which resembles a 2.2 gamma, with a linear heads.
+The common storage format 24-bits RGB (8 bits per channel) is gamma encoded (with a 2.2 gamma) :
+- RGB(128, 128, 128) is not midlle emitted brightness (50%), but only 22%. But to our eyes, it appears as the mid level grey.
+- This is called Truecolor in marketing terms and is advertised of being able to reproduce 16 777 216 unique colors ($` 256^3 `$)
+
+sRGB is a specification with defines a color gamut along with a transfer function for encoding, which resembles a 2.2 gamma, with a linear heads.
 
 
 Any gamma-encoded image that is meant to be displayed as-is can be sent to the monitor.
@@ -175,11 +178,13 @@ Any image operation that assumes linear properties of the pixel values must firs
 - Blending
 - Resizing
 
-Afterward, the result can be encoded back using gamma.
+The operation rely on the linearity of values. The same happens when rendering a photorealistic image : all physical computations are done in linear space.
 
-When building a 3D renderer, many texture maps support a sRGB flag :
+Afterwards, the result can be encoded back using gamma.
+
+When building a 3D renderer, many texture maps support setting a sRGB flag :
 - Most color maps should have this on, ideally the underlying graphics API can automatically apply gamma decoding when sampling
-- Any kind of non color data (such as rougness/metalness for PBR BSDF, normal maps, opacity maps) shouldn't be gamma corrected, don't use sRGB
+- Any kind of non color data (such as rougness/metalness for PBR BSDF, normal maps, opacity maps) shouldn't be gamma corrected, don't use sRGB !
 - If the displayed render target has the sRGB flag, any value written to it is expected to be linear and will be gamma-encoded automatically during the write
 
 CRT displays don't perform any kind of processing.
@@ -187,6 +192,7 @@ CRT displays don't perform any kind of processing.
 Modern LCD/OLED displays expect gamma-encoded signal, to which they apply their own EOTF :
 - SDR : gamma 2.0 (Rec.709), gamma 2.4 (BT.1886) or sRGB (which is slightly more complex that basic gamma)
 - HDR : PQ or HLG
+- Modern displays have a small image processor which can apply filters and correction to the image (you can see this in the On Screen Display menu, which generally exposes settings for sharpness and color/brightness ajustements)
 
 ## What does HDR stands for ?
 
