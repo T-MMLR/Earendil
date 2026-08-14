@@ -10,7 +10,7 @@ This is the repository of Earendil : a modern cross-platform graphics library, b
 - /plugins/ : plugins root
 - /plugins/<plugin name>/ : specific plugin root
 
-# Requiremnts
+# Requirements
 
 **CMake**
 
