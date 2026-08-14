@@ -210,7 +210,7 @@ SDR corresponds to the characteristic of a cathode ray tube (CRT) display :
 - The maximum luminance is 100 cd/m² = 100 nits for a single pixel/point of the mosaic
 - The minimum luminance (black level) is 0.1 cd/m² = 0.1 nits
 - The color gamut used is Rec.709/sRGB
-- In the digital world, we use 8 bits per channel, adding up to 24 bits per pixel (also called 24 bits TrueColor)
+- In the digital world, we use 8 bits per channel, adding up to 24 bits per pixel (24 bits Truecolor)
 
 *Luminance* is expressed in candelas per square meter (cd/m²) in the SI. It is a photometric (relative to the perceived brightness of the human eye) unit of the luminous intensity	per unit area in a solid angle. The corresponding radiometric (physically objective and independent of the human perception) is radiance (unit Watts per steradian per square meter).
 The *nit* is more commonly used when dealing with display maximum/peak brightness but is not part of the SI. 1 nit = 1 cd/m².
@@ -225,7 +225,7 @@ A 2.2 gamma transfer function is sometimes also used.
 
 SDR provides 6 stops of Dynamic Range, whereas the human vision system can perceive around 14 stops.
 
-High dynamic range doesn't only allow for higher brightness on the highlights but also enables darker shadows and smoother in-between gradients.
+High dynamic range doesn't only allow for higher brightness on the highlights but also enables darker shadows and smoother in-between gradients values.
 HDR avoids blown out highlights (saturated intense colors) and crushed shadows. To support brighter display peak luminance (from ~300 nits at most for a LCD display to more than 1000 nits for a HDR display), we also need higher bit depth. 8 bits with sRGB encoding might be enough to hide the quantization errors, but when mapping to a larger color gamut and luminance range (ex : [0 ; 1000]), banding becomes noticeable. Most HDR technologies require at least 10 bits per channel, and up to 16 bits per channel.
 This allows for larger peak brightness while providing more detail at any level in that larger dynamic range.
 
@@ -235,11 +235,11 @@ A common reference gamut of object surface colors is called Pointer's gamut (nam
 It was constructed as a theoretical limit of diffuse surface colors, from 4089 samples.
 It serves as an approximation and a reference for commonly seen colors.
 
-Any other color space is generally compared to Pointer's using a coverage percentage. We aim at displaying, ideally, 100% of Pointer's Gamut.
+Any other color space is generally compared to Pointer's using a coverage percentage. We aim at displaying, ideally, at least 100% of Pointer's Gamut.
 
 On a chromaticity CIE xyY diagram, the boundary shape (horseshoe) is the visual locus : the whole set of human perceivable colors.
 
-## Do these terms correspond to actual technologies or are they broad terms ?
+# Do these terms correspond to actual technologies or are they broad terms ?
 
 ## HDR10 vs HDR10+ vs DolbyVision vs FreesyncHDR vs RTX HDR
 
