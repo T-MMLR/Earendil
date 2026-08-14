@@ -1,5 +1,7 @@
 ![Badge](https://github.com/T-MMLR/Earendil/actions/workflows/cmake-multi-platform.yml/badge.svg)
 
+This is the repository of Earendil : a modern cross-platform graphics library, built around a modular architecture, allowing any graphics API to be implemented as a backend.
+
 # Project structure :
 - /out/ : output binaries and install logic, ignored by .gitignore
 - /core/ : main application and core features
