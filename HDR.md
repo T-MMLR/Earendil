@@ -215,13 +215,17 @@ SDR corresponds to the characteristic of a cathode ray tube (CRT) display :
 *Luminance* is expressed in candelas per square meter (cd/m²) in the SI. It is a photometric (relative to the perceived brightness of the human eye) unit of the luminous intensity	per unit area in a solid angle. The corresponding radiometric (physically objective and independent of the human perception) is radiance (unit Watts per steradian per square meter).
 The *nit* is more commonly used when dealing with display maximum/peak brightness but is not part of the SI. 1 nit = 1 cd/m².
 
-CRT display use an electron gun to emit a collimated (made of parallel rays) beam of electrons to hit a narrow spot on the phosphorescent screen.
+## SDR comes from CRT displays
+
+A CRT display use an electron gun to emit a collimated (made of parallel rays) beam of electrons to hit a narrow spot on the phosphorescent screen.
 Electrons hitting the screen generate light thanks to the phosphor coating of the glass screen.
 TODO : make a section about display technologies, backlight and dimming, explain the FALL and 10% luminance
 
 There is a non linear relationship between the applied voltage as input of the electron gun and the beam's intensity. This is modeled with a gamma transfer function.
 ITU-R Recommendation BT.1886 describes the EOTF of SDR : a gamma 2.4 transfer function.
 A 2.2 gamma transfer function is sometimes also used.
+
+## What does HDR provide ?
 
 SDR provides 6 stops of Dynamic Range, whereas the human vision system can perceive around 14 stops.
 
@@ -238,6 +242,14 @@ It serves as an approximation and a reference for commonly seen colors.
 Any other color space is generally compared to Pointer's using a coverage percentage. We aim at displaying, ideally, at least 100% of Pointer's Gamut.
 
 On a chromaticity CIE xyY diagram, the boundary shape (horseshoe) is the visual locus : the whole set of human perceivable colors.
+
+## Rendering in HDR, a mis conception
+
+Over the years, many game engines and realtime 3D applications have marketed that they do their rendering in "HDR". By that they usually just mean that all lighting computations and intermediate rendre targets use floating point linea numbers (at least 16 bits). It allows for greater précision and limits errors when accumulating light instead of the usually RGB 24bits (8 bits per channel).
+
+However, many of those programs either clip luminance values over 1.0 (or 255 integer), or just apply a tonemapping operator to always remap and quantize back to [0 ; 255] for display.
+
+We can't call this type of rendering pipeline HDR : all steps must keep maximum precision, allows values above 1.0 and correctly tonemap to the display's actual capabilities.
 
 # Do these terms correspond to actual technologies or are they broad terms ?
 
