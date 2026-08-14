@@ -243,7 +243,7 @@ Any other color space is generally compared to Pointer's using a coverage percen
 
 On a chromaticity CIE xyY diagram, the boundary shape (horseshoe) is the visual locus : the whole set of human perceivable colors.
 
-## Rendering in HDR, a mis conception
+## Rendering in HDR, a misconception
 
 Over the years, many game engines and realtime 3D applications have marketed that they do their rendering in "HDR". By that they usually just mean that all lighting computations and intermediate rendre targets use floating point linea numbers (at least 16 bits). It allows for greater précision and limits errors when accumulating light instead of the usually RGB 24bits (8 bits per channel).
 
