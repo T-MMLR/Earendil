@@ -12,7 +12,7 @@ This is the repository of Earendil : a modern cross-platform graphics library, b
 
 # Requirements
 
-**CMake**
+**CMake (3.20.0 minimum)**
 
 **vcpkg** (the dependencies are listed in the vcpkg.json manifest)
 
