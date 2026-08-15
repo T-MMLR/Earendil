@@ -35,7 +35,7 @@ namespace Earendil::App
 		friend Earendil::Graphics::WindowService_Windows;
 
 	public:
-		EARENDIL_API WindowsApplication(const CommandLine &CommandLineArguments, ::HINSTANCE AppHandle);
+		EARENDIL_API WindowsApplication(const CommandLine& CommandLineArguments, ::HINSTANCE AppHandle);
 
 		// Inherited via IApplication
 		EARENDIL_API void Run() override;
