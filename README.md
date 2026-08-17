@@ -1,12 +1,26 @@
 ![Badge](https://github.com/T-MMLR/Earendil/actions/workflows/cmake-multi-platform.yml/badge.svg)
 
+This is the repository of Earendil : a modern cross-platform graphics library, built around a modular architecture, allowing any graphics API to be implemented as a backend.
+
 # Project structure :
 - /out/ : output binaries and install logic, ignored by .gitignore
 - /core/ : main application and core features
 - /core/src/ : private header and cpp files
 - /core/include/ : public headers to distribute for plugin makers
 - /plugins/ : plugins root
-- /plugins/plugin name/ : specific plugin root
+- /plugins/<plugin name>/ : specific plugin root
+
+# Requirements
+
+**CMake (3.20.0 minimum)**
+
+**vcpkg** (the dependencies are listed in the vcpkg.json manifest)
+
+**C++23** (compiled on MSVC, GCC or Clang)
+
+Backends : D3D12, Vulkan
+
+Platforms : Windows 10 (and above), Linux
 
 See : https://github.com/nuclex-shared/build-system/blob/b603ba603037d8156cab03a7b3202460abdf0680/cmake/cplusplus.cmake
 See : https://developer.unigine.com/docs/latest/code/cpp/plugins/

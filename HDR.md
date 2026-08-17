@@ -2,11 +2,11 @@
 
 ## What is the dynamic range of a signal ?
 
-In signal processing, the _dynamic range_ (*DR*) of a signal is the ratio (division) between the largest and the smallest measurable values (intensity) processed by the system.
+In signal processing, the _dynamic range_ (*DR*) of a signal is the ratio (division) between the largest and the smallest measurable intensity values processed by the system.
 
-- Dynamic range measures how effectively the system can handle that full span from very weak to very intense values.
+- Dynamic range measures how effectively the system can handle the full span from very weak to very intense values.
 - Above the maximum level of intensity, values are usually clipped/clamped, ignoring/flattening any peak outside this range.
-- Below the minimum threshold, values are meaningless and indistinguishable from random noise (such as static electricity).
+- Below the minimum threshold, values are meaningless and indistinguishable from random noise (such as static electricity or background noise).
 - This defines the **operating window** of the system.
 - It is a constant, a property of a given system configuration.
 
@@ -19,12 +19,12 @@ These ratios can also get pretty extreme in values, making them hard to grasp an
 
 ### Types of quantities
 
-**Power (or root-power) quantities** are physical signal values that are proportional to physical power (= amount of energy per unit of time, units Watts in SI).
+**Power (and root-power) quantities** are physical signal values that are proportional to physical power (= amount of energy per unit of time, units Watts in SI).
 Root-power quantities are physical signal values whose square are proportional to physical power (thus the name root power as their values need to be squared to behave like power quantities).
 
-When dealing with power (or root-power) quantities or when the Dynamic Range spans a large range, logarithmic formulations of the Dynamic Range are much more manageable.
+When dealing with power (or root-power) quantities or when the Dynamic Range gets very large, logarithmic formulations of the Dynamic Range are much more manageable.
 
-Many aspects of human perception respond logarithmically, these scales make more **perceptive** sense.
+Many aspects of human perception respond logarithmically, therefore these scales make more **perceptive** sense.
 
 Power quantities :
 - Electrical Power (SI : Watt)
@@ -35,10 +35,10 @@ Power quantities :
 $$ DR =  10 \log_{10} \left(\frac{A_{max}}{A_{min}}\right) $$
 
 Where $` A `$ is a signal that measures a power quantity.
-Dynamic Range is now expressed in bel *B* or decibel *dB*, which is a unitless, *base 10* relative power measurement in logarithmic scale. Bel and decibel are not part of the SI, it could work with any power or root-power quantity unit to indicate a relative change on a logarithmic scale.
+Dynamic Range is now expressed in bel *B* or decibel *dB* (a tenth of a bel), which is a unitless, *base 10* relative power measurement in logarithmic scale. Bel and decibel are not part of the SI, it could work with any power or root-power quantity unit to indicate a relative change on a logarithmic scale.
 A change of 1 bel (10 decibels) value corresponds to a factor of 10 in power, logarithmic scales transforms additions into multiplications and powers into multiplications. We often use decibel dB, one tenth of bel, *thus the 10 factor in the formula, otherwise the output would be in bel*.
 
-Ex :
+__Ex__ :
 - Gain of 10 : add 10 dB which corresponds to a multiplication by 10 of power
 
 
@@ -69,7 +69,7 @@ $$ DR = \log_{2} \left(\frac{A_{max}}{A_{min}}\right) $$
 
 When the signal values correspond to amplitudes, use the root-power formula with the 20 factor. When measuring power quantities directly (like a power spectral density/PSD from a Fourier Transform, noise power or optical power), use the power equivalent, with the 10 factor.
 
-## Stops VS EV in photography
+### Stops VS EV in photography
 
 In photography, the *E*xposure *V*alue (EV) is a made-up unit (not recognized by SI) that combines shutter speed and f-number.
 This way, all the possible combinations that produces the same exposure have the same EV in the same scene.
@@ -82,30 +82,31 @@ EV and stops are the same unit, but they are used in different context.
 
 A change of 1 EV is a change of 1 stop, effectively doubling or halving the exposure of the camera (either by affecting exposure time through shutter speed or exposure area through f-number).
 
-EV is absolute level, whereas stops are relative to the current settings, making EV suitable for describing the absolute, contextless brightness of a scene or a color.
+**EV is absolute level, whereas stops are relative to the current settings, making EV suitable for describing the absolute, contextless brightness of a scene or a color.**
 
 ## What about SNR ?
 
-SNR stands for *S*ignal to *N*oise *R*atio. It is the ratio between a single measured value of a signal and its noise floor (constant).
+SNR stands for *S*ignal to *N*oise *R*atio. It is the ratio between a single measured value of a signal and its noise floor (constant, the threshold below which thé signal gets undistinguishable from noise).
 The formula (and its power variants) is the same as the Dynamic Range : just replace $` A_{max} `$ with a measure of signal $` A(t) `$, and $` A_{min} `$ with $` A_{noise} `$.
 
 From this definition, we can see that SNR is not a constant (as it varies based on the real measured signal) as opposed to Dynamic Range.
-Dynamic Range uses extrema values, whereas SNR uses the actual given actual signal energy measurement.
+Dynamic Range uses extrema values, whereas SNR uses the actual given actual signal energy measurement at any point in time.
 Higher SNR means cleaner signal (the noise denominator becomes less significant).
 
 We can infer that :
 $$ SNR(A(t)) \le DR(A) \forall t \forall A $$
 
-PSNR (Peak SNR) is used to measure compression and reconstruction quality of a digital content (sound, image, video), using normalization by the highest pixel value, allowing to compare different reconstructions of different images.
+PSNR (Peak SNR) is used to measure compression and reconstruction quality of a digital content (sound, image, video), using normalization by the highest pixel value, allowing to compare different reconstructions of different images using a common comparable value range.
 
 ## Optical transfer functions
 
 In order to process an image or a video (such as recording with a camera or displaying), several signals come into play :
-- The real scene's light (luminance)
-- An electrical signal
+- The real scene's light intensity (luminance)
+- An electrical signal within the camera's sensor and recording system
+- An electrical signal within the viewer's computer
 - Emitted light for display
 
-A transfer function gives the response (output) for each possible input, when converting from one signal to another, because the transfer might not always be modeled as linear/proportional.
+A transfer function gives the response (output) for each possible input, when converting from one signal to another, because the transfer might not always be modeled as exactly linear/proportional.
 -> Every time in our system an energy is converted into another one, a transfer function models the relationship in intensities between the two
 
 For the human vision system (our eyes), these transfer functions are particularly useful to define how we perceive light stimuli. Photometry is the branch of physics that studies light phenomenon with respect to the perceived brightness for the average human eye.
@@ -122,14 +123,15 @@ Common transfer function curves :
 - Gamma
 - Logarithmic, used by _log_ formats on digital camera to help represent more of the dynamic range. Sony S-Log helps preserve both shadows and bright highlights without increasing format bit count.
 - Perceptual Quantizer (PQ), for HDR content (as part of standard Rec.2100)
+- Hybrid Log Gamma (HLG), for HDR TV broadcast content (as part of standard Rec.2100)
 
-Rec.709 and sRGB are a mix of a small linear part, followed by a gamma curve.
+Rec.709 and sRGB are a mix of a small linear part, followed by a gamma curve (2.4 gamma for Rec.709 and 2.2 gamma for sRGB). Actually the Rec.709 standard uses a curve that is defined in Rec.1886.
 
 ## Gamma transfer functions and gamma correction
 
-_Note : these functions use the term "gamma" as the name of the exponent parameter, but this has no relationship to the $` \Gamma `$ function in mathematics._
+_Note : these functions use the term "gamma" as the name of the exponent parameter, but this has no relationship to the $` \Gamma `$ function in mathematics (the more général case of the factorial function, applied to complex numbers)._
 
-Gamma correction was initially created to compensate CRT display brightness response, although it now serves another visual purpose nowadays.
+Gamma correction was initially created to compensate CRT display brightness response, although it now serves another visual purpose nowadays. The emitted light intensity wasn't proportional to the input signal voltage : it followed a power law. Pre-transforming this electrical data by a correction function, such as the aforementionned inverse power function that we now call gamma, provided a more natural response and avoided crushing colors.
 
 The way humans perceive color and brightness is non-linear. The human vision system responds non-linearly to scene light stimuli, approximated by a power law function (https://en.wikipedia.org/wiki/Weber%E2%80%93Fechner_law).
 Notably, we are more sensitive to changes in darker tones than brighter highlights. That's why, a "middle grey" color is actually generally 18% reflective (and not 50% due to our human vision system's non linearity property). This "middle/18% grey" value may appear in color calibration software.
@@ -160,10 +162,13 @@ $$ A_{linear} = A_{encoded}^{\gamma} $$
 
 These formulas are just expansion of the same first formula, but with the emphasis put on encoding and decoding with the same gamma value.
 
-The common storage format 24-bits RGB (8 bits per channel) is gamma encoded (with a 2.2 gamma) :
-- RGB(128, 128, 128) is not halfway emitted brightness (50%), but only 22%. But to our eyes, it appears as the mid level grey.
+## 24 bits (Truecolor)
 
-sRGB is specification with defines a color gamut along with a transfer function for encoding, which resembles a 2.2 gamma, with a linear heads.
+The common storage format 24-bits RGB (8 bits per channel) is gamma encoded (with a 2.2 gamma) :
+- RGB(128, 128, 128) is not midlle emitted brightness (50%), but only 22%. But to our eyes, it appears as the mid level grey.
+- This is called Truecolor in marketing terms and is advertised of being able to reproduce 16 777 216 unique colors ($` 256^3 `$)
+
+sRGB is a specification with defines a color gamut along with a transfer function for encoding, which resembles a 2.2 gamma, with a linear heads.
 
 
 Any gamma-encoded image that is meant to be displayed as-is can be sent to the monitor.
@@ -173,11 +178,13 @@ Any image operation that assumes linear properties of the pixel values must firs
 - Blending
 - Resizing
 
-Afterward, the result can be encoded back using gamma.
+The operation rely on the linearity of values. The same happens when rendering a photorealistic image : all physical computations are done in linear space.
 
-When building a 3D renderer, many texture maps support a sRGB flag :
+Afterwards, the result can be encoded back using gamma.
+
+When building a 3D renderer, many texture maps support setting a sRGB flag :
 - Most color maps should have this on, ideally the underlying graphics API can automatically apply gamma decoding when sampling
-- Any kind of non color data (such as rougness/metalness for PBR BSDF, normal maps, opacity maps) shouldn't be gamma corrected, don't use sRGB
+- Any kind of non color data (such as rougness/metalness for PBR BSDF, normal maps, opacity maps) shouldn't be gamma corrected, don't use sRGB !
 - If the displayed render target has the sRGB flag, any value written to it is expected to be linear and will be gamma-encoded automatically during the write
 
 CRT displays don't perform any kind of processing.
@@ -185,6 +192,7 @@ CRT displays don't perform any kind of processing.
 Modern LCD/OLED displays expect gamma-encoded signal, to which they apply their own EOTF :
 - SDR : gamma 2.0 (Rec.709), gamma 2.4 (BT.1886) or sRGB (which is slightly more complex that basic gamma)
 - HDR : PQ or HLG
+- Modern displays have a small image processor which can apply filters and correction to the image (you can see this in the On Screen Display menu, which generally exposes settings for sharpness and color/brightness ajustements)
 
 ## What does HDR stands for ?
 
@@ -202,12 +210,14 @@ SDR corresponds to the characteristic of a cathode ray tube (CRT) display :
 - The maximum luminance is 100 cd/m² = 100 nits for a single pixel/point of the mosaic
 - The minimum luminance (black level) is 0.1 cd/m² = 0.1 nits
 - The color gamut used is Rec.709/sRGB
-- In the digital world, we use 8 bits per channel, adding up to 24 bits per pixel (also called 24 bits TrueColor)
+- In the digital world, we use 8 bits per channel, adding up to 24 bits per pixel (24 bits Truecolor)
 
 *Luminance* is expressed in candelas per square meter (cd/m²) in the SI. It is a photometric (relative to the perceived brightness of the human eye) unit of the luminous intensity	per unit area in a solid angle. The corresponding radiometric (physically objective and independent of the human perception) is radiance (unit Watts per steradian per square meter).
 The *nit* is more commonly used when dealing with display maximum/peak brightness but is not part of the SI. 1 nit = 1 cd/m².
 
-CRT display use an electron gun to emit a collimated (made of parallel rays) beam of electrons to hit a narrow spot on the phosphorescent screen.
+## SDR comes from CRT displays
+
+A CRT display use an electron gun to emit a collimated (made of parallel rays) beam of electrons to hit a narrow spot on the phosphorescent screen.
 Electrons hitting the screen generate light thanks to the phosphor coating of the glass screen.
 TODO : make a section about display technologies, backlight and dimming, explain the FALL and 10% luminance
 
@@ -215,9 +225,11 @@ There is a non linear relationship between the applied voltage as input of the e
 ITU-R Recommendation BT.1886 describes the EOTF of SDR : a gamma 2.4 transfer function.
 A 2.2 gamma transfer function is sometimes also used.
 
+## What does HDR provide ?
+
 SDR provides 6 stops of Dynamic Range, whereas the human vision system can perceive around 14 stops.
 
-High dynamic range doesn't only allow for higher brightness on the highlights but also enables darker shadows and smoother in-between gradients.
+High dynamic range doesn't only allow for higher brightness on the highlights but also enables darker shadows and smoother in-between gradients values.
 HDR avoids blown out highlights (saturated intense colors) and crushed shadows. To support brighter display peak luminance (from ~300 nits at most for a LCD display to more than 1000 nits for a HDR display), we also need higher bit depth. 8 bits with sRGB encoding might be enough to hide the quantization errors, but when mapping to a larger color gamut and luminance range (ex : [0 ; 1000]), banding becomes noticeable. Most HDR technologies require at least 10 bits per channel, and up to 16 bits per channel.
 This allows for larger peak brightness while providing more detail at any level in that larger dynamic range.
 
@@ -227,11 +239,19 @@ A common reference gamut of object surface colors is called Pointer's gamut (nam
 It was constructed as a theoretical limit of diffuse surface colors, from 4089 samples.
 It serves as an approximation and a reference for commonly seen colors.
 
-Any other color space is generally compared to Pointer's using a coverage percentage. We aim at displaying, ideally, 100% of Pointer's Gamut.
+Any other color space is generally compared to Pointer's using a coverage percentage. We aim at displaying, ideally, at least 100% of Pointer's Gamut.
 
 On a chromaticity CIE xyY diagram, the boundary shape (horseshoe) is the visual locus : the whole set of human perceivable colors.
 
-## Do these terms correspond to actual technologies or are they broad terms ?
+## Rendering in HDR, a misconception
+
+Over the years, many game engines and realtime 3D applications have marketed that they do their rendering in "HDR". By that they usually just mean that all lighting computations and intermediate rendre targets use floating point linea numbers (at least 16 bits). It allows for greater précision and limits errors when accumulating light instead of the usually RGB 24bits (8 bits per channel).
+
+However, many of those programs either clip luminance values over 1.0 (or 255 integer), or just apply a tonemapping operator to always remap and quantize back to [0 ; 255] for display.
+
+We can't call this type of rendering pipeline HDR : all steps must keep maximum precision, allows values above 1.0 and correctly tonemap to the display's actual capabilities.
+
+# Do these terms correspond to actual technologies or are they broad terms ?
 
 ## HDR10 vs HDR10+ vs DolbyVision vs FreesyncHDR vs RTX HDR
 
