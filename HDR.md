@@ -235,7 +235,20 @@ On a chromaticity CIE xyY diagram, the boundary shape (horseshoe) is the visual 
 
 ## HDR10 vs HDR10+ vs DolbyVision vs FreesyncHDR vs RTX HDR
 
-HDR10 and HDR10+ rely on two standards : BT.2020 and BT.2100.
+These names may be confusing : they refer to signaling technologies, certifications and vendor-specific implementations of HDR.
+
+### HDR10 and HDR10+
+
+
+HDR10 and HDR10+ are open HDR consumer content standards (created by Samsung, 20th Century Fox and Panasonic, no licensing, no patent) that implement Rec.2100 with added static metadata.
+It needs to be supported by the display hardware and GPU manufacturer. This ecosystem is intended for both content creator and hardware vendors.
+They define that data can be represented, delivered and transmitted using 10 bits per channel (even up to 16 bits for HDR10+). This is used for the whole pipeline : content mastering, content file encoding, display, wire signaling !
+
+Regular LCD monitors usually only support luminance up to 300 nits.
+HDR10 usually has a peak brightness of 1000 nits (the maximum theoretical limit is 10000 nits) whereas HDR10+ typically supports a peak luminance of 4000 nits.
+HDR10 is not backwards compatible with SDR signal, the encoding transmitted from the GPU to the monitor (through HDMI2.0 or newer, DisplayPort 1.4 or newer, USB-C with DisplayPort mode) differs.
+
+HDR10 and HDR10+ therefore rely on two standards : BT.2020 and BT.2100.
 
 Rec.2100 is an international HDR television standard created in 2016 :
 - It uses a wide color gamut color space, *the same primaries as Rec.2020*
@@ -252,15 +265,6 @@ Rec.2100 is an international HDR television standard created in 2016 :
 While Rec.2100 is a recent, theoretical standard, several practical implementation exist : HDR10, HDR10+, DolbyVision, FreeSync HDR and G-Sync HDR.
 They can implement a subset of the Rec.2100 norm.
 
-### HDR10 and HDR10+ - open and the most widespread
-
-HDR10 and HDR10+ are open HDR consumer content standards (created by Samsung, 20th Century Fox and Panasonic, no licensing, no patent) that implement Rec.2100 with added static metadata.
-It needs to be supported by the display hardware and GPU manufacturer. This ecosystem is intended for both content creator and hardware vendors.
-They define that data can be represented, delivered and transmitted using 10 bits per channel (even up to 16 bits for HDR10+). This is used for the whole pipeline : content mastering, content file encoding, display, wire signaling !
-HDR10 usually has a peak brightness of 1000 nits (the maximum theoretical limit is 10000 nits) whereas HDR10+ typically supports a peak luminance of 4000 nits.
-HDR10 is not backwards compatible with SDR signal, the encoding transmitted from the GPU to the monitor (through HDMI2.0 or newer, DisplayPort 1.4 or newer, USB-C with DisplayPort mode) differs.
-
-Regular LCD monitor usually only support luminance up to 300 nits.
 
 | HDMI Version           | HDR10 Support | Max Bandwidth | Typical Use                                                                  |
 |------------------------|----------|---------------|------------------------------------------------------------------------------|

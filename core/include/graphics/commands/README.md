@@ -475,6 +475,10 @@ There are two tiers of resource heaps support :
 - In TIER 2, resources of different categories can be present in the same heap. You can use the flag `D3D12_HEAP_FLAG_ALLOW_ALL_BUFFERS_AND_TEXTURES`
 - Query using `D3D12_FEATURE_DATA_D3D12_OPTIONS::ResourceHeapTier` (`D3D12_RESOURCE_HEAP_TIER` enum) or `CD3DX12FeatureSupport::ResourceHeapTier` method
 
+D3D12_RESOURCE_DIMENSION :
+- UNKNOWN
+- BUFFER
+- TEXTURE (1D, 2D, 3D)
 
 # Ideas
 
