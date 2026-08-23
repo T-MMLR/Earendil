@@ -39,6 +39,20 @@ bool ResourceTypeRegistry::IsResourceTypeRegistered(const Guid& TypeUniqueID) co
 	return ResourceTypes.contains(TypeUniqueID);
 }
 
+ResourceTypeSupport ResourceTypeRegistry::IsResourceTypeSupported(const Guid& TypeUniqueID) const
+{
+	auto it{ ResourceTypes.find(TypeUniqueID) };
+	if (it == ResourceTypes.end())
+	{
+		return ResourceTypeSupport::NOT_REGISTERED;
+	}
+	const ResourceTypeInfo& type_info{ it->second };
+
+	ASSERT(type_info.Callbacks.IsValid());
+	
+	return type_info.Callbacks.IsResourceSupported() ? ResourceTypeSupport::SUPPORTED : ResourceTypeSupport::NOT_SUPPORTED;
+}
+
 EmptyResult<std::string> ResourceTypeRegistry::RegisterResourceTypeInternal(ResourceTypeInfo Info)
 {
 	ASSERT(!Info.TypeDisplayName.empty());
