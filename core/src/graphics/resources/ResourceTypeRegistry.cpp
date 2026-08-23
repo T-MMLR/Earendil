@@ -9,29 +9,18 @@
 using namespace Earendil::Graphics::Resources;
 using namespace Earendil;
 
-EmptyResult<std::string> ResourceTypeRegistry::RegisterResourceType(const char *TypeDisplayName)
+EmptyResult<std::string> ResourceTypeRegistry::UnregisterResourceType(const Guid& TypeUniqueID)
 {
-	ASSERT_N_EQUAL(TypeDisplayName, nullptr);
-	ASSERT(!std::string_view(TypeDisplayName).empty());
-
-	ResourceTypeInfo info
+	if (!IsResourceTypeRegistered(TypeUniqueID))
 	{
-		.TypeDisplayName = TypeDisplayName,
-		.TypeUniqueID = Guid(TypeDisplayName)
-	};
+		return Error<std::string>(std::format("Resource type GUID {} isn't registered.", TypeUniqueID.ToString()));
+	}
 
-	return RegisterResourceTypeInternal(std::move(info));
-}
-
-EmptyResult<std::string> ResourceTypeRegistry::RegisterResourceType(Guid TypeUniqueID)
-{
-	ResourceTypeInfo info
+	if (ResourceTypes.erase(TypeUniqueID) == 0)
 	{
-		.TypeDisplayName = std::format("RESOURCE {}", TypeUniqueID.ToString()),
-		.TypeUniqueID = TypeUniqueID
-	};
-
-	return RegisterResourceTypeInternal(std::move(info));
+		return Error<std::string>(std::format("Could not erase resource type with GUID {}.", TypeUniqueID.ToString()));
+	}
+	return {};
 }
 
 bool ResourceTypeRegistry::IsResourceTypeRegistered(const Guid& TypeUniqueID) const

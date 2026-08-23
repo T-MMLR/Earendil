@@ -1,0 +1,246 @@
+#pragma once
+
+#ifndef EARENDIL_CORE_GRAPHICS_RESOURCES_RESOURCE_POOL_H
+#define EARENDIL_CORE_GRAPHICS_RESOURCES_RESOURCE_POOL_H
+
+#include <common/Asserts.h> // ASSERT, ASSERT_DEBUG, ASSERT_N_EQUAL
+#include <common/Handle.h> // Handle
+
+#include <graphics/resources/ResourceTypeRegistry.h> // ResourceCreationDesc
+
+namespace Earendil::Graphics
+{
+	class IGraphicsLogicalDevice;
+}
+
+namespace Earendil::Graphics::Resources
+{
+	class IResourcePool
+	{
+	public:
+		virtual Earendil::Handle CreateResource(const void *CreationDesc) = 0;
+		virtual void ReleaseResource(Earendil::Handle ResourceHandle) = 0;
+		virtual bool HasResource(Earendil::Handle ResourceHandle) const = 0;
+		virtual bool IsEmpty() const = 0;
+		// TODO : maybe add a query method for number of resources
+	};
+
+	template<ResourceCreationDesc ResourceDescT>
+	class ResourcePool final : public IResourcePool
+	{
+	public:
+		using ResourceCreationDescType = ResourceDescT;
+
+	public:
+		virtual Earendil::Handle CreateResource(const void *CreationDesc) override;
+		virtual void ReleaseResource(Earendil::Handle ResourceHandle) override;
+
+	private:
+		Earendil::Handle CreateResourceInternal(const ResourceDescT &Desc);
+
+		void AllocateResource(Earendil::Handle ResourceHandle);
+
+		// This is an expensive operation that shouldn't be called often, only if memory starts to be very fragmented
+		void DeleteFreeBlocks();
+
+
+		bool HasResource(Earendil::Handle ResourceHandle) const;
+
+		/**
+		 * @brief Don't keep these pointers around : they may move in memory, just use for local processing and discard.
+		 * @param ResourceHandle
+		 * @return
+		 */
+		ResourceDescT *GetResourceCreationDesc(Earendil::Handle ResourceHandle) const;
+
+	private:
+		std::optional<decltype(FreeAllocationBlocks)::const_iterator> GetFirstFreeBlockIndex() const
+		{
+			for (auto it{ FreeAllocationBlocks.begin() }; it != FreeAllocationBlocks.end(); ++it)
+			{
+				if (*it < Resources.size())
+				{
+					return it;
+				}
+			}
+
+			return std::nullopt;
+		}
+
+	private:
+		struct ResourceAllocationBlock
+		{
+		public:
+			/**
+			 * @brief Generation index. In case someone tries to access the resource with an outdated Handle,
+			 * the generation indices can be compared
+			 */
+			std::uint32_t Generation;
+			bool Free;
+			// We are wasting bytes because of padding but that's not an issue right now
+
+			ResourceDescT ResourceCreationDesc;
+			void *Resource;
+		};
+
+		// This is a reference, which prevents moving or copy assignment but it's fine here !
+		IGraphicsLogicalDevice &Owner;
+		// Owned ResourceTypeRegistry
+		std::unique_ptr<ResourceTypeRegistry> ResourceTypeRegistry;
+		std::vector<ResourceAllocationBlock> Resources;
+		std::vector<std::size_t> FreeAllocationBlocks;
+		std::size_t UsedBlocksCount{ 0 };
+	};
+
+	template<ResourceCreationDesc ResourceDescT>
+	inline Earendil::Handle ResourcePool<ResourceDescT>::CreateResource(const void *CreationDesc)
+	{
+		ASSERT_N_EQUAL(CreationDesc, nullptr);
+
+		const ResourceDescT *desc{ static_cast<const ResourceDescT *>(CreationDesc) };
+		return CreateResourceInternal(*desc);
+	}
+
+	template<ResourceCreationDesc ResourceDescT>
+	inline void Resources::ResourcePool<ResourceDescT>::ReleaseResource(Earendil::Handle ResourceHandle)
+	{
+		ASSERT(ResourceHandle.IsValid());
+		ASSERT(HasResource(ResourceHandle));
+
+		ResourceAllocationBlock &block{ Resources[ResourceHandle.GetIndex()] };
+		block.Free = true;
+		// Keep the generation !
+
+		// Manually call the destructor
+		block.Resource.~ResourceDescT();
+
+		// Add index to free list
+		for (auto it{ FreeAllocationBlocks.begin() }; it != FreeAllocationBlocks.end(); ++it)
+		{
+			// Invalid free block index, just replace the value
+			if (*it >= Resources.size())
+			{
+				*it = ResourceHandle.GetIndex();
+				return;
+			}
+		}
+
+		FreeAllocationBlocks.push_back(ResourceHandle.GetIndex());
+	}
+
+	template<ResourceCreationDesc ResourceDescT>
+	inline Earendil::Handle Resources::ResourcePool<ResourceDescT>::CreateResourceInternal(const ResourceDescT& Desc)
+	{
+		Earendil::Handle returned_handle{ Earendil::INVALID_HANDLE };
+
+		auto candidate_free_block{ GetFirstFreeBlockIndex() };
+		if (candidate_free_block.has_value())
+		{
+			ResourceAllocationBlock &block{ Resources[*candidate_free_block.value()] };
+			ASSERT(block.Free);
+
+			// If the generation incrementation will reach invalid number (or overflow), log warning and loop back to first valid value
+			if (block.Generation >= Earendil::INVALID_HANDLE_NUMBER - 1)
+			{
+				block.Generation = 0;
+			}
+			else
+			{
+				block.Generation++;
+			}
+			block.Free = false;
+			// Copy the creation desc
+			block.ResourceCreationDesc = Desc;
+			ASSERT_EQUAL(block.Resource, nullptr);
+			block.Resource = nullptr;
+
+			// Remove the index of the block from the free list, candidate_free_block.value() being an iterator
+			FreeAllocationBlocks.erase(candidate_free_block.value());
+			returned_handle = Earendil::Handle{
+				.Index = *candidate_free_block.value(),
+				.Generation = block.Generation
+			};
+		}
+		else
+		{
+			// Copy the creation desc
+			Resources.emplace_back(0, false, Desc, nullptr);
+			returned_handle = Earendil::Handle{
+				.Index = Resources.size() - 1,
+				.Generation = 0
+			};
+		}
+		UsedBlocksCount++;
+		return returned_handle;
+	}
+
+	template<ResourceCreationDesc ResourceDescT>
+	inline void ResourcePool<ResourceDescT>::AllocateResource(Earendil::Handle ResourceHandle)
+	{
+		ASSERT(HasResource(ResourceHandle));
+
+		ResourceTypeInfo &info{ ResourceTypeRegistry.get()->GetResourceTypeInfo(ResourceDescT::ResourceTypeID) };
+		ASSERT(info.Callbacks.IsValid());
+
+		ResourceAllocationBlock &block{ Resources[ResourceHandle.GetIndex()] };
+		ASSERT_EQUAL(block.Resource, nullptr);
+
+		block.Resource = info.Callbacks.CreateResource(ResourceDescT::ResourceTypeID, &block.ResourceCreationDesc);
+	}
+
+	template<ResourceCreationDesc ResourceDescT>
+	inline void Resources::ResourcePool<ResourceDescT>::DeleteFreeBlocks()
+	{
+		// Reorders the element of Resources vector, keeping their original order but separating in two groups according to the predicate
+		auto it{ std::stable_partition(Resources.begin(), Resources.end(), [](const ResourceAllocationBlock &block) {
+			// Keep all blocks in used (Free == false) at the beginning
+			return block.Free == false;
+			})
+		};
+
+		// The free list should be cleared, but the memory stays allocated
+		FreeAllocationBlocks.clear();
+		// Depending on the implementation, it may not shrink capacity to size (freeing the memory, potentially causing a reallocation)
+		FreeAllocationBlocks.shrink_to_fit();
+
+		// All the elements from it to the end are the blocks with Free == true
+		Resources.erase(it, Resources.end());
+	}
+
+	template<ResourceCreationDesc ResourceDescT>
+	inline bool Resources::ResourcePool<ResourceDescT>::HasResource(Earendil::Handle ResourceHandle) const
+	{
+		if (!ResourceHandle.IsValid())
+		{
+			return false;
+		}
+
+		if (Resources.size() >= ResourceHandle.GetIndex())
+		{
+			return false;
+		}
+
+		const ResourceAllocationBlock &block{ Resources[ResourceHandle.GetIndex()] };
+		return !block.Free && ResourceHandle.DoGenerationMatch(block.Generation);
+	}
+
+	template<ResourceCreationDesc ResourceDescT>
+	inline ResourceDescT* Resources::ResourcePool<ResourceDescT>::GetResourceCreationDesc(Earendil::Handle ResourceHandle) const
+	{
+		// Only check in DEBUG configuration builds, as this does the same computation twice, and this is usually called in a hot path.
+		ASSERT_DEBUG(HasResource(ResourceHandle));
+		if (!ResourceHandle.IsValid())
+		{
+			return nullptr;
+		}
+
+		if (Resources.size() >= ResourceHandle.GetIndex())
+		{
+			return nullptr;
+		}
+
+		return Resources[ResourceHandle.GetIndex()];
+	}
+}
+
+#endif // EARENDIL_CORE_GRAPHICS_RESOURCES_RESOURCE_POOL_H

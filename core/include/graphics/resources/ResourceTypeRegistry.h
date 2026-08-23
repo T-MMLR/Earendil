@@ -8,26 +8,44 @@
 #include <common/Result.h> // EmptyResult
 #include <common/Handle.h> // Handle
 #include <common/Guid.h> // Guid
+#include <graphics/resources/ResourcePool.h> // IResourcePool, ResourcePool
 
 #include <string> // std::string
+#include <string_view> // std::string_view
 #include <unordered_map> // std::unordered_map
 #include <cstdint> // std::uint8_t
+#include <memory> // std::unique_ptr
+#include <concepts> // std::same_as
 
 namespace Earendil::Graphics::Resources
 {
+	template<typename T>
+	concept ResourceCreationDesc = requires
+	{
+		typename T::ResourceTypeID;
+		requires std::same_as<typename T::ResourceTypeID, Earendil::Guid>;
+	};
+
+	// Callback and creation functions
 	using IsResourceSupportedFunction = bool(*)();
 	using CreateResourceFunction = void*(*)(Guid ResourceTypeID, const void *CreateDesc);
 	using DestroyResourceFunction = void(*)(Guid ResourceTypeID, const void *Resource);
+	using CreateResourcePoolFunction = std::unique_ptr<IResourcePool>(*)();
 
+	/**
+	 * @brief This class holds the common callbacks for resource management,
+	 * and should be provided by the underlying graphics API.
+	 */
 	struct ResourceTypeCallbacks
 	{
 	public:
+		// In C++26, use std::function_ref
 		IsResourceSupportedFunction IsResourceSupported;
 		CreateResourceFunction CreateResource;
 		DestroyResourceFunction DestroyResource;
 
 	public:
-		inline bool IsValid() const
+		constexpr bool IsValid() const
 		{
 			return IsResourceSupported && CreateResource && DestroyResource;
 		}
@@ -41,6 +59,7 @@ namespace Earendil::Graphics::Resources
 	 */
 	struct ResourceTypeInfo
 	{
+	public:
 #if defined(EARENDIL_DEBUG)
 		// The display name is only kept in DEBUG builds, only the TypeUniqueID is needed all the time
 		std::string TypeDisplayName;
@@ -49,6 +68,9 @@ namespace Earendil::Graphics::Resources
 
 		// Custom vtable functions, registered per graphics API
 		ResourceTypeCallbacks Callbacks;
+
+		// Generated automatically by ResourceTypeRegistry
+		CreateResourcePoolFunction CreateResourcePool;
 	};
 
 	/**
@@ -77,11 +99,31 @@ namespace Earendil::Graphics::Resources
 	class ResourceTypeRegistry
 	{
 	public:
-		[[nodiscard]] EARENDIL_API Earendil::EmptyResult<std::string> RegisterResourceType(const char *TypeDisplayName);
-		[[nodiscard]] EARENDIL_API Earendil::EmptyResult<std::string> RegisterResourceType(Guid TypeUniqueID);
+		template<ResourceCreationDesc ResourceDescT>
+		[[nodiscard]] EARENDIL_API Earendil::EmptyResult<std::string> RegisterResourceType(ResourceTypeCallbacks APICallbacks, const char *TypeDisplayName = nullptr)
+		{
+			const bool is_name_empty{ TypeDisplayName == nullptr || std::string_view(TypeDisplayName).empty() };
+
+			ResourceTypeInfo info
+			{
+				.TypeDisplayName = is_name_empty ?std::format("RESOURCE {}", ResourceDescT::TypeUniqueID.ToString()) : TypeDisplayName,
+				.TypeUniqueID = ResourceDescT::TypeUniqueID
+				.Callbacks = APICallbacks,
+				.CreateResourcePool = []() { return std::make_unique<ResourcePool<ResourceDescT>>(); }
+			};
+
+			return RegisterResourceTypeInternal(std::move(info));
+		}
+		[[nodiscard]] EARENDIL_API Earendil::EmptyResult<std::string> UnregisterResourceType(const Guid& TypeUniqueID);
 		// This can be used to check if a resource type is supported
 		EARENDIL_API bool IsResourceTypeRegistered(const Guid& TypeUniqueID) const;
 		EARENDIL_API const ResourceTypeInfo& GetResourceTypeInfo(const Guid& TypeUniqueID) const;
+		/**
+		 * @brief Queries whether a specific resource type is supported on the graphics API. A specific value (ResourceTypeSupport::NOT_REGISTERED)
+		 * is returned is the resource type ID is not registered yet or unknown.
+		 * @param TypeUniqueID The resource type unique ID.
+		 * @return An enum value indicating whether the resource type is supported or not (or even if it is not registered yet).
+		 */
 		EARENDIL_API ResourceTypeSupport IsResourceTypeSupported(const Guid& TypeUniqueID) const;
 
 	private:
