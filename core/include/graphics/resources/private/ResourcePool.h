@@ -68,6 +68,8 @@ namespace Earendil::Graphics::Resources
 		};
 
 	public:
+		ResourcePool(IGraphicsLogicalDevice& Owner) noexcept;
+
 		virtual Earendil::Handle CreateResource(const void *CreationDesc, bool Allocate) override;
 		virtual void ReleaseResource(Earendil::Handle ResourceHandle) override;
 		virtual bool HasResource(Earendil::Handle ResourceHandle) const override;
@@ -90,16 +92,21 @@ namespace Earendil::Graphics::Resources
 		ResourceDescT *GetResourceCreationDesc(Earendil::Handle ResourceHandle) const;
 
 	private:
-		std::optional<typename std::vector<typename ResourcePool<ResourceDescT>::ResourceAllocationBlock>::const_iterator> GetFirstFreeBlockIndex() const;
+		std::optional<typename std::vector<std::size_t>::iterator> GetFirstFreeBlockIndex();
 
 	private:
 
 		// Instead of a  reference, which prevents moving or copy assignment
 		std::reference_wrapper<IGraphicsLogicalDevice> Owner;
-		std::vector<ResourceAllocationBlock> Resources;
-		std::vector<std::size_t> FreeAllocationBlocks;
+		std::vector<ResourceAllocationBlock> Resources{};
+		std::vector<std::size_t> FreeAllocationBlocks{};
 		std::size_t UsedBlocksCount{ 0 };
 	};
+
+	template<ResourceCreationDesc ResourceDescT>
+	inline ResourcePool<ResourceDescT>::ResourcePool(IGraphicsLogicalDevice& Owner) noexcept : Owner{ Owner }
+	{
+	}
 
 	template<ResourceCreationDesc ResourceDescT>
 	inline Earendil::Handle ResourcePool<ResourceDescT>::CreateResource(const void *CreationDesc, bool Allocate)
@@ -151,6 +158,12 @@ namespace Earendil::Graphics::Resources
 		auto candidate_free_block{ GetFirstFreeBlockIndex() };
 		if (candidate_free_block.has_value())
 		{
+			std::size_t free_index{ *candidate_free_block.value() };
+			if (free_index >= (std::numeric_limits<std::uint32_t>::max)())
+			{
+				return INVALID_HANDLE;
+			}
+
 			ResourceAllocationBlock& block{ Resources[*candidate_free_block.value()] };
 			ASSERT(block.Free);
 
@@ -171,19 +184,19 @@ namespace Earendil::Graphics::Resources
 
 			// Remove the index of the block from the free list, candidate_free_block.value() being an iterator
 			FreeAllocationBlocks.erase(candidate_free_block.value());
-			returned_handle = Earendil::Handle{
-				.Index = *candidate_free_block.value(),
-				.Generation = block.Generation
-			};
+			returned_handle = Earendil::Handle{ static_cast<std::uint32_t>(free_index), block.Generation};
 		}
 		else
 		{
+			std::size_t new_index{ Resources.size() };
+			
+			if (new_index >= (std::numeric_limits<std::uint32_t>::max)())
+			{
+				return INVALID_HANDLE;
+			}
 			// Copy the creation desc
 			Resources.emplace_back(0, false, Desc, nullptr);
-			returned_handle = Earendil::Handle{
-				.Index = Resources.size() - 1,
-				.Generation = 0
-			};
+			returned_handle = Earendil::Handle{ static_cast<std::uint32_t>(new_index), 0u};
 		}
 		UsedBlocksCount++;
 		return returned_handle;
@@ -194,7 +207,7 @@ namespace Earendil::Graphics::Resources
 	{
 		ASSERT(HasResource(ResourceHandle));
 
-		ResourceTypeInfo& info{ Owner.GetResourceManager().GetResourceTypeRegistry().GetResourceTypeInfo(ResourceDescT::ResourceTypeID)};
+		const ResourceTypeInfo& info{ Owner.get().GetResourceManager().GetResourceTypeRegistry().GetResourceTypeInfo(ResourceDescT::ResourceTypeID)};
 		ASSERT(info.Callbacks.IsValid());
 
 		ResourceAllocationBlock& block{ Resources[ResourceHandle.GetIndex()] };
@@ -286,14 +299,14 @@ namespace Earendil::Graphics::Resources
 		return Resources[ResourceHandle.GetIndex()];
 	}
 
-	template<ResourceCreationDesc ResourceDescT>
+	/*template<ResourceCreationDesc ResourceDescT>
 	inline std::optional<typename std::vector<typename ResourcePool<ResourceDescT>::ResourceAllocationBlock>::const_iterator> ResourcePool<ResourceDescT>::GetFirstFreeBlockIndex() const
 	{
 
-	}
+	}*/
 
-	/*template<ResourceCreationDesc ResourceDescT>
-	inline std::optional<typename std::vector<typename ResourcePool<ResourceDescT>::ResourceAllocationBlock>::const_iterator> ResourcePool<ResourceDescT>::GetFirstFreeBlockIndex() const
+    template<ResourceCreationDesc ResourceDescT>
+	inline std::optional<typename std::vector<std::size_t>::iterator> ResourcePool<ResourceDescT>::GetFirstFreeBlockIndex()
 	{
 		for (auto it{ FreeAllocationBlocks.begin() }; it != FreeAllocationBlocks.end(); ++it)
 		{
@@ -304,7 +317,7 @@ namespace Earendil::Graphics::Resources
 		}
 
 		return std::nullopt;
-	}*/
+	}
 }
 
 #endif // EARENDIL_CORE_GRAPHICS_RESOURCES_RESOURCE_POOL_H

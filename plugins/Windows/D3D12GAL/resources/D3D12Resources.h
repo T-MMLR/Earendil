@@ -5,6 +5,10 @@
 
 #include <common/GeneratedPlatformDefines.h> // EARENDIL_DEBUG
 
+#include <common/Guid.h> // Guid
+
+#include <vector> // std::vector
+
 namespace Earendil::D3D12GAL
 {
 	class D3D12GraphicsLogicalDevice;
@@ -24,6 +28,7 @@ namespace Earendil::D3D12GAL::Resources
 
 	private:
 		D3D12GraphicsLogicalDevice& Owner;
+		std::vector<Earendil::Guid> RegisteredTypes;
 	};
 }
 

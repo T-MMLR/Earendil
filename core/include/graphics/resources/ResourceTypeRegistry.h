@@ -107,28 +107,28 @@ namespace Earendil::Graphics::Resources
 
 			ResourceTypeInfo info
 			{
-				.TypeDisplayName = is_name_empty ? std::format("RESOURCE {}", ResourceDescT::TypeUniqueID.ToString()) : TypeDisplayName,
-				.TypeUniqueID = ResourceDescT::TypeUniqueID
+				.TypeDisplayName = is_name_empty ? std::format("RESOURCE {}", ResourceDescT::ResourceTypeID.ToString()) : TypeDisplayName,
+				.TypeUniqueID = ResourceDescT::ResourceTypeID,
 				.Callbacks = APICallbacks,
-				.CreateResourcePool = []() { return std::make_unique<ResourcePool<ResourceDescT>>(); }
+				.CreateResourcePool = [](IGraphicsLogicalDevice& Owner) -> std::unique_ptr<IResourcePool> { return std::make_unique<ResourcePool<ResourceDescT>>(Owner); }
 			};
 
 			return RegisterResourceTypeInternal(std::move(info));
 		}
 		[[nodiscard]] EARENDIL_API Earendil::EmptyResult<std::string> UnregisterResourceType(const Guid& TypeUniqueID);
 		// This can be used to check if a resource type is supported
-		EARENDIL_API bool IsResourceTypeRegistered(const Guid& TypeUniqueID) const;
-		EARENDIL_API const ResourceTypeInfo& GetResourceTypeInfo(const Guid& TypeUniqueID) const;
+		[[nodiscard]] EARENDIL_API bool IsResourceTypeRegistered(const Guid& TypeUniqueID) const;
+		[[nodiscard]] EARENDIL_API const ResourceTypeInfo& GetResourceTypeInfo(const Guid& TypeUniqueID) const;
 		/**
 		 * @brief Queries whether a specific resource type is supported on the graphics API. A specific value (ResourceTypeSupport::NOT_REGISTERED)
 		 * is returned is the resource type ID is not registered yet or unknown.
 		 * @param TypeUniqueID The resource type unique ID.
 		 * @return An enum value indicating whether the resource type is supported or not (or even if it is not registered yet).
 		 */
-		EARENDIL_API ResourceTypeSupport GetResourceTypeSupport(const Guid& TypeUniqueID) const;
+		[[nodiscard]] EARENDIL_API ResourceTypeSupport GetResourceTypeSupport(const Guid& TypeUniqueID) const;
 
 	private:
-		[[nodiscard]] Earendil::EmptyResult<std::string> RegisterResourceTypeInternal(ResourceTypeInfo Info);
+		[[nodiscard]] EARENDIL_API Earendil::EmptyResult<std::string> RegisterResourceTypeInternal(ResourceTypeInfo Info);
 
 	private:
 		// Guid can be used as a key for std::unordered map as it provides operator == (through the spaceship operator) and a specialized std::hash implementation

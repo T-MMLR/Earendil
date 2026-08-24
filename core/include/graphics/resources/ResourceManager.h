@@ -10,7 +10,7 @@
 #include <common/Handle.h> // Handle
 #include <common/Guid.h> // Guid
 
-#include <graphics/resources/ResourceCreationDesc.h> // BaseCreationDesc
+#include <graphics/resources/ResourceCreationDesc.h> // ResourceCreationDesc, BaseCreationDesc
 #include <graphics/resources/private/ResourcePool.h> // IResourcePool, ResourcePool for ResourceTypeRegistry
 #include <graphics/resources/ResourceTypeRegistry.h> // ResourceTypeRegistry
 
@@ -41,7 +41,7 @@ namespace Earendil::Graphics::Resources
 	private:
 		IResourcePool& GetOrCreateResourcePool(Earendil::Guid ResourceTypeID);
 
-		template<typename ResourceDescT>
+		template<ResourceCreationDesc ResourceDescT>
 		IResourcePool& GetOrCreateResourcePool()
 		{
 			return GetOrCreateResourcePool(ResourceDescT::ResourceTypeID);
