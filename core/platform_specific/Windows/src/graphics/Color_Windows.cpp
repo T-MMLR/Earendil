@@ -3,6 +3,15 @@
 #include <common/Asserts.h> // ASSERT_N_EQUAL, ASSERT
 #include <common/Utils_Windows.h> // WCharStrToString
 
+// Windows-specific headers and defines
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif // WIN32_LEAN_AND_MEAN
+
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif // NOMINMAX
+
 #include <winrt/Windows.Foundation.h>
 #include <winrt/Windows.Foundation.Collections.h>
 #include <winrt/Windows.Devices.Display.Core.h>

@@ -12,6 +12,10 @@
 #define WIN32_LEAN_AND_MEAN
 #endif // WIN32_LEAN_AND_MEAN
 
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+
 #include <windows.h> // HINSTANCE, WPARAM, LPARAM, LRESULT, HWND, LPCSTR
 
 #include <cstdlib> // EXIT_SUCCESS

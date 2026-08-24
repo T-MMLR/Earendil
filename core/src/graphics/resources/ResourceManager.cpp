@@ -4,6 +4,10 @@
 
 using namespace Earendil::Graphics::Resources;
 
+ResourceManager::ResourceManager(IGraphicsLogicalDevice& Owner) noexcept : Owner{ Owner }
+{
+}
+
 bool ResourceManager::HasAnyResourceOfType(Earendil::Guid ResourceTypeID) const
 {
 	auto it{ ResourcePools.find(ResourceTypeID) };
@@ -16,7 +20,7 @@ bool ResourceManager::HasAnyResourceOfType(Earendil::Guid ResourceTypeID) const
 
 Earendil::Result<Earendil::Handle, std::string> ResourceManager::CreateResource(Earendil::Guid ResourceTypeID, const void* CreationDesc)
 {
-	ASSERT(ResourceTypeRegistry);
+	ASSERT(TypeRegistry);
 
 	IResourcePool& pool{ GetOrCreateResourcePool(ResourceTypeID) };
 	Earendil::Handle handle{ pool.CreateResource(CreationDesc, true) };
@@ -30,18 +34,23 @@ Earendil::Result<Earendil::Handle, std::string> ResourceManager::CreateResource(
 	return CreateResource(CreationDesc, &CreationDesc);
 }*/
 
+ResourceTypeRegistry& ResourceManager::GetResourceTypeRegistry() const
+{
+	return *TypeRegistry.get();
+}
+
 IResourcePool& ResourceManager::GetOrCreateResourcePool(Earendil::Guid ResourceTypeID)
 {
-	ASSERT(ResourceTypeRegistry);
-	ASSERT(ResourceTypeRegistry.get()->IsResourceTypeRegistered(ResourceTypeID));
+	ASSERT(TypeRegistry);
+	ASSERT(TypeRegistry.get()->IsResourceTypeRegistered(ResourceTypeID));
 
-	const ResourceTypeInfo& info{ ResourceTypeRegistry.get()->GetResourceTypeInfo(ResourceTypeID) };
+	const ResourceTypeInfo& info{ TypeRegistry.get()->GetResourceTypeInfo(ResourceTypeID) };
 	ASSERT_N_EQUAL(info.CreateResourcePool, nullptr);
 
 	auto it{ ResourcePools.find(ResourceTypeID) };
 	if (it == ResourcePools.end())
 	{
-		return *ResourcePools.emplace(ResourceTypeID, info.CreateResourcePool()).first->second;
+		return *ResourcePools.emplace(ResourceTypeID, info.CreateResourcePool(Owner)).first->second;
 	}
 	return *ResourcePools.at(ResourceTypeID).get();
 }

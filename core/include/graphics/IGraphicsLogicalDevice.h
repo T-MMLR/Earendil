@@ -4,6 +4,8 @@
 #define EARENDIL_CORE_GRAPHICS_IGRAPHICS_LOGICAL_DEVICE_H
 
 #include <common/EarendilExport.h> // EARENDIL_API
+#include <graphics/resources/ResourceManager.h> // ResourceManager
+
 
 #include <memory> // std::weak_ptr
 
@@ -20,7 +22,7 @@ namespace Earendil::Graphics
 	class EARENDIL_API IGraphicsLogicalDevice
 	{
 	public:
-		IGraphicsLogicalDevice() = default;
+		IGraphicsLogicalDevice() noexcept;
 		virtual ~IGraphicsLogicalDevice() = default;
 
 		/**
@@ -28,6 +30,12 @@ namespace Earendil::Graphics
 		 * @return The IGraphicsDevice instance that was used to create this logical device. 
 		 */
 		[[nodiscard]] virtual IGraphicsDevice& GetUnderlyingGraphicsDevice() const = 0;
+
+		Resources::ResourceManager& GetResourceManager();
+		const Resources::ResourceManager& GetResourceManager() const;
+
+	private:
+		Earendil::Graphics::Resources::ResourceManager ResourceManagerInstance;
 	};
 }
 

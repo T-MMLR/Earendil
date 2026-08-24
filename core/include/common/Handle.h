@@ -17,7 +17,8 @@ namespace Earendil
 	// https://docs.vulkan.org/tutorial/latest/Building_a_Simple_Engine/Engine_Architecture/04_resource_management.html
 	// Unreal Engine : FTextureRHIRef for example
 
-	constexpr std::uint32_t INVALID_HANDLE_NUMBER{ std::numeric_limits<std::uint32_t>::max() };
+	// Stupid hack to avoid windows's max macro being called here...
+	constexpr std::uint32_t INVALID_HANDLE_NUMBER{ (std::numeric_limits<std::uint32_t>::max)() };
 
 	/**
 	 * @brief Generic type for a handle, mostly used for graphics resources.

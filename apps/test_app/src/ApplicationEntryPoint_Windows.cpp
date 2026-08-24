@@ -8,6 +8,10 @@
 #define WIN32_LEAN_AND_MEAN
 #endif // WIN32_LEAN_AND_MEAN
 
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+
 #include <windows.h> // HINSTANCE, LPSTR
 
 #include <directx/d3d12.h> // D3D12_SDK_VERSION

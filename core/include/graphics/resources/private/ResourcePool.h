@@ -14,6 +14,7 @@
 #include <optional> // std::optional, std::nullopt
 #include <memory> // std::unique_ptr
 #include <vector> // std::vector
+#include <utility> // std::reference_wrapper
 
 namespace Earendil::Graphics
 {
@@ -93,10 +94,8 @@ namespace Earendil::Graphics::Resources
 
 	private:
 
-		// This is a reference, which prevents moving or copy assignment but it's fine here !
-		IGraphicsLogicalDevice& Owner;
-		// Owned ResourceTypeRegistry
-		std::unique_ptr<ResourceTypeRegistry> ResourceTypeRegistry;
+		// Instead of a  reference, which prevents moving or copy assignment
+		std::reference_wrapper<IGraphicsLogicalDevice> Owner;
 		std::vector<ResourceAllocationBlock> Resources;
 		std::vector<std::size_t> FreeAllocationBlocks;
 		std::size_t UsedBlocksCount{ 0 };
@@ -195,7 +194,7 @@ namespace Earendil::Graphics::Resources
 	{
 		ASSERT(HasResource(ResourceHandle));
 
-		ResourceTypeInfo& info{ ResourceTypeRegistry.get()->GetResourceTypeInfo(ResourceDescT::ResourceTypeID) };
+		ResourceTypeInfo& info{ Owner.GetResourceManager().GetResourceTypeRegistry().GetResourceTypeInfo(ResourceDescT::ResourceTypeID)};
 		ASSERT(info.Callbacks.IsValid());
 
 		ResourceAllocationBlock& block{ Resources[ResourceHandle.GetIndex()] };

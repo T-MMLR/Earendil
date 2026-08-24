@@ -16,6 +16,11 @@
 #include <cstdint> // std::uint8_t
 #include <memory> // std::unique_ptr
 
+namespace Earendil::Graphics
+{
+	class IGraphicsLogicalDevice;
+}
+
 namespace Earendil::Graphics::Resources
 {
 	class IResourcePool;
@@ -26,7 +31,7 @@ namespace Earendil::Graphics::Resources
 	using IsResourceSupportedFunction = bool(*)();
 	using CreateResourceFunction = void*(*)(Guid ResourceTypeID, const void *CreateDesc);
 	using DestroyResourceFunction = void(*)(Guid ResourceTypeID, const void *Resource);
-	using CreateResourcePoolFunction = std::unique_ptr<IResourcePool>(*)();
+	using CreateResourcePoolFunction = std::unique_ptr<IResourcePool>(*)(IGraphicsLogicalDevice& Owner);
 
 	/**
 	 * @brief This class holds the common callbacks for resource management,
@@ -96,7 +101,7 @@ namespace Earendil::Graphics::Resources
 	{
 	public:
 		template<ResourceCreationDesc ResourceDescT>
-		[[nodiscard]] EARENDIL_API Earendil::EmptyResult<std::string> RegisterResourceType(ResourceTypeCallbacks APICallbacks, const char *TypeDisplayName = nullptr)
+		[[nodiscard]] Earendil::EmptyResult<std::string> RegisterResourceType(ResourceTypeCallbacks APICallbacks, const char *TypeDisplayName = nullptr)
 		{
 			const bool is_name_empty{ TypeDisplayName == nullptr || std::string_view(TypeDisplayName).empty() };
 

@@ -10,6 +10,10 @@
 #define WIN32_LEAN_AND_MEAN
 #endif // WIN32_LEAN_AND_MEAN
 
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif // NOMINMAX
+
 #include <windows.h> // For amd_ags.h
 
 #include <amd_ags.h> // AGSContext

@@ -17,6 +17,12 @@
 #include <memory> // std::unique_ptr
 #include <unordered_map> // std::unordered_map
 #include <string> // std::string
+#include <utility> // std::reference_wrapper
+
+namespace Earendil::Graphics
+{
+	class IGraphicsLogicalDevice;
+}
 
 namespace Earendil::Graphics::Resources
 {
@@ -25,10 +31,12 @@ namespace Earendil::Graphics::Resources
 	class ResourceManager
 	{
 	public:
+		ResourceManager(IGraphicsLogicalDevice& Owner) noexcept;
+
 		EARENDIL_API bool HasAnyResourceOfType(Earendil::Guid ResourceTypeID) const;
 		EARENDIL_API Earendil::Result<Earendil::Handle, std::string> CreateResource(Earendil::Guid ResourceTypeID, const void* CreationDesc);
 		// EARENDIL_API Earendil::Result<Earendil::Handle, std::string> CreateResource(const BaseCreationDesc& CreationDesc);
-
+		EARENDIL_API ResourceTypeRegistry& GetResourceTypeRegistry() const;
 
 	private:
 		IResourcePool& GetOrCreateResourcePool(Earendil::Guid ResourceTypeID);
@@ -39,8 +47,9 @@ namespace Earendil::Graphics::Resources
 			return GetOrCreateResourcePool(ResourceDescT::ResourceTypeID);
 		}
 	private:
+		std::reference_wrapper<IGraphicsLogicalDevice> Owner;
 		std::unordered_map<Earendil::Guid, std::unique_ptr<IResourcePool>> ResourcePools;
-		std::unique_ptr<ResourceTypeRegistry> ResourceTypeRegistry;
+		std::unique_ptr<ResourceTypeRegistry> TypeRegistry;
 	};
 }
 
