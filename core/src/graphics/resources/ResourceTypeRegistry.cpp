@@ -48,6 +48,16 @@ ResourceTypeSupport ResourceTypeRegistry::GetResourceTypeSupport(const Guid& Typ
 	return type_info.Callbacks.IsResourceSupported() ? ResourceTypeSupport::SUPPORTED : ResourceTypeSupport::NOT_SUPPORTED;
 }
 
+auto ResourceTypeRegistry::cbegin() const noexcept
+{
+	return ResourceTypes.cbegin();
+}
+
+auto ResourceTypeRegistry::cend() const noexcept
+{
+	return ResourceTypes.cend();
+}
+
 EmptyResult<std::string> ResourceTypeRegistry::RegisterResourceTypeInternal(ResourceTypeInfo Info)
 {
 	ASSERT(!Info.TypeDisplayName.empty());

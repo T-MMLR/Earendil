@@ -127,6 +127,9 @@ namespace Earendil::Graphics::Resources
 		 */
 		[[nodiscard]] EARENDIL_API ResourceTypeSupport GetResourceTypeSupport(const Guid& TypeUniqueID) const;
 
+		auto cbegin() const noexcept;
+		auto cend() const noexcept;
+
 	private:
 		[[nodiscard]] EARENDIL_API Earendil::EmptyResult<std::string> RegisterResourceTypeInternal(ResourceTypeInfo Info);
 

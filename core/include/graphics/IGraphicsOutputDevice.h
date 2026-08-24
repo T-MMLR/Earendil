@@ -101,14 +101,14 @@ namespace Earendil::Graphics
 		 * For HDR displays, this will set HDR metadata.
 		 * @param Properties 
 		 */
-		[[nodiscard]] virtual void SetDisplayColorimetry(const DisplayColorProperties& Properties) = 0;
+		virtual void SetDisplayColorimetry(const DisplayColorProperties& Properties) = 0;
 		/**
 		 * @brief Default implementation : SetDisplayColorimetry(const DisplayColorProperties& Properties)
 		 * 
 		 * with a DisplayColorProperties having its HDRMode field set to the provided HDRMode, and other fields set to std::nullopt.
 		 * @param HDRMode 
 		 */
-		[[nodiscard]] virtual void SetDisplayColorimetry(HDRStandard HDRMode);
+		virtual void SetDisplayColorimetry(HDRStandard HDRMode);
 		/**
 		 * @brief Returns the current color, luminance, display properties.
 		 * Can be used to query whether HDR is currently active.

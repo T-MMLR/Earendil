@@ -31,7 +31,7 @@ namespace Earendil
 		constexpr Version(Args... Values) : VersionNumbers{ static_cast<std::uint32_t>(Values)...  }
 		{ }
 
-		[[nodiscard]] constexpr const std::string& ToString() const
+		[[nodiscard]] constexpr std::string ToString() const
 		{
 			std::string formatted{};
 			// Around 4 digits for each number + dot separator
