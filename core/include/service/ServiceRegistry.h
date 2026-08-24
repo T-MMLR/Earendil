@@ -13,7 +13,7 @@
 #include <unordered_map> // std::unordered_map
 #include <vector> // std::vector
 #include <string> // std::string
-#include <type_traits> // std::is_base_of_v
+#include <concepts> // std::derived_from
 #include <any> // std::any
 #include <functional> // std::function
 #include <algorithm> // std::find
@@ -74,10 +74,10 @@ namespace Earendil::Service
 		template<ServiceInterface T>
 		[[nodiscard]] bool UnregisterService();
 
-		template<ServiceInterface T, typename ServiceInterfaceImpl> requires std::is_base_of_v<T, ServiceInterfaceImpl>
+		template<ServiceInterface T, typename ServiceInterfaceImpl> requires std::derived_from<ServiceInterfaceImpl, T>
 		void RegisterImplementation(ServiceInterfaceImpl *NewImplementation, Earendil::Plugin::IPlugin *Owner = nullptr);
 
-		template<ServiceInterface T, typename ServiceInterfaceImpl> requires std::is_base_of_v<T, ServiceInterfaceImpl>
+		template<ServiceInterface T, typename ServiceInterfaceImpl> requires std::derived_from<ServiceInterfaceImpl, T>
 		void UnregisterImplementation(ServiceInterfaceImpl *Implementation);
 
 		template<ServiceInterface T>
@@ -183,10 +183,10 @@ namespace Earendil::Service
 		return unregistered;
 	}
 
-	template<ServiceInterface T, typename ServiceInterfaceImpl> requires std::is_base_of_v<T, ServiceInterfaceImpl>
+	template<ServiceInterface T, typename ServiceInterfaceImpl> requires std::derived_from<ServiceInterfaceImpl, T>
 	inline void ServiceRegistry::RegisterImplementation(ServiceInterfaceImpl *NewImplementation, Earendil::Plugin::IPlugin *Owner /* = nullptr */)
 	{
-		static_assert(std::is_base_of_v<T, ServiceInterfaceImpl>, "The provided implementation type doesn't derive from the type of service interface.");
+		static_assert(std::derived_from<ServiceInterfaceImpl, T>, "The provided implementation type doesn't derive from the type of service interface.");
 		ASSERT_N_EQUAL(NewImplementation, nullptr);
 		// If the service data doesn't exist yet, it will be created
 		const std::shared_ptr<ServiceData<T>>& service{ GetOrCreateService<T>() };
@@ -198,10 +198,10 @@ namespace Earendil::Service
 		}
 	}
 
-	template<ServiceInterface T, typename ServiceInterfaceImpl> requires std::is_base_of_v<T, ServiceInterfaceImpl>
+	template<ServiceInterface T, typename ServiceInterfaceImpl> requires std::derived_from<ServiceInterfaceImpl, T>
 	inline void ServiceRegistry::UnregisterImplementation(ServiceInterfaceImpl *Implementation)
 	{
-		static_assert(std::is_base_of_v<T, ServiceInterfaceImpl>, "The provided implementation type doesn't derive from the type of service interface.");
+		static_assert(std::derived_from<ServiceInterfaceImpl, T>, "The provided implementation type doesn't derive from the type of service interface.");
 		ASSERT_N_EQUAL(Implementation, nullptr);
 		const std::shared_ptr<ServiceData<T>> service{ GetService<T>() };
 		// GetService will not create a service if it doesn't exist. It will return nullptr.

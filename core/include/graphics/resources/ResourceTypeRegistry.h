@@ -8,28 +8,16 @@
 #include <common/Result.h> // EmptyResult
 #include <common/Handle.h> // Handle
 #include <common/Guid.h> // Guid
-// #include <graphics/resources/ResourcePool.h> // IResourcePool, ResourcePool
+#include <graphics/resources/ResourceCreationDesc.h> // ResourceCreationDesc
 
 #include <string> // std::string
 #include <string_view> // std::string_view
 #include <unordered_map> // std::unordered_map
 #include <cstdint> // std::uint8_t
 #include <memory> // std::unique_ptr
-#include <concepts> // std::same_as
 
 namespace Earendil::Graphics::Resources
 {
-	/**
-	 * Concept that specifies what is a resource creation description type :
-	 * - A static variable named "ResourceTypeID", of type Guid
-	 */
-	template<typename T>
-	concept ResourceCreationDesc = requires
-	{
-		typename T::ResourceTypeID;
-		requires std::same_as<typename T::ResourceTypeID, Earendil::Guid>;
-	};
-
 	class IResourcePool;
 	template<ResourceCreationDesc ResourceDescT>
 	class ResourcePool;

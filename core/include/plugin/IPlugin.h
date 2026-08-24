@@ -8,8 +8,8 @@
 #include <common/EarendilExport.h> // EARENDIL_API
 
 
-#include <type_traits> // std::remove_cvref_t, std::is_base_of_v
-#include <concepts>
+#include <type_traits> // std::remove_cvref_t
+#include <concepts> // std::derived_from
 #include <utility> // std::declval
 #include <functional> // std::function
 
@@ -33,7 +33,8 @@ namespace Earendil::Plugin
 		requires std::same_as<decltype(&T::EARENDIL_PLUGIN_SYMBOL_PLUGIN_INSTANCE_FACTORY), Earendil::Plugin::PluginInstanceFactoryFunction>;
 		requires std::same_as<decltype(&T::EARENDIL_PLUGIN_SYMBOL_PLUGIN_INSTANCE_DESTROY), Earendil::Plugin::PluginInstanceDestroyFunction>;
 		requires !std::is_abstract_v<T>;
-		requires std::is_base_of_v<Earendil::Plugin::IPlugin, T>;
+		// std::derived_from checks for public inheritance, while std::is_base_of_v checks for derivated no matter what access specifier
+		requires std::derived_from<T, Earendil::Plugin::IPlugin>;
 	};
 
 	/**
