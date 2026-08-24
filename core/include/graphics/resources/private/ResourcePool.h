@@ -226,7 +226,7 @@ namespace Earendil::Graphics::Resources
 	template<ResourceCreationDesc ResourceDescT>
 	inline bool ResourcePool<ResourceDescT>::HasResource(Earendil::Handle ResourceHandle) const
 	{
-		if (!ResourceHandle.IsValid())
+		/*if (!ResourceHandle.IsValid())
 		{
 			return false;
 		}
@@ -237,7 +237,8 @@ namespace Earendil::Graphics::Resources
 		}
 
 		const ResourceAllocationBlock& block{ Resources[ResourceHandle.GetIndex()] };
-		return !block.Free && ResourceHandle.DoGenerationMatch(block.Generation);
+		return !block.Free && ResourceHandle.DoGenerationMatch(block.Generation);*/
+		return GetResourceState(ResourceHandle) != ResourceState::NOT_EXISTS;
 	}
 
 	template<ResourceCreationDesc ResourceDescT>
@@ -249,12 +250,22 @@ namespace Earendil::Graphics::Resources
 	template<ResourceCreationDesc ResourceDescT>
 	inline ResourceState ResourcePool<ResourceDescT>::GetResourceState(Earendil::Handle ResourceHandle) const
 	{
-		if (!HasResource(ResourceHandle))
+		if (!ResourceHandle.IsValid())
+		{
+			return ResourceState::NOT_EXISTS;
+		}
+
+		if (Resources.size() >= ResourceHandle.GetIndex())
 		{
 			return ResourceState::NOT_EXISTS;
 		}
 
 		const ResourceAllocationBlock& block{ Resources[ResourceHandle.GetIndex()] };
+		if (block.Free || ResourceHandle.DoGenerationMatch(block.Generation))
+		{
+			return ResourceState::NOT_EXISTS;
+		}
+
 		return block.NativeResource == nullptr ? ResourceState::CREATED_NOT_ALLOCATED : ResourceState::ALLOCATED;
 	}
 
