@@ -9,6 +9,7 @@
 
 #include <string> // std::string
 #include <concepts> // std::same_as, std::derived_from
+#include <type_traits> // std::is_polymorphic_v
 
 namespace Earendil::Graphics::Resources
 {
@@ -32,6 +33,8 @@ namespace Earendil::Graphics::Resources
 		typename T::ResourceTypeID;
 		requires std::same_as<typename T::ResourceTypeID, Earendil::Guid>;
 		requires std::derived_from<T, BaseCreationDesc>;
+		// Allow inheritance but no vtable/vptr, to avoid using too much memory in the ResourcePool
+		requires !std::is_polymorphic_v<T>;
 	};
 }
 

@@ -120,7 +120,7 @@ namespace Earendil::Graphics::Resources
 		 * @param TypeUniqueID The resource type unique ID.
 		 * @return An enum value indicating whether the resource type is supported or not (or even if it is not registered yet).
 		 */
-		EARENDIL_API ResourceTypeSupport IsResourceTypeSupported(const Guid& TypeUniqueID) const;
+		EARENDIL_API ResourceTypeSupport GetResourceTypeSupport(const Guid& TypeUniqueID) const;
 
 	private:
 		[[nodiscard]] Earendil::EmptyResult<std::string> RegisterResourceTypeInternal(ResourceTypeInfo Info);

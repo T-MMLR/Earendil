@@ -8,6 +8,7 @@
 
 #include <graphics/resources/ResourceTypeRegistry.h> // ResourceCreationDesc
 
+#include <cstdint> // std::uint8_
 #include <algorithm> // std::stable_partition
 #include <limits> // std::numeric_limits
 #include <optional> // std::optional, std::nullopt
@@ -21,16 +22,24 @@ namespace Earendil::Graphics
 
 namespace Earendil::Graphics::Resources
 {
+	enum class ResourceState
+	{
+		NOT_EXISTS, // IResourcePool::HasResource returns false
+		CREATED_NOT_ALLOCATED,
+		ALLOCATED
+	};
+
 	/**
 	 * Base interface for resource pool.
 	 */
 	class IResourcePool
 	{
 	public:
-		virtual Earendil::Handle CreateResource(const void *CreationDesc) = 0;
+		virtual Earendil::Handle CreateResource(const void *CreationDesc, bool Allocate) = 0;
 		virtual void ReleaseResource(Earendil::Handle ResourceHandle) = 0;
 		virtual bool HasResource(Earendil::Handle ResourceHandle) const = 0;
 		virtual bool IsEmpty() const = 0;
+		virtual ResourceState GetResourceState(Earendil::Handle ResourceHandle) const = 0;
 		// virtual std::size_t GetNumResources() const = 0;
 		// TODO : maybe add a query method for number of resources
 	};
@@ -54,23 +63,23 @@ namespace Earendil::Graphics::Resources
 			// We are wasting bytes because of padding but that's not an issue right now
 
 			ResourceDescT ResourceCreationDesc;
-			void* Resource;
+			void* NativeResource;
 		};
 
 	public:
-		virtual Earendil::Handle CreateResource(const void *CreationDesc) override;
+		virtual Earendil::Handle CreateResource(const void *CreationDesc, bool Allocate) override;
 		virtual void ReleaseResource(Earendil::Handle ResourceHandle) override;
+		virtual bool HasResource(Earendil::Handle ResourceHandle) const override;
+		virtual bool IsEmpty() const override;
+		virtual ResourceState GetResourceState(Earendil::Handle ResourceHandle) const override;
 
 	private:
-		Earendil::Handle CreateResourceInternal(const ResourceDescT &Desc);
+		Earendil::Handle CreateResourceInternal(const ResourceDescT& Desc);
 
 		void AllocateResource(Earendil::Handle ResourceHandle);
 
 		// This is an expensive operation that shouldn't be called often, only if memory starts to be very fragmented
 		void DeleteFreeBlocks();
-
-
-		bool HasResource(Earendil::Handle ResourceHandle) const;
 
 		/**
 		 * @brief Don't keep these pointers around : they may move in memory, just use for local processing and discard.
@@ -85,7 +94,7 @@ namespace Earendil::Graphics::Resources
 	private:
 
 		// This is a reference, which prevents moving or copy assignment but it's fine here !
-		IGraphicsLogicalDevice &Owner;
+		IGraphicsLogicalDevice& Owner;
 		// Owned ResourceTypeRegistry
 		std::unique_ptr<ResourceTypeRegistry> ResourceTypeRegistry;
 		std::vector<ResourceAllocationBlock> Resources;
@@ -94,12 +103,18 @@ namespace Earendil::Graphics::Resources
 	};
 
 	template<ResourceCreationDesc ResourceDescT>
-	inline Earendil::Handle ResourcePool<ResourceDescT>::CreateResource(const void *CreationDesc)
+	inline Earendil::Handle ResourcePool<ResourceDescT>::CreateResource(const void *CreationDesc, bool Allocate)
 	{
 		ASSERT_N_EQUAL(CreationDesc, nullptr);
 
 		const ResourceDescT *desc{ static_cast<const ResourceDescT *>(CreationDesc) };
-		return CreateResourceInternal(*desc);
+		Earendil::Handle handle{ CreateResourceInternal(*desc) };
+		if (Allocate)
+		{
+			AllocateResource(handle);
+		}
+
+		return handle;
 	}
 
 	template<ResourceCreationDesc ResourceDescT>
@@ -108,12 +123,12 @@ namespace Earendil::Graphics::Resources
 		ASSERT(ResourceHandle.IsValid());
 		ASSERT(HasResource(ResourceHandle));
 
-		ResourceAllocationBlock &block{ Resources[ResourceHandle.GetIndex()] };
+		ResourceAllocationBlock& block{ Resources[ResourceHandle.GetIndex()] };
 		block.Free = true;
 		// Keep the generation !
 
 		// Manually call the destructor
-		block.Resource.~ResourceDescT();
+		block.ResourceCreationDesc.~ResourceDescT();
 
 		// Add index to free list
 		for (auto it{ FreeAllocationBlocks.begin() }; it != FreeAllocationBlocks.end(); ++it)
@@ -152,8 +167,8 @@ namespace Earendil::Graphics::Resources
 			block.Free = false;
 			// Copy the creation desc
 			block.ResourceCreationDesc = Desc;
-			ASSERT_EQUAL(block.Resource, nullptr);
-			block.Resource = nullptr;
+			ASSERT_EQUAL(block.NativeResource, nullptr);
+			block.NativeResource = nullptr;
 
 			// Remove the index of the block from the free list, candidate_free_block.value() being an iterator
 			FreeAllocationBlocks.erase(candidate_free_block.value());
@@ -180,13 +195,13 @@ namespace Earendil::Graphics::Resources
 	{
 		ASSERT(HasResource(ResourceHandle));
 
-		ResourceTypeInfo &info{ ResourceTypeRegistry.get()->GetResourceTypeInfo(ResourceDescT::ResourceTypeID) };
+		ResourceTypeInfo& info{ ResourceTypeRegistry.get()->GetResourceTypeInfo(ResourceDescT::ResourceTypeID) };
 		ASSERT(info.Callbacks.IsValid());
 
-		ResourceAllocationBlock &block{ Resources[ResourceHandle.GetIndex()] };
-		ASSERT_EQUAL(block.Resource, nullptr);
+		ResourceAllocationBlock& block{ Resources[ResourceHandle.GetIndex()] };
+		ASSERT_EQUAL(block.NativeResource, nullptr);
 
-		block.Resource = info.Callbacks.CreateResource(ResourceDescT::ResourceTypeID, &block.ResourceCreationDesc);
+		block.NativeResource = info.Callbacks.CreateResource(ResourceDescT::ResourceTypeID, &block.ResourceCreationDesc);
 	}
 
 	template<ResourceCreationDesc ResourceDescT>
@@ -221,8 +236,26 @@ namespace Earendil::Graphics::Resources
 			return false;
 		}
 
-		const ResourceAllocationBlock &block{ Resources[ResourceHandle.GetIndex()] };
+		const ResourceAllocationBlock& block{ Resources[ResourceHandle.GetIndex()] };
 		return !block.Free && ResourceHandle.DoGenerationMatch(block.Generation);
+	}
+
+	template<ResourceCreationDesc ResourceDescT>
+	inline bool ResourcePool<ResourceDescT>::IsEmpty() const
+	{
+		return UsedBlocksCount == 0;
+	}
+
+	template<ResourceCreationDesc ResourceDescT>
+	inline ResourceState ResourcePool<ResourceDescT>::GetResourceState(Earendil::Handle ResourceHandle) const
+	{
+		if (!HasResource(ResourceHandle))
+		{
+			return ResourceState::NOT_EXISTS;
+		}
+
+		const ResourceAllocationBlock& block{ Resources[ResourceHandle.GetIndex()] };
+		return block.NativeResource == nullptr ? ResourceState::CREATED_NOT_ALLOCATED : ResourceState::ALLOCATED;
 	}
 
 	template<ResourceCreationDesc ResourceDescT>

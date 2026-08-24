@@ -1,5 +1,7 @@
 #include <graphics/resources/ResourceManager.h>
 
+#include <format> // std::format
+
 using namespace Earendil::Graphics::Resources;
 
 bool ResourceManager::HasAnyResourceOfType(Earendil::Guid ResourceTypeID) const
@@ -11,6 +13,22 @@ bool ResourceManager::HasAnyResourceOfType(Earendil::Guid ResourceTypeID) const
 	}
 	return !it->second.get()->IsEmpty();
 }
+
+Earendil::Result<Earendil::Handle, std::string> ResourceManager::CreateResource(Earendil::Guid ResourceTypeID, const void* CreationDesc)
+{
+	ASSERT(ResourceTypeRegistry);
+
+	IResourcePool& pool{ GetOrCreateResourcePool(ResourceTypeID) };
+	Earendil::Handle handle{ pool.CreateResource(CreationDesc, true) };
+	
+
+	return Earendil::Valid<Earendil::Handle>(handle);
+}
+
+/*Earendil::Result<Earendil::Handle, std::string> ResourceManager::CreateResource(const BaseCreationDesc& CreationDesc)
+{
+	return CreateResource(CreationDesc, &CreationDesc);
+}*/
 
 IResourcePool& ResourceManager::GetOrCreateResourcePool(Earendil::Guid ResourceTypeID)
 {

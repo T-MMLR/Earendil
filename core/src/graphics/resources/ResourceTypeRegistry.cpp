@@ -34,7 +34,7 @@ const ResourceTypeInfo& ResourceTypeRegistry::GetResourceTypeInfo(const Guid& Ty
 	return ResourceTypes.at(TypeUniqueID);
 }
 
-ResourceTypeSupport ResourceTypeRegistry::IsResourceTypeSupported(const Guid& TypeUniqueID) const
+ResourceTypeSupport ResourceTypeRegistry::GetResourceTypeSupport(const Guid& TypeUniqueID) const
 {
 	auto it{ ResourceTypes.find(TypeUniqueID) };
 	if (it == ResourceTypes.end())
