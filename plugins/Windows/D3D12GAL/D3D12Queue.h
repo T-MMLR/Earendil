@@ -5,12 +5,22 @@
 
 #include <common/Asserts.h> // ASSERT, ASSERT_N_EQUAL, UNREACHEABLE
 
-#include <directx/d3d12.h> // D3D12_COMMAND_LIST_TYPE, ID3D12Queue
-#include <wrl.h> // ComPtr
 #include <cstdint> // std::uint8_t
 #include <optional> // std::optional, std::nullopt
 #include <string> // std::string
 #include <string_view> // std::string_view
+
+// Windows-specific headers and defines
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif // WIN32_LEAN_AND_MEAN
+
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+
+#include <directx/d3d12.h> // D3D12_COMMAND_LIST_TYPE, ID3D12Queue
+#include <wrl.h> // ComPtr
 
 
 namespace Earendil::D3D12GAL

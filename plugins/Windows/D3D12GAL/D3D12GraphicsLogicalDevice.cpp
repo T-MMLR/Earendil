@@ -12,13 +12,15 @@
 
 using namespace Microsoft::WRL;
 
-Earendil::D3D12GAL::D3D12GraphicsLogicalDevice::D3D12GraphicsLogicalDevice(ComPtr<ID3D12Device> D3D12Device, DXGIGraphicsDevice& GraphicsDevice) : D3D12Device{ D3D12Device }, GraphicsDevice{ GraphicsDevice }
+Earendil::D3D12GAL::D3D12GraphicsLogicalDevice::D3D12GraphicsLogicalDevice(ComPtr<ID3D12Device> D3D12Device, DXGIGraphicsDevice& GraphicsDevice) : D3D12Device{ D3D12Device }, GraphicsDevice{ GraphicsDevice }, ResourcesRegisterRAII{ *this }
 {
 	ASSERT_N_EQUAL(D3D12Device, nullptr);
 
 	this->CopyQueue = std::make_unique<Earendil::D3D12GAL::D3D12Queue>(D3D12QueueType::COPY, *this);
 	this->ComputeQueue = std::make_unique<Earendil::D3D12GAL::D3D12Queue>(D3D12QueueType::COMPUTE, *this);
 	this->DirectQueue = std::make_unique<Earendil::D3D12GAL::D3D12Queue>(D3D12QueueType::DIRECT, *this);
+
+	ResourcesRegisterRAII.RegisterD3D12Resources();
 }
 
 Earendil::D3D12GAL::D3D12GraphicsLogicalDevice::~D3D12GraphicsLogicalDevice()

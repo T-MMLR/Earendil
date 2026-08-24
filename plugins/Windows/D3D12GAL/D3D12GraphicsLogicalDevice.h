@@ -5,11 +5,21 @@
 
 #include <graphics/IGraphicsLogicalDevice.h>
 
+#include "resources/D3D12Resources.h" // D3D12Resources
+#include "D3D12Queue.h" // D3D12Queue
+
+// Windows-specific headers and defines
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif // WIN32_LEAN_AND_MEAN
+
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+
 #include <wrl.h> // ComPtr
 #include <directx/d3dx12.h> // ID3D12Device
 #include <memory> // std::unique_ptr
-
-#include "D3D12Queue.h" // D3D12Queue
 
 
 namespace Earendil::D3D12GAL
@@ -48,7 +58,8 @@ namespace Earendil::D3D12GAL
 		std::unique_ptr<Earendil::D3D12GAL::D3D12Queue> CopyQueue{ nullptr };
 		std::unique_ptr<Earendil::D3D12GAL::D3D12Queue> ComputeQueue{ nullptr };
 		std::unique_ptr<Earendil::D3D12GAL::D3D12Queue> DirectQueue{ nullptr };
-
+		// Handles registering D3D12 resources and unregistering them upon deletion
+		Earendil::D3D12GAL::Resources::D3D12Resources ResourcesRegisterRAII;
 	};
 }
 

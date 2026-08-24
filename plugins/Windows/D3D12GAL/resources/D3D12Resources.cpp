@@ -4,7 +4,7 @@
 #include "../D3D12GraphicsLogicalDevice.h"
 #include "../D3D12GAL.h" // D3D12GAL_LOGGER
 
-#include <common/Logger.h> // LOG_ERROR_BREAK
+#include <common/Logger.h> // LOG_ERROR_BREAK, LOG_INFO
 #include <graphics/resources/types/Buffer.h> // BufferCreationDesc
 
 #include <utility> // std::move
@@ -41,18 +41,16 @@ void D3D12Resources::RegisterD3D12Resources()
 			 else
 			 {
 				 this->RegisteredTypes.push_back(ResourceDescT::ResourceTypeID);
+				 LOG_INFO(::D3D12GAL::D3D12GAL_LOGGER, "Registered resource type '{}' with GUID '{}'.", Name, ResourceDescT::ResourceTypeID.ToString());
 			 }
 		}
 	};
 
-	/*EmptyResult<std::string> result{registry.RegisterResourceType<BufferCreationDesc>({}, "D3D12 Buffer")};
-	if (result.IsError())
-	{
-		LOG_ERROR_BREAK(::D3D12GAL::D3D12GAL_LOGGER, "{}", result.ErrorValue());
-	}*/
+#define REGISTER_RESOURCE_TYPE(T, Name) register_type.template operator()<T>(ResourceTypeCallbacks{}, (Name));
 
-	register_type.template operator()<BufferCreationDesc>(ResourceTypeCallbacks{}, "D3D12 Buffer");
+	REGISTER_RESOURCE_TYPE(BufferCreationDesc, "D3D12 Buffer")
 
+#undef REGISTER_RESOURCE_TYPE
 
 }
 

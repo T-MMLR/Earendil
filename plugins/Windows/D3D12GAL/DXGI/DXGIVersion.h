@@ -3,6 +3,15 @@
 #ifndef EARENDIL_PLUGINS_D3D12_GAL_DXGI_DXGI_VERSION_H
 #define EARENDIL_PLUGINS_D3D12_GAL_DXGI_DXGI_VERSION_H
 
+// Windows-specific headers and defines
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif // WIN32_LEAN_AND_MEAN
+
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+
 // Source : https://github.com/toivjon/dxgi-sandbox/blob/master/dxgi-factories/main.cpp
 // IDXGIFactory  : Minimum not specified.
 // IDXGIFactory1 : Minimum Windows 7.

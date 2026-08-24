@@ -6,6 +6,15 @@
 #include <graphics/ISwapChain.h> // ISwapChain
 #include <common/Result.h> // Result
 
+// Windows-specific headers and defines
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif // WIN32_LEAN_AND_MEAN
+
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+
 #include <wrl/client.h> // ComPtr
 
 #include "DXGIVersion.h" // IDXGISwapChain,DXGI_SWAP_CHAIN_DESC1

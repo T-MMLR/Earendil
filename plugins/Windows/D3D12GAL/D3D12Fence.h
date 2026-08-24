@@ -5,12 +5,20 @@
 
 #include <common/GeneratedPlatformDefines.h> // EARENDIL_DEBUG
 
-#include <directx/d3d12.h> // D3D12_COMMAND_LIST_TYPE, ID3D12Device, ID3D12Fence
-
 #include <cstddef> // std::size_t
 #include <string> // std::string
 #include <optional> // std::optional, std::nullopt
 
+// Windows-specific headers and defines
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif // WIN32_LEAN_AND_MEAN
+
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+
+#include <directx/d3d12.h> // D3D12_COMMAND_LIST_TYPE, ID3D12Device, ID3D12Fence
 #include <handleapi.h> // HANDLE, INVALID_HANDLE_VALUE
 #include <wrl.h> // ComPtr
 

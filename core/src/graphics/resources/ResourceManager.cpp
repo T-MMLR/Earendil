@@ -4,7 +4,7 @@
 
 using namespace Earendil::Graphics::Resources;
 
-ResourceManager::ResourceManager(IGraphicsLogicalDevice& Owner) noexcept : Owner{ Owner }
+ResourceManager::ResourceManager(IGraphicsLogicalDevice& Owner) noexcept : Owner{ Owner }, ResourcePools{}, TypeRegistry{ std::make_unique<ResourceTypeRegistry>() }
 {
 }
 

@@ -7,10 +7,19 @@
 #include <graphics/ResourceFormat.h> // ResourceFormatInfo, ResourceFormat
 #include <vector> // std::vector
 #include <memory> // std::shared_ptr
-#include <wrl.h> // ComPtr
 #include <utility> // std::variant
 #include <mutex> // std::once_flag, std::call_once
 
+// Windows-specific headers and defines
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif // WIN32_LEAN_AND_MEAN
+
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+
+#include <wrl.h> // ComPtr
 // Has to be installed either from https://github.com/microsoft/DirectX-Headers/blob/main/include/directx/, or using vcpkg (port : directx-headers)
 #include <directx/d3dx12.h> // ID3D12DeviceFactory, ID3D12Device
 
