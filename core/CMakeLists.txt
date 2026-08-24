@@ -127,7 +127,9 @@ add_library(Earendil SHARED
     "include/common/Hash.h"
     "include/common/memory/Alignment.h"
     "include/graphics/resources/ResourceTypeRegistry.h"
-    "src/graphics/resources/ResourceTypeRegistry.cpp" "src/graphics/resources/ResourceManager.cpp" "include/graphics/resources/ResourcePool.h" "src/graphics/resources/ResourcePool.cpp")
+    "src/graphics/resources/ResourceTypeRegistry.cpp"
+    "src/graphics/resources/ResourceManager.cpp"
+    "include/graphics/resources/private/ResourcePool.h")
 
 generate_export_header(Earendil EXPORT_MACRO_NAME "EARENDIL_API" EXPORT_FILE_NAME "${CMAKE_CURRENT_SOURCE_DIR}/include/common/EarendilExport.h")
 

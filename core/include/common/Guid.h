@@ -40,7 +40,7 @@ namespace Earendil
 			return std::bit_cast<std::array<std::uint8_t, 16>>(Data);
 		}
 
-		constexpr std::span<const std::byte, 16> ToBytesView() const
+		std::span<const std::byte, 16> ToBytesView() const
 		{
 			return std::as_bytes(std::span<const std::uint32_t, 4>{ Data });
 		}

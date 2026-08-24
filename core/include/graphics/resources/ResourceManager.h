@@ -9,13 +9,10 @@
 #include <common/Handle.h> // Handle
 #include <common/Guid.h> // Guid
 
+#include <graphics/resources/private/ResourcePool.h> // IResourcePool, ResourcePool for ResourceTypeRegistry
 #include <graphics/resources/ResourceTypeRegistry.h> // ResourceTypeRegistry
 
-#include <vector> // std::vector
 #include <memory> // std::unique_ptr
-#include <optional> // std::optional, std::nullopt
-#include <limits> // std::numeric_limits
-#include <algorithm> // std::stable_partition
 #include <unordered_map> // std::unordered_map
 
 namespace Earendil::Graphics::Resources
@@ -33,7 +30,7 @@ namespace Earendil::Graphics::Resources
 		template<typename ResourceDescT>
 		IResourcePool& GetOrCreateResourcePool()
 		{
-			return GetOrCreateResourcePool(ResourceDescT::ResourceTypeID)
+			return GetOrCreateResourcePool(ResourceDescT::ResourceTypeID);
 		}
 	private:
 		std::unordered_map<Earendil::Guid, std::unique_ptr<IResourcePool>> ResourcePools;

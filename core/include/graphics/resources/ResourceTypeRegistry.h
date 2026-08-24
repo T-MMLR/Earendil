@@ -8,7 +8,7 @@
 #include <common/Result.h> // EmptyResult
 #include <common/Handle.h> // Handle
 #include <common/Guid.h> // Guid
-#include <graphics/resources/ResourcePool.h> // IResourcePool, ResourcePool
+// #include <graphics/resources/ResourcePool.h> // IResourcePool, ResourcePool
 
 #include <string> // std::string
 #include <string_view> // std::string_view
@@ -19,12 +19,20 @@
 
 namespace Earendil::Graphics::Resources
 {
+	/**
+	 * Concept that specifies what is a resource creation description type :
+	 * - A static variable named "ResourceTypeID", of type Guid
+	 */
 	template<typename T>
 	concept ResourceCreationDesc = requires
 	{
 		typename T::ResourceTypeID;
 		requires std::same_as<typename T::ResourceTypeID, Earendil::Guid>;
 	};
+
+	class IResourcePool;
+	template<ResourceCreationDesc ResourceDescT>
+	class ResourcePool;
 
 	// Callback and creation functions
 	using IsResourceSupportedFunction = bool(*)();
@@ -106,7 +114,7 @@ namespace Earendil::Graphics::Resources
 
 			ResourceTypeInfo info
 			{
-				.TypeDisplayName = is_name_empty ?std::format("RESOURCE {}", ResourceDescT::TypeUniqueID.ToString()) : TypeDisplayName,
+				.TypeDisplayName = is_name_empty ? std::format("RESOURCE {}", ResourceDescT::TypeUniqueID.ToString()) : TypeDisplayName,
 				.TypeUniqueID = ResourceDescT::TypeUniqueID
 				.Callbacks = APICallbacks,
 				.CreateResourcePool = []() { return std::make_unique<ResourcePool<ResourceDescT>>(); }

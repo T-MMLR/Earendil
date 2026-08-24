@@ -8,6 +8,12 @@
 
 #include <graphics/resources/ResourceTypeRegistry.h> // ResourceCreationDesc
 
+#include <algorithm> // std::stable_partition
+#include <limits> // std::numeric_limits
+#include <optional> // std::optional, std::nullopt
+#include <memory> // std::unique_ptr
+#include <vector> // std::vector
+
 namespace Earendil::Graphics
 {
 	class IGraphicsLogicalDevice;
@@ -15,6 +21,9 @@ namespace Earendil::Graphics
 
 namespace Earendil::Graphics::Resources
 {
+	/**
+	 * Base interface for resource pool.
+	 */
 	class IResourcePool
 	{
 	public:
@@ -22,6 +31,7 @@ namespace Earendil::Graphics::Resources
 		virtual void ReleaseResource(Earendil::Handle ResourceHandle) = 0;
 		virtual bool HasResource(Earendil::Handle ResourceHandle) const = 0;
 		virtual bool IsEmpty() const = 0;
+		// virtual std::size_t GetNumResources() const = 0;
 		// TODO : maybe add a query method for number of resources
 	};
 
@@ -30,6 +40,22 @@ namespace Earendil::Graphics::Resources
 	{
 	public:
 		using ResourceCreationDescType = ResourceDescT;
+
+	private:
+		struct ResourceAllocationBlock
+		{
+		public:
+			/**
+			 * @brief Generation index. In case someone tries to access the resource with an outdated Handle,
+			 * the generation indices can be compared
+			 */
+			std::uint32_t Generation;
+			bool Free;
+			// We are wasting bytes because of padding but that's not an issue right now
+
+			ResourceDescT ResourceCreationDesc;
+			void* Resource;
+		};
 
 	public:
 		virtual Earendil::Handle CreateResource(const void *CreationDesc) override;
@@ -54,34 +80,9 @@ namespace Earendil::Graphics::Resources
 		ResourceDescT *GetResourceCreationDesc(Earendil::Handle ResourceHandle) const;
 
 	private:
-		std::optional<decltype(FreeAllocationBlocks)::const_iterator> GetFirstFreeBlockIndex() const
-		{
-			for (auto it{ FreeAllocationBlocks.begin() }; it != FreeAllocationBlocks.end(); ++it)
-			{
-				if (*it < Resources.size())
-				{
-					return it;
-				}
-			}
-
-			return std::nullopt;
-		}
+		std::optional<typename std::vector<typename ResourcePool<ResourceDescT>::ResourceAllocationBlock>::const_iterator> GetFirstFreeBlockIndex() const;
 
 	private:
-		struct ResourceAllocationBlock
-		{
-		public:
-			/**
-			 * @brief Generation index. In case someone tries to access the resource with an outdated Handle,
-			 * the generation indices can be compared
-			 */
-			std::uint32_t Generation;
-			bool Free;
-			// We are wasting bytes because of padding but that's not an issue right now
-
-			ResourceDescT ResourceCreationDesc;
-			void *Resource;
-		};
 
 		// This is a reference, which prevents moving or copy assignment but it's fine here !
 		IGraphicsLogicalDevice &Owner;
@@ -102,7 +103,7 @@ namespace Earendil::Graphics::Resources
 	}
 
 	template<ResourceCreationDesc ResourceDescT>
-	inline void Resources::ResourcePool<ResourceDescT>::ReleaseResource(Earendil::Handle ResourceHandle)
+	inline void ResourcePool<ResourceDescT>::ReleaseResource(Earendil::Handle ResourceHandle)
 	{
 		ASSERT(ResourceHandle.IsValid());
 		ASSERT(HasResource(ResourceHandle));
@@ -129,14 +130,14 @@ namespace Earendil::Graphics::Resources
 	}
 
 	template<ResourceCreationDesc ResourceDescT>
-	inline Earendil::Handle Resources::ResourcePool<ResourceDescT>::CreateResourceInternal(const ResourceDescT& Desc)
+	inline Earendil::Handle ResourcePool<ResourceDescT>::CreateResourceInternal(const ResourceDescT& Desc)
 	{
 		Earendil::Handle returned_handle{ Earendil::INVALID_HANDLE };
 
 		auto candidate_free_block{ GetFirstFreeBlockIndex() };
 		if (candidate_free_block.has_value())
 		{
-			ResourceAllocationBlock &block{ Resources[*candidate_free_block.value()] };
+			ResourceAllocationBlock& block{ Resources[*candidate_free_block.value()] };
 			ASSERT(block.Free);
 
 			// If the generation incrementation will reach invalid number (or overflow), log warning and loop back to first valid value
@@ -189,7 +190,7 @@ namespace Earendil::Graphics::Resources
 	}
 
 	template<ResourceCreationDesc ResourceDescT>
-	inline void Resources::ResourcePool<ResourceDescT>::DeleteFreeBlocks()
+	inline void ResourcePool<ResourceDescT>::DeleteFreeBlocks()
 	{
 		// Reorders the element of Resources vector, keeping their original order but separating in two groups according to the predicate
 		auto it{ std::stable_partition(Resources.begin(), Resources.end(), [](const ResourceAllocationBlock &block) {
@@ -208,7 +209,7 @@ namespace Earendil::Graphics::Resources
 	}
 
 	template<ResourceCreationDesc ResourceDescT>
-	inline bool Resources::ResourcePool<ResourceDescT>::HasResource(Earendil::Handle ResourceHandle) const
+	inline bool ResourcePool<ResourceDescT>::HasResource(Earendil::Handle ResourceHandle) const
 	{
 		if (!ResourceHandle.IsValid())
 		{
@@ -225,7 +226,7 @@ namespace Earendil::Graphics::Resources
 	}
 
 	template<ResourceCreationDesc ResourceDescT>
-	inline ResourceDescT* Resources::ResourcePool<ResourceDescT>::GetResourceCreationDesc(Earendil::Handle ResourceHandle) const
+	inline ResourceDescT* ResourcePool<ResourceDescT>::GetResourceCreationDesc(Earendil::Handle ResourceHandle) const
 	{
 		// Only check in DEBUG configuration builds, as this does the same computation twice, and this is usually called in a hot path.
 		ASSERT_DEBUG(HasResource(ResourceHandle));
@@ -241,6 +242,26 @@ namespace Earendil::Graphics::Resources
 
 		return Resources[ResourceHandle.GetIndex()];
 	}
+
+	template<ResourceCreationDesc ResourceDescT>
+	inline std::optional<typename std::vector<typename ResourcePool<ResourceDescT>::ResourceAllocationBlock>::const_iterator> ResourcePool<ResourceDescT>::GetFirstFreeBlockIndex() const
+	{
+
+	}
+
+	/*template<ResourceCreationDesc ResourceDescT>
+	inline std::optional<typename std::vector<typename ResourcePool<ResourceDescT>::ResourceAllocationBlock>::const_iterator> ResourcePool<ResourceDescT>::GetFirstFreeBlockIndex() const
+	{
+		for (auto it{ FreeAllocationBlocks.begin() }; it != FreeAllocationBlocks.end(); ++it)
+		{
+			if (*it < Resources.size())
+			{
+				return it;
+			}
+		}
+
+		return std::nullopt;
+	}*/
 }
 
 #endif // EARENDIL_CORE_GRAPHICS_RESOURCES_RESOURCE_POOL_H

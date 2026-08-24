@@ -23,7 +23,7 @@ IResourcePool& ResourceManager::GetOrCreateResourcePool(Earendil::Guid ResourceT
 	auto it{ ResourcePools.find(ResourceTypeID) };
 	if (it == ResourcePools.end())
 	{
-		return ResourcePools.emplace(ResourceTypeID, info.CreateResourcePool()).second;
+		return *ResourcePools.emplace(ResourceTypeID, info.CreateResourcePool()).first->second;
 	}
 	return *ResourcePools.at(ResourceTypeID).get();
 }

@@ -28,6 +28,12 @@ bool ResourceTypeRegistry::IsResourceTypeRegistered(const Guid& TypeUniqueID) co
 	return ResourceTypes.contains(TypeUniqueID);
 }
 
+const ResourceTypeInfo& ResourceTypeRegistry::GetResourceTypeInfo(const Guid& TypeUniqueID) const
+{
+	ASSERT(IsResourceTypeRegistered(TypeUniqueID));
+	return ResourceTypes.at(TypeUniqueID);
+}
+
 ResourceTypeSupport ResourceTypeRegistry::IsResourceTypeSupported(const Guid& TypeUniqueID) const
 {
 	auto it{ ResourceTypes.find(TypeUniqueID) };
