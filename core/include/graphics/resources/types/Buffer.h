@@ -3,7 +3,9 @@
 #ifndef EARENDIL_CORE_GRAPHICS_RESOURCES_TYPES_BUFFER_H
 #define EARENDIL_CORE_GRAPHICS_RESOURCES_TYPES_BUFFER_H
 
-#include <graphics/resources/ResourceCreationDesc.h> // BaseCreationDesc
+#include <graphics/resources/ResourceCreationDesc.h> // ResourceCreationDesc, BaseCreationDesc
+
+#include <common/Guid.h>
 
 #include <string> // std::string
 #include <cstddef> // std::size_t
@@ -16,8 +18,12 @@ namespace Earendil::Graphics::Resources
 	class BufferCreationDesc : public BaseCreationDesc
 	{
 	public:
+		static inline Earendil::Guid ResourceTypeID{ "Buffer" };
+
 		std::size_t SizeInBytes;
 	};
+
+	static_assert(ResourceCreationDesc<BufferCreationDesc>);
 }
 
 #endif // EARENDIL_CORE_GRAPHICS_RESOURCES_TYPES_BUFFER_H
