@@ -60,11 +60,15 @@ auto ResourceTypeRegistry::cend() const noexcept
 
 EmptyResult<std::string> ResourceTypeRegistry::RegisterResourceTypeInternal(ResourceTypeInfo Info)
 {
-	ASSERT(!Info.TypeDisplayName.empty());
+	ASSERT_DEBUG(!Info.TypeDisplayName.empty());
 
 	if (IsResourceTypeRegistered(Info.TypeUniqueID))
 	{
+#if defined(EARENDIL_DEBUG)
 		return Error<std::string>(std::format("Resource type '{}' (GUID : {}) is already registered.", Info.TypeDisplayName, Info.TypeUniqueID.ToString()));
+#else
+		return Error<std::string>(std::format("Resource type (GUID : {}) is already registered.", Info.TypeUniqueID.ToString()));
+#endif
 	}
 
 	ResourceTypes.emplace(Info.TypeUniqueID, std::move(Info));
