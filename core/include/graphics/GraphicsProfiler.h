@@ -5,7 +5,7 @@
 
 #include <common/GeneratedPlatformDefines.h> // EARENDIL_DEBUG
 #include <common/EarendilExport.h> // EARENDIL_API
-#include <common/Utils.h> // CONCAT
+#include <common/CommonMacros.h> // CONCAT
 
 #include <string> // std::string
 

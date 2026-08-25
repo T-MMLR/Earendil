@@ -34,6 +34,8 @@ namespace Earendil::Graphics
 		// TODO : add command list
 		virtual void SetGPUMarker(const std::string& MarkerName) = 0;
 
+		virtual const std::string& GetToolName() const = 0;
+
 		/**
 		 *
 		 * Windows Pix : PIXReportCounter 

@@ -3,7 +3,7 @@
 #ifndef EARENDIL_CORE_COMMON_SCOPED_EXIT_EXECUTOR_H
 #define EARENDIL_CORE_COMMON_SCOPED_EXIT_EXECUTOR_H
 
-#include <common/Utils.h> // CONCAT
+#include <common/CommonMacros.h> // CONCAT
 
 #include <vector> // std::vector
 #include <functional> // std::function

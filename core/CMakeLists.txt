@@ -97,7 +97,7 @@ add_library(Earendil SHARED
     "include/graphics/ResourceFormat.h"
     "src/graphics/ResourceFormat.cpp"
     "src/graphics/IGraphicsService.cpp"
-    "include/common/Utils.h"
+    
     "include/common/CommonMacros.h"
     "include/common/Bitflag.h"
     "include/graphics/IPlatformWindow.h"

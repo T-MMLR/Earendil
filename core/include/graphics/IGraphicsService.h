@@ -10,7 +10,7 @@
 #include <graphics/ResourceFormat.h> // ResourceFormatInfo, ResourceFormat, ResourceFormatValueFlags
 #include <graphics/ISwapChain.h> // SwapChainCreationSettings, ISwapChain
 #include <graphics/IPlatformWindow.h> // WindowHandle
-#include <common/Utils.h> // STRINGIFY
+#include <common/CommonMacros.h> // STRINGIFY
 
 #include <iostream> // std::cout
 #include <memory> // std::shared_ptr

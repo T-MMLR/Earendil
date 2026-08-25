@@ -21,8 +21,12 @@ namespace Earendil::Graphics
 		void EndGPUEvent(const std::string& EventName) override;
 		void SetCPUMarker(const std::string& MarkerName) override;
 		void SetGPUMarker(const std::string& MarkerName) override;
+		const std::string& GetToolName() const override;
 		// It is recommended that values be in [0 ; 100]
 		void SetStatValue(const std::string& StatName, float Value) override;
+		
+	private:
+		static const inline std::string PIX_NAME{ "Windows Pix" };
 	};
 }
 

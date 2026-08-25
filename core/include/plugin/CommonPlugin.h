@@ -6,7 +6,7 @@
 #include <common/GeneratedPlatformDefines.h> // EARENDIL_VERSION_NUMBER, EARENDIL_PLATFORM_WINDOWS
 #include <common/Result.h> // Result
 
-#include <common/Utils.h> // STRINGIFY, CONCAT
+#include <common/CommonMacros.h> // STRINGIFY, CONCAT
 
 #include <stdint.h> // int32_t
 #include <string> // std::string

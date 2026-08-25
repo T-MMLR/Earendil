@@ -69,6 +69,11 @@ void WinPixGraphicsProfilingService::SetGPUMarker(const std::string& MarkerName)
 #endif
 }
 
+const std::string& WinPixGraphicsProfilingService::GetToolName() const
+{
+	return PIX_NAME;
+}
+
 void WinPixGraphicsProfilingService::SetStatValue(const std::string& StatName, float Value)
 {
 	std::wstring str{ StatName.begin(), StatName.end() };
