@@ -8,6 +8,9 @@
 #include <graphics/GraphicsProfiler.h> // GraphicsProfiler, ScopedGraphicsGPUEvent
 #include <graphics/IDisplayManagementService.h>
 #include <graphics/DisplayMode.h> // IsHDRStandardHDR, HDRStandard
+#include <graphics/IGraphicsLogicalDevice.h> // IGraphicsLogicalDevice
+#include <graphics/resources/ResourceManager.h> // ResourceManager
+#include <graphics/resources/types/Buffer.h> // BufferCreationDesc
 
 using namespace Earendil::App;
 using namespace Earendil::Service;
@@ -142,8 +145,8 @@ void ApplicationLoop::OnApplicationLoopInitialize()
 				// TEMP
 
 				IDisplayManagementService::ContextCompatibilityType context{
-	.GraphicsDevice = *used_device.get(),
-	.OutputDevice = output_device.get()
+					.GraphicsDevice = *used_device.get(),
+					.OutputDevice = output_device.get()
 				};
 
 				// First query the IDisplayManagementService
@@ -237,6 +240,14 @@ void ApplicationLoop::OnApplicationLoopInitialize()
 
 		SwapChain = GAL->CreateSwapChain(Settings);
 		SwapChain->SetLowestLatencyMaxQueuedFramesLimit();
+
+		if (auto logical_device{ GAL->GetGraphicsLogicalDevice().lock() })
+		{
+			Resources::BufferCreationDesc a;
+			a.ResourceDebugName = "TestBuffer";
+			a.SizeInBytes = 1024;
+			logical_device.get()->GetResourceManager().CreateResource(Resources::BufferCreationDesc::ResourceTypeID, &a);
+		}
 	}
 	else
 	{

@@ -185,7 +185,7 @@ namespace Earendil::Graphics::Resources
 	template<ResourceCreationDesc ResourceDescT>
 	inline void ResourcePool<ResourceDescT>::AllocateResource(Earendil::Handle ResourceHandle)
 	{
-		ASSERT(HasResource(ResourceHandle));
+		ASSERT(!HasResource(ResourceHandle));
 
 		const ResourceTypeInfo& info{ Owner.get().GetResourceManager().GetResourceTypeRegistry().GetResourceTypeInfo(ResourceDescT::ResourceTypeID)};
 		ASSERT(info.Callbacks.IsValid());
