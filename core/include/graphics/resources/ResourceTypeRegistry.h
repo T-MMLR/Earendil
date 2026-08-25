@@ -72,6 +72,16 @@ namespace Earendil::Graphics::Resources
 
 		// Generated automatically by ResourceTypeRegistry
 		CreateResourcePoolFunction CreateResourcePool;
+
+	public:
+		inline std::string GetDisplayName() const
+		{
+#if defined(EARENDIL_DEBUG)
+			return TypeDisplayName
+#else
+			return TypeUniqueID.ToString();
+#endif
+		}
 	};
 
 	/**
