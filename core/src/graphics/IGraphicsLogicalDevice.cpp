@@ -1,17 +1,19 @@
 #include <graphics/IGraphicsLogicalDevice.h>
 
+#include <graphics/resources/ResourceManager.h> // ResourceManager
+
 using namespace Earendil::Graphics;
 
-IGraphicsLogicalDevice::IGraphicsLogicalDevice() noexcept : ResourceManagerInstance{ *this }
+IGraphicsLogicalDevice::IGraphicsLogicalDevice() noexcept : ResourceManagerInstance{ std::make_unique<Resources::ResourceManager>(*this)}
 {
 }
 
 Resources::ResourceManager& IGraphicsLogicalDevice::GetResourceManager()
 {
-	return this->ResourceManagerInstance;
+	return *ResourceManagerInstance.get();
 }
 
 const Resources::ResourceManager& IGraphicsLogicalDevice::GetResourceManager() const
 {
-	return this->ResourceManagerInstance;
+	return *ResourceManagerInstance.get();
 }

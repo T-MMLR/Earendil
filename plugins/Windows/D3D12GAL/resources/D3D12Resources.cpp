@@ -1,6 +1,7 @@
 #include "D3D12Resources.h"
 
 #include <graphics/resources/ResourceTypeRegistry.h> // ResourceTypeRegistry
+#include <graphics/resources/ResourceManager.h> // ResourceTypeRegistry
 #include "../D3D12GraphicsLogicalDevice.h"
 #include "../D3D12GAL.h" // D3D12GAL_LOGGER
 

@@ -4,15 +4,20 @@
 #define EARENDIL_CORE_GRAPHICS_IGRAPHICS_LOGICAL_DEVICE_H
 
 #include <common/EarendilExport.h> // EARENDIL_API
-#include <graphics/resources/ResourceManager.h> // ResourceManager
 
 
-#include <memory> // std::weak_ptr
+
+#include <memory> // std::unique_ptr
 
 namespace Earendil::Graphics
 {
 	// Forward declarations
 	class IGraphicsDevice;
+
+	namespace Resources
+	{
+		class ResourceManager;
+	}
 
 	/**
 	 * @brief Represents a logical device : an object that provides low-level graphics API features.
@@ -35,7 +40,7 @@ namespace Earendil::Graphics
 		const Resources::ResourceManager& GetResourceManager() const;
 
 	private:
-		Earendil::Graphics::Resources::ResourceManager ResourceManagerInstance;
+		std::unique_ptr<Earendil::Graphics::Resources::ResourceManager> ResourceManagerInstance;
 	};
 }
 

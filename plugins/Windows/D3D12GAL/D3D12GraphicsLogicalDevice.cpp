@@ -3,6 +3,7 @@
 #include <common/Asserts.h> // ASSERT_N_EQUAL
 #include <common/Logger.h> // LOG_ERROR_BREAK, LOG_WARN, LOG_ERROR, LOG_INFO
 #include <common/Utils_Windows.h> // GetLastErrorCodeString
+#include <graphics/resources/ResourceManager.h> // ResourceTypeRegistry
 
 #include "DXGI/DXGIGraphicsDevice.h" // DXGIGraphicsDevice
 #include "DXGI/DXGIConstants.h" // Earendil::D3D12GAL::DXGIConstants namespace
