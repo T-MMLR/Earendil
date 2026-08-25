@@ -1,0 +1,35 @@
+#pragma once
+
+#ifndef EARENDIL_CORE_GRAPHICS_RESOURCES_IRESOURCE_POOL_H
+#define EARENDIL_CORE_GRAPHICS_RESOURCES_IRESOURCE_POOL_H
+
+#include <common/Handle.h> // Handle
+
+#include <cstdint> // std::uint8_t
+
+namespace Earendil::Graphics::Resources
+{
+	enum class ResourceState : std::uint8_t
+	{
+		NOT_EXISTS, // IResourcePool::HasResource returns false
+		CREATED_NOT_ALLOCATED,
+		ALLOCATED
+	};
+
+	/**
+	 * Base interface for resource pool.
+	 */
+	class IResourcePool
+	{
+	public:
+		virtual Earendil::Handle CreateResource(const void *CreationDesc, bool Allocate) = 0;
+		virtual void ReleaseResource(Earendil::Handle ResourceHandle) = 0;
+		virtual bool HasResource(Earendil::Handle ResourceHandle) const = 0;
+		virtual bool IsEmpty() const = 0;
+		virtual ResourceState GetResourceState(Earendil::Handle ResourceHandle) const = 0;
+		// virtual std::size_t GetNumResources() const = 0;
+		// TODO : maybe add a query method for number of resources
+	};
+}
+
+#endif // EARENDIL_CORE_GRAPHICS_RESOURCES_IRESOURCE_POOL_H

@@ -6,9 +6,11 @@
 #include <common/Asserts.h> // ASSERT, ASSERT_DEBUG, ASSERT_N_EQUAL
 #include <common/Handle.h> // Handle
 
+#include <graphics/resources/private/IResourcePool.h> // IResourcePool
 #include <graphics/resources/ResourceTypeRegistry.h> // ResourceCreationDesc
 
-#include <cstdint> // std::uint8_
+#include <cstdint> // std::uint8_t
+#include <cstddef> // std::size_t
 #include <algorithm> // std::stable_partition
 #include <limits> // std::numeric_limits
 #include <optional> // std::optional, std::nullopt
@@ -23,28 +25,6 @@ namespace Earendil::Graphics
 
 namespace Earendil::Graphics::Resources
 {
-	enum class ResourceState
-	{
-		NOT_EXISTS, // IResourcePool::HasResource returns false
-		CREATED_NOT_ALLOCATED,
-		ALLOCATED
-	};
-
-	/**
-	 * Base interface for resource pool.
-	 */
-	class IResourcePool
-	{
-	public:
-		virtual Earendil::Handle CreateResource(const void *CreationDesc, bool Allocate) = 0;
-		virtual void ReleaseResource(Earendil::Handle ResourceHandle) = 0;
-		virtual bool HasResource(Earendil::Handle ResourceHandle) const = 0;
-		virtual bool IsEmpty() const = 0;
-		virtual ResourceState GetResourceState(Earendil::Handle ResourceHandle) const = 0;
-		// virtual std::size_t GetNumResources() const = 0;
-		// TODO : maybe add a query method for number of resources
-	};
-
 	template<ResourceCreationDesc ResourceDescT>
 	class ResourcePool final : public IResourcePool
 	{
