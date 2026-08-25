@@ -77,7 +77,7 @@ namespace Earendil::Graphics::Resources
 		inline std::string GetDisplayName() const
 		{
 #if defined(EARENDIL_DEBUG)
-			return TypeDisplayName
+			return TypeDisplayName;
 #else
 			return TypeUniqueID.ToString();
 #endif
