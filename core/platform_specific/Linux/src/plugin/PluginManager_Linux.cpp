@@ -11,7 +11,7 @@ using namespace std::string_literals;
 
 namespace Earendil::Plugin
 {
-	[[nodiscard]] Result<Plugin::LibraryHandle, std::string> PlatformLoadLibrary(std::string_view PluginPath)
+	[[nodiscard]] Result<Plugin::LibraryHandle, std::string> PlatformLoadLibrary(std::string_view PluginPath, [[maybe_unused]] bool SearchDependenciesInCurrentDir)
 	{
 		void *handle = dlopen(PluginPath.data(), RTLD_LAZY | RTLD_GLOBAL);
 		if (handle)

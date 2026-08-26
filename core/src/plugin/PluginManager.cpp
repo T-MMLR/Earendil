@@ -5,7 +5,7 @@
 #include <common/GeneratedPlatformDefines.h> // EARENDIL_VERSION_NUMBER
 
 #include <string> // std::string, std::string_literals
-#include <filesystem> // std::filesystem::directory_iterator
+#include <filesystem> // std::filesystem::directory_iterator, std::filesystem::weakly_canonical
 #include <format> // std::format
 #include <algorithm> // std::find_if
 
@@ -45,15 +45,18 @@ namespace Earendil
 		// Iterate recursively on any file/directory within the plugins directory
 		for (const auto& entry : std::filesystem::recursive_directory_iterator(plugin_search_path))
 		{
+			std::filesystem::path canonical_path{ std::filesystem::weakly_canonical(entry.path()) };
+
 			// Skip directories
-			if (!std::filesystem::is_regular_file(entry.path()))
+			if (!std::filesystem::is_regular_file(canonical_path))
 			{
 				continue;
 			}
 
-			if (IsCandidatePluginFile(entry.path()))
+			if (IsCandidatePluginFile(canonical_path))
 			{
-				const EmptyResult<std::string> result{ RegisterPluginByPath(entry.path().string()) };
+				// make_preferred will convert the directory separators in the OS's preferred format
+				const EmptyResult<std::string> result{ RegisterPluginByPath(canonical_path.make_preferred().string())};
 				if (result.IsError())
 				{
 					LOG_WARN(PLUGIN_MANAGER_LOGGER, "Candidate file at path '{}' could not be registered as a plugin : '{}'.", entry.path().string(), result.ErrorValue());
@@ -73,7 +76,7 @@ namespace Earendil
 	EmptyResult<std::string> PluginManager::RegisterPluginByPath(const std::string& PluginPath)
 	{
 		// TODO : ensure that plugin isn't already loaded
-		const Result<LibraryHandle, std::string> plugin_result{ PlatformLoadLibrary(PluginPath) };
+		const Result<LibraryHandle, std::string> plugin_result{ PlatformLoadLibrary(PluginPath, true) };
 		if (plugin_result.IsError())
 		{
 			return Error(std::format("Could not load library at path {} : '{}'.", PluginPath, plugin_result.ErrorValue()));

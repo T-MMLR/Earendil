@@ -148,7 +148,10 @@ void WindowsApplication::DeclareDeviceRemovalSupport()
     // It doesn't matter which graphics API you use later (Vulkan, D3D).
     static const std::string DXGI_SYMBOL_NAME{ "DXGIDeclareAdapterRemovalSupport" };
 
-    const Result<Plugin::LibraryHandle, std::string> load_result{ Earendil::Plugin::PlatformLoadLibrary(DXGI_LIBRARY_NAME) };
+    // This is a trick. Since we don't know where dxgi.dll is (probably under System32), we pass the second argument as false
+    // This will force the call to LoadLibraryEx to be without any flag, which will use the default searching logic of windows
+    // If we were to use any of the "search path" flags, even enabling as many as possible, it wouldn't search where dxgi.dll is
+    const Result<Plugin::LibraryHandle, std::string> load_result{ Earendil::Plugin::PlatformLoadLibrary(DXGI_LIBRARY_NAME, false) };
 
     if (load_result.IsValid())
     {

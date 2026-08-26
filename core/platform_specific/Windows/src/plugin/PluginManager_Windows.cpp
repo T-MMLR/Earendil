@@ -24,9 +24,13 @@ using namespace std::string_literals;
 
 namespace Earendil::Plugin
 {
-	[[nodiscard]] Result<Plugin::LibraryHandle, std::string> PlatformLoadLibrary(std::string_view PluginPath)
+	[[nodiscard]] Result<Plugin::LibraryHandle, std::string> PlatformLoadLibrary(std::string_view PluginPath, bool SearchDependenciesInCurrentDir)
 	{
-		if (const ::HANDLE module{ ::LoadLibraryEx(PluginPath.data(), NULL, 0) })
+		// LOAD_LIBRARY_SEARCH_DEFAULT_DIRS = search in main exe directory AND search in system32 AND search in user provided directories (with AddDllDirectory, SetDllDirectory or SetDefaultDllDirectories)
+		// LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR = search in current DLL directory
+		// All these specify how DLLs referenced by this DLLs should be searched. This avoids the need to copy plugin dependencies next to the executable.
+		// 0 = default behavior, of LoadLibrary
+		if (const ::HANDLE module{ ::LoadLibraryEx(PluginPath.data(), NULL, SearchDependenciesInCurrentDir ? (LOAD_LIBRARY_SEARCH_SYSTEM32 | LOAD_LIBRARY_SEARCH_USER_DIRS | LOAD_LIBRARY_SEARCH_APPLICATION_DIR | LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR) : 0 )})
 		{
 			return Valid(module);
 		}
