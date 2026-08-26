@@ -2,13 +2,24 @@
 
 This is the repository of Earendil : a modern cross-platform graphics library, built around a modular architecture, allowing any graphics API to be implemented as a backend.
 
+Currently supporting :
+- D3D12
+- Windows
+- AMD AGS
+- NVIDIA NVAPI & Aftermath
+- Intel IGCL
+- Windows Pix integration
+
+Linux and Vulkan coming soon !
+
 # Project structure :
-- /out/ : output binaries and install logic, ignored by .gitignore
-- /core/ : main application and core features
+- /out/ : output binaries and install logic, *ignored by .gitignore*
+- /core/ : main library and core features
 - /core/src/ : private header and cpp files
 - /core/include/ : public headers to distribute for plugin makers
 - /plugins/ : plugins root
 - /plugins/<plugin name>/ : specific plugin root
+- /apps/ : apps and testing code
 
 # Requirements
 
