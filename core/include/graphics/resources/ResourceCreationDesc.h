@@ -15,12 +15,38 @@ namespace Earendil::Graphics::Resources
 {
 	/**
 	 * D3D12 : D3D12_HEAP_TYPE
+	 * Vulkan : VkMemoryPropertyFlagBits
+	 * Vulkan Memory Allocator library : VmaMemoryUsage, VmaAllocationCreateFlagBits
 	 * 
 	 * https://therealmjp.github.io/posts/gpu-memory-pool/
 	 * https://asawicki.info/news_1755_untangling_direct3d_12_memory_heap_types_and_pools
 	 */
 	enum class ResourceAllocationFlags
 	{
+		/**
+		 * @brief Let the system make the most informed decision to allocate the resource in the fastest available memory based on the requested constraints.
+		 * 
+		 * Vulkan : Usually VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT 
+		 * VMA : VmaMemoryUsage::VMA_MEMORY_USAGE_AUTO
+		 */
+		ALLOCATE_AUTO_FASTEST_MEMORY = 0,
+		/**
+		 * @brief On UMA systems, this is equivalent to ALLOCATE_SYSTEM_MEMORY and ALLOCATE_AUTO_FASTEST_MEMORY.
+		 * 
+		 * Vulkan : VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT 
+		 * VMA : VmaMemoryUsage::VMA_MEMORY_USAGE_AUTO_PREFER_DEVICE
+		 */
+		ALLOCATE_DEDICATED_GPU_MEMORY = 1,
+		/**
+		 * @brief 
+		 * VMA : VmaMemoryUsage::VMA_MEMORY_USAGE_AUTO_PREFER_HOST
+		 */
+		ALLOCATE_SYSTEM_MEMORY = 2,
+
+		ALLOW_RESOURCE_ALIASING,
+
+		CPU_ACCESS,
+
 		/**
 		 * @brief Fastest GPU memory heap. No CPU access. Allows resource transitions.
 		 * D3D12 : D3D12_HEAP_TYPE_DEFAULT
@@ -42,6 +68,8 @@ namespace Earendil::Graphics::Resources
 		READBACK_GPU_TO_CPU,
 		REBAR,
 	};
+
+	// TODO : create constants for common presets
 
 	class BaseCreationDesc
 	{

@@ -121,9 +121,17 @@ Chipsets needed for ReBAR with NVIDIA GPU :
 - AMD 400 series and above
 
 Finally, it is sometimes disabled by default in the BIOS/UEFI settings.
-WDDM version 2.0 makes it available on Windows for graphics drivers and D3D12 : they are called "GPU Upload Heaps" (which are not the same as "Upload Heaps", on the CPU).
+WDDM version 2.0 makes it available on Windows for graphics drivers and D3D12 optionally : they are called "GPU Upload Heaps" (which are not the same as "Upload Heaps", on the CPU).
 
-On UMA architecture, you can exploit this to only create GPU upload heaps instead of upload heap (CPU) and default heaps (GPU), saving a lot of copy operations.
+For Vulkan, it corresponds to the combination of `VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT` and `VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT`.
+
+On UMA architecture, you can exploit this to only create GPU upload heaps instead of the combinartion staging upload heap (CPU RAM) and default heaps (GPU VRAM), saving a lot of copy operations.
+
+![Regular way of uploading resources from CPU to GPU through a staging/intermediate buffer](https://gpuopen.com/images/GPUOpen_GPU_Upload_Heaps_diagram_1.CVhbs-B9.png)
+
+Shaders ould also read from upload hepas directly but this is a PCI-Express read from CPU memory, which is slow :
+![Alternative, slower way without a staging upload buffer](https://gpuopen.com/images/GPUOpen_GPU_Upload_Heaps_diagram_2.BvIdT4fl.png)
+
 See : https://learn.microsoft.com/en-us/windows/win32/direct3d12/default-texture-mapping
 
 It also has vendor-specific names :
@@ -132,3 +140,96 @@ It also has vendor-specific names :
 
 Source : https://microsoft.github.io/DirectX-Specs/d3d/D3D12GPUUploadHeaps.html
 Source : https://www.nvidia.com/en-us/geforce/news/geforce-rtx-30-series-resizable-bar-support/
+
+# D3D12 query for ReBAR support
+
+Agility SDK version 1.710.0-preview gives access through D3D12 in developper mode to ReBAR through the new memory heap type `D3D12_HEAP_TYPE_GPU_UPLOAD` (which is not the same as `D3D12_HEAP_TYPE_UPLOAD`, located in CPU RAM).
+In released Agility SDK 1.613.0 it is available outside of developer mode.
+
+However, this feature must be queried :
+
+```c++
+D3D12_FEATURE_DATA_D3D12_OPTIONS16 options16 = {};
+bool GPUUploadHeapSupported = false;
+if(SUCCEEDED(pDevice->CheckFeatureSupport(D3D12_FEATURE_D3D12_OPTIONS16, &options16, sizeof(options16))))
+{
+    GPUUploadHeapSupported = options16.GPUUploadHeapSupported;
+}
+```
+
+or, if using *d3dx12.h* :
+
+```c++
+bool GPUUploadHeapSupported = false;
+// Uses stdlib, so if it isn't available, this will be defined 
+#ifndef D3DX12_NO_CHECK_FEATURE_SUPPORT_CLASS
+	CD3DX12FeatureSupport FeatureSupport;
+	FeatureSupport.Init(D3D12Device.Get());
+	
+	GPUUploadHeapSupported = FeatureSupport.GPUUploadHeapSupported();
+#endif
+```
+
+You can then query the amount of VRAM available to CPU using `IDXGIAdapter3::QueryVideoMemoryInfo` and `DXGI_MEMORY_SEGMENT_GROUP_LOCAL` (also knonw as L1 memory).
+
+# D3D12 resource heaps
+
+DXGI_MEMORY_SEGMENT_GROUP_LOCAL = D3D12_MEMORY_POOL_L0
+DXGI_MEMORY_SEGMENT_GROUP_NON_LOCAL = D3D12_MEMORY_POOL_L1 (not available if UMA)
+
+To define the contraints when allocating a new heap, use `D3D12_HEAP_PROPERTIES` :
+- Heap type (among predefined presets or CUSTOM)
+- `CPUPageProperty` for custom CPU access and cache write policy (CPU no access, CPU write back, CPU write combine)
+- `MemoryPoolPreference` for custom memory type choice (L1 = GPU VRAM, L0 = CPU system RAM)
+- Adapter node masks
+
+
+
+D3D12 provides 4 predefined `D3D12_HEAP_TYPE`.
+When using one of these, you must not use `CPUPageProperty` or `MemoryPoolPreference` in `D3D12_HEAP_PROPERTIES`.
+
+If you want to create your own custom heap type, set `D3D12_HEAP_PROPERTIES` :
+- Use `D3D12_HEAP_TYPE_CUSTOM`
+- Set a valid `CPUPageProperty`
+- Set a valid `MemoryPoolPreference`
+
+
+| Predefined heap type             | Used page property | Memory Type         | CPU Access ?  |
+|----------------------------------|--------------------|---------------------|---------------|
+| D3D12_HEAP_TYPE_UPLOAD           | WRITE_COMBINE      | L0 (System CPU RAM) | Yes (CPU RAM) |
+| D3D12_HEAP_TYPE_DEFAULT          | NOT_AVAILABLE      | L1 (GPU VRAM)       | No            |
+| D3D12_HEAP_TYPE_READBACK         | WRITE_BACK         | L0 (System CPU RAM) | Yes (CPU RAM) |
+| D3D12_HEAP_TYPE_GPU_UPLOAD ReBAR | WRITE_COMBINE      | L1 (GPU VRAM)       | Yes           |
+
+Here, we can see that these predefined `D3D12_HEAP_TYPE` just set the other two properiies automatically to common meaningful values.
+
+Ex : D3D12_HEAP_TYPE_GPU_UPLOAD = WRITE_COMBINE + D3D12_MEMORY_POOL_L1
+
+To create a heap, you need to fill the `D3D12_HEAP_DESC` struct :
+- The heap memory alignment (use `ID3D12Device::GetResourceAllocationInfo` to query alignment for the resource type). 0 and `D3D12_DEFAULT_RESOURCE_PLACEMENT_ALIGNMENT` are 64KiB, `D3D12_DEFAULT_MSAA_RESOURCE_PLACEMENT_ALIGNMENT` is 4MiB ! Or specify your own based on what you've queried
+- The size of the allocated heap (in bytes). Ideally, it should be a multiple of the alignment, otherwise memory would be wasted at the end
+- `D3D12_HEAP_FLAGS` flag combination (allow/deny certain resource types, enable sharing for GPU only VRAM heaps)
+- A `D3D12_HEAP_PROPERTIES`
+
+This structure can be obtained from an existing heap using `ID3D12Heap::GetDesc`
+
+TODO : tight alignment
+TODO : resource tier
+
+# D3D12 resource heap type D3D12_HEAP_TYPE_GPU_UPLOAD (ReBAR)
+
+
+This new heap type is locaded in dedicated GPU VRAM (except when debugging with Pix where it gets placed in CPU RAM), and any resource created within it can be mapped from CPU. The memory can be used efficiently by GPU shaders for reading or UAV writes.
+
+This memory region is uncached and write-combined (WC), just like a regular upload heap.
+
+They can't be used with the following flags :
+- D3D12_HEAP_FLAG_SHARED
+- D3D12_HEAP_FLAG_SHARED_CROSS_ADAPTER
+- D3D12_HEAP_FLAG_ALLOW_DISPLAY
+
+ 
+
+Source : https://gpuopen.com/learn/using-d3d12-heap-type-gpu-upload/
+Source : https://microsoft.github.io/DirectX-Specs/d3d/D3D12GPUUploadHeaps.html
+Source : https://learn.microsoft.com/en-us/windows/win32/direct3d12/memory-management
