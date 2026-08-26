@@ -244,8 +244,8 @@ void ApplicationLoop::OnApplicationLoopInitialize()
 		if (auto logical_device{ GAL->GetGraphicsLogicalDevice().lock() })
 		{
 			Resources::BufferCreationDesc a;
-			a.ResourceDebugName = "TestBuffer";
-			a.SizeInBytes = 1024;
+			// a.ResourceDebugName = "TestBuffer";
+			// a.SizeInBytes = 1024;
 			logical_device.get()->GetResourceManager().CreateResource(Resources::BufferCreationDesc::ResourceTypeID, &a);
 		}
 	}

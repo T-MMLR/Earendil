@@ -24,3 +24,111 @@ Instead, each backend will handle memory allocation using their own strategy (in
 See `VmaAllocationCreateInfo` :
 - Provides required and preferred (optional) flags (type `VkMemoryPropertyFlags`)
 - Exposes `VmaMemoryUsage` hint (VMA_MEMORY_USAGE_AUTO, VMA_MEMORY_USAGE_AUTO_PREFER_DEVICE, VMA_MEMORY_USAGE_AUTO_PREFER_HOST)
+
+# PCI and Base Address Register
+
+The PCI family of protocols (PCI, PCI-Express) provide an automatic configuration (plug an play) feature, through the "PCI configuration space" standard.
+
+A single physical device can provide up to 8 independent "functions" (= logically separated features). Each is identified with :
+- an 8 bits PCI bus number
+- a 5 bits device number
+- a 3 bits function number
+
+Function 0 must at least be provided by a device.
+
+*Note : on Windows, you can open the Device Manager (devmgmt.msc). From the tool bar select View > Devices by connection, and explore your devices. My NVIDIA GPU is plugged in physical PCI-Express port A and provides two functions : GPU and audio card.*
+
+Each PCI device "function" has a 256 bytes configuration space made of registers that device drivers and operating systems write to. For PCI-Express (PCIe), it is called "extended configuration space" and has a size of 4096 bytes.
+
+The PCI configuration space contains :
+- Vendor ID and Device ID registers (for the system to read and identify the device type). Vendor IDs are attributed by PCI-SIG. See [here](https://pcisig.com/membership/member-companies) for a list of vendor IDs.
+- Subsystem Vendor ID and Subsystem ID (actual makers of the card, like Asus or MSI)
+- The command bitmask register which can be used to turn off the device
+
+![PCI configuration space](https://upload.wikimedia.org/wikipedia/commons/thumb/c/ca/Pci-config-space.svg/330px-Pci-config-space.svg.png?)
+
+Remember that a configuration space is for one device function, there can be 8 of them !
+
+Among these is the the set of *B*ase *A*ddress *R*egisters (also abbreviated as BAR(s)).
+These must be set by the BIOS/OS/device driver (as their default value after a reset is unassigned), in order to communicate with the device (I/O or any kind of control, command operation).
+Each BAR is used to configure the mapping to a much larger region of memory, giving the CPU access to it. The MMU can map this to the virtual memory space afterwards (MMIO).
+-> Data can now be memcpy'ied to the device
+
+Each BAR is 32 bits wide. From the diagram above, we can see that there are only 6 BAR. This is an arbitrary choice, to allow each device to provide 6 configurable communication "slots" per device function. They can be set as inactive/unassigned (value of 0) if unused.
+For 64 bits communication, it requires using two contiguous 32 bits BAR.
+
+The first bit of a BAR (LSB) determines the type of mapping :
+- 0 = Memory accesses
+- 1 = I/O (deprecated)
+
+A 32 bit's "Memory" BAR layout is :
+- LSB : 0
+- Bits 1-2 : defines the base address memory range (0 = 32 bits, 2 = 64 bits, 1 = reserved for old 16 bits mode)
+- Bit 3 : prefetchable flag
+- The rest is for the base address (which needs to be aligned to 16 bytes = 2^4)
+
+For "I/O" BAR :
+- LSB : 1
+- Bit 1 : reserved
+- The rest (27 bits) is for the base address (4 bytes aligned)
+
+When reading a base address from a BAR, just mask out the first 4 bits (nibble) :
+- 32 bits address = `BAR & 0xFFFFFFF0`
+- 64 bits address = `(BAR[x] & 0xFFFFFFF0) | ((BAR[x + 1] & 0xFFFFFFFF) << 32)`
+
+Using a 32 bits bar, gives :
+- (2^28 - 1) * 16 = 4 GiB - 16B
+- It allows to address a < 4GiB space
+
+A 64 bits BAR gives access to mapping to physical memory above the 4 GiB address.
+
+
+By sending the device all 1s in the base address, it returns the available width of that region :
+- It is always a power of two
+- Setting BAR returns the same value, with lower bits zeroed out where the address range can be used to read
+- Invert (binary not) and add 1, you get a single bit giving you the region width in bytes
+- OR : find lowest bit set to 1, size is 2^bit power
+- Always ignore the lowest 4 bits
+
+Usually, BAR regions are 256MB. GPUs sometimes expose their framebuffer using a BAR mapped region (in which case 256MB might not be enough to access the full image).
+
+Documentation on Intel PCI-Express BAR (64 bits) : https://edc.intel.com/content/www/us/en/design/publications/14th-generation-core-processors-cfg-and-mem-registers/pciexbar-base-address-register-pciexbar-0-0-0-pci-offset-60/
+
+
+
+Source : https://wiki.osdev.org/PCI
+Source : https://stackoverflow.com/questions/30190050/what-is-the-base-address-register-bar-in-pcie
+Source : https://en.wikipedia.org/wiki/PCI_configuration_space
+Source : https://stackoverflow.com/questions/19006632/how-is-a-pci-pcie-bar-size-determined
+Source : https://vlsitrainers.com/pcie-base-address-registers-bars/
+
+
+# Resizeable BAR (ReBAR)
+
+64 bits BAR doesn't imply that the available mapped region is larger than with 32 bits, only that the base address can point to higher physical addresses.
+
+Resizeable BAR (ReBAR) is a modern CPU feature to allow the BAR mapped region width to go above the usual limits. The OS can now negotiate the BAR mapped region size.
+
+This is what allows large amounts of CPU-visible VRAM for uploading resources.
+
+ReBAR is part of the PCI-Express Gen 2 specification, which is quite old now ! GPU and CPU manufacturers just never bothered to make a use of it. D3D wouldn't even allow accessing it.
+
+Starting with NVIDIA RTX 3000 series (Ampere) comes with ReBAR support, but it needs to be supported by the CPU and motherboard chipset.
+
+Chipsets needed for ReBAR with NVIDIA GPU :
+- Intel 10th generation Z490, H470, B460 and H410
+- Intel 11th generation and above
+- AMD 400 series and above
+
+Finally, it is sometimes disabled by default in the BIOS/UEFI settings.
+WDDM version 2.0 makes it available on Windows for graphics drivers and D3D12 : they are called "GPU Upload Heaps" (which are not the same as "Upload Heaps", on the CPU).
+
+On UMA architecture, you can exploit this to only create GPU upload heaps instead of upload heap (CPU) and default heaps (GPU), saving a lot of copy operations.
+See : https://learn.microsoft.com/en-us/windows/win32/direct3d12/default-texture-mapping
+
+It also has vendor-specific names :
+- Smart Access Memory / SAM (AMD)
+- Clever Access Memory / CAM (ASRock)
+
+Source : https://microsoft.github.io/DirectX-Specs/d3d/D3D12GPUUploadHeaps.html
+Source : https://www.nvidia.com/en-us/geforce/news/geforce-rtx-30-series-resizable-bar-support/

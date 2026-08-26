@@ -132,7 +132,8 @@ add_library(Earendil SHARED
     "include/graphics/resources/private/IResourcePool.h"
     "include/graphics/resources/private/ResourcePool.h"
     "include/graphics/resources/types/Buffer.h"
-    "include/graphics/resources/ResourceCreationDesc.h")
+    "include/graphics/resources/ResourceCreationDesc.h"
+    "src/graphics/resources/ResourceCreationDesc.h")
 
 generate_export_header(Earendil EXPORT_MACRO_NAME "EARENDIL_API" EXPORT_FILE_NAME "${CMAKE_CURRENT_SOURCE_DIR}/include/common/EarendilExport.h")
 

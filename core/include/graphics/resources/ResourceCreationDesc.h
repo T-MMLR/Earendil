@@ -13,13 +13,48 @@
 
 namespace Earendil::Graphics::Resources
 {
+	/**
+	 * D3D12 : D3D12_HEAP_TYPE
+	 * 
+	 * https://therealmjp.github.io/posts/gpu-memory-pool/
+	 * https://asawicki.info/news_1755_untangling_direct3d_12_memory_heap_types_and_pools
+	 */
+	enum class ResourceAllocationFlags
+	{
+		/**
+		 * @brief Fastest GPU memory heap. No CPU access. Allows resource transitions.
+		 * D3D12 : D3D12_HEAP_TYPE_DEFAULT
+		 */
+		HINT_ALLOCATE_GPU_MEMORY_NO_CPU_ACCESS,
+		HINT_ALLOCATE_SYSTEM_MEMORY,
+		/**
+		 * @brief CPU writable GPU memory, but slow bandwidth. Usually for uploading resource data before copying to HINT_ALLOCATE_GPU_MEMORY_NO_CPU_ACCESS (CPU write once, GPU read once and copy somewhere else).
+		 * Only buffers can use this type, not textures.
+		 * D3D12 : D3D12_HEAP_TYPE_UPLOAD, can then be written to using Map()
+		 * See : https://microsoft.github.io/DirectX-Specs/d3d/D3D12GPUUploadHeaps.html
+		 */
+		UPLOAD_CPU_TO_GPU,
+		/**
+		 * @brief GPU to CPU readback.
+		 * Only buffers can use this type, not textures.
+		 * D3D12 : D3D12_HEAP_TYPE_READBACK
+		 */
+		READBACK_GPU_TO_CPU,
+		REBAR,
+	};
+
 	class BaseCreationDesc
 	{
 	public:
+		BaseCreationDesc([[maybe_unused]] std::string ResourceDebugName) noexcept;
+
+		const std::string& GetResourceName() const;
+	private:
 #if defined(EARENDIL_DEBUG)
 		std::string ResourceDebugName;
 #endif
 		// Resource flags
+		// Allocation hints
 
 	};
 
