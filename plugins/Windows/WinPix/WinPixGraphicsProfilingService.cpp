@@ -65,7 +65,7 @@ void WinPixGraphicsProfilingService::SetGPUMarker(const std::string& MarkerName)
 #if defined(EARENDIL_DEBUG)
 	PIXSetMarker(PIX_COLOR_INDEX(0u), L"%s", MarkerName.c_str());
 #else
-	PIXSetRetailMarker(PIX_COLOR_INDEX(0u), L"%s", MarkerName.c_str());
+	// PIXSetRetailMarker(PIX_COLOR_INDEX(0u), L"%s", MarkerName.c_str());
 #endif
 }
 

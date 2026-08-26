@@ -117,7 +117,9 @@ namespace Earendil::Graphics::Resources
 
 			ResourceTypeInfo info
 			{
+#if defined(EARENDIL_DEBUG)
 				.TypeDisplayName = is_name_empty ? std::format("RESOURCE {}", ResourceDescT::ResourceTypeID.ToString()) : TypeDisplayName,
+#endif
 				.TypeUniqueID = ResourceDescT::ResourceTypeID,
 				.Callbacks = APICallbacks,
 				.CreateResourcePool = [](IGraphicsLogicalDevice& Owner) -> std::unique_ptr<IResourcePool> { return std::make_unique<ResourcePool<ResourceDescT>>(Owner); }

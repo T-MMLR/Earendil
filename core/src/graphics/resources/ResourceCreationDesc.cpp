@@ -2,9 +2,9 @@
 
 using namespace Earendil::Graphics::Resources;
 
-BaseCreationDesc::BaseCreationDesc([[maybe_unused]] std::string ResourceDebugName) noexcept :
+BaseCreationDesc::BaseCreationDesc([[maybe_unused]] std::string ResourceDebugName) noexcept
 #if defined(EARENDIL_DEBUG)
-	ResourceDebugName{ ResourceDebugName }
+	: ResourceDebugName{ ResourceDebugName }
 #else
 #endif
 {

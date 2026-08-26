@@ -9,6 +9,8 @@
 #error "AMD AGS is only compatible with Windows platforms. This plugin shouldn't be compiled on a non Windows platform."
 #endif
 
+EARENDIL_PLUGIN(AMD)
+
 void AMD::OnLoad() noexcept
 {
 	ASSERT_EQUAL(AGSContext, nullptr);

@@ -202,7 +202,7 @@ std::string Earendil::Windows::GetErrorCodeString(::DWORD ErrorID)
 {
     if (ErrorID == static_cast<::DWORD>(0))
     {
-        return std::string();
+        return std::string{};
     }
 
     ::LPSTR message_str_buffer{ nullptr };

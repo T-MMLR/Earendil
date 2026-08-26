@@ -17,4 +17,9 @@
 // Test with #if defined(EARENDIL_DEBUG), if debug is not enabled it will not be defined
 #define EARENDIL_DEBUG 1
 
+// MSVC specific debug : sometimes in visual studio, when switching configuration, it doesn't correctly re-generate the CMakeLists.txt that generates this file
+#if !defined(EARENDIl_DEBUG) && defined(_DEBUG)
+	#define EARENDIL_DEBUG 1
+#endif
+
 #endif // EARENDIL_CORE_COMMON_GENERATED_PLATFORM_DEFINES_H

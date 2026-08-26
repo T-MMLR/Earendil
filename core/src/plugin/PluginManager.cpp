@@ -62,7 +62,7 @@ namespace Earendil
 #if defined(EARENDIL_DEBUG)
 			else
 			{
-				LOG_WARN(PLUGIN_MANAGER_LOGGER, "Found non plugin file in plugin search path : '{}'.", entry.path().string());
+				// LOG_WARN(PLUGIN_MANAGER_LOGGER, "Found non plugin file in plugin search path : '{}'.", entry.path().string());
 			}
 #endif
 		}

@@ -22,14 +22,16 @@ add_library(D3D12GAL SHARED
 	"Commands/D3D12CommandBufferAllocator.h"
 	"Commands/D3D12CommandBufferAllocator.cpp" "resources/D3D12Resources.h" "resources/D3D12Resources.cpp")
 
-add_dependencies(D3D12GAL Earendil)
-
 
 # Installed through vcpkg
 find_package(directx-headers CONFIG REQUIRED)
 find_package(directx12-agility CONFIG REQUIRED)
+find_package(d3d12-memory-allocator CONFIG REQUIRED)
+
+add_dependencies(D3D12GAL Earendil Microsoft::DirectX-Headers Microsoft::DirectX-Guids Microsoft::DirectX12-Agility unofficial::D3D12MemoryAllocator)
+
 # dwmapi.lib is necessary for dwmapi.h and DwmIsCompositionEnabled
-target_link_libraries(D3D12GAL PRIVATE Earendil d3d12.lib dxgi.lib dxguid.lib dwmapi.lib Microsoft::DirectX-Headers Microsoft::DirectX-Guids Microsoft::DirectX12-Agility)
+target_link_libraries(D3D12GAL PRIVATE Earendil d3d12.lib dxgi.lib dxguid.lib dwmapi.lib Microsoft::DirectX-Headers Microsoft::DirectX-Guids Microsoft::DirectX12-Agility unofficial::D3D12MemoryAllocator)
 
 get_target_property(EARENDIL_INCLUDES_FOR_D3D12GAL Earendil INCLUDE_DIRECTORIES)
 
@@ -43,3 +45,15 @@ set_target_properties(D3D12GAL PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_RUNT
 
 # Unfortunately, vcpkg toolchain file injects extra steps and copies dependencies binaries to all runtime output directories.
 # Here, because D3D12GAl depends on Earendil, which publicly links agains spdlog (and therefore fmt), two extra (non-plugin) DLLs will be copied to the /plugin/ directory.
+
+# Copy the D3D12MemoryAllocator DLL to the Earendil directory
+
+add_custom_command(TARGET D3D12GAL POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        $<$<CONFIG:Debug>:$<TARGET_PROPERTY:unofficial::D3D12MemoryAllocator,IMPORTED_LOCATION_DEBUG>>
+        $<$<CONFIG:Release>:$<TARGET_PROPERTY:unofficial::D3D12MemoryAllocator,IMPORTED_LOCATION_RELEASE>>
+        $<$<CONFIG:RelWithDebInfo>:$<TARGET_PROPERTY:unofficial::D3D12MemoryAllocator,IMPORTED_LOCATION_RELEASE>>
+        $<$<CONFIG:MinSizeRel>:$<TARGET_PROPERTY:unofficial::D3D12MemoryAllocator,IMPORTED_LOCATION_RELEASE>>
+        ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}
+    COMMAND_EXPAND_LISTS
+)

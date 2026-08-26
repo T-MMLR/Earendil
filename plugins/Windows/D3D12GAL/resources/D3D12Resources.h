@@ -4,10 +4,18 @@
 #define EARENDIL_PLUGINS_D3D12_GAL_RESOURCES_D3D12_RESOURCES_H
 
 #include <common/GeneratedPlatformDefines.h> // EARENDIL_DEBUG
-
 #include <common/Guid.h> // Guid
 
 #include <vector> // std::vector
+
+#include <wrl.h> // ComPtr
+
+using Microsoft::WRL::ComPtr;
+
+namespace D3D12MA
+{
+	class Allocator;
+}
 
 namespace Earendil::D3D12GAL
 {
@@ -29,6 +37,7 @@ namespace Earendil::D3D12GAL::Resources
 	private:
 		D3D12GraphicsLogicalDevice& Owner;
 		std::vector<Earendil::Guid> RegisteredTypes;
+		::ComPtr<D3D12MA::Allocator> D3D12MemoryAllocator;
 	};
 }
 
