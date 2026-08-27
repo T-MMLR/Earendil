@@ -13,6 +13,7 @@
 #include <string> // std::string
 #include <cstdint> // std::int8_t
 #include <filesystem> // std::filesystem::path
+#include <vector> // std::vector
 
 namespace Earendil::Plugin
 {
@@ -52,6 +53,8 @@ namespace Earendil::Plugin
 
 	private:
 		[[nodiscard]] bool IsCandidatePluginFile(const std::filesystem::path& CandidatePath) const;
+		[[nodiscard]] std::vector<std::filesystem::path> GetPluginCandidateFiles(const std::filesystem::path& Root);
+		[[nodicared]] std::filesystem::path& GetPluginsDefaultDirectory() const;
 
 	private:
 		/**

@@ -8,6 +8,7 @@
 #include <filesystem> // std::filesystem::directory_iterator, std::filesystem::weakly_canonical
 #include <format> // std::format
 #include <algorithm> // std::find_if
+#include <ranges> // std::range::views
 
 namespace Earendil
 {
@@ -24,7 +25,7 @@ namespace Earendil
 	{
 		if (!Plugins.empty())
 		{
-			LOG_WARN(PLUGIN_MANAGER_LOGGER, "Called DiscoverAllPlugins when some plugins are already loaded. Calling UnloadAllPlugins first.");
+			LOG_WARN(PLUGIN_MANAGER_LOGGER, "Called DiscoverAllPlugins when {} plugins are already loaded. Calling UnloadAllPlugins first.", Plugins.size());
 			UnloadAllPlugins();
 		}
 		ASSERT(Plugins.empty());
@@ -40,34 +41,13 @@ namespace Earendil
 
 		LOG_INFO(PLUGIN_MANAGER_LOGGER, "Searching plugin files (extension : {}) within {}.", PlatformGetLibraryExtension(), std::filesystem::absolute(plugin_search_path).string());
 
-		const std::string platform_library_extension{ PlatformGetLibraryExtension() };
-
-		// Iterate recursively on any file/directory within the plugins directory
-		for (const auto& entry : std::filesystem::recursive_directory_iterator(plugin_search_path))
+		for (std::filesystem::path& candidate_path : GetPluginCandidateFiles(plugin_search_path))
 		{
-			std::filesystem::path canonical_path{ std::filesystem::weakly_canonical(entry.path()) };
-
-			// Skip directories
-			if (!std::filesystem::is_regular_file(canonical_path))
+			const EmptyResult<std::string> result{ RegisterPluginByPath(candidate_path.make_preferred().string()) };
+			if (result.IsError())
 			{
-				continue;
+				LOG_WARN(PLUGIN_MANAGER_LOGGER, "Candidate file at path '{}' could not be registered as a plugin : '{}'.", candidate_path.string(), result.ErrorValue());
 			}
-
-			if (IsCandidatePluginFile(canonical_path))
-			{
-				// make_preferred will convert the directory separators in the OS's preferred format
-				const EmptyResult<std::string> result{ RegisterPluginByPath(canonical_path.make_preferred().string())};
-				if (result.IsError())
-				{
-					LOG_WARN(PLUGIN_MANAGER_LOGGER, "Candidate file at path '{}' could not be registered as a plugin : '{}'.", entry.path().string(), result.ErrorValue());
-				}
-			}
-#if defined(EARENDIL_DEBUG)
-			else
-			{
-				// LOG_WARN(PLUGIN_MANAGER_LOGGER, "Found non plugin file in plugin search path : '{}'.", entry.path().string());
-			}
-#endif
 		}
 		// TODO : implement and handle plugins that need auto-register and those that need to be loaded manually, use PluginSearchPaths
 		// TODO : add an event after all plugins automatically discovered (and those that load automatically are loaded)
@@ -95,6 +75,12 @@ namespace Earendil
 
 			// Call the EARENDIL_PLUGIN_SYMBOL_GET_NAME function and get the plugin's name
 			const char* plugin_unique_name{ ((PluginGetNameFunction)get_name_symbol_result.ValidValue())() };
+
+			if (GetPluginByName(plugin_unique_name) != nullptr)
+			{
+				// Already registered
+				return {};
+			}
 
 			const Result<LibrarySymbolHandle, std::string> get_version_symbol_result{ PlatformFindLibrarySymbol(plugin_handle, EARENDIL_PLUGIN_SYMBOL_GET_VERSION_STR) };
 			if (get_version_symbol_result.IsError())
@@ -136,7 +122,6 @@ namespace Earendil
 			auto&& [it, inserted] = Plugins.try_emplace(plugin_unique_name, plugin_unique_name, PluginPath, plugin_version, plugin_handle, plugin_create_instance_fn, plugin_destroy_instance_fn);
 			if (!inserted)
 			{
-				// TODO : log error, plugin already loaded
 				return Error("Plugin already loaded."s);
 			}
 
@@ -147,8 +132,21 @@ namespace Earendil
 
 	EmptyResult<std::string> PluginManager::RegisterPluginByName(const std::string& PluginName)
 	{
-		// TODO : search for plugin in specific directories and call RegisterPluginByPath
-		return Error("Not implemented."s);
+		if (PluginName.empty())
+		{ 
+			return Error("Plugin name is empty."s);
+		}
+
+		for (std::filesystem::path& candidate_path : GetPluginCandidateFiles(GetPluginsDefaultDirectory()))
+		{
+			// Stem : filename without extension
+			if (candidate_path.stem() == PluginName)
+			{
+				return RegisterPluginByPath(candidate_path.make_preferred().string());
+			}
+		}
+
+		return Error("No matching plugin file found."s)
 	}
 
 	PluginState PluginManager::GetPluginState(const std::string &PluginName) const
@@ -281,6 +279,17 @@ namespace Earendil
 
 	bool PluginManager::IsCandidatePluginFile(const std::filesystem::path& CandidatePath) const
 	{
+		if (CandidatePath.empty() || !std::filesystem::is_regular_file(CandidatePath))
+		{
+			return false;
+		}
+
+		// Stem = filename without extension
+		if (!CandidatePath.has_stem())
+		{
+			return false;
+		}
+
 		const std::string platform_library_extension{ PlatformGetLibraryExtension() };
 		// An platform library extension is provided
 		if (CandidatePath.has_extension() && !platform_library_extension.empty())
@@ -297,6 +306,63 @@ namespace Earendil
 			return true;
 		}
 		return false;
+	}
+
+	std::vector<std::filesystem::path> PluginManager::GetPluginCandidateFiles(const std::filesystem::path& Root)
+	{
+		using namespace std::ranges::views;
+
+		if (Root.empty())
+		{
+			return {};
+		}
+
+		if (Root.empty() || !std::filesystem::is_directory(Root))
+		{
+			LOG_ERROR_BREAK(PLUGIN_MANAGER_LOGGER, "The search path '{}' is not a directory.", Root.string());
+			return {};
+		}
+
+		std::vector<std::filesystem::path> candidates{};
+
+		const std::string platform_library_extension{ PlatformGetLibraryExtension() };
+
+		// Iterate recursively on any file/directory within the Root directory
+		for (const auto& entry : std::filesystem::recursive_directory_iterator(Root))
+		{
+			std::filesystem::path canonical_path{ std::filesystem::weakly_canonical(entry.path()) };
+
+			// Skip directories
+			if (!std::filesystem::is_regular_file(canonical_path))
+			{
+				continue;
+			}
+
+			if (IsCandidatePluginFile(canonical_path))
+			{
+				candidates.push_back(canonical_path.make_preferred());
+			}
+		}
+
+		return candidates;
+	}
+
+	std::filesystem::path& PluginManager::GetPluginsDefaultDirectory() const
+	{
+		static std::filesystem::path cached{};
+		if (cached.empty())
+		{
+			cached = std::filesystem::path{ PLUGINS_DEFAULT_DIRECTORY };
+			// Modifies path in-place, replacing any slash with the appropriate separator for this platform
+			std::ignore = cached.make_preferred();
+			if (!std::filesystem::is_directory(cached))
+			{
+				LOG_ERROR_BREAK(PLUGIN_MANAGER_LOGGER, "The default plugin search path '{}' is not a directory.", cached.string());
+				return cached;
+			}
+		}
+
+		return cached;
 	}
 
 }

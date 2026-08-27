@@ -6,6 +6,7 @@
 #include <common/EarendilExport.h> // EARENDIL_API
 #include <common/GeneratedPlatformDefines.h> // EARENDIL_VERSION_NUMBER
 #include <common/Version.h> // Version
+#include <common/Guid.h> // Guid
 #include <plugin/CommonPlugin.h> // LibraryHandle, PluginInstanceFactoryFunction
 #include <plugin/IPlugin.h> // IPlugin
 
@@ -22,6 +23,7 @@ namespace Earendil::Plugin
 		EARENDIL_API PluginDescriptor(std::string PluginName, std::string PluginFilePath, int32_t PluginVersion, LibraryHandle PluginPlatformHandle, PluginInstanceFactoryFunction PluginCreateFunction, PluginInstanceDestroyFunction PluginDestroyFunction);
 
 		[[nodiscard]] const std::string& GetPluginName() const;
+		[[nodiscard]] const Earendil::Guid& GetPluginID() const;
 		[[nodiscard]] const std::string& GetPluginFilePath() const;
 		[[nodiscard]] std::int32_t GetPluginCompatibilityVersion() const;
 		[[nodiscard]] bool IsLoaded() const;
@@ -34,6 +36,10 @@ namespace Earendil::Plugin
 		 * TODO : use GUIDs also.
 		*/
 		std::string PluginName;
+		/**
+		 * Derived automatically from PluginName;
+		 */
+		Earendil::Guid PluginID;
 		/**
 		 * @brief File path (without extension) to the plugin dynamic library.
 		*/

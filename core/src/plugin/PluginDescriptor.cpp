@@ -2,31 +2,36 @@
 
 using namespace Earendil::Plugin;
 
-PluginDescriptor::PluginDescriptor(std::string PluginName, std::string PluginFilePath, int32_t PluginVersion, LibraryHandle PluginPlatformHandle, PluginInstanceFactoryFunction PluginCreateFunction, PluginInstanceDestroyFunction PluginDestroyFunction) : PluginName{ std::move(PluginName) }, PluginFilePath{ std::move(PluginFilePath) }, PluginVersion{ PluginVersion }, PluginPlatformHandle{ PluginPlatformHandle }, PluginCreateFunction{ PluginCreateFunction }, PluginDestroyFunction{ PluginDestroyFunction }, PluginInstance{ nullptr }
+PluginDescriptor::PluginDescriptor(std::string PluginName, std::string PluginFilePath, int32_t PluginVersion, LibraryHandle PluginPlatformHandle, PluginInstanceFactoryFunction PluginCreateFunction, PluginInstanceDestroyFunction PluginDestroyFunction) : PluginName{ PluginName }, PluginID{ PluginName }, PluginFilePath { std::move(PluginFilePath) }, PluginVersion{ PluginVersion }, PluginPlatformHandle{ PluginPlatformHandle }, PluginCreateFunction{ PluginCreateFunction }, PluginDestroyFunction{ PluginDestroyFunction }, PluginInstance{ nullptr }
 {
 }
 
-const std::string& Earendil::Plugin::PluginDescriptor::GetPluginName() const
+const std::string& PluginDescriptor::GetPluginName() const
 {
 	return PluginName;
 }
 
-const std::string& Earendil::Plugin::PluginDescriptor::GetPluginFilePath() const
+const Earendil::Guid& PluginDescriptor::GetPluginID() const
+{
+	return PluginID;
+}
+
+const std::string& PluginDescriptor::GetPluginFilePath() const
 {
 	return PluginFilePath;
 }
 
-int32_t Earendil::Plugin::PluginDescriptor::GetPluginCompatibilityVersion() const
+std::int32_t PluginDescriptor::GetPluginCompatibilityVersion() const
 {
 	return PluginVersion;
 }
 
-bool Earendil::Plugin::PluginDescriptor::IsLoaded() const
+bool PluginDescriptor::IsLoaded() const
 {
 	return PluginInstance != nullptr;
 }
 
-bool Earendil::Plugin::PluginDescriptor::IsVersionCompatible(std::int32_t ComparisonVersion /*=EARENDIL_VERSION_NUMBER*/)
+bool PluginDescriptor::IsVersionCompatible(std::int32_t ComparisonVersion /*=EARENDIL_VERSION_NUMBER*/)
 {
 	return ComparisonVersion >= PluginVersion;
 }
