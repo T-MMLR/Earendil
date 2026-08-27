@@ -33,7 +33,6 @@ namespace Earendil::Plugin
 	private:
 		/**
 		 * @brief Plugin's unique name (identifier). Developers should try and make it as unique as possible.
-		 * TODO : use GUIDs also.
 		*/
 		std::string PluginName;
 		/**

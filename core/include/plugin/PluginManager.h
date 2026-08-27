@@ -11,6 +11,7 @@
 #include <unordered_map> // std::unordered_map
 #include <set> // std::set
 #include <string> // std::string
+#include <cstddef> // std::size_t
 #include <cstdint> // std::int8_t
 #include <filesystem> // std::filesystem::path
 #include <vector> // std::vector
@@ -33,6 +34,8 @@ namespace Earendil::Plugin
 		LOADED,
 	};
 
+	using PluginVisitor = void(*)(const PluginDescriptor& Descriptor, void* UserData);
+
 	// We can't use EARENDIL_API on the whole class, as it would also expose the std::unordered_map, which is not supported
 	// @see https://learn.microsoft.com/en-us/cpp/error-messages/compiler-warnings/compiler-warning-level-1-c4251?view=msvc-170
 	class PluginManager final
@@ -50,6 +53,9 @@ namespace Earendil::Plugin
 		[[nodiscard]] EARENDIL_API Earendil::EmptyResult<std::string> LoadPlugin(PluginDescriptor& Descriptor);
 		EARENDIL_API void UnloadAllPlugins();
 		// TODO : add a UnloadPlugin method, and use it in UnloadAllPlugins
+
+		[[nodiscard]] EARENDIL_API std::size_t GetRegisteredPluginsCount() const;
+		[[nodiscard]] EARENDIL_API void ForEachRegisteredPlugin(PluginVisitor Visitor, void *UserData) const;
 
 	private:
 		[[nodiscard]] bool IsCandidatePluginFile(const std::filesystem::path& CandidatePath) const;

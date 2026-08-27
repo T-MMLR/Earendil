@@ -25,7 +25,8 @@ namespace Earendil
 	{
 		if (!Plugins.empty())
 		{
-			LOG_WARN(PLUGIN_MANAGER_LOGGER, "Called DiscoverAllPlugins when {} plugins are already loaded. Calling UnloadAllPlugins first.", Plugins.size());
+			ASSERT(GetRegisteredPluginsCount() > 0);
+			LOG_WARN(PLUGIN_MANAGER_LOGGER, "Called DiscoverAllPlugins when {} plugins are already loaded. Calling UnloadAllPlugins first.", GetRegisteredPluginsCount());
 			UnloadAllPlugins();
 		}
 		ASSERT(Plugins.empty());
@@ -275,6 +276,21 @@ namespace Earendil
 		// Clear plugin map, calling the destructor on each PluginDescriptor object. Because they all have their PluginInstance
 		// set to nullptr, the destructor won't be called on the IPlugin field.
 		Plugins.clear();
+	}
+
+	std::size_t PluginManager::GetRegisteredPluginsCount() const
+	{
+		return Plugins.size();
+	}
+
+	void Plugin::PluginManager::ForEachRegisteredPlugin(PluginVisitor Visitor, void* UserData) const
+	{
+		ASSERT_N_EQUAL(Visitor, nullptr);
+
+		for (auto& kvp : Plugins)
+		{
+			Visitor(kvp.second, UserData);
+		}
 	}
 
 	bool PluginManager::IsCandidatePluginFile(const std::filesystem::path& CandidatePath) const

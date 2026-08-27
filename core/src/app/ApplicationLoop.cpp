@@ -49,6 +49,10 @@ void ApplicationLoop::OnApplicationLoopInitialize()
 
 	PlatformApp.GetPluginManager().DiscoverAllPlugins();
 
+	PlatformApp.GetPluginManager().ForEachRegisteredPlugin([](const Earendil::Plugin::PluginDescriptor& Plugin, void*) {
+		LOG_INFO(EARENDIL_LOGGER, "Registered plugin '{}' : Path ({}), Loaded {}, Version {}.", Plugin.GetPluginName(), Plugin.GetPluginFilePath(), Plugin.IsLoaded(), Plugin.GetPluginCompatibilityVersion());
+	}, nullptr);
+
 	if (ServiceRegistry::GetInstance().GetImplementationsCount<IGraphicsService>() == 0)
 	{
 		LOG_ERROR_BREAK(EARENDIL_LOGGER, "No IGraphicsService implementation plugin found. Aborting application.");
