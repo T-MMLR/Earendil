@@ -13,8 +13,6 @@
 #include <utility> // std::declval
 #include <functional> // std::function
 
-
-
 namespace Earendil::Plugin
 {
 	class IPlugin;
@@ -66,7 +64,16 @@ namespace Earendil::Plugin
 		 * Default implementation : does nothing.
 		*/
 		virtual void OnUnload() noexcept {};
+		
+		// Allows plugin instances to know which plugin they correspond to and use it to query the PluginManager
+		const PluginManifest& GetPluginManifest() const;
+		
 
+
+		// Don't call directly, this is only used in the plugin implementation macros
+		void EARENDIL_GENERATED_InitializePluginManifest(const PluginManifest *Manifest);
+	private:
+		const PluginManifest *ThisPluginManifest{ nullptr };
 		// TODO(tim) : maybe add support for hot-reload, and add a OnInit method, and a SupportHotLoading method.
 	};
 }

@@ -65,6 +65,7 @@ add_library(Earendil SHARED
     
     "include/plugin/CommonPlugin.h"
     "include/plugin/IPlugin.h"
+    "src/plugin/IPlugin.cpp"
     "include/plugin/PluginManager.h"
     "src/plugin/PluginManager.cpp"
     "include/plugin/PluginDescriptor.h"

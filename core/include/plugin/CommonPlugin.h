@@ -109,32 +109,19 @@ namespace Earendil::Plugin
 #define EARENDIL_PLUGIN_SYMBOL_PLUGIN_MANIFEST_VARIABLE_STR STRINGIFY(EARENDIL_PLUGIN_SYMBOL_PLUGIN_MANIFEST_VARIABLE)
 
 #define EARENDIL_PLUGIN_IMPLEMENTATION(PluginClass) \
-	extern "C" PLUGIN_EXPORT Earendil::Plugin::IPlugin* EARENDIL_PLUGIN_SYMBOL_PLUGIN_INSTANCE_FACTORY() \
-	{ \
-		return new (std::nothrow) PluginClass(); \
-	} \
-	\
-	static_assert(std::is_same_v<decltype(&EARENDIL_PLUGIN_SYMBOL_PLUGIN_INSTANCE_FACTORY), Earendil::Plugin::PluginInstanceFactoryFunction>, #PluginClass" doesn't implement static " EARENDIL_PLUGIN_SYMBOL_PLUGIN_INSTANCE_FACTORY_STR); \
-	\
-	extern "C" PLUGIN_EXPORT void EARENDIL_PLUGIN_SYMBOL_PLUGIN_INSTANCE_DESTROY(Earendil::Plugin::IPlugin* p) \
-	{ \
-		delete p; \
-	} \
-	\
-	static_assert(std::is_same_v<decltype(&EARENDIL_PLUGIN_SYMBOL_PLUGIN_INSTANCE_DESTROY), Earendil::Plugin::PluginInstanceDestroyFunction>, #PluginClass" doesn't implement static " EARENDIL_PLUGIN_SYMBOL_PLUGIN_INSTANCE_DESTROY_STR); \
-	\
 	extern "C" PLUGIN_EXPORT Earendil::Plugin::PluginManifest EARENDIL_PLUGIN_SYMBOL_PLUGIN_MANIFEST_VARIABLE{ \
 		.PluginName=#PluginClass, \
 		.PluginCompatibleVersion=Earendil::EARENDIL_VERSION, \
 		.InitializeOnRegister=false, \
 	}; \
 	\
-	static_assert(std::is_same_v<decltype(EARENDIL_PLUGIN_SYMBOL_PLUGIN_MANIFEST_VARIABLE), Earendil::Plugin::PluginManifest>);
-
-#define EARENDIL_PLUGIN_IMPLEMENTATION_WITH_MANIFEST(PluginClass, ManifestValue) \
+	static_assert(std::is_same_v<decltype(EARENDIL_PLUGIN_SYMBOL_PLUGIN_MANIFEST_VARIABLE), Earendil::Plugin::PluginManifest>); \
+	\
 	extern "C" PLUGIN_EXPORT Earendil::Plugin::IPlugin* EARENDIL_PLUGIN_SYMBOL_PLUGIN_INSTANCE_FACTORY() \
 	{ \
-		return new (std::nothrow) PluginClass(); \
+		Earendil::Plugin::IPlugin* plugin{ new (std::nothrow) PluginClass() }; \
+		plugin->InitializePluginManifest(&EARENDIL_PLUGIN_SYMBOL_PLUGIN_MANIFEST_VARIABLE); \
+		return plugin; \
 	} \
 	\
 	static_assert(std::is_same_v<decltype(&EARENDIL_PLUGIN_SYMBOL_PLUGIN_INSTANCE_FACTORY), Earendil::Plugin::PluginInstanceFactoryFunction>, #PluginClass" doesn't implement static " EARENDIL_PLUGIN_SYMBOL_PLUGIN_INSTANCE_FACTORY_STR); \
@@ -144,15 +131,32 @@ namespace Earendil::Plugin
 		delete p; \
 	} \
 	\
-	static_assert(std::is_same_v<decltype(&EARENDIL_PLUGIN_SYMBOL_PLUGIN_INSTANCE_DESTROY), Earendil::Plugin::PluginInstanceDestroyFunction>, #PluginClass" doesn't implement static " EARENDIL_PLUGIN_SYMBOL_PLUGIN_INSTANCE_DESTROY_STR); \
-	\
+	static_assert(std::is_same_v<decltype(&EARENDIL_PLUGIN_SYMBOL_PLUGIN_INSTANCE_DESTROY), Earendil::Plugin::PluginInstanceDestroyFunction>, #PluginClass" doesn't implement static " EARENDIL_PLUGIN_SYMBOL_PLUGIN_INSTANCE_DESTROY_STR);
+
+#define EARENDIL_PLUGIN_IMPLEMENTATION_WITH_MANIFEST(PluginClass, ManifestValue) \
 	extern "C" PLUGIN_EXPORT Earendil::Plugin::PluginManifest EARENDIL_PLUGIN_SYMBOL_PLUGIN_MANIFEST_VARIABLE{ \
 	\
-	.PluginName=#PluginClass, \
-	.PluginCompatibleVersion=Earendil::EARENDIL_VERSION, \
-	ManifestValue \
+		.PluginName=#PluginClass, \
+		.PluginCompatibleVersion=Earendil::EARENDIL_VERSION, \
+		ManifestValue \
 	}; \
 	\
-	static_assert(std::is_same_v<decltype(EARENDIL_PLUGIN_SYMBOL_PLUGIN_MANIFEST_VARIABLE), Earendil::Plugin::PluginManifest>);
+	static_assert(std::is_same_v<decltype(EARENDIL_PLUGIN_SYMBOL_PLUGIN_MANIFEST_VARIABLE), Earendil::Plugin::PluginManifest>); \
+	\
+	extern "C" PLUGIN_EXPORT Earendil::Plugin::IPlugin* EARENDIL_PLUGIN_SYMBOL_PLUGIN_INSTANCE_FACTORY() \
+	{ \
+		Earendil::Plugin::IPlugin *plugin{ new (std::nothrow) PluginClass() }; \
+		plugin->InitializePluginManifest(&EARENDIL_PLUGIN_SYMBOL_PLUGIN_MANIFEST_VARIABLE); \
+		return plugin; \
+	} \
+	\
+	static_assert(std::is_same_v<decltype(&EARENDIL_PLUGIN_SYMBOL_PLUGIN_INSTANCE_FACTORY), Earendil::Plugin::PluginInstanceFactoryFunction>, #PluginClass" doesn't implement static " EARENDIL_PLUGIN_SYMBOL_PLUGIN_INSTANCE_FACTORY_STR); \
+	\
+	extern "C" PLUGIN_EXPORT void EARENDIL_PLUGIN_SYMBOL_PLUGIN_INSTANCE_DESTROY(Earendil::Plugin::IPlugin* p) \
+	{ \
+		delete p; \
+	} \
+	\
+	static_assert(std::is_same_v<decltype(&EARENDIL_PLUGIN_SYMBOL_PLUGIN_INSTANCE_DESTROY), Earendil::Plugin::PluginInstanceDestroyFunction>, #PluginClass" doesn't implement static " EARENDIL_PLUGIN_SYMBOL_PLUGIN_INSTANCE_DESTROY_STR);
 
 #endif // EARENDIL_CORE_PLUGIN_COMMON_PLUGIN_H
