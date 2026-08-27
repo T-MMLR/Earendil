@@ -13,10 +13,11 @@
 
 // IGCL docs : https://intel.github.io/drivers.gpu.control-library/api.html
 
-// NVAPI is statically linked against the plugin.
-// Calling NvAPI_Initialize() must be called (before any other NVAPI function), which will load the nvapi.dll at runtime provided by the driver.
-
-EARENDIL_PLUGIN_IMPLEMENTATION(Intel)
+EARENDIL_PLUGIN_IMPLEMENTATION_WITH_MANIFEST(Intel, 
+		.InitializeOnRegister=true,
+		.Author="Tim",
+		.Description="Intel IGCL support."
+)
 
 using namespace Earendil::Intel;
 
