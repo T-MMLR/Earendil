@@ -120,7 +120,7 @@ namespace Earendil::Plugin
 	extern "C" PLUGIN_EXPORT Earendil::Plugin::IPlugin* EARENDIL_PLUGIN_SYMBOL_PLUGIN_INSTANCE_FACTORY() \
 	{ \
 		Earendil::Plugin::IPlugin* plugin{ new (std::nothrow) PluginClass() }; \
-		plugin->InitializePluginManifest(&EARENDIL_PLUGIN_SYMBOL_PLUGIN_MANIFEST_VARIABLE); \
+		plugin->EARENDIL_GENERATED_InitializePluginManifest(&EARENDIL_PLUGIN_SYMBOL_PLUGIN_MANIFEST_VARIABLE); \
 		return plugin; \
 	} \
 	\
@@ -146,7 +146,7 @@ namespace Earendil::Plugin
 	extern "C" PLUGIN_EXPORT Earendil::Plugin::IPlugin* EARENDIL_PLUGIN_SYMBOL_PLUGIN_INSTANCE_FACTORY() \
 	{ \
 		Earendil::Plugin::IPlugin *plugin{ new (std::nothrow) PluginClass() }; \
-		plugin->InitializePluginManifest(&EARENDIL_PLUGIN_SYMBOL_PLUGIN_MANIFEST_VARIABLE); \
+		plugin->EARENDIL_GENERATED_InitializePluginManifest(&EARENDIL_PLUGIN_SYMBOL_PLUGIN_MANIFEST_VARIABLE); \
 		return plugin; \
 	} \
 	\
