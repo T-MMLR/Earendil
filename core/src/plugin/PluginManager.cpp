@@ -77,7 +77,7 @@ namespace Earendil
 			// Call the EARENDIL_PLUGIN_SYMBOL_GET_NAME function and get the plugin's name
 			const char* plugin_unique_name{ ((PluginGetNameFunction)get_name_symbol_result.ValidValue())() };
 
-			if (GetPluginByName(plugin_unique_name) != nullptr)
+			if (GetRegisteredPluginByName(plugin_unique_name) != nullptr)
 			{
 				// Already registered
 				return {};
@@ -152,7 +152,7 @@ namespace Earendil
 
 	PluginState PluginManager::GetPluginState(const std::string &PluginName) const
 	{
-		const PluginDescriptor* const plugin_descriptor{ GetPluginByName(PluginName) };
+		const PluginDescriptor* const plugin_descriptor{ GetRegisteredPluginByName(PluginName) };
 		if (!plugin_descriptor)
 		{
 			return PluginState::NOT_FOUND;
@@ -160,15 +160,10 @@ namespace Earendil
 
 		ASSERT_N_EQUAL(plugin_descriptor->PluginPlatformHandle, nullptr);
 
-		// This corresponds to the plugin instance being created and OnLoad having being called
-		if (plugin_descriptor->IsLoaded())
-		{
-			return PluginState::LOADED;
-		}
-		return PluginState::REGISTERED;
+		return plugin_descriptor->GetPluginState();
 	}
 
-	const PluginDescriptor* PluginManager::GetPluginByName(const std::string& PluginName) const
+	const PluginDescriptor* PluginManager::GetRegisteredPluginByName(const std::string& PluginName) const
 	{
 		const auto& it = Plugins.find(PluginName);
 		if (it == Plugins.cend())
@@ -179,7 +174,7 @@ namespace Earendil
 		return &it->second;
 	}
 
-	PluginDescriptor* PluginManager::GetPluginByName(const std::string& PluginName)
+	PluginDescriptor* PluginManager::GetRegisteredPluginByName(const std::string& PluginName)
 	{
 		auto&& it = Plugins.find(PluginName);
 		if (it == Plugins.end())
@@ -206,7 +201,7 @@ namespace Earendil
 
 	EmptyResult<std::string> PluginManager::LoadPlugin(const std::string& PluginName)
 	{
-		PluginDescriptor* plugin_descriptor{ GetPluginByName(PluginName) };
+		PluginDescriptor* plugin_descriptor{ GetRegisteredPluginByName(PluginName) };
 		if (!plugin_descriptor)
 		{
 			// TODO : maybe try to discover the plugin

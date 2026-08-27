@@ -11,10 +11,26 @@
 #include <plugin/IPlugin.h> // IPlugin
 
 #include <string> // std::string
-#include <cstdint> // std::int32_t
+#include <cstdint> // std::int32_t, std::uint8_t
 
 namespace Earendil::Plugin
 {
+	enum class EARENDIL_API PluginState : std::uint8_t
+	{
+		/**
+		 * @brief No plugin with that name is registered in the plugin manager.
+		*/
+		NOT_FOUND,
+		/**
+		 * @brief The plugin is found and registered in the plugin manager, but not yet loaded.
+		*/
+		REGISTERED,
+		/**
+		 * @brief The plugin is found, registered and loaded in the plugin manager, the plugin class instance has been created. OnLoad has been called on the plugin instance.
+		*/
+		LOADED,
+	};
+
 	struct PluginDescriptor final
 	{
 		friend class PluginManager;
@@ -26,7 +42,9 @@ namespace Earendil::Plugin
 		[[nodiscard]] const Earendil::Guid& GetPluginID() const;
 		[[nodiscard]] const std::string& GetPluginFilePath() const;
 		[[nodiscard]] std::int32_t GetPluginCompatibilityVersion() const;
+		// This corresponds to the plugin instance being created and OnLoad having being called
 		[[nodiscard]] bool IsLoaded() const;
+		[[nodiscard]] PluginState GetPluginState() const;
 		[[nodiscard]] bool IsVersionCompatible(std::int32_t ComparisonVersion=EARENDIL_VERSION_NUMBER);
 		
 

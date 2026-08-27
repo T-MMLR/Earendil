@@ -31,6 +31,11 @@ bool PluginDescriptor::IsLoaded() const
 	return PluginInstance != nullptr;
 }
 
+PluginState Earendil::Plugin::PluginDescriptor::GetPluginState() const
+{
+	return IsLoaded() ? PluginState::LOADED : PluginState::REGISTERED;
+}
+
 bool PluginDescriptor::IsVersionCompatible(std::int32_t ComparisonVersion /*=EARENDIL_VERSION_NUMBER*/)
 {
 	return ComparisonVersion >= PluginVersion;
