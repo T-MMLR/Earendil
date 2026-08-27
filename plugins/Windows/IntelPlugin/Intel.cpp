@@ -16,7 +16,7 @@
 // NVAPI is statically linked against the plugin.
 // Calling NvAPI_Initialize() must be called (before any other NVAPI function), which will load the nvapi.dll at runtime provided by the driver.
 
-EARENDIL_PLUGIN(Intel)
+EARENDIL_PLUGIN_IMPLEMENTATION(Intel)
 
 using namespace Earendil::Intel;
 

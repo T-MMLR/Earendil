@@ -8,7 +8,7 @@
 #include <common/Result.h> // EmptyResult
 #include <common/Handle.h> // Handle
 #include <common/Guid.h> // Guid
-#include <graphics/resources/ResourceCreationDesc.h> // ResourceCreationDesc
+#include <graphics/resources/ResourceCreationDesc.h> // ResourceDescConcept
 
 #include <string> // std::string
 #include <string_view> // std::string_view
@@ -24,7 +24,7 @@ namespace Earendil::Graphics
 namespace Earendil::Graphics::Resources
 {
 	class IResourcePool;
-	template<ResourceCreationDesc ResourceDescT>
+	template<ResourceDescConcept ResourceDescT>
 	class ResourcePool;
 
 	// Callback and creation functions
@@ -110,7 +110,7 @@ namespace Earendil::Graphics::Resources
 	class ResourceTypeRegistry
 	{
 	public:
-		template<ResourceCreationDesc ResourceDescT>
+		template<ResourceDescConcept ResourceDescT>
 		[[nodiscard]] Earendil::EmptyResult<std::string> RegisterResourceType(ResourceTypeCallbacks APICallbacks, const char *TypeDisplayName = nullptr)
 		{
 			const bool is_name_empty{ TypeDisplayName == nullptr || std::string_view(TypeDisplayName).empty() };

@@ -5,6 +5,7 @@
 #include <common/GeneratedPlatformDefines.h> // EARENDIL_VERSION_NUMBER
 
 #include <string> // std::string, std::string_literals
+#include <string_view> // std::string_view
 #include <filesystem> // std::filesystem::directory_iterator, std::filesystem::weakly_canonical
 #include <format> // std::format
 #include <algorithm> // std::find_if
@@ -66,61 +67,63 @@ namespace Earendil
 		{
 			LibraryHandle plugin_handle{ plugin_result.ValidValue() };
 			ASSERT_N_EQUAL(plugin_handle, nullptr);
-			const Result<LibrarySymbolHandle, std::string> get_name_symbol_result{ PlatformFindLibrarySymbol(plugin_handle, EARENDIL_PLUGIN_SYMBOL_GET_NAME_STR) };
-			if (get_name_symbol_result.IsError())
+
+			// First, try to get the PluginManifest symbol, which is new way of getting plugin information
+			const Result<LibrarySymbolHandle, std::string> manifest_variable_symbol_result{ PlatformFindLibrarySymbol(plugin_handle, EARENDIL_PLUGIN_SYMBOL_PLUGIN_MANIFEST_VARIABLE_STR) };
+			// In case of error, ignore, the new method is not supported, we can always fallback to the old one
+			if (manifest_variable_symbol_result.IsError())
+			{
+				return Error(std::format("Could not find manifest '{}' symbol for plugin at path {} : '{}'. Consider recompiling the plugin.", EARENDIL_PLUGIN_SYMBOL_PLUGIN_MANIFEST_VARIABLE_STR, PluginPath, manifest_variable_symbol_result.ErrorValue()));
+			}
+
+			const PluginManifest *const manifest{ static_cast<const PluginManifest*>(manifest_variable_symbol_result.ValidValue()) };
+			ASSERT_N_EQUAL(manifest, nullptr);
+
+			// Check for version compatibility as early as possible
+			if (manifest->PluginCompatibleVersion > EARENDIL_VERSION)
 			{
 				// Unload library and return
 				std::ignore = PlatformFreeLibrary(plugin_result.ValidValue());
-				return Error(std::format("Could not find '{}' symbol for plugin at path {} : '{}'.", EARENDIL_PLUGIN_SYMBOL_GET_NAME_STR, PluginPath, get_name_symbol_result.ErrorValue()));
+				return Error(std::format("Plugin at path {} was compiled for a more recent version of the software ({}, current : {}).", PluginPath, manifest->PluginCompatibleVersion.ToString(), EARENDIL_VERSION.ToString()));
 			}
 
-			// Call the EARENDIL_PLUGIN_SYMBOL_GET_NAME function and get the plugin's name
-			const char* plugin_unique_name{ ((PluginGetNameFunction)get_name_symbol_result.ValidValue())() };
-
-			if (GetRegisteredPluginByName(plugin_unique_name) != nullptr)
+			if (std::string_view(manifest->PluginName).empty())
+			{
+				return Error(std::format("Plugin at path {} has an empty name.", PluginPath));
+			}
+			
+			if (GetRegisteredPluginByName(manifest->PluginName) != nullptr)
 			{
 				// Already registered
 				return {};
 			}
 
-			const Result<LibrarySymbolHandle, std::string> get_version_symbol_result{ PlatformFindLibrarySymbol(plugin_handle, EARENDIL_PLUGIN_SYMBOL_GET_VERSION_STR) };
-			if (get_version_symbol_result.IsError())
-			{
-				// Unload library and return
-				std::ignore = PlatformFreeLibrary(plugin_result.ValidValue());
-				return Error(std::format("Could not find '{}' symbol for plugin at path {} : '{}'.", EARENDIL_PLUGIN_SYMBOL_GET_VERSION_STR, PluginPath, get_version_symbol_result.ErrorValue()));
-			}
-
-			// Call the EARENDIL_PLUGIN_SYMBOL_GET_VERSION function and get the plugin's version
-			const int32_t plugin_version = ((PluginGetVersionFunction) get_version_symbol_result.ValidValue())();
-
-			if (plugin_version > EARENDIL_VERSION_NUMBER)
-			{
-				return Error(std::format("Plugin {} was compiled for a more recent version of the software ({}, current : {}).", plugin_unique_name, plugin_version, EARENDIL_VERSION_NUMBER));
-			}
 
 			const Result<LibrarySymbolHandle, std::string> destroy_instance_symbol_result{ PlatformFindLibrarySymbol(plugin_handle, EARENDIL_PLUGIN_SYMBOL_PLUGIN_INSTANCE_DESTROY_STR) };
 			if (destroy_instance_symbol_result.IsError())
 			{
 				// Unload library and return
 				std::ignore = PlatformFreeLibrary(plugin_result.ValidValue());
-				return Error(std::format("Could not find '{}' symbol for plugin at path {} : '{}'.", EARENDIL_PLUGIN_SYMBOL_PLUGIN_INSTANCE_DESTROY_STR, PluginPath, destroy_instance_symbol_result.ErrorValue()));
+				return Error(std::format("Could not find '{}' symbol for plugin {} at path {} : '{}'.", EARENDIL_PLUGIN_SYMBOL_PLUGIN_INSTANCE_DESTROY_STR, manifest->PluginName, PluginPath, destroy_instance_symbol_result.ErrorValue()));
 			}
 
 			const PluginInstanceDestroyFunction plugin_destroy_instance_fn{ (PluginInstanceDestroyFunction)destroy_instance_symbol_result.ValidValue() };
+			ASSERT_N_EQUAL(plugin_destroy_instance_fn, nullptr);
 
 			const Result<LibrarySymbolHandle, std::string> create_instance_symbol_result{ PlatformFindLibrarySymbol(plugin_handle, EARENDIL_PLUGIN_SYMBOL_PLUGIN_INSTANCE_FACTORY_STR) };
 			if (create_instance_symbol_result.IsError())
 			{
 				// Unload library and return
 				std::ignore = PlatformFreeLibrary(plugin_result.ValidValue());
-				return Error(std::format("Could not find '{}' symbol for plugin at path {} : '{}'.", EARENDIL_PLUGIN_SYMBOL_PLUGIN_INSTANCE_FACTORY_STR, PluginPath, create_instance_symbol_result.ErrorValue()));
+				return Error(std::format("Could not find '{}' symbol for plugin {} at path {} : '{}'.", EARENDIL_PLUGIN_SYMBOL_PLUGIN_INSTANCE_FACTORY_STR, manifest->PluginName, PluginPath, create_instance_symbol_result.ErrorValue()));
 			}
 
-			// Call the EARENDIL_PLUGIN_SYMBOL_CREATE_PLUGIN_INSTANCE function
-			const PluginInstanceFactoryFunction plugin_create_instance_fn{ (PluginInstanceFactoryFunction)create_instance_symbol_result.ValidValue() };
+			const PluginInstanceFactoryFunction plugin_create_instance_fn{ (PluginInstanceFactoryFunction) create_instance_symbol_result.ValidValue() };
+			ASSERT_N_EQUAL(plugin_create_instance_fn, nullptr);
 
-			auto&& [it, inserted] = Plugins.try_emplace(plugin_unique_name, plugin_unique_name, PluginPath, plugin_version, plugin_handle, plugin_create_instance_fn, plugin_destroy_instance_fn);
+
+			// Create PluginDescriptor
+			auto&& [it, inserted] = Plugins.try_emplace(manifest->PluginName, PluginPath, manifest, plugin_handle, plugin_create_instance_fn, plugin_destroy_instance_fn);
 			if (!inserted)
 			{
 				return Error("Plugin already loaded."s);
@@ -220,7 +223,7 @@ namespace Earendil
 
 		if (!Descriptor.IsVersionCompatible())
 		{
-			return Error(std::format("Plugin compiled version {} not compatible with current version {}.", Descriptor.GetPluginCompatibilityVersion(), EARENDIL_VERSION_NUMBER));
+			return Error(std::format("Plugin compiled version {} not compatible with current version {}.", Descriptor.GetManifest().PluginCompatibleVersion.ToString(), EARENDIL_VERSION.ToString()));
 		}
 
 		IPlugin *const plugin_instance{ Descriptor.PluginCreateFunction() };

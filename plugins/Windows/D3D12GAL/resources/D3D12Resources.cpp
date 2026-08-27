@@ -73,7 +73,7 @@ void D3D12Resources::RegisterD3D12Resources()
 	ResourceTypeRegistry& registry{ manager.GetResourceTypeRegistry() };
 	
 	auto register_type{
-		[this, &registry]<ResourceCreationDesc ResourceDescT>(ResourceTypeCallbacks Callbacks, const char *Name) -> void
+		[this, &registry]<ResourceDescConcept ResourceDescT>(ResourceTypeCallbacks Callbacks, const char *Name) -> void
 		{
 			ASSERT(Callbacks.IsValid());
 			EmptyResult<std::string> result{ registry.RegisterResourceType<ResourceDescT>(std::move(Callbacks), Name) };

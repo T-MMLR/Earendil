@@ -5,7 +5,7 @@
 
 #include <common/EarendilExport.h> // EARENDIL_API
 #include <common/GeneratedPlatformDefines.h> // EARENDIL_VERSION_NUMBER
-#include <common/Version.h> // Version
+#include <common/Version.h> // EarendilVersion, EARENDIL_VERSION
 #include <common/Guid.h> // Guid
 #include <plugin/CommonPlugin.h> // LibraryHandle, PluginInstanceFactoryFunction
 #include <plugin/IPlugin.h> // IPlugin
@@ -36,41 +36,36 @@ namespace Earendil::Plugin
 		friend class PluginManager;
 
 	public:
-		EARENDIL_API PluginDescriptor(std::string PluginName, std::string PluginFilePath, int32_t PluginVersion, LibraryHandle PluginPlatformHandle, PluginInstanceFactoryFunction PluginCreateFunction, PluginInstanceDestroyFunction PluginDestroyFunction);
+		EARENDIL_API PluginDescriptor(std::string PluginFilePath, const PluginManifest *Manifest, LibraryHandle PluginPlatformHandle, PluginInstanceFactoryFunction PluginCreateFunction, PluginInstanceDestroyFunction PluginDestroyFunction);
 
 		[[nodiscard]] const std::string& GetPluginName() const;
 		[[nodiscard]] const Earendil::Guid& GetPluginID() const;
 		[[nodiscard]] const std::string& GetPluginFilePath() const;
-		[[nodiscard]] std::int32_t GetPluginCompatibilityVersion() const;
 		// This corresponds to the plugin instance being created and OnLoad having being called
 		[[nodiscard]] bool IsLoaded() const;
 		[[nodiscard]] PluginState GetPluginState() const;
-		[[nodiscard]] bool IsVersionCompatible(std::int32_t ComparisonVersion=EARENDIL_VERSION_NUMBER);
-		
+		[[nodiscard]] bool IsVersionCompatible(Earendil::EarendilVersion ComparisonVersion=Earendil::EARENDIL_VERSION) const;
+		[[nodiscard]] const PluginManifest& GetManifest() const;
 
 	private:
 		/**
 		 * @brief Plugin's unique name (identifier). Developers should try and make it as unique as possible.
+		 * This is obtained and cached at initialization from the PluginManifest, for convenience.
 		*/
 		std::string PluginName;
 		/**
-		 * Derived automatically from PluginName;
+		 * Derived automatically from PluginName, at initialization.
 		 */
 		Earendil::Guid PluginID;
 		/**
 		 * @brief File path (without extension) to the plugin dynamic library.
 		*/
 		std::string PluginFilePath;
-		/**
-		 * @brief The core library version used to compile this plugin. This is used for compatibility detection.
-		 * 
-		 * TODO : use Earendil::Version
-		*/
-		std::int32_t PluginVersion;
 		// The following handles are automatically loaded from plugin (OS-specific)
 		LibraryHandle PluginPlatformHandle;
 		PluginInstanceFactoryFunction PluginCreateFunction;
 		PluginInstanceDestroyFunction PluginDestroyFunction;
+		const PluginManifest *Manifest;
 		/**
 		 * @brief Runtime-created plugin instance. After the plugin has been discovered, it can be loaded (optionally, in the future
 		 * some plugins will be able to opt-out from automatically loading), therefore calling PluginCreateFunction and storing

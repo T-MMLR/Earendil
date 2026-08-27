@@ -2,7 +2,7 @@
 
 using namespace Earendil::Plugin;
 
-PluginDescriptor::PluginDescriptor(std::string PluginName, std::string PluginFilePath, int32_t PluginVersion, LibraryHandle PluginPlatformHandle, PluginInstanceFactoryFunction PluginCreateFunction, PluginInstanceDestroyFunction PluginDestroyFunction) : PluginName{ PluginName }, PluginID{ PluginName }, PluginFilePath { std::move(PluginFilePath) }, PluginVersion{ PluginVersion }, PluginPlatformHandle{ PluginPlatformHandle }, PluginCreateFunction{ PluginCreateFunction }, PluginDestroyFunction{ PluginDestroyFunction }, PluginInstance{ nullptr }
+PluginDescriptor::PluginDescriptor(std::string PluginFilePath, const PluginManifest *Manifest, LibraryHandle PluginPlatformHandle, PluginInstanceFactoryFunction PluginCreateFunction, PluginInstanceDestroyFunction PluginDestroyFunction) : PluginName{ Manifest->PluginName }, PluginID{ Manifest->PluginName }, PluginFilePath{ std::move(PluginFilePath) }, PluginPlatformHandle{ PluginPlatformHandle }, PluginCreateFunction{ PluginCreateFunction }, PluginDestroyFunction{ PluginDestroyFunction }, Manifest{ Manifest }, PluginInstance { nullptr }
 {
 }
 
@@ -21,11 +21,6 @@ const std::string& PluginDescriptor::GetPluginFilePath() const
 	return PluginFilePath;
 }
 
-std::int32_t PluginDescriptor::GetPluginCompatibilityVersion() const
-{
-	return PluginVersion;
-}
-
 bool PluginDescriptor::IsLoaded() const
 {
 	return PluginInstance != nullptr;
@@ -36,7 +31,12 @@ PluginState Earendil::Plugin::PluginDescriptor::GetPluginState() const
 	return IsLoaded() ? PluginState::LOADED : PluginState::REGISTERED;
 }
 
-bool PluginDescriptor::IsVersionCompatible(std::int32_t ComparisonVersion /*=EARENDIL_VERSION_NUMBER*/)
+bool PluginDescriptor::IsVersionCompatible(Earendil::EarendilVersion ComparisonVersion/*= Earendil::EARENDIL_VERSION*/) const
 {
-	return ComparisonVersion >= PluginVersion;
+	return ComparisonVersion >= Manifest->PluginCompatibleVersion;
+}
+
+const PluginManifest& PluginDescriptor::GetManifest() const
+{
+	return *Manifest;
 }

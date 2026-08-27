@@ -11,6 +11,7 @@
 #include <graphics/IGraphicsLogicalDevice.h> // IGraphicsLogicalDevice
 #include <graphics/resources/ResourceManager.h> // ResourceManager
 #include <graphics/resources/types/Buffer.h> // BufferCreationDesc
+#include <graphics/IWindowService.h> // IWindowService
 
 using namespace Earendil::App;
 using namespace Earendil::Service;
@@ -50,7 +51,7 @@ void ApplicationLoop::OnApplicationLoopInitialize()
 	PlatformApp.GetPluginManager().DiscoverAllPlugins();
 
 	PlatformApp.GetPluginManager().ForEachRegisteredPlugin([](const Earendil::Plugin::PluginDescriptor& Plugin, void*) {
-		LOG_INFO(EARENDIL_LOGGER, "Registered plugin '{}' : Path ({}), Loaded {}, Version {}.", Plugin.GetPluginName(), Plugin.GetPluginFilePath(), Plugin.IsLoaded(), Plugin.GetPluginCompatibilityVersion());
+		LOG_INFO(EARENDIL_LOGGER, "Registered plugin '{}' : Path ({}), Loaded {}, Version {}.", Plugin.GetPluginName(), Plugin.GetPluginFilePath(), Plugin.IsLoaded(), Plugin.GetManifest().PluginCompatibleVersion.ToString());
 	}, nullptr);
 
 	if (ServiceRegistry::GetInstance().GetImplementationsCount<IGraphicsService>() == 0)
@@ -168,8 +169,6 @@ void ApplicationLoop::OnApplicationLoopInitialize()
 					}
 				}
 
-				// TEMP
-
 				auto display_format_modes_support = [GAL, output_device](ResourceFormatLayout Layout) -> void {
 					LOG_INFO(EARENDIL_LOGGER, "Format : {}", GAL->GetFormatInfo(Layout).GetName());
 					const ResourceFormat format{ .FormatLayout = Layout, .ValueType = ResourceFormatValueFlags::SRGB };
@@ -286,6 +285,9 @@ void ApplicationLoop::OnBeforeRenderFrame()
 			SwapChain->SetFullScreenState(tick % 500 > 0 ? ScreenMode::FULLSCREEN : ScreenMode::WINDOWED, nullptr);
 			LOG_INFO(EARENDIL_LOGGER, "Swapchain was created. maxium number of queued frames allowed : {}.", SwapChain->GetMaxQueuedFramesLimit());
 		}
+
+		auto window{ ServiceRegistry::GetInstance().GetPreferredImplementation<IWindowService>()->GetWindow(GetPlatformApplication().GetWindowHandle()) };
+		window->AlertDrawAttention(WindowAlertAttention::UNTIL_FOCUSED);
 		tick++;
 	}
 }

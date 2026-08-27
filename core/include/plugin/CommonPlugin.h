@@ -7,6 +7,7 @@
 #include <common/Result.h> // Result
 
 #include <common/CommonMacros.h> // STRINGIFY, CONCAT
+#include <common/Version.h> // EarendilVersion, EARENDIL_VERSION
 
 #include <stdint.h> // int32_t
 #include <string> // std::string
@@ -24,24 +25,22 @@ namespace Earendil::Plugin
 		// GraphicsService
 	};
 
+	struct PluginManifest
+	{
+	public:
+		const char *PluginName;
+		Earendil::EarendilVersion PluginCompatibleVersion{ Earendil::EARENDIL_VERSION };
+		bool InitializeOnRegister;
+	};
+
 	/**
 	 * @brief Opaque type for a platform-specific handle to a loaded plugin (DLL on windows, DSO on Linux, etc.).
 	 */
-	using LibraryHandle = void *;
+	using LibraryHandle = void*;
 	/**
 	 * @brief Opaque type for a platform-specific handle to a plugin symbol.
 	 */
-	using LibrarySymbolHandle = const void *;
-	/**
-	 * @brief Type alias for the GetPluginName function implemented by each plugin.
-	 * @see EARENDIL_PLUGIN_SYMBOL_GET_NAME
-	*/
-	using PluginGetNameFunction = const char*(*)();
-	/**
-	 * @brief Type alias for the GetPluginVersion function implemented by each plugin.
-	 * @see EARENDIL_PLUGIN_SYMBOL_GET_VERSION
-	*/
-	using PluginGetVersionFunction = int32_t(*)();
+	using LibrarySymbolHandle = const void*;
 	/**
 	 * @brief Type alias for the factory function CreatePluginInstance implemented by each plugin.
 	 * @see EARENDIL_PLUGIN_SYMBOL_PLUGIN_INSTANCE_FACTORY
@@ -97,30 +96,24 @@ namespace Earendil::Plugin
 #endif
 
 #define EARENDIL_PLUGIN_SYMBOL_PREFIX EARENDIL_GENERATED_
-#define EARENDIL_PLUGIN_SYMBOL_GET_NAME CONCAT(EARENDIL_PLUGIN_SYMBOL_PREFIX, GetPluginName)
-#define EARENDIL_PLUGIN_SYMBOL_GET_VERSION CONCAT(EARENDIL_PLUGIN_SYMBOL_PREFIX, GetPluginVersion)
+// This is a mandatory symbol
 #define EARENDIL_PLUGIN_SYMBOL_PLUGIN_INSTANCE_FACTORY CONCAT(EARENDIL_PLUGIN_SYMBOL_PREFIX, PluginInstanceFactory)
+// This is a mandatory symbol
 #define EARENDIL_PLUGIN_SYMBOL_PLUGIN_INSTANCE_DESTROY CONCAT(EARENDIL_PLUGIN_SYMBOL_PREFIX, PluginInstanceDestroy)
+#define EARENDIL_PLUGIN_SYMBOL_PLUGIN_MANIFEST_VARIABLE CONCAT(EARENDIL_PLUGIN_SYMBOL_PREFIX, PluginManifestVariable)
 
-#define EARENDIL_PLUGIN_SYMBOL_GET_NAME_STR STRINGIFY(EARENDIL_PLUGIN_SYMBOL_GET_NAME)
-#define EARENDIL_PLUGIN_SYMBOL_GET_VERSION_STR STRINGIFY(EARENDIL_PLUGIN_SYMBOL_GET_VERSION)
 #define EARENDIL_PLUGIN_SYMBOL_PLUGIN_INSTANCE_FACTORY_STR STRINGIFY(EARENDIL_PLUGIN_SYMBOL_PLUGIN_INSTANCE_FACTORY)
 #define EARENDIL_PLUGIN_SYMBOL_PLUGIN_INSTANCE_DESTROY_STR STRINGIFY(EARENDIL_PLUGIN_SYMBOL_PLUGIN_INSTANCE_DESTROY)
+#define EARENDIL_PLUGIN_SYMBOL_PLUGIN_MANIFEST_VARIABLE_STR STRINGIFY(EARENDIL_PLUGIN_SYMBOL_PLUGIN_MANIFEST_VARIABLE)
 
-#define EARENDIL_PLUGIN(PluginClass) \
+#define EARENDIL_PLUGIN_MANIFEST_VALUE(ManifestValue) \
+	extern "C" PLUGIN_EXPORT Earendil::Plugin::PluginManifest EARENDIL_PLUGIN_SYMBOL_PLUGIN_MANIFEST_VARIABLE{ ManifestValue }; \
+	static_assert(std::is_same_v<decltype(EARENDIL_PLUGIN_SYMBOL_PLUGIN_MANIFEST_VARIABLE), Earendil::Plugin::PluginManifest>);
+
+// Old way
+#define EARENDIL_PLUGIN_IMPLEMENTATION_NO_MANIFEST(PluginClass) \
 	static_assert(std::is_base_of_v<Earendil::Plugin::IPlugin, PluginClass>, #PluginClass" doesn't derive from IPlugin."); \
-	extern "C" PLUGIN_EXPORT const char* EARENDIL_PLUGIN_SYMBOL_GET_NAME() \
-	{ \
-		return #PluginClass; \
-	} \
 	\
-	static_assert(std::is_same_v<decltype(&EARENDIL_PLUGIN_SYMBOL_GET_NAME), Earendil::Plugin::PluginGetNameFunction>, #PluginClass" doesn't implement static " EARENDIL_PLUGIN_SYMBOL_GET_NAME_STR); \
-	extern "C" PLUGIN_EXPORT int32_t EARENDIL_PLUGIN_SYMBOL_GET_VERSION() \
-	{ \
-		return EARENDIL_VERSION_NUMBER; \
-	} \
-	\
-	static_assert(std::is_same_v<decltype(&EARENDIL_PLUGIN_SYMBOL_GET_VERSION), Earendil::Plugin::PluginGetVersionFunction>, #PluginClass" doesn't implement static " EARENDIL_PLUGIN_SYMBOL_GET_VERSION_STR); \
 	extern "C" PLUGIN_EXPORT Earendil::Plugin::IPlugin* EARENDIL_PLUGIN_SYMBOL_PLUGIN_INSTANCE_FACTORY() \
 	{ \
 		return new (std::nothrow) PluginClass(); \
@@ -131,8 +124,25 @@ namespace Earendil::Plugin
 	{ \
 		delete p; \
 	} \
-	static_assert(std::is_same_v<decltype(&EARENDIL_PLUGIN_SYMBOL_PLUGIN_INSTANCE_DESTROY), Earendil::Plugin::PluginInstanceDestroyFunction>, #PluginClass" doesn't implement static " EARENDIL_PLUGIN_SYMBOL_PLUGIN_INSTANCE_DESTROY_STR);
-
-
+	static_assert(std::is_same_v<decltype(&EARENDIL_PLUGIN_SYMBOL_PLUGIN_INSTANCE_DESTROY), Earendil::Plugin::PluginInstanceDestroyFunction>, #PluginClass" doesn't implement static " EARENDIL_PLUGIN_SYMBOL_PLUGIN_INSTANCE_DESTROY_STR); \
+	
+#define EARENDIL_PLUGIN_IMPLEMENTATION(PluginClass) \
+	extern "C" PLUGIN_EXPORT Earendil::Plugin::IPlugin* EARENDIL_PLUGIN_SYMBOL_PLUGIN_INSTANCE_FACTORY() \
+	{ \
+		return new (std::nothrow) PluginClass(); \
+	} \
+	\
+	static_assert(std::is_same_v<decltype(&EARENDIL_PLUGIN_SYMBOL_PLUGIN_INSTANCE_FACTORY), Earendil::Plugin::PluginInstanceFactoryFunction>, #PluginClass" doesn't implement static " EARENDIL_PLUGIN_SYMBOL_PLUGIN_INSTANCE_FACTORY_STR); \
+	extern "C" PLUGIN_EXPORT void EARENDIL_PLUGIN_SYMBOL_PLUGIN_INSTANCE_DESTROY(Earendil::Plugin::IPlugin* p) \
+	{ \
+		delete p; \
+	} \
+	static_assert(std::is_same_v<decltype(&EARENDIL_PLUGIN_SYMBOL_PLUGIN_INSTANCE_DESTROY), Earendil::Plugin::PluginInstanceDestroyFunction>, #PluginClass" doesn't implement static " EARENDIL_PLUGIN_SYMBOL_PLUGIN_INSTANCE_DESTROY_STR); \
+	extern "C" PLUGIN_EXPORT Earendil::Plugin::PluginManifest EARENDIL_PLUGIN_SYMBOL_PLUGIN_MANIFEST_VARIABLE{ \
+		.PluginName=#PluginClass, \
+		.PluginCompatibleVersion=Earendil::EARENDIL_VERSION, \
+		.InitializeOnRegister=false, \
+	}; \
+	static_assert(std::is_same_v<decltype(EARENDIL_PLUGIN_SYMBOL_PLUGIN_MANIFEST_VARIABLE), Earendil::Plugin::PluginManifest>);
 
 #endif // EARENDIL_CORE_PLUGIN_COMMON_PLUGIN_H

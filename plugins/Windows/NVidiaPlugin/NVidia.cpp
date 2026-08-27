@@ -18,7 +18,7 @@
 // NVAPI is statically linked against the plugin.
 // Calling NvAPI_Initialize() must be called (before any other NVAPI function), which will load the nvapi.dll at runtime provided by the driver.
 
-EARENDIL_PLUGIN(NVidia)
+EARENDIL_PLUGIN_IMPLEMENTATION(NVidia)
 
 // __cdecl is not portable, but as this plugin is only meant for Windows, this is okay
 static void __cdecl HandleOutputModeChange(NV_DISPLAY_OUTPUT_MODE_CHANGE_EVENT_DATA* Data, void* Params)

@@ -9,7 +9,7 @@
 
 #include <new> // std::nothrow
 
-EARENDIL_PLUGIN(D3D12GAL)
+EARENDIL_PLUGIN_IMPLEMENTATION(D3D12GAL)
 
 void D3D12GAL::OnLoad() noexcept
 {

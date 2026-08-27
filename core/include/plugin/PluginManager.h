@@ -25,6 +25,14 @@ namespace Earendil::Plugin
 	{
 	public:
 		EARENDIL_API ~PluginManager();
+		// Discovers and registers plugins
+		// Wanted future flow :
+		// - When calling DiscoverPlugins -> look in the default directories for candidate plugins but don't load or register anything
+		// - Allow code to request explicit plugins by providing file paths, which get added to the list of candidates
+		// - Resolution phase : analyze their manifest, exclude those that are not compatible, and keep only those that have auto-load enabled
+		// - Register these : get their declared dependencies (plugin names), build a dependency graph. Warn in case of circular dependency or plugin name not found in candidates
+		// - Load these : initialize their dependencies and then initialize them
+		// This new approach will rely on plugin manifests, which will replace the functions for getting the plugin's name and version
 		EARENDIL_API void DiscoverAllPlugins();
 		[[nodiscard]] EARENDIL_API EmptyResult<std::string> RegisterPluginByPath(const std::string& PluginPath);
 		[[nodiscard]] EARENDIL_API EmptyResult<std::string> RegisterPluginByName(const std::string& PluginName);

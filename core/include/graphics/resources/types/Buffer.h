@@ -3,7 +3,7 @@
 #ifndef EARENDIL_CORE_GRAPHICS_RESOURCES_TYPES_BUFFER_H
 #define EARENDIL_CORE_GRAPHICS_RESOURCES_TYPES_BUFFER_H
 
-#include <graphics/resources/ResourceCreationDesc.h> // ResourceCreationDesc, BaseCreationDesc
+#include <graphics/resources/ResourceCreationDesc.h> // ResourceDescConcept, BaseCreationDesc
 
 #include <common/Guid.h>
 
@@ -27,7 +27,7 @@ namespace Earendil::Graphics::Resources
 		BufferCreationDesc([[maybe_unused]] std::string ResourceDebugName, std::size_t BufferSizeInBytes) noexcept;
 	};
 
-	static_assert(ResourceCreationDesc<BufferCreationDesc>);
+	static_assert(ResourceDescConcept<BufferCreationDesc>);
 }
 
 #endif // EARENDIL_CORE_GRAPHICS_RESOURCES_TYPES_BUFFER_H

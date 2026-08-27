@@ -7,7 +7,7 @@
 #include <common/Handle.h> // Handle
 
 #include <graphics/resources/private/IResourcePool.h> // IResourcePool
-#include <graphics/resources/ResourceTypeRegistry.h> // ResourceCreationDesc
+#include <graphics/resources/ResourceTypeRegistry.h> // ResourceDescConcept
 
 #include <cstdint> // std::uint8_t
 #include <cstddef> // std::size_t
@@ -25,7 +25,7 @@ namespace Earendil::Graphics
 
 namespace Earendil::Graphics::Resources
 {
-	template<ResourceCreationDesc ResourceDescT>
+	template<ResourceDescConcept ResourceDescT>
 	class ResourcePool final : public IResourcePool
 	{
 	public:
@@ -43,7 +43,7 @@ namespace Earendil::Graphics::Resources
 			bool Free;
 			// We are wasting bytes because of padding but that's not an issue right now
 
-			ResourceDescT ResourceCreationDesc;
+			ResourceDescT ResourceDescConcept;
 			void* NativeResource;
 		};
 
@@ -84,12 +84,12 @@ namespace Earendil::Graphics::Resources
 		std::size_t UsedBlocksCount{ 0 };
 	};
 
-	template<ResourceCreationDesc ResourceDescT>
+	template<ResourceDescConcept ResourceDescT>
 	inline ResourcePool<ResourceDescT>::ResourcePool(IGraphicsLogicalDevice& Owner) noexcept : Owner{ Owner }, Resources{}, FreeAllocationBlocks{}, UsedBlocksCount{ 0 }
 	{
 	}
 
-	template<ResourceCreationDesc ResourceDescT>
+	template<ResourceDescConcept ResourceDescT>
 	inline Earendil::Handle ResourcePool<ResourceDescT>::CreateResource(const void *CreationDesc, bool Allocate)
 	{
 		ASSERT_N_EQUAL(CreationDesc, nullptr);
@@ -104,7 +104,7 @@ namespace Earendil::Graphics::Resources
 		return handle;
 	}
 
-	template<ResourceCreationDesc ResourceDescT>
+	template<ResourceDescConcept ResourceDescT>
 	inline void ResourcePool<ResourceDescT>::ReleaseResource(Earendil::Handle ResourceHandle)
 	{
 		ASSERT(ResourceHandle.IsValid());
@@ -125,7 +125,7 @@ namespace Earendil::Graphics::Resources
 		// Keep the generation !
 
 		// Manually call the destructor
-		block.ResourceCreationDesc.~ResourceDescT();
+		block.ResourceDescConcept.~ResourceDescT();
 
 		// Add index to free list
 		for (auto it{ FreeAllocationBlocks.begin() }; it != FreeAllocationBlocks.end(); ++it)
@@ -141,7 +141,7 @@ namespace Earendil::Graphics::Resources
 		FreeAllocationBlocks.push_back(ResourceHandle.GetIndex());
 	}
 
-	template<ResourceCreationDesc ResourceDescT>
+	template<ResourceDescConcept ResourceDescT>
 	inline Earendil::Handle ResourcePool<ResourceDescT>::CreateResourceInternal(const ResourceDescT& Desc)
 	{
 		Earendil::Handle returned_handle{ Earendil::INVALID_HANDLE };
@@ -169,7 +169,7 @@ namespace Earendil::Graphics::Resources
 			}
 			block.Free = false;
 			// Copy the creation desc
-			block.ResourceCreationDesc = Desc;
+			block.ResourceDescConcept = Desc;
 			ASSERT_EQUAL(block.NativeResource, nullptr);
 			block.NativeResource = nullptr;
 
@@ -193,7 +193,7 @@ namespace Earendil::Graphics::Resources
 		return returned_handle;
 	}
 
-	template<ResourceCreationDesc ResourceDescT>
+	template<ResourceDescConcept ResourceDescT>
 	inline void ResourcePool<ResourceDescT>::AllocateResource(Earendil::Handle ResourceHandle)
 	{
 		ASSERT(HasResource(ResourceHandle));
@@ -204,10 +204,10 @@ namespace Earendil::Graphics::Resources
 		ResourceAllocationBlock& block{ Resources[ResourceHandle.GetIndex()] };
 		ASSERT_EQUAL(block.NativeResource, nullptr);
 
-		block.NativeResource = info.Callbacks.CreateResource(Owner.get(), ResourceDescT::ResourceTypeID, &block.ResourceCreationDesc);
+		block.NativeResource = info.Callbacks.CreateResource(Owner.get(), ResourceDescT::ResourceTypeID, &block.ResourceDescConcept);
 	}
 
-	template<ResourceCreationDesc ResourceDescT>
+	template<ResourceDescConcept ResourceDescT>
 	inline void ResourcePool<ResourceDescT>::DeleteFreeBlocks()
 	{
 		// Reorders the element of Resources vector, keeping their original order but separating in two groups according to the predicate
@@ -226,7 +226,7 @@ namespace Earendil::Graphics::Resources
 		Resources.erase(it, Resources.end());
 	}
 
-	template<ResourceCreationDesc ResourceDescT>
+	template<ResourceDescConcept ResourceDescT>
 	inline bool ResourcePool<ResourceDescT>::HasResource(Earendil::Handle ResourceHandle) const
 	{
 		/*if (!ResourceHandle.IsValid())
@@ -244,13 +244,13 @@ namespace Earendil::Graphics::Resources
 		return GetResourceState(ResourceHandle) != ResourceState::NOT_EXISTS;
 	}
 
-	template<ResourceCreationDesc ResourceDescT>
+	template<ResourceDescConcept ResourceDescT>
 	inline bool ResourcePool<ResourceDescT>::IsEmpty() const
 	{
 		return UsedBlocksCount == 0;
 	}
 
-	template<ResourceCreationDesc ResourceDescT>
+	template<ResourceDescConcept ResourceDescT>
 	inline ResourceState ResourcePool<ResourceDescT>::GetResourceState(Earendil::Handle ResourceHandle) const
 	{
 		if (!ResourceHandle.IsValid())
@@ -272,7 +272,7 @@ namespace Earendil::Graphics::Resources
 		return block.NativeResource == nullptr ? ResourceState::CREATED_NOT_ALLOCATED : ResourceState::ALLOCATED;
 	}
 
-	template<ResourceCreationDesc ResourceDescT>
+	template<ResourceDescConcept ResourceDescT>
 	inline ResourceDescT* ResourcePool<ResourceDescT>::GetResourceCreationDesc(Earendil::Handle ResourceHandle) const
 	{
 		// Only check in DEBUG configuration builds, as this does the same computation twice, and this is usually called in a hot path.
@@ -290,13 +290,13 @@ namespace Earendil::Graphics::Resources
 		return Resources[ResourceHandle.GetIndex()];
 	}
 
-	/*template<ResourceCreationDesc ResourceDescT>
+	/*template<ResourceDescConcept ResourceDescT>
 	inline std::optional<typename std::vector<typename ResourcePool<ResourceDescT>::ResourceAllocationBlock>::const_iterator> ResourcePool<ResourceDescT>::GetFirstFreeBlockIndex() const
 	{
 
 	}*/
 
-    template<ResourceCreationDesc ResourceDescT>
+    template<ResourceDescConcept ResourceDescT>
 	inline std::optional<typename std::vector<std::size_t>::iterator> ResourcePool<ResourceDescT>::GetFirstFreeBlockIndex()
 	{
 		for (auto it{ FreeAllocationBlocks.begin() }; it != FreeAllocationBlocks.end(); ++it)

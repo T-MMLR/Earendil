@@ -17,7 +17,7 @@
 #include <windows.h>
 #include <libloaderapi.h> // LoadLibrary
 
-EARENDIL_PLUGIN(WinPix)
+EARENDIL_PLUGIN_IMPLEMENTATION(WinPix)
 
 void WinPix::OnLoad() noexcept
 {

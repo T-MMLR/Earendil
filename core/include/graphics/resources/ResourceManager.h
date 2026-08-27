@@ -10,7 +10,7 @@
 #include <common/Handle.h> // Handle
 #include <common/Guid.h> // Guid
 
-#include <graphics/resources/ResourceCreationDesc.h> // ResourceCreationDesc, BaseCreationDesc
+#include <graphics/resources/ResourceCreationDesc.h> // ResourceDescConcept, BaseCreationDesc
 #include <graphics/resources/private/IResourcePool.h> // IResourcePool, ResourcePool for ResourceTypeRegistry
 
 
@@ -48,7 +48,7 @@ namespace Earendil::Graphics::Resources
 		 * @param CreationDesc A resource creation description.
 		 * @return A Handle to the resource or an error message if failed.
 		 */
-		template<ResourceCreationDesc ResourceDescT>
+		template<ResourceDescConcept ResourceDescT>
 		[[nodiscard]] Earendil::Result<Earendil::Handle, std::string> CreateResource(const ResourceDescT& CreationDesc)
 		{
 			return CreateResource(ResourceDescT::ResourceTypeID, &CreationDesc);
@@ -71,7 +71,7 @@ namespace Earendil::Graphics::Resources
 	private:
 		IResourcePool& GetOrCreateResourcePool(Earendil::Guid ResourceTypeID);
 
-		template<ResourceCreationDesc ResourceDescT>
+		template<ResourceDescConcept ResourceDescT>
 		IResourcePool& GetOrCreateResourcePool()
 		{
 			return GetOrCreateResourcePool(ResourceDescT::ResourceTypeID);

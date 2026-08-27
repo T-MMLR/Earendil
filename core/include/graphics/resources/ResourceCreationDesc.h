@@ -91,7 +91,7 @@ namespace Earendil::Graphics::Resources
 	 * - A static variable named "ResourceTypeID", of type Guid
 	 */
 	template<typename T>
-	concept ResourceCreationDesc = requires
+	concept ResourceDescConcept = requires
 	{
 		requires std::same_as<std::remove_cvref_t<decltype(T::ResourceTypeID)>, Earendil::Guid>;
 		requires std::derived_from<T, BaseCreationDesc>;

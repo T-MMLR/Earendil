@@ -80,7 +80,7 @@ namespace Earendil
 	}
 }
 
-// std::hash specialization for GUID
+// std::hash specialization for GUID, so that it can be used as a key in maps, the equality operator is also provided
 namespace std {
 	template <>
 	struct hash<Earendil::Guid> {
