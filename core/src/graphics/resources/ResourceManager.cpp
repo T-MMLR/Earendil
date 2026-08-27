@@ -1,5 +1,6 @@
 #include <graphics/resources/ResourceManager.h>
 
+#include <common/Asserts.h> // ASSERT, ASSERT_DEBUG
 #include <graphics/resources/private/ResourcePool.h> // IResourcePool, ResourcePool for ResourceTypeRegistry
 #include <graphics/resources/ResourceTypeRegistry.h> // ResourceTypeRegistry
 
@@ -7,7 +8,7 @@
 
 using namespace Earendil::Graphics::Resources;
 
-ResourceManager::ResourceManager(IGraphicsLogicalDevice& Owner) noexcept : Owner{ Owner }, ResourcePools{}, TypeRegistry{ std::make_unique<ResourceTypeRegistry>() }
+ResourceManager::ResourceManager(IGraphicsLogicalDevice& Owner) noexcept : Owner{ Owner }, ResourcePools{}, ResourceTypes{}, TypeRegistry { std::make_unique<ResourceTypeRegistry>() }
 {
 }
 
@@ -32,6 +33,8 @@ Earendil::Result<Earendil::Handle, std::string> ResourceManager::CreateResource(
 	IResourcePool& pool{ GetOrCreateResourcePool(ResourceTypeID) };
 	Earendil::Handle handle{ pool.CreateResource(CreationDesc, true) };
 	
+	ASSERT_DEBUG(!ResourceTypes.contains(handle));
+	ResourceTypes.emplace(handle, ResourceTypeID);
 
 	return Earendil::Valid<Earendil::Handle>(handle);
 }
@@ -40,6 +43,14 @@ Earendil::Result<Earendil::Handle, std::string> ResourceManager::CreateResource(
 {
 	return CreateResource(CreationDesc, &CreationDesc);
 }*/
+
+bool ResourceManager::HasResource(Earendil::Handle ResourceHandle) const
+{
+	if (!ResourceHandle.IsValid())
+	{
+		return;
+	}
+}
 
 ResourceTypeRegistry& ResourceManager::GetResourceTypeRegistry() const
 {

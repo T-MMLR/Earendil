@@ -50,6 +50,7 @@ namespace Earendil::Graphics::Resources
 	public:
 		ResourcePool(IGraphicsLogicalDevice& Owner) noexcept;
 
+		virtual ~ResourcePool() override = default;
 		virtual Earendil::Handle CreateResource(const void *CreationDesc, bool Allocate) override;
 		virtual void ReleaseResource(Earendil::Handle ResourceHandle) override;
 		virtual bool HasResource(Earendil::Handle ResourceHandle) const override;

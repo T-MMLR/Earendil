@@ -243,3 +243,29 @@ Use `D3D12_RESOURCE_DESC1` or `CD3DX12_RESOURCE_DESC1` with *d3dx12.h* with `ID3
 Source : https://gpuopen.com/learn/using-d3d12-heap-type-gpu-upload/
 Source : https://microsoft.github.io/DirectX-Specs/d3d/D3D12GPUUploadHeaps.html
 Source : https://learn.microsoft.com/en-us/windows/win32/direct3d12/memory-management
+
+# ID3D12Resource
+
+ID3D12Resource, ID3D12Resource1, ID3D12Resource2
+
+## ID3D12Resource
+
+## ID3D12Resource1
+
+Adds `ID3D12Resource1::GetProtectedResourceSession`
+
+## ID3D12Resource2
+
+Adds `ID3D12Resource2::GetDesc1` returning a `D3D12_RESOURCE_DESC1` which adds a field for sampler feedback region.
+
+# D3D12 Texture layout
+
+D3D12_TEXTURE_LAYOUT_UNKNOWN = device and implementation dependent, the usual one and the most performant
+D3D12_TEXTURE_LAYOUT_ROW_MAJOR = usually for interchange with other processes, shading/streaming, serializing
+Texels of the next row are stored contiguously in memory.
+Textures : only supported for Texture2D, single mip level, single array slice, 64KiB alignment, no MSAA, no stencil, no YUV format.
+This is used for buffers and for staging textures when uploading data from CPU.
+
+TODO : others
+
+See : https://therealmjp.github.io/posts/gpu-memory-pool/

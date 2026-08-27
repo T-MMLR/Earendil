@@ -22,6 +22,7 @@ namespace Earendil::Graphics::Resources
 	class IResourcePool
 	{
 	public:
+		virtual ~IResourcePool() = 0;
 		virtual Earendil::Handle CreateResource(const void *CreationDesc, bool Allocate) = 0;
 		virtual void ReleaseResource(Earendil::Handle ResourceHandle) = 0;
 		virtual bool HasResource(Earendil::Handle ResourceHandle) const = 0;

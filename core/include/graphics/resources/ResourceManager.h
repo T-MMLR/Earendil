@@ -39,8 +39,9 @@ namespace Earendil::Graphics::Resources
 		EARENDIL_API ~ResourceManager() noexcept;
 
 		EARENDIL_API bool HasAnyResourceOfType(Earendil::Guid ResourceTypeID) const;
-		EARENDIL_API Earendil::Result<Earendil::Handle, std::string> CreateResource(Earendil::Guid ResourceTypeID, const void* CreationDesc);
+		[[nodiscard]] EARENDIL_API Earendil::Result<Earendil::Handle, std::string> CreateResource(Earendil::Guid ResourceTypeID, const void* CreationDesc);
 		// EARENDIL_API Earendil::Result<Earendil::Handle, std::string> CreateResource(const BaseCreationDesc& CreationDesc);
+		EARENDIL_API bool HasResource(Earendil::Handle ResourceHandle) const;
 		EARENDIL_API ResourceTypeRegistry& GetResourceTypeRegistry() const;
 
 	private:
@@ -54,6 +55,7 @@ namespace Earendil::Graphics::Resources
 	private:
 		std::reference_wrapper<IGraphicsLogicalDevice> Owner;
 		std::unordered_map<Earendil::Guid, std::unique_ptr<IResourcePool>> ResourcePools;
+		std::unordered_map<Earendil::Handle, Earendil::Guid> ResourceTypes;
 		std::unique_ptr<ResourceTypeRegistry> TypeRegistry;
 	};
 }
