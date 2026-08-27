@@ -44,12 +44,44 @@ Earendil::Result<Earendil::Handle, std::string> ResourceManager::CreateResource(
 	return CreateResource(CreationDesc, &CreationDesc);
 }*/
 
-bool ResourceManager::HasResource(Earendil::Handle ResourceHandle) const
+std::optional<Earendil::Guid> ResourceManager::GetResourceType(Earendil::Handle ResourceHandle) const
 {
 	if (!ResourceHandle.IsValid())
 	{
-		return;
+		return std::nullopt;
 	}
+
+	for (auto& kvp : ResourcePools)
+	{
+		if (kvp.second.get()->HasResource(ResourceHandle))
+		{
+			return kvp.first;
+		}
+	}
+
+	return std::nullopt;
+}
+
+bool ResourceManager::HasResource(Earendil::Handle ResourceHandle, Earendil::Guid ResourceTypeID) const
+{
+	if (!ResourceHandle.IsValid())
+	{
+		return false;
+	}
+
+	auto it{ ResourcePools.find(ResourceTypeID) };
+	// No resource of that type
+	if (it == ResourcePools.cend())
+	{
+		return false;
+	}
+
+	return it->second.get()->HasResource(ResourceHandle);
+}
+
+bool ResourceManager::HasResource(Earendil::Handle ResourceHandle) const
+{
+	return GetResourceType(ResourceHandle).has_value();
 }
 
 ResourceTypeRegistry& ResourceManager::GetResourceTypeRegistry() const

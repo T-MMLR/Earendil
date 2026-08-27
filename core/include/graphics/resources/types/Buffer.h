@@ -21,6 +21,10 @@ namespace Earendil::Graphics::Resources
 		static inline Earendil::Guid ResourceTypeID{ "Buffer" };
 
 		std::size_t SizeInBytes;
+
+	public:
+		BufferCreationDesc([[maybe_unused]] std::string ResourceDebugName) noexcept;
+		BufferCreationDesc([[maybe_unused]] std::string ResourceDebugName, std::size_t BufferSizeInBytes) noexcept;
 	};
 
 	static_assert(ResourceCreationDesc<BufferCreationDesc>);

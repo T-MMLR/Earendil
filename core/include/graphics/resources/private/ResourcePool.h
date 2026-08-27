@@ -85,7 +85,7 @@ namespace Earendil::Graphics::Resources
 	};
 
 	template<ResourceCreationDesc ResourceDescT>
-	inline ResourcePool<ResourceDescT>::ResourcePool(IGraphicsLogicalDevice& Owner) noexcept : Owner{ Owner }
+	inline ResourcePool<ResourceDescT>::ResourcePool(IGraphicsLogicalDevice& Owner) noexcept : Owner{ Owner }, Resources{}, FreeAllocationBlocks{}, UsedBlocksCount{ 0 }
 	{
 	}
 
@@ -196,7 +196,7 @@ namespace Earendil::Graphics::Resources
 	template<ResourceCreationDesc ResourceDescT>
 	inline void ResourcePool<ResourceDescT>::AllocateResource(Earendil::Handle ResourceHandle)
 	{
-		ASSERT(!HasResource(ResourceHandle));
+		ASSERT(HasResource(ResourceHandle));
 
 		const ResourceTypeInfo& info{ Owner.get().GetResourceManager().GetResourceTypeRegistry().GetResourceTypeInfo(ResourceDescT::ResourceTypeID)};
 		ASSERT(info.Callbacks.IsValid());
@@ -258,13 +258,13 @@ namespace Earendil::Graphics::Resources
 			return ResourceState::NOT_EXISTS;
 		}
 
-		if (Resources.size() >= ResourceHandle.GetIndex())
+		if (ResourceHandle.GetIndex() >= Resources.size())
 		{
 			return ResourceState::NOT_EXISTS;
 		}
 
 		const ResourceAllocationBlock& block{ Resources[ResourceHandle.GetIndex()] };
-		if (block.Free || ResourceHandle.DoGenerationMatch(block.Generation))
+		if (block.Free || !ResourceHandle.DoGenerationMatch(block.Generation))
 		{
 			return ResourceState::NOT_EXISTS;
 		}

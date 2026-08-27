@@ -132,6 +132,7 @@ add_library(Earendil SHARED
     "include/graphics/resources/private/IResourcePool.h"
     "include/graphics/resources/private/ResourcePool.h"
     "include/graphics/resources/types/Buffer.h"
+    "src/graphics/resources/types/Buffer.cpp"
     "include/graphics/resources/ResourceCreationDesc.h"
     "src/graphics/resources/ResourceCreationDesc.cpp")
 

@@ -18,6 +18,7 @@ namespace Earendil
 	// Unreal Engine : FTextureRHIRef for example
 
 	// Stupid hack to avoid windows's max macro being called here...
+	// Invalid values for Index and Generation. Valid values are strictly inferior.
 	constexpr std::uint32_t INVALID_HANDLE_NUMBER{ (std::numeric_limits<std::uint32_t>::max)() };
 
 	/**
@@ -43,7 +44,7 @@ namespace Earendil
 
 		constexpr bool IsValid() const noexcept
 		{
-			return Index > INVALID_HANDLE_NUMBER && Generation > INVALID_HANDLE_NUMBER;
+			return Index < INVALID_HANDLE_NUMBER && Generation < INVALID_HANDLE_NUMBER;
 		}
 
 		constexpr std::uint32_t GetIndex() const noexcept
@@ -56,18 +57,32 @@ namespace Earendil
 			return Generation;
 		}
 
+		constexpr std::size_t GetHash() const noexcept
+		{
+			return (static_cast<std::size_t>(Generation) << 32) | static_cast<std::size_t>(Index);
+		}
+
 		constexpr bool DoGenerationMatch(std::uint32_t GenerationOther) const noexcept
 		{
 			return GetGeneration() == GenerationOther;
 		}
+
+		bool operator==(const Earendil::Handle&) const = default;
 	};
 
 	// 64 bits
 	static_assert(sizeof(Handle) == sizeof(std::uint64_t));
 
 	constexpr Handle INVALID_HANDLE{ INVALID_HANDLE_NUMBER, INVALID_HANDLE_NUMBER };
-
-	
 }
+
+template<>
+struct std::hash<Earendil::Handle>
+{
+	std::size_t operator()(const Earendil::Handle& H) const noexcept
+	{
+		return H.GetHash();
+	}
+};
 
 #endif // EARENDIL_CORE_COMMON_HANDLE_H

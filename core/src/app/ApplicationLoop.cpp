@@ -247,10 +247,20 @@ void ApplicationLoop::OnApplicationLoopInitialize()
 
 		if (auto logical_device{ GAL->GetGraphicsLogicalDevice().lock() })
 		{
-			// Resources::BufferCreationDesc a;
-			// a.ResourceDebugName = "TestBuffer";
-			// a.SizeInBytes = 1024;
-			// logical_device.get()->GetResourceManager().CreateResource(Resources::BufferCreationDesc::ResourceTypeID, &a);
+			Resources::BufferCreationDesc buffer_desc{ "TestBuffer", 1024 };
+			auto result_buffer{ logical_device.get()->GetResourceManager().CreateResource(buffer_desc) };
+			if (result_buffer.IsError())
+			{
+				LOG_ERROR_BREAK(EARENDIL_LOGGER, "{}", result_buffer.ErrorValue());
+			}
+			else
+			{
+				Earendil::Handle buffer_handle{ result_buffer.ValidValue() };
+				ASSERT(buffer_handle.IsValid());
+				auto resource_type{ logical_device.get()->GetResourceManager().GetResourceType(buffer_handle) };
+				ASSERT(resource_type.has_value());
+				ASSERT_EQUAL(resource_type.value(), Resources::BufferCreationDesc::ResourceTypeID);
+			}
 		}
 	}
 	else
