@@ -28,9 +28,10 @@ void Intel::OnLoad() noexcept
 
 	Earendil::Result<::ctl_api_handle_t, std::string> result{ InitializeIGCL() };
 	
+	// IGCL could not be loaded (no Intel GPU, outdated or missing drivers)
 	if (result.IsError())
 	{
-		LOG_ERROR_BREAK(::Intel::INTEL_LOGGER, "{}", result.ErrorValue());
+		LOG_ERROR(::Intel::INTEL_LOGGER, "{}", result.ErrorValue());
 		return;
 	}
 

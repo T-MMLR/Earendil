@@ -146,7 +146,7 @@ namespace Earendil
 			}
 		}
 
-		return Error("No matching plugin file found."s)
+		return Error("No matching plugin file found."s);
 	}
 
 	PluginState PluginManager::GetPluginState(const std::string &PluginName) const
