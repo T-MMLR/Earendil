@@ -2,6 +2,7 @@
 
 #include <common/Asserts.h> // ASSERT, ASSERT_N_EQUAL, ASSERT_EQUAL
 #include <common/Logger.h> // LOG_ERROR_BREAK, LOG_INFO
+#include <graphics/resources/private/ResourcePool.h> // ResourcePool for ResourceTypeRegistry
 #include <graphics/resources/ResourceTypeRegistry.h> // ResourceTypeRegistry
 #include <graphics/resources/ResourceManager.h> // ResourceTypeRegistry
 #include <graphics/resources/types/Buffer.h> // BufferCreationDesc
@@ -75,7 +76,7 @@ void D3D12Resources::RegisterD3D12Resources()
 		[this, &registry]<ResourceCreationDesc ResourceDescT>(ResourceTypeCallbacks Callbacks, const char *Name) -> void
 		{
 			ASSERT(Callbacks.IsValid());
-			EmptyResult<std::string> result{  registry.RegisterResourceType<ResourceDescT>(std::move(Callbacks), Name) };
+			EmptyResult<std::string> result{ registry.RegisterResourceType<ResourceDescT>(std::move(Callbacks), Name) };
 			if (result.IsError())
 			{
 				LOG_ERROR_BREAK(::D3D12GAL::D3D12GAL_LOGGER, "Could not register type {} : '{}'", Name, result.ErrorValue());

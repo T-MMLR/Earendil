@@ -1,10 +1,17 @@
 #include <graphics/resources/ResourceManager.h>
 
+#include <graphics/resources/private/ResourcePool.h> // IResourcePool, ResourcePool for ResourceTypeRegistry
+#include <graphics/resources/ResourceTypeRegistry.h> // ResourceTypeRegistry
+
 #include <format> // std::format
 
 using namespace Earendil::Graphics::Resources;
 
 ResourceManager::ResourceManager(IGraphicsLogicalDevice& Owner) noexcept : Owner{ Owner }, ResourcePools{}, TypeRegistry{ std::make_unique<ResourceTypeRegistry>() }
+{
+}
+
+ResourceManager::~ResourceManager() noexcept
 {
 }
 

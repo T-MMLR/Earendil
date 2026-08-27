@@ -11,8 +11,8 @@
 #include <common/Guid.h> // Guid
 
 #include <graphics/resources/ResourceCreationDesc.h> // ResourceCreationDesc, BaseCreationDesc
-#include <graphics/resources/private/ResourcePool.h> // IResourcePool, ResourcePool for ResourceTypeRegistry
-#include <graphics/resources/ResourceTypeRegistry.h> // ResourceTypeRegistry
+#include <graphics/resources/private/IResourcePool.h> // IResourcePool, ResourcePool for ResourceTypeRegistry
+
 
 #include <memory> // std::unique_ptr
 #include <unordered_map> // std::unordered_map
@@ -26,12 +26,17 @@ namespace Earendil::Graphics
 
 namespace Earendil::Graphics::Resources
 {
+	class ResourceTypeRegistry;
+
 	// Needs to be thread safe, ideally in the future, the renderer will create resources on a separate thread
 
 	class ResourceManager
 	{
 	public:
-		ResourceManager(IGraphicsLogicalDevice& Owner) noexcept;
+		EARENDIL_API ResourceManager(IGraphicsLogicalDevice& Owner) noexcept;
+		// We need an explicit destructor (defined in .cpp) so that the unique_ptr can compile with forward declared ResourceTypeRegistry.
+		// Otherwise, the default implicit constructor is generated inline ("in the .h") and therefore doesn't have access to ResourceTypeRegistry's definition for the default destructor to compile
+		EARENDIL_API ~ResourceManager() noexcept;
 
 		EARENDIL_API bool HasAnyResourceOfType(Earendil::Guid ResourceTypeID) const;
 		EARENDIL_API Earendil::Result<Earendil::Handle, std::string> CreateResource(Earendil::Guid ResourceTypeID, const void* CreationDesc);
