@@ -287,11 +287,42 @@ bool WindowWindows::IsVisible() const
 
 void WindowWindows::SetVisible(bool Visible)
 {
+	ASSERT_N_EQUAL(WindowsHwnd, nullptr);
 	// ::ShowWindow(WindowsHwnd, ShowWindowCommand);
 	if (!Visible)
 	{
 		::ShowWindow(WindowsHwnd, SW_HIDE);
 	}
+}
+
+void WindowWindows::AlertDrawAttention(WindowAlertAttention Alert)
+{
+	ASSERT_N_EQUAL(WindowsHwnd, nullptr);
+	::UINT flash_count{Alert == WindowAlertAttention::ONCE ? 1u : 0u };
+	::DWORD flags{ FLASHW_ALL };
+
+	switch (Alert)
+	{
+	case WindowAlertAttention::UNTIL_FOCUSED:
+		flags |= FLASHW_TIMERNOFG;
+		break;
+	case WindowAlertAttention::CONTINUOUS_START:
+		flags |= FLASHW_TIMER;
+		break;
+	case WindowAlertAttention::CONTINUOUS_END:
+		flags |= FLASHW_STOP;
+		break;
+	}
+
+	::FLASHWINFO flash
+	{
+		.cbSize = sizeof(flash),
+		.hwnd = WindowsHwnd,
+		.dwFlags = flags,
+		.uCount = flash_count
+	};
+
+	::FlashWindowEx(&flash);
 }
 
 void WindowWindows::SetFullscreenBorderless(std::optional<MonitorHandle> RestrictedMonitor)

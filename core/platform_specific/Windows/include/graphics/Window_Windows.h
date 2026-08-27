@@ -52,6 +52,7 @@ namespace Earendil::Graphics
 
 		[[nodiscard]] EARENDIL_API virtual bool IsVisible() const override;
 		EARENDIL_API virtual void SetVisible(bool Visible) override;
+		EARENDIL_API virtual void AlertDrawAttention(WindowAlertAttention Alert) override;
 
 	private:
 		// Only useful for fullscreen bordeless windowed, for fullscreen exclusive DWM is bypassed

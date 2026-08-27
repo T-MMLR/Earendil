@@ -7,6 +7,7 @@
 #include <graphics/DisplayMode.h> // ScreenMode
 
 #include <cstddef> // std::size_t
+#include <cstdint> // std::uint8_t
 #include <string> // std::string
 #include <optional> // std::optional
 #include <memory> // std::shared_ptr
@@ -48,6 +49,14 @@ namespace Earendil::Graphics
 		bool HasWindowedTitle{ true };
 		bool HasTransparency{ true };
 		bool IsTopmost{ false };
+	};
+
+	enum class WindowAlertAttention : std::uint8_t
+	{
+		ONCE,
+		UNTIL_FOCUSED,
+		CONTINUOUS_START,
+		CONTINUOUS_END
 	};
 
 	/**
@@ -112,6 +121,7 @@ namespace Earendil::Graphics
 
 		[[nodiscard]] EARENDIL_API virtual bool IsVisible() const = 0;
 		EARENDIL_API virtual void SetVisible(bool Visible) = 0;
+		EARENDIL_API virtual void AlertDrawAttention(WindowAlertAttention Alert) = 0;
 	};
 }
 
