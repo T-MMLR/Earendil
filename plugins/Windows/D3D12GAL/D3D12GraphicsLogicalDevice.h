@@ -42,6 +42,9 @@ namespace Earendil::D3D12GAL
 		[[nodiscard]] Earendil::D3D12GAL::D3D12Queue& GetDirectQueue() const;
 		[[nodiscard]] Earendil::D3D12GAL::D3D12Queue& GetQueue(Earendil::D3D12GAL::D3D12QueueType Type) const;
 
+		[[nodiscard]] Earendil::D3D12GAL::Resources::D3D12Resources& GetResourcesAllocator();
+		[[nodiscard]] const Earendil::D3D12GAL::Resources::D3D12Resources& GetResourcesAllocator() const;
+
 		void LogDebugStoredMessages() const;
 
 	private:

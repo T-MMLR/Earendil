@@ -17,6 +17,11 @@ namespace D3D12MA
 	class Allocator;
 }
 
+namespace Earendil::Graphics
+{
+	class IGraphicsLogicalDevice;
+}
+
 namespace Earendil::D3D12GAL
 {
 	class D3D12GraphicsLogicalDevice;
@@ -33,6 +38,9 @@ namespace Earendil::D3D12GAL::Resources
 
 	private:
 		void UnregisterD3D12Resources();
+
+		static void* CreateBuffer(Earendil::Graphics::IGraphicsLogicalDevice& Device, Guid ResourceTypeID, const void *CreateDesc);
+		static void DestroyBuffer(Earendil::Graphics::IGraphicsLogicalDevice& Device, Guid ResourceTypeID, void *Resource);
 
 	private:
 		D3D12GraphicsLogicalDevice& Owner;

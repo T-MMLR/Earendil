@@ -29,8 +29,8 @@ namespace Earendil::Graphics::Resources
 
 	// Callback and creation functions
 	using IsResourceSupportedFunction = bool(*)();
-	using CreateResourceFunction = void*(*)(Guid ResourceTypeID, const void *CreateDesc);
-	using DestroyResourceFunction = void(*)(Guid ResourceTypeID, const void *Resource);
+	using CreateResourceFunction = void*(*)(IGraphicsLogicalDevice& Device, Guid ResourceTypeID, const void *CreateDesc);
+	using DestroyResourceFunction = void(*)(IGraphicsLogicalDevice& Device, Guid ResourceTypeID, void *Resource);
 	using CreateResourcePoolFunction = std::unique_ptr<IResourcePool>(*)(IGraphicsLogicalDevice& Owner);
 
 	/**

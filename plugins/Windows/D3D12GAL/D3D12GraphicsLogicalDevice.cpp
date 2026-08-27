@@ -69,6 +69,11 @@ Earendil::D3D12GAL::D3D12Queue& Earendil::D3D12GAL::D3D12GraphicsLogicalDevice::
 	}
 }
 
+Earendil::D3D12GAL::Resources::D3D12Resources& Earendil::D3D12GAL::D3D12GraphicsLogicalDevice::GetResourcesAllocator()
+{
+	return ResourcesRegisterRAII;
+}
+
 void Earendil::D3D12GAL::D3D12GraphicsLogicalDevice::LogDebugStoredMessages() const
 {
 	ASSERT_N_EQUAL(D3D12Device, nullptr);

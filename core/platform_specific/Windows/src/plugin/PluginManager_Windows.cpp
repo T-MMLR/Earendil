@@ -26,6 +26,9 @@ namespace Earendil::Plugin
 {
 	[[nodiscard]] Result<Plugin::LibraryHandle, std::string> PlatformLoadLibrary(std::string_view PluginPath, bool SearchDependenciesInCurrentDir)
 	{
+		// See : https://learn.microsoft.com/en-us/windows/win32/dlls/dynamic-link-library-search-order
+		// See : https://www.akshayjain.blog/post/understanding-the-windows-dll-search-order-a-deep-dive-into-internals-and-security-implications
+
 		// LOAD_LIBRARY_SEARCH_DEFAULT_DIRS = search in main exe directory AND search in system32 AND search in user provided directories (with AddDllDirectory, SetDllDirectory or SetDefaultDllDirectories)
 		// LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR = search in current DLL directory
 		// All these specify how DLLs referenced by this DLLs should be searched. This avoids the need to copy plugin dependencies next to the executable.

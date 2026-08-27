@@ -110,6 +110,16 @@ namespace Earendil::Graphics::Resources
 		ASSERT(HasResource(ResourceHandle));
 
 		ResourceAllocationBlock& block{ Resources[ResourceHandle.GetIndex()] };
+
+		if (block.NativeResource)
+		{
+			const ResourceTypeInfo& info{ Owner.get().GetResourceManager().GetResourceTypeRegistry().GetResourceTypeInfo(ResourceDescT::ResourceTypeID) };
+			ASSERT(info.Callbacks.IsValid());
+			info.Callbacks.DestroyResource(Owner.get(), ResourceDescT::ResourceTypeID, block.NativeResource);
+			block.NativeResource = nullptr;
+		}
+		
+
 		block.Free = true;
 		// Keep the generation !
 
@@ -193,7 +203,7 @@ namespace Earendil::Graphics::Resources
 		ResourceAllocationBlock& block{ Resources[ResourceHandle.GetIndex()] };
 		ASSERT_EQUAL(block.NativeResource, nullptr);
 
-		block.NativeResource = info.Callbacks.CreateResource(ResourceDescT::ResourceTypeID, &block.ResourceCreationDesc);
+		block.NativeResource = info.Callbacks.CreateResource(Owner.get(), ResourceDescT::ResourceTypeID, &block.ResourceCreationDesc);
 	}
 
 	template<ResourceCreationDesc ResourceDescT>

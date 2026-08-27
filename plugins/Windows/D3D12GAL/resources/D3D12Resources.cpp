@@ -1,6 +1,6 @@
 #include "D3D12Resources.h"
 
-#include <common/Asserts.h> // ASSERT
+#include <common/Asserts.h> // ASSERT, ASSERT_N_EQUAL, ASSERT_EQUAL
 #include <common/Logger.h> // LOG_ERROR_BREAK, LOG_INFO
 #include <graphics/resources/ResourceTypeRegistry.h> // ResourceTypeRegistry
 #include <graphics/resources/ResourceManager.h> // ResourceTypeRegistry
@@ -17,7 +17,7 @@
 
 #include <common/Utils_Windows.h> // GetLastErrorCodeString
 
-#include "../D3D12GraphicsLogicalDevice.h"
+#include "../D3D12GraphicsLogicalDevice.h" // D3D12GraphicsLogicalDevice
 #include "../D3D12GAL.h" // D3D12GAL_LOGGER
 #include "../DXGI/DXGIGraphicsDevice.h" // DXGIGraphicsDevice
 
@@ -50,7 +50,7 @@ void D3D12Resources::RegisterD3D12Resources()
 
 	D3D12MemoryAllocator = nullptr;
 
-	DXGIGraphicsDevice& dxgi_wrapper{ dynamic_cast<DXGIGraphicsDevice &>(Owner.GetUnderlyingGraphicsDevice()) };
+	DXGIGraphicsDevice& dxgi_wrapper{ dynamic_cast<DXGIGraphicsDevice&>(Owner.GetUnderlyingGraphicsDevice()) };
 
 	D3D12MA::ALLOCATOR_DESC allocator_desc{};
 	allocator_desc.pDevice = Owner.GetD3D12Device().Get();
@@ -65,6 +65,8 @@ void D3D12Resources::RegisterD3D12Resources()
 		LOG_ERROR_BREAK(::D3D12GAL::D3D12GAL_LOGGER, "D3D12MA::CreateAllocator failed : '{}'.", Earendil::Windows::GetLastErrorCodeString());
 		return;
 	}
+
+	ASSERT_N_EQUAL(D3D12MemoryAllocator, nullptr);
 
 	ResourceManager& manager{ Owner.GetResourceManager() };
 	ResourceTypeRegistry& registry{ manager.GetResourceTypeRegistry() };
@@ -86,9 +88,9 @@ void D3D12Resources::RegisterD3D12Resources()
 		}
 	};
 
-#define REGISTER_RESOURCE_TYPE(T, Name) register_type.template operator()<T>(ResourceTypeCallbacks{.IsResourceSupported=::AlwaysTrue, .CreateResource=nullptr, .DestroyResource=nullptr}, (Name));
+#define REGISTER_RESOURCE_TYPE(T, Name) register_type.template operator()<T>(ResourceTypeCallbacks{.IsResourceSupported=::AlwaysTrue, .CreateResource=CreateBuffer, .DestroyResource=DestroyBuffer}, (Name))
 
-	REGISTER_RESOURCE_TYPE(BufferCreationDesc, "D3D12 Buffer")
+	REGISTER_RESOURCE_TYPE(BufferCreationDesc, "D3D12 Buffer");
 
 #undef REGISTER_RESOURCE_TYPE
 
@@ -105,4 +107,54 @@ void D3D12Resources::UnregisterD3D12Resources()
 	}
 
 	RegisteredTypes.clear();
+}
+
+void* D3D12Resources::CreateBuffer(Earendil::Graphics::IGraphicsLogicalDevice& Device, Guid ResourceTypeID, const void* CreateDesc)
+{
+	ASSERT_EQUAL(ResourceTypeID, BufferCreationDesc::ResourceTypeID);
+	ASSERT_N_EQUAL(CreateDesc, nullptr);
+
+	D3D12GraphicsLogicalDevice& d3d12_device{ dynamic_cast<D3D12GraphicsLogicalDevice&>(Device) };
+	D3D12Resources self{ d3d12_device.GetResourcesAllocator() };
+
+	const BufferCreationDesc* buffer_desc{ static_cast<const BufferCreationDesc*>(CreateDesc) };
+
+	::D3D12_RESOURCE_DESC resource_desc{};
+	resource_desc.Dimension = ::D3D12_RESOURCE_DIMENSION_BUFFER;
+	// 0 (or D3D12_DEFAULT_RESOURCE_PLACEMENT_ALIGNMENT) is 64KiB or 4MiB for MSAA textures
+	// Smaller alignments are possible : for textures with UNKNOWN layout (and no RT, depth-stencil flags) 4KiB alignment is allowed (or 64KiB for MSAA textures)
+	resource_desc.Alignment = 0;
+	resource_desc.Width = 1024;
+	resource_desc.Height = 1;
+	resource_desc.DepthOrArraySize = 1;
+	resource_desc.MipLevels = 1;
+	resource_desc.SampleDesc.Count = 1;
+	resource_desc.SampleDesc.Quality = 0;
+	resource_desc.Layout = ::D3D12_TEXTURE_LAYOUT_ROW_MAJOR;
+	resource_desc.Flags = ::D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS;
+
+	D3D12MA::ALLOCATION_DESC allocation_desc{};
+	allocation_desc.HeapType = ::D3D12_HEAP_TYPE_DEFAULT;
+
+	D3D12MA::Allocation* allocation;
+	::HRESULT hr{ self.D3D12MemoryAllocator->CreateResource(
+		&allocation_desc,
+		&resource_desc,
+		::D3D12_RESOURCE_STATE_COPY_DEST,
+		NULL,
+		&allocation,
+		IID_NULL, NULL) };
+
+	ID3D12Resource* res{ allocation->GetResource() };
+	return allocation;
+}
+
+void D3D12Resources::DestroyBuffer([[maybe_unused]] Earendil::Graphics::IGraphicsLogicalDevice&, Guid ResourceTypeID, void* Resource)
+{
+	ASSERT_EQUAL(ResourceTypeID, BufferCreationDesc::ResourceTypeID);
+	ASSERT_N_EQUAL(Resource, nullptr);
+
+	D3D12MA::Allocation* allocation{ static_cast<D3D12MA::Allocation*>(Resource) };
+	// Will also release the D3D12 resource
+	allocation->Release();
 }
