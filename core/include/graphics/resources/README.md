@@ -1,4 +1,4 @@
-# Types of resources
+﻿# Types of resources
 
 In D3D12, resources types are defined by the enum `D3D12_RESOURCE_DIMENSION` :
 - D3D12_RESOURCE_DIMENSION_UNKNOWN (not exactly clear if it is actually valid to create a resource with that dimension).
@@ -202,14 +202,15 @@ If you want to create your own custom heap type, set `D3D12_HEAP_PROPERTIES` :
 | D3D12_HEAP_TYPE_GPU_UPLOAD ReBAR | WRITE_COMBINE      | L1 (GPU VRAM)       | Yes           |
 
 Here, we can see that these predefined `D3D12_HEAP_TYPE` just set the other two properiies automatically to common meaningful values.
+`D3D12_HEAP_TYPE_DEFAULT` is the most commonly used.
 
-Ex : D3D12_HEAP_TYPE_GPU_UPLOAD = WRITE_COMBINE + D3D12_MEMORY_POOL_L1
+Ex : D3D12_HEAP_TYPE_GPU_UPLOAD ⇔ WRITE_COMBINE + D3D12_MEMORY_POOL_L1
 
 To create a heap, you need to fill the `D3D12_HEAP_DESC` struct :
 - The heap memory alignment (use `ID3D12Device::GetResourceAllocationInfo` to query alignment for the resource type). 0 and `D3D12_DEFAULT_RESOURCE_PLACEMENT_ALIGNMENT` are 64KiB, `D3D12_DEFAULT_MSAA_RESOURCE_PLACEMENT_ALIGNMENT` is 4MiB ! Or specify your own based on what you've queried
 - The size of the allocated heap (in bytes). Ideally, it should be a multiple of the alignment, otherwise memory would be wasted at the end
 - `D3D12_HEAP_FLAGS` flag combination (allow/deny certain resource types, enable sharing for GPU only VRAM heaps)
-- A `D3D12_HEAP_PROPERTIES`
+- A `D3D12_HEAP_PROPERTIES` (see above)
 
 This structure can be obtained from an existing heap using `ID3D12Heap::GetDesc`
 
@@ -228,7 +229,16 @@ They can't be used with the following flags :
 - D3D12_HEAP_FLAG_SHARED_CROSS_ADAPTER
 - D3D12_HEAP_FLAG_ALLOW_DISPLAY
 
- 
+ # D3D12 Resource creation
+
+Use `D3D12_RESOURCE_DESC` or `CD3DX12_RESOURCE_DESC` with *d3dx12.h* with `ID3D12Device::CreateXXXResource`
+Use `D3D12_RESOURCE_DESC1` or `CD3DX12_RESOURCE_DESC1` with *d3dx12.h* with `ID3D12Device8::CreateXXXResource1` (available since Windows 10 Build 20348).
+
+`CD3DX12_RESOURCE_DESC` is very handy as it provides shortcut methods for declaring common resource types :
+- `CD3DX12_RESOURCE_DESC::Buffer`
+- `CD3DX12_RESOURCE_DESC::Tex1D`
+- `CD3DX12_RESOURCE_DESC::Tex2D`
+- `CD3DX12_RESOURCE_DESC::Tex3D`
 
 Source : https://gpuopen.com/learn/using-d3d12-heap-type-gpu-upload/
 Source : https://microsoft.github.io/DirectX-Specs/d3d/D3D12GPUUploadHeaps.html
