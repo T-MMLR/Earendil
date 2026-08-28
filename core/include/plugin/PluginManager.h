@@ -46,12 +46,12 @@ namespace Earendil::Plugin
 		// TODO : add a UnloadPlugin method, and use it in UnloadAllPlugins
 
 		[[nodiscard]] EARENDIL_API std::size_t GetRegisteredPluginsCount() const;
-		[[nodiscard]] EARENDIL_API void ForEachRegisteredPlugin(PluginVisitor Visitor, void *UserData) const;
+		EARENDIL_API void ForEachRegisteredPlugin(PluginVisitor Visitor, void *UserData) const;
 
 	private:
 		[[nodiscard]] bool IsCandidatePluginFile(const std::filesystem::path& CandidatePath) const;
 		[[nodiscard]] std::vector<std::filesystem::path> GetPluginCandidateFiles(const std::filesystem::path& Root);
-		[[nodicared]] std::filesystem::path& GetPluginsDefaultDirectory() const;
+		[[nodiscard]] std::filesystem::path& GetPluginsDefaultDirectory() const;
 
 	private:
 		/**
