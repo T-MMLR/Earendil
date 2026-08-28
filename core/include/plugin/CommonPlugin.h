@@ -9,11 +9,13 @@
 #include <common/CommonMacros.h> // STRINGIFY, CONCAT
 #include <common/Version.h> // EarendilVersion, EARENDIL_VERSION
 
+#include <cstddef> // std::size_t
 #include <stdint.h> // int32_t
 #include <string> // std::string
 #include <string_view> // std::string_view
 #include <type_traits> // std::is_same_v
 #include <new> // std::nothrow
+#include <initializer_list> // std::initializer_list
 
 namespace Earendil::Plugin
 {
@@ -33,6 +35,8 @@ namespace Earendil::Plugin
 		bool InitializeOnRegister;
 		const char *AuthorName;
 		const char *Description;
+		const char **DependenciesNames;
+		std::size_t DependenciesCount;
 	};
 
 	/**
@@ -103,6 +107,7 @@ namespace Earendil::Plugin
 // This is a mandatory symbol
 #define EARENDIL_PLUGIN_SYMBOL_PLUGIN_INSTANCE_DESTROY CONCAT(EARENDIL_PLUGIN_SYMBOL_PREFIX, PluginInstanceDestroy)
 #define EARENDIL_PLUGIN_SYMBOL_PLUGIN_MANIFEST_VARIABLE CONCAT(EARENDIL_PLUGIN_SYMBOL_PREFIX, PluginManifestVariable)
+#define EARENDIL_PLUGIN_SYMBOL_PLUGIN_MANIFEST_DEPENDENCIES_VARIABLE CONCAT(EARENDIL_PLUGIN_SYMBOL_PREFIX, PluginDependenciesNames)
 
 #define EARENDIL_PLUGIN_SYMBOL_PLUGIN_INSTANCE_FACTORY_STR STRINGIFY(EARENDIL_PLUGIN_SYMBOL_PLUGIN_INSTANCE_FACTORY)
 #define EARENDIL_PLUGIN_SYMBOL_PLUGIN_INSTANCE_DESTROY_STR STRINGIFY(EARENDIL_PLUGIN_SYMBOL_PLUGIN_INSTANCE_DESTROY)
@@ -113,6 +118,10 @@ namespace Earendil::Plugin
 		.PluginName=#PluginClass, \
 		.PluginCompatibleVersion=Earendil::EARENDIL_VERSION, \
 		.InitializeOnRegister=false, \
+		.AuthorName="Unknown Author", \
+		.Description=#PluginClass" plugin", \
+		.DependenciesNames=nullptr, \
+		.DependenciesCount=0 \
 	}; \
 	\
 	static_assert(std::is_same_v<decltype(EARENDIL_PLUGIN_SYMBOL_PLUGIN_MANIFEST_VARIABLE), Earendil::Plugin::PluginManifest>); \
@@ -133,12 +142,20 @@ namespace Earendil::Plugin
 	\
 	static_assert(std::is_same_v<decltype(&EARENDIL_PLUGIN_SYMBOL_PLUGIN_INSTANCE_DESTROY), Earendil::Plugin::PluginInstanceDestroyFunction>, #PluginClass" doesn't implement static " EARENDIL_PLUGIN_SYMBOL_PLUGIN_INSTANCE_DESTROY_STR);
 
-#define EARENDIL_PLUGIN_IMPLEMENTATION_WITH_MANIFEST(PluginClass, ManifestValue) \
+template <typename T, size_t N>
+consteval std::size_t array_size(T(&)[N]) {
+	return N;
+}
+
+#define EARENDIL_PLUGIN_IMPLEMENTATION_WITH_MANIFEST(PluginClass, Dependencies, ...) \
+	static const char* EARENDIL_PLUGIN_SYMBOL_PLUGIN_MANIFEST_DEPENDENCIES_VARIABLE[] = { Dependencies }; \
 	extern "C" PLUGIN_EXPORT Earendil::Plugin::PluginManifest EARENDIL_PLUGIN_SYMBOL_PLUGIN_MANIFEST_VARIABLE{ \
 	\
 		.PluginName=#PluginClass, \
 		.PluginCompatibleVersion=Earendil::EARENDIL_VERSION, \
-		ManifestValue \
+		__VA_ARGS__, \
+		.DependenciesNames=EARENDIL_PLUGIN_SYMBOL_PLUGIN_MANIFEST_DEPENDENCIES_VARIABLE, \
+		.DependenciesCount=array_size(EARENDIL_PLUGIN_SYMBOL_PLUGIN_MANIFEST_DEPENDENCIES_VARIABLE) \
 	}; \
 	\
 	static_assert(std::is_same_v<decltype(EARENDIL_PLUGIN_SYMBOL_PLUGIN_MANIFEST_VARIABLE), Earendil::Plugin::PluginManifest>); \

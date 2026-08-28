@@ -57,9 +57,9 @@ namespace Earendil
 		constexpr std::size_t Hash() const
 		{
 			std::size_t hash{ 0ull };
-			auto combine = [&hash](std::uint32_t val) {
+			auto combine = [&hash](std::uint32_t val) -> void {
 				hash ^= static_cast<std::size_t>(val) + 0x9e3779b9 + (hash << 6) + (hash >> 2);
-				};
+			};
 
 			combine(Data[0]);
 			combine(Data[1]);

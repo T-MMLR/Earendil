@@ -45,6 +45,7 @@ namespace Earendil::Plugin
 		[[nodiscard]] bool IsLoaded() const;
 		[[nodiscard]] PluginState GetPluginState() const;
 		[[nodiscard]] bool IsVersionCompatible(Earendil::EarendilVersion ComparisonVersion=Earendil::EARENDIL_VERSION) const;
+		// In the future, we might want to avoid exposing that implementation detail
 		[[nodiscard]] const PluginManifest& GetManifest() const;
 
 	private:
