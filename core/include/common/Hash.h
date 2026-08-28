@@ -4,6 +4,7 @@
 #define EARENDIL_CORE_COMMON_HASH_H
 
 #include <cstddef> // std::uint64_t, std::uint32_t, std::uint8_t, std::byte
+#include <cstdint>
 #include <string_view> // std::string_view
 
 namespace Earendil

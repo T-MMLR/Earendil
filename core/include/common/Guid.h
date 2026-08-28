@@ -7,7 +7,7 @@
 #include <common/Hash.h>
 
 #include <array> // std::array
-#include <cstddef> // std::uint32_t, std::uint8_t, std::byte, std::size_t
+#include <cstdint> // std::uint32_t, std::uint8_t, std::byte, std::size_t
 #include <bit> // std::bit_cast
 #include <span> // std::span
 #include <string_view> // std::string_view
@@ -24,6 +24,9 @@ namespace Earendil
 	 */
 	class EARENDIL_API Guid final
 	{
+	private:
+		std::array<std::uint32_t, 4> Data{ 0u, 0u, 0u, 0u };
+
 	public:
 		consteval Guid() noexcept = default;
 
@@ -66,9 +69,6 @@ namespace Earendil
 		}
 
 		constexpr auto operator<=>(const Guid&) const = default;
-
-	private:
-		std::array<std::uint32_t, 4> Data{ 0u, 0u, 0u, 0u };
 	};
 
 	namespace Operators
