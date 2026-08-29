@@ -2,7 +2,7 @@
 
 using namespace Earendil::Plugin;
 
-PluginDescriptor::PluginDescriptor(std::string PluginFilePath, const PluginManifest *Manifest, LibraryHandle PluginPlatformHandle, PluginInstanceFactoryFunction PluginCreateFunction, PluginInstanceDestroyFunction PluginDestroyFunction) : PluginName{ Manifest->PluginName }, PluginID{ Manifest->PluginName }, PluginFilePath{ std::move(PluginFilePath) }, PluginPlatformHandle{ PluginPlatformHandle }, PluginCreateFunction{ PluginCreateFunction }, PluginDestroyFunction{ PluginDestroyFunction }, Manifest{ Manifest }, PluginInstance { nullptr }
+PluginDescriptor::PluginDescriptor(std::filesystem::path PluginFilePath, const PluginManifest *Manifest, LibraryHandle PluginPlatformHandle, PluginInstanceFactoryFunction PluginCreateFunction, PluginInstanceDestroyFunction PluginDestroyFunction) : PluginName{ Manifest->PluginName }, PluginID{ Manifest->PluginName }, PluginFilePath{ std::move(PluginFilePath) }, PluginPlatformHandle{ PluginPlatformHandle }, PluginCreateFunction{ PluginCreateFunction }, PluginDestroyFunction{ PluginDestroyFunction }, Manifest{ Manifest }, PluginInstance { nullptr }
 {
 }
 
@@ -16,7 +16,7 @@ const Earendil::Guid& PluginDescriptor::GetPluginID() const
 	return PluginID;
 }
 
-const std::string& PluginDescriptor::GetPluginFilePath() const
+const std::filesystem::path& PluginDescriptor::GetPluginFilePath() const
 {
 	return PluginFilePath;
 }

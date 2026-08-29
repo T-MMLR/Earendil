@@ -12,6 +12,7 @@
 
 #include <string> // std::string
 #include <cstdint> // std::int32_t, std::uint8_t
+#include <filesystem> // std::filesystem::path
 
 namespace Earendil::Plugin
 {
@@ -36,11 +37,11 @@ namespace Earendil::Plugin
 		friend class PluginManager;
 
 	public:
-		EARENDIL_API PluginDescriptor(std::string PluginFilePath, const PluginManifest *Manifest, LibraryHandle PluginPlatformHandle, PluginInstanceFactoryFunction PluginCreateFunction, PluginInstanceDestroyFunction PluginDestroyFunction);
+		EARENDIL_API PluginDescriptor(std::filesystem::path PluginFilePath, const PluginManifest *Manifest, LibraryHandle PluginPlatformHandle, PluginInstanceFactoryFunction PluginCreateFunction, PluginInstanceDestroyFunction PluginDestroyFunction);
 
 		[[nodiscard]] const std::string& GetPluginName() const;
 		[[nodiscard]] const Earendil::Guid& GetPluginID() const;
-		[[nodiscard]] const std::string& GetPluginFilePath() const;
+		[[nodiscard]] const std::filesystem::path& GetPluginFilePath() const;
 		// This corresponds to the plugin instance being created and OnLoad having being called
 		[[nodiscard]] bool IsLoaded() const;
 		[[nodiscard]] PluginState GetPluginState() const;
@@ -61,7 +62,7 @@ namespace Earendil::Plugin
 		/**
 		 * @brief File path (without extension) to the plugin dynamic library.
 		*/
-		std::string PluginFilePath;
+		std::filesystem::path PluginFilePath;
 		// The following handles are automatically loaded from plugin (OS-specific)
 		LibraryHandle PluginPlatformHandle;
 		PluginInstanceFactoryFunction PluginCreateFunction;

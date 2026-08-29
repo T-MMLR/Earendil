@@ -117,7 +117,7 @@ namespace Earendil::Plugin
 	extern "C" PLUGIN_EXPORT Earendil::Plugin::PluginManifest EARENDIL_PLUGIN_SYMBOL_PLUGIN_MANIFEST_VARIABLE{ \
 		.PluginName=#PluginClass, \
 		.PluginCompatibleVersion=Earendil::EARENDIL_VERSION, \
-		.InitializeOnRegister=false, \
+		.InitializeOnRegister=true, \
 		.AuthorName="Unknown Author", \
 		.Description=#PluginClass" plugin", \
 		.DependenciesNames=nullptr, \

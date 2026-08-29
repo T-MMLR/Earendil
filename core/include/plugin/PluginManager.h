@@ -18,6 +18,7 @@
 namespace Earendil::Plugin
 {
 	using PluginVisitor = void(*)(const PluginDescriptor& Descriptor, void* UserData);
+	using PluginPredicate = bool(*)(const PluginDescriptor& Descriptor, void* UserData);
 
 	// We can't use EARENDIL_API on the whole class, as it would also expose the std::unordered_map, which is not supported
 	// @see https://learn.microsoft.com/en-us/cpp/error-messages/compiler-warnings/compiler-warning-level-1-c4251?view=msvc-170
@@ -25,6 +26,14 @@ namespace Earendil::Plugin
 	{
 	public:
 		EARENDIL_API ~PluginManager();
+
+		/**
+		 * @brief Call before Initialize. Any new plugin search directory added afterwards won't have any effect.
+		 * @param PathDirectory A path to a directory.
+		 * @return An error if the path doesn't point to a valid directory or if the directory is already in the search paths.
+		 */
+		[[nodiscard]] EARENDIL_API EmptyResult<std::string> AddPluginSearchPath(const std::string& PathDirectory);
+		EARENDIL_API void Initialize();
 		// Discovers and registers plugins
 		// Wanted future flow :
 		// - When calling DiscoverPlugins -> look in the default directories for candidate plugins but don't load or register anything
@@ -34,7 +43,7 @@ namespace Earendil::Plugin
 		// - Load these : initialize their dependencies and then initialize them
 		// This new approach will rely on plugin manifests, which will replace the functions for getting the plugin's name and version
 		EARENDIL_API void DiscoverAllPlugins();
-		[[nodiscard]] EARENDIL_API EmptyResult<std::string> RegisterPluginByPath(const std::string& PluginPath);
+		[[nodiscard]] EARENDIL_API EmptyResult<std::string> RegisterPluginByPath(const std::filesystem::path& PluginPath);
 		[[nodiscard]] EARENDIL_API EmptyResult<std::string> RegisterPluginByName(const std::string& PluginName);
 		[[nodiscard]] EARENDIL_API PluginState GetPluginState(const std::string& PluginName) const;
 		[[nodiscard]] EARENDIL_API const PluginDescriptor* GetRegisteredPluginByName(const std::string& PluginName) const;
@@ -47,18 +56,20 @@ namespace Earendil::Plugin
 
 		[[nodiscard]] EARENDIL_API std::size_t GetRegisteredPluginsCount() const;
 		EARENDIL_API void ForEachRegisteredPlugin(PluginVisitor Visitor, void *UserData) const;
+		[[nodiscard]] std::vector<PluginDescriptor*> GetPluginsByPredicate(PluginPredicate Predicate, void *UserData = nullptr);
 
 	private:
 		[[nodiscard]] bool IsCandidatePluginFile(const std::filesystem::path& CandidatePath) const;
 		[[nodiscard]] std::vector<std::filesystem::path> GetPluginCandidateFiles(const std::filesystem::path& Root);
 		[[nodiscard]] std::filesystem::path& GetPluginsDefaultDirectory() const;
+		[[nodiscard]] std::vector<PluginDescriptor*> GetPluginsByState(PluginState State);
 
 	private:
 		/**
 		 * @brief Stores discovered plugins.
 		*/
 		std::unordered_map<std::string, PluginDescriptor> Plugins;
-		std::set<std::string> PluginSearchPaths;
+		std::set<std::filesystem::path> PluginSearchPaths{ GetPluginsDefaultDirectory() };
 
 		static constexpr inline const char *const PLUGINS_DEFAULT_DIRECTORY{ "./plugins/" };
 

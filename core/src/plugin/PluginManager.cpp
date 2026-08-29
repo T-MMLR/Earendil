@@ -10,6 +10,7 @@
 #include <format> // std::format
 #include <algorithm> // std::find_if
 #include <ranges> // std::range::views
+#include <utility> // std::move
 
 namespace Earendil
 {
@@ -22,6 +23,49 @@ namespace Earendil
 		UnloadAllPlugins();
 	}
 
+	EmptyResult<std::string> PluginManager::AddPluginSearchPath(const std::string& PathDirectory)
+	{
+		if (PathDirectory.empty())
+		{
+			return Error("Empty directory path."s);
+		}
+
+		std::filesystem::path directory_path{ std::filesystem::weakly_canonical(PathDirectory) };
+		std::ignore = directory_path.make_preferred();
+
+		if (!std::filesystem::exists(directory_path))
+		{
+			return Error(std::format("Path '{}' is doesn't point to a valid path.", PathDirectory));
+		}
+
+		if (!std::filesystem::is_directory(directory_path))
+		{
+			return Error(std::format("Path '{}' is not a directory.", PathDirectory));
+		}
+
+		auto [it, inserted] = PluginSearchPaths.insert(std::move(directory_path));
+		if (!inserted)
+		{
+			return Error(std::format("Could not add path '{}' to the plugin search paths, maybe it is a duplicate.", PathDirectory));
+		}
+		return {};
+	}
+
+	void PluginManager::Initialize()
+	{
+		// Add ExtraPluginDirectories to the list of searched directories paths
+		DiscoverAllPlugins();
+
+		// Build dependency graph
+
+		// Root plugins : the non loaded (which should be all plugins) that have InitializeOnRegister == true
+		std::vector<PluginDescriptor *> root_plugins{ GetPluginsByPredicate([](const PluginDescriptor &Plugin, void *UserData) -> bool {
+			return Plugin.GetPluginState() == PluginState::REGISTERED && Plugin.GetManifest().InitializeOnRegister; }) };
+
+
+		// Perform topological sort on the plugin dependencies graph
+	}
+
 	void PluginManager::DiscoverAllPlugins()
 	{
 		if (!Plugins.empty())
@@ -32,36 +76,37 @@ namespace Earendil
 		}
 		ASSERT(Plugins.empty());
 
-		std::filesystem::path plugin_search_path{ PLUGINS_DEFAULT_DIRECTORY };
-		// Modifies path in-place, replacing any slash with the appropriate separator for this platform
-		std::ignore = plugin_search_path.make_preferred();
-		if (!std::filesystem::is_directory(plugin_search_path))
+		std::filesystem::path plugin_search_path{ GetPluginsDefaultDirectory() };
+		if (!PluginSearchPaths.contains(plugin_search_path))
 		{
-			LOG_ERROR_BREAK(PLUGIN_MANAGER_LOGGER, "The plugin search path '{}' is not a directory.", plugin_search_path.string());
-			return;
+			LOG_WARN(PLUGIN_MANAGER_LOGGER, "The plugin default search directory wasn't part of the plugin search paths. Something went wrong during initialization.");
+			PluginSearchPaths.insert(plugin_search_path);
 		}
 
 		LOG_INFO(PLUGIN_MANAGER_LOGGER, "Searching plugin files (extension : {}) within {}.", PlatformGetLibraryExtension(), std::filesystem::absolute(plugin_search_path).string());
 
-		for (std::filesystem::path& candidate_path : GetPluginCandidateFiles(plugin_search_path))
+		for (const std::filesystem::path& search_directory : PluginSearchPaths)
 		{
-			const EmptyResult<std::string> result{ RegisterPluginByPath(candidate_path.make_preferred().string()) };
-			if (result.IsError())
+			for (std::filesystem::path& candidate_path : GetPluginCandidateFiles(search_directory))
 			{
-				LOG_WARN(PLUGIN_MANAGER_LOGGER, "Candidate file at path '{}' could not be registered as a plugin : '{}'.", candidate_path.string(), result.ErrorValue());
+				const EmptyResult<std::string> result{ RegisterPluginByPath(candidate_path) };
+				if (result.IsError())
+				{
+					LOG_WARN(PLUGIN_MANAGER_LOGGER, "Candidate file at path '{}' could not be registered as a plugin : '{}'.", candidate_path.string(), result.ErrorValue());
+				}
 			}
 		}
-		// TODO : implement and handle plugins that need auto-register and those that need to be loaded manually, use PluginSearchPaths
 		// TODO : add an event after all plugins automatically discovered (and those that load automatically are loaded)
 	}
 
-	EmptyResult<std::string> PluginManager::RegisterPluginByPath(const std::string& PluginPath)
+	EmptyResult<std::string> PluginManager::RegisterPluginByPath(const std::filesystem::path& PluginPath)
 	{
 		// TODO : ensure that plugin isn't already loaded
-		const Result<LibraryHandle, std::string> plugin_result{ PlatformLoadLibrary(PluginPath, true) };
+		std::string plugin_path_str{ PluginPath.string() };
+		const Result<LibraryHandle, std::string> plugin_result{ PlatformLoadLibrary(plugin_path_str, true)};
 		if (plugin_result.IsError())
 		{
-			return Error(std::format("Could not load library at path {} : '{}'.", PluginPath, plugin_result.ErrorValue()));
+			return Error(std::format("Could not load library at path {} : '{}'.", plugin_path_str, plugin_result.ErrorValue()));
 		}
 		else
 		{
@@ -73,7 +118,7 @@ namespace Earendil
 			// In case of error, ignore, the new method is not supported, we can always fallback to the old one
 			if (manifest_variable_symbol_result.IsError())
 			{
-				return Error(std::format("Could not find manifest '{}' symbol for plugin at path {} : '{}'. Consider recompiling the plugin.", EARENDIL_PLUGIN_SYMBOL_PLUGIN_MANIFEST_VARIABLE_STR, PluginPath, manifest_variable_symbol_result.ErrorValue()));
+				return Error(std::format("Could not find manifest '{}' symbol for plugin at path {} : '{}'. Consider recompiling the plugin.", EARENDIL_PLUGIN_SYMBOL_PLUGIN_MANIFEST_VARIABLE_STR, plugin_path_str, manifest_variable_symbol_result.ErrorValue()));
 			}
 
 			const PluginManifest *const manifest{ static_cast<const PluginManifest*>(manifest_variable_symbol_result.ValidValue()) };
@@ -84,12 +129,12 @@ namespace Earendil
 			{
 				// Unload library and return
 				std::ignore = PlatformFreeLibrary(plugin_result.ValidValue());
-				return Error(std::format("Plugin at path {} was compiled for a more recent version of the software ({}, current : {}).", PluginPath, manifest->PluginCompatibleVersion.ToString(), EARENDIL_VERSION.ToString()));
+				return Error(std::format("Plugin at path {} was compiled for a more recent version of the software ({}, current : {}).", plugin_path_str, manifest->PluginCompatibleVersion.ToString(), EARENDIL_VERSION.ToString()));
 			}
 
 			if (std::string_view(manifest->PluginName).empty())
 			{
-				return Error(std::format("Plugin at path {} has an empty name.", PluginPath));
+				return Error(std::format("Plugin at path {} has an empty name.", plugin_path_str));
 			}
 			
 			if (GetRegisteredPluginByName(manifest->PluginName) != nullptr)
@@ -104,7 +149,7 @@ namespace Earendil
 			{
 				// Unload library and return
 				std::ignore = PlatformFreeLibrary(plugin_result.ValidValue());
-				return Error(std::format("Could not find '{}' symbol for plugin {} at path {} : '{}'.", EARENDIL_PLUGIN_SYMBOL_PLUGIN_INSTANCE_DESTROY_STR, manifest->PluginName, PluginPath, destroy_instance_symbol_result.ErrorValue()));
+				return Error(std::format("Could not find '{}' symbol for plugin {} at path {} : '{}'.", EARENDIL_PLUGIN_SYMBOL_PLUGIN_INSTANCE_DESTROY_STR, manifest->PluginName, plugin_path_str, destroy_instance_symbol_result.ErrorValue()));
 			}
 
 			const PluginInstanceDestroyFunction plugin_destroy_instance_fn{ (PluginInstanceDestroyFunction)destroy_instance_symbol_result.ValidValue() };
@@ -115,7 +160,7 @@ namespace Earendil
 			{
 				// Unload library and return
 				std::ignore = PlatformFreeLibrary(plugin_result.ValidValue());
-				return Error(std::format("Could not find '{}' symbol for plugin {} at path {} : '{}'.", EARENDIL_PLUGIN_SYMBOL_PLUGIN_INSTANCE_FACTORY_STR, manifest->PluginName, PluginPath, create_instance_symbol_result.ErrorValue()));
+				return Error(std::format("Could not find '{}' symbol for plugin {} at path {} : '{}'.", EARENDIL_PLUGIN_SYMBOL_PLUGIN_INSTANCE_FACTORY_STR, manifest->PluginName, plugin_path_str, create_instance_symbol_result.ErrorValue()));
 			}
 
 			const PluginInstanceFactoryFunction plugin_create_instance_fn{ (PluginInstanceFactoryFunction) create_instance_symbol_result.ValidValue() };
@@ -129,8 +174,11 @@ namespace Earendil
 				return Error("Plugin already loaded."s);
 			}
 
-			// TODO : handle return value
-			return LoadPlugin(it->second);
+			if (manifest->InitializeOnRegister)
+			{
+				return LoadPlugin(it->second);
+			}
+			return {};
 		}
 	}
 
@@ -146,7 +194,7 @@ namespace Earendil
 			// Stem : filename without extension
 			if (candidate_path.stem() == PluginName)
 			{
-				return RegisterPluginByPath(candidate_path.make_preferred().string());
+				return RegisterPluginByPath(candidate_path);
 			}
 		}
 
@@ -281,7 +329,7 @@ namespace Earendil
 		return Plugins.size();
 	}
 
-	void Plugin::PluginManager::ForEachRegisteredPlugin(PluginVisitor Visitor, void* UserData) const
+	void PluginManager::ForEachRegisteredPlugin(PluginVisitor Visitor, void* UserData) const
 	{
 		ASSERT_N_EQUAL(Visitor, nullptr);
 
@@ -289,6 +337,23 @@ namespace Earendil
 		{
 			Visitor(kvp.second, UserData);
 		}
+	}
+
+	std::vector<PluginDescriptor*> PluginManager::GetPluginsByPredicate(PluginPredicate Predicate, void *UserData /*=nullptr*/)
+	{
+		ASSERT_N_EQUAL(Predicate, nullptr);
+
+		std::vector<PluginDescriptor *> result{};
+
+		for (auto& [plugin_name, descriptor] : Plugins)
+		{
+			if (Predicate(descriptor, UserData))
+			{
+				result.push_back(&descriptor);
+			}
+		}
+
+		return result;
 	}
 
 	bool PluginManager::IsCandidatePluginFile(const std::filesystem::path& CandidatePath) const
@@ -377,6 +442,14 @@ namespace Earendil
 		}
 
 		return cached;
+	}
+
+	std::vector<PluginDescriptor*> PluginManager::GetPluginsByState(PluginState State)
+	{
+		// It doesn't make any sense to query the PluginManager for a "not found" plugin among its registered plugins
+		ASSERT_N_EQUAL(State, PluginState::NOT_FOUND);
+
+		return GetPluginsByPredicate([](const PluginDescriptor& Plugin, void *UserData) -> bool { return Plugin.GetPluginState() == *static_cast<PluginState*>(UserData); }, static_cast<void*>(&State));
 	}
 
 }
