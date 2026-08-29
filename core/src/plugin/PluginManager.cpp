@@ -59,7 +59,7 @@ namespace Earendil
 		// Build dependency graph
 
 		// Root plugins : the non loaded (which should be all plugins) that have InitializeOnRegister == true
-		std::vector<PluginDescriptor *> root_plugins{ GetPluginsByPredicate([](const PluginDescriptor &Plugin, void *UserData) -> bool {
+		std::vector<PluginDescriptor*> root_plugins{ GetPluginsByPredicate([](const PluginDescriptor& Plugin, void *UserData) -> bool {
 			return Plugin.GetPluginState() == PluginState::REGISTERED && Plugin.GetManifest().InitializeOnRegister; }) };
 
 

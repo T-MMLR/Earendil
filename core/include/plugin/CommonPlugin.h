@@ -27,6 +27,18 @@ namespace Earendil::Plugin
 		// GraphicsService
 	};
 
+	struct PluginDependency
+	{
+	public:
+		const char *DependencyName;
+		bool Mandatory{ true };
+
+	public:
+		inline PluginDependency(const char *DependencyName, bool Mandatory=true) noexcept : DependencyName{ DependencyName }, Mandatory{ Mandatory }
+		{
+		}
+	};
+
 	struct PluginManifest
 	{
 	public:
@@ -35,7 +47,7 @@ namespace Earendil::Plugin
 		bool InitializeOnRegister;
 		const char *AuthorName;
 		const char *Description;
-		const char **DependenciesNames;
+		PluginDependency *Dependencies;
 		std::size_t DependenciesCount;
 	};
 
@@ -120,7 +132,7 @@ namespace Earendil::Plugin
 		.InitializeOnRegister=true, \
 		.AuthorName="Unknown Author", \
 		.Description=#PluginClass" plugin", \
-		.DependenciesNames=nullptr, \
+		.Dependencies=nullptr, \
 		.DependenciesCount=0 \
 	}; \
 	\
@@ -142,20 +154,20 @@ namespace Earendil::Plugin
 	\
 	static_assert(std::is_same_v<decltype(&EARENDIL_PLUGIN_SYMBOL_PLUGIN_INSTANCE_DESTROY), Earendil::Plugin::PluginInstanceDestroyFunction>, #PluginClass" doesn't implement static " EARENDIL_PLUGIN_SYMBOL_PLUGIN_INSTANCE_DESTROY_STR);
 
-template <typename T, size_t N>
-consteval std::size_t array_size(T(&)[N]) {
+template <typename T, std::size_t N>
+consteval std::size_t ConstevalArraySize(T(&)[N]) {
 	return N;
 }
 
-#define EARENDIL_PLUGIN_IMPLEMENTATION_WITH_MANIFEST(PluginClass, Dependencies, ...) \
-	static const char* EARENDIL_PLUGIN_SYMBOL_PLUGIN_MANIFEST_DEPENDENCIES_VARIABLE[] = { Dependencies }; \
+#define EARENDIL_PLUGIN_IMPLEMENTATION_WITH_MANIFEST(PluginClass, DependenciesWithParentheses, ...) \
+	static Earendil::Plugin::PluginDependency EARENDIL_PLUGIN_SYMBOL_PLUGIN_MANIFEST_DEPENDENCIES_VARIABLE[] = { DependenciesWithParentheses }; \
 	extern "C" PLUGIN_EXPORT Earendil::Plugin::PluginManifest EARENDIL_PLUGIN_SYMBOL_PLUGIN_MANIFEST_VARIABLE{ \
 	\
 		.PluginName=#PluginClass, \
 		.PluginCompatibleVersion=Earendil::EARENDIL_VERSION, \
 		__VA_ARGS__, \
-		.DependenciesNames=EARENDIL_PLUGIN_SYMBOL_PLUGIN_MANIFEST_DEPENDENCIES_VARIABLE, \
-		.DependenciesCount=array_size(EARENDIL_PLUGIN_SYMBOL_PLUGIN_MANIFEST_DEPENDENCIES_VARIABLE) \
+		.Dependencies=EARENDIL_PLUGIN_SYMBOL_PLUGIN_MANIFEST_DEPENDENCIES_VARIABLE, \
+		.DependenciesCount=ConstevalArraySize(EARENDIL_PLUGIN_SYMBOL_PLUGIN_MANIFEST_DEPENDENCIES_VARIABLE) \
 	}; \
 	\
 	static_assert(std::is_same_v<decltype(EARENDIL_PLUGIN_SYMBOL_PLUGIN_MANIFEST_VARIABLE), Earendil::Plugin::PluginManifest>); \
