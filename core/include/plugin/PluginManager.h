@@ -56,13 +56,15 @@ namespace Earendil::Plugin
 
 		[[nodiscard]] EARENDIL_API std::size_t GetRegisteredPluginsCount() const;
 		EARENDIL_API void ForEachRegisteredPlugin(PluginVisitor Visitor, void *UserData) const;
-		[[nodiscard]] std::vector<PluginDescriptor*> GetPluginsByPredicate(PluginPredicate Predicate, void *UserData = nullptr);
+
+		// Not exposed through DLL
+		[[nodiscard]] std::set<PluginDescriptor*> GetPluginsByPredicate(PluginPredicate Predicate, void *UserData = nullptr);
 
 	private:
 		[[nodiscard]] bool IsCandidatePluginFile(const std::filesystem::path& CandidatePath) const;
 		[[nodiscard]] std::vector<std::filesystem::path> GetPluginCandidateFiles(const std::filesystem::path& Root);
 		[[nodiscard]] std::filesystem::path& GetPluginsDefaultDirectory() const;
-		[[nodiscard]] std::vector<PluginDescriptor*> GetPluginsByState(PluginState State);
+		[[nodiscard]] std::set<PluginDescriptor*> GetPluginsByState(PluginState State);
 
 	private:
 		/**

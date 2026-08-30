@@ -58,11 +58,11 @@ namespace Earendil
 
 		// Build dependency graph
 
-		// Root plugins : the non loaded (which should be all plugins) that have InitializeOnRegister == true
-		std::vector<PluginDescriptor*> root_plugins{ GetPluginsByPredicate([](const PluginDescriptor& Plugin, void *UserData) -> bool {
+		// Root plugins : the non loaded (which should the state of all plugins) that have InitializeOnRegister == true
+		std::set<PluginDescriptor*> root_plugins{ GetPluginsByPredicate([](const PluginDescriptor& Plugin, void *UserData) -> bool {
 			return Plugin.GetPluginState() == PluginState::REGISTERED && Plugin.GetManifest().InitializeOnRegister; }) };
 
-
+		
 		// Perform topological sort on the plugin dependencies graph
 	}
 
@@ -339,17 +339,17 @@ namespace Earendil
 		}
 	}
 
-	std::vector<PluginDescriptor*> PluginManager::GetPluginsByPredicate(PluginPredicate Predicate, void *UserData /*=nullptr*/)
+	std::set<PluginDescriptor*> PluginManager::GetPluginsByPredicate(PluginPredicate Predicate, void *UserData /*=nullptr*/)
 	{
 		ASSERT_N_EQUAL(Predicate, nullptr);
 
-		std::vector<PluginDescriptor *> result{};
+		std::set<PluginDescriptor*> result{};
 
 		for (auto& [plugin_name, descriptor] : Plugins)
 		{
 			if (Predicate(descriptor, UserData))
 			{
-				result.push_back(&descriptor);
+				result.insert(&descriptor);
 			}
 		}
 
@@ -444,7 +444,7 @@ namespace Earendil
 		return cached;
 	}
 
-	std::vector<PluginDescriptor*> PluginManager::GetPluginsByState(PluginState State)
+	std::set<PluginDescriptor*> PluginManager::GetPluginsByState(PluginState State)
 	{
 		// It doesn't make any sense to query the PluginManager for a "not found" plugin among its registered plugins
 		ASSERT_N_EQUAL(State, PluginState::NOT_FOUND);
