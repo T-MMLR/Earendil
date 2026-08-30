@@ -95,8 +95,8 @@ void D3D12Resources::RegisterD3D12Resources()
 
 #define REGISTER_RESOURCE_TYPE(T, Name, ValidationFn, CreateFn, DestroyFn) register_type.template operator()<T>(ResourceTypeCallbacks{.IsResourceSupported=::AlwaysTrue, .ValidateCreateDesc=(ValidationFn), .CreateResource=(CreateFn), .DestroyResource=(DestroyFn)}, (Name))
 
-	REGISTER_RESOURCE_TYPE(BufferCreationDesc, "D3D12 Buffer", ValidateBufferCreateDesc, CreateBuffer, DestroyBuffer);
-	// REGISTER_RESOURCE_TYPE(Texture1DCreationDesc, "D3D12 Texture1D");
+	REGISTER_RESOURCE_TYPE(BufferCreationDesc, "D3D12 Buffer", ValidateBufferCreateDesc, CreateBuffer, DestroyGeneric);
+	REGISTER_RESOURCE_TYPE(Texture1DCreationDesc, "D3D12 Texture1D", ValidateTexture1DCreateDesc, CreateTexture1D, DestroyGeneric);
 	// REGISTER_RESOURCE_TYPE(Texture2DCreationDesc, "D3D12 Texture2D");
 
 #undef REGISTER_RESOURCE_TYPE
@@ -170,16 +170,6 @@ void* D3D12Resources::CreateBuffer(Earendil::Graphics::IGraphicsLogicalDevice& D
 	return allocation;
 }
 
-void D3D12Resources::DestroyBuffer([[maybe_unused]] Earendil::Graphics::IGraphicsLogicalDevice&, Guid ResourceTypeID, void* Resource)
-{
-	ASSERT_EQUAL(ResourceTypeID, BufferCreationDesc::ResourceTypeID);
-	ASSERT_N_EQUAL(Resource, nullptr);
-
-	D3D12MA::Allocation* allocation{ static_cast<D3D12MA::Allocation*>(Resource) };
-	// Will also release the D3D12 resource
-	allocation->Release();
-}
-
 Earendil::EmptyResult<std::string> D3D12Resources::ValidateTexture1DCreateDesc(Earendil::Graphics::IGraphicsLogicalDevice& Device, Guid ResourceTypeID, const void *CreateDesc)
 {
 	ASSERT_EQUAL(ResourceTypeID, Texture1DCreationDesc::ResourceTypeID);
@@ -207,4 +197,137 @@ Earendil::EmptyResult<std::string> D3D12Resources::ValidateTexture1DCreateDesc(E
 	}
 
 	return Earendil::EmptyResult<std::string>();
+}
+
+void* D3D12Resources::CreateTexture1D(Earendil::Graphics::IGraphicsLogicalDevice& Device, Guid ResourceTypeID, const void *CreateDesc)
+{
+	ASSERT_EQUAL(ResourceTypeID, Texture1DCreationDesc::ResourceTypeID);
+	ASSERT_N_EQUAL(CreateDesc, nullptr);
+
+	D3D12GraphicsLogicalDevice& d3d12_device{ dynamic_cast<D3D12GraphicsLogicalDevice&>(Device) };
+	D3D12Resources self{ d3d12_device.GetResourcesAllocator() };
+
+	const Texture1DCreationDesc *texture1D_desc{ static_cast<const Texture1DCreationDesc*>(CreateDesc) };
+
+	const D3D12GALService *const instance{ D3D12GALService::GetInstance() };
+	ASSERT_N_EQUAL(instance, nullptr);
+
+	::D3D12_RESOURCE_DESC resource_desc{};
+	resource_desc.Dimension = ::D3D12_RESOURCE_DIMENSION_TEXTURE1D;
+	// 0 (or D3D12_DEFAULT_RESOURCE_PLACEMENT_ALIGNMENT) is 64KiB or 4MiB for MSAA textures
+	// Smaller alignments are possible : for textures with UNKNOWN layout (and no RT, depth-stencil flags) 4KiB alignment is allowed (or 64KiB for MSAA textures)
+	resource_desc.Alignment = 0;
+	resource_desc.Width = texture1D_desc->Width;
+	resource_desc.Height = 1;
+	resource_desc.DepthOrArraySize = texture1D_desc->ArraySize;
+	resource_desc.MipLevels = texture1D_desc->MipLevels;
+	resource_desc.Format = static_cast<::DXGI_FORMAT>(instance->GetFormatInfo(texture1D_desc->Format.FormatLayout).GetAPIEnumValue(texture1D_desc->Format.ValueType).value());
+	// MSAA not supported for Texture1D
+	resource_desc.SampleDesc.Count = 1;
+	resource_desc.SampleDesc.Quality = 0;
+	resource_desc.Layout = ::D3D12_TEXTURE_LAYOUT_ROW_MAJOR;
+	resource_desc.Flags = ::D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS;
+
+	D3D12MA::ALLOCATION_DESC allocation_desc{};
+	allocation_desc.HeapType = ::D3D12_HEAP_TYPE_DEFAULT;
+
+	D3D12MA::Allocation *allocation;
+	::HRESULT hr{ self.D3D12MemoryAllocator->CreateResource(
+		&allocation_desc,
+		&resource_desc,
+		::D3D12_RESOURCE_STATE_COPY_DEST,
+		NULL,
+		&allocation,
+		IID_NULL, NULL) };
+
+	ID3D12Resource *res{ allocation->GetResource() };
+	return allocation;
+}
+
+Earendil::EmptyResult<std::string> D3D12Resources::ValidateTexture2DCreateDesc(Earendil::Graphics::IGraphicsLogicalDevice& Device, Guid ResourceTypeID, const void *CreateDesc)
+{
+	ASSERT_EQUAL(ResourceTypeID, Texture2DCreationDesc::ResourceTypeID);
+	ASSERT_N_EQUAL(CreateDesc, nullptr);
+
+	const Texture2DCreationDesc *texture2D_desc{ static_cast<const Texture2DCreationDesc*>(CreateDesc) };
+
+	if (!texture2D_desc->Format.IsValid())
+	{
+		return Earendil::Error("The Texture2D format must be valid."s);
+	}
+
+	const D3D12GALService *const instance{ D3D12GALService::GetInstance() };
+	ASSERT_N_EQUAL(instance, nullptr);
+
+	// TODO : test supports usage
+	if (!instance->GetFormatInfo(texture2D_desc->Format.FormatLayout).SupportsValueType(texture2D_desc->Format.ValueType))
+	{
+		return Earendil::Error("The Texture2D format isn't supported."s);
+	}
+
+	if (texture2D_desc->Width <= 0)
+	{
+		return Earendil::Error("The Texture2D width must be >= 1."s);
+	}
+
+	if (texture2D_desc->Height <= 0)
+	{
+		return Earendil::Error("The Texture2D Height must be >= 1."s);
+	}
+
+	return Earendil::EmptyResult<std::string>();
+}
+
+void* D3D12Resources::CreateTexture2D(Earendil::Graphics::IGraphicsLogicalDevice& Device, Guid ResourceTypeID, const void *CreateDesc)
+{
+	ASSERT_EQUAL(ResourceTypeID, Texture2DCreationDesc::ResourceTypeID);
+	ASSERT_N_EQUAL(CreateDesc, nullptr);
+
+	D3D12GraphicsLogicalDevice& d3d12_device{ dynamic_cast<D3D12GraphicsLogicalDevice&>(Device) };
+	D3D12Resources self{ d3d12_device.GetResourcesAllocator() };
+
+	const D3D12GALService *const instance{ D3D12GALService::GetInstance() };
+	ASSERT_N_EQUAL(instance, nullptr);
+
+	const Texture2DCreationDesc *texture2D_desc{ static_cast<const Texture2DCreationDesc*>(CreateDesc) };
+
+	::D3D12_RESOURCE_DESC resource_desc{};
+	resource_desc.Dimension = ::D3D12_RESOURCE_DIMENSION_TEXTURE1D;
+	// 0 (or D3D12_DEFAULT_RESOURCE_PLACEMENT_ALIGNMENT) is 64KiB or 4MiB for MSAA textures
+	// Smaller alignments are possible : for textures with UNKNOWN layout (and no RT, depth-stencil flags) 4KiB alignment is allowed (or 64KiB for MSAA textures)
+	resource_desc.Alignment = 0;
+	resource_desc.Width = texture2D_desc->Width;
+	resource_desc.Height = texture2D_desc->Height;
+	resource_desc.DepthOrArraySize = texture2D_desc->ArraySize;
+	resource_desc.MipLevels = texture2D_desc->MipLevels;
+	resource_desc.Format = static_cast<::DXGI_FORMAT>(instance->GetFormatInfo(texture2D_desc->Format.FormatLayout).GetAPIEnumValue(texture2D_desc->Format.ValueType).value());
+	// TODO : Texture2D MSAA samples
+	resource_desc.SampleDesc.Count = 1;
+	resource_desc.SampleDesc.Quality = 0;
+	resource_desc.Layout = ::D3D12_TEXTURE_LAYOUT_ROW_MAJOR;
+	resource_desc.Flags = ::D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS;
+
+	D3D12MA::ALLOCATION_DESC allocation_desc{};
+	allocation_desc.HeapType = ::D3D12_HEAP_TYPE_DEFAULT;
+
+	D3D12MA::Allocation *allocation;
+	::HRESULT hr{ self.D3D12MemoryAllocator->CreateResource(
+		&allocation_desc,
+		&resource_desc,
+		::D3D12_RESOURCE_STATE_COPY_DEST,
+		NULL,
+		&allocation,
+		IID_NULL, NULL) };
+
+	ID3D12Resource *res{ allocation->GetResource() };
+	return allocation;
+}
+
+void D3D12Resources::DestroyGeneric([[maybe_unused]] Earendil::Graphics::IGraphicsLogicalDevice&, Guid, void *Resource)
+{
+	ASSERT_N_EQUAL(Resource, nullptr);
+
+	D3D12MA::Allocation *allocation{ static_cast<D3D12MA::Allocation*>(Resource) };
+	// Will also release the D3D12 resource
+	allocation->Release();
 }

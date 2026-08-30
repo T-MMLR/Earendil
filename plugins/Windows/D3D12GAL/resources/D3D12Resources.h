@@ -42,11 +42,14 @@ namespace Earendil::D3D12GAL::Resources
 
 		static Earendil::EmptyResult<std::string> ValidateBufferCreateDesc(Earendil::Graphics::IGraphicsLogicalDevice& Device, Guid ResourceTypeID, const void *CreateDesc);
 		static void* CreateBuffer(Earendil::Graphics::IGraphicsLogicalDevice& Device, Guid ResourceTypeID, const void *CreateDesc);
-		static void DestroyBuffer(Earendil::Graphics::IGraphicsLogicalDevice& Device, Guid ResourceTypeID, void *Resource);
 
 		static Earendil::EmptyResult<std::string> ValidateTexture1DCreateDesc(Earendil::Graphics::IGraphicsLogicalDevice& Device, Guid ResourceTypeID, const void *CreateDesc);
 		static void *CreateTexture1D(Earendil::Graphics::IGraphicsLogicalDevice &Device, Guid ResourceTypeID, const void *CreateDesc);
-		static void DestroyTexture1D(Earendil::Graphics::IGraphicsLogicalDevice &Device, Guid ResourceTypeID, void *Resource);
+
+		static Earendil::EmptyResult<std::string> ValidateTexture2DCreateDesc(Earendil::Graphics::IGraphicsLogicalDevice &Device, Guid ResourceTypeID, const void *CreateDesc);
+		static void *CreateTexture2D(Earendil::Graphics::IGraphicsLogicalDevice &Device, Guid ResourceTypeID, const void *CreateDesc);
+		
+		static void DestroyGeneric(Earendil::Graphics::IGraphicsLogicalDevice &Device, Guid ResourceTypeID, void *Resource);
 
 	private:
 		D3D12GraphicsLogicalDevice& Owner;
