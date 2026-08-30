@@ -41,9 +41,10 @@ namespace Earendil::Graphics::Resources
 			 */
 			std::uint32_t Generation;
 			bool Free;
+			bool ExternalResource;
 			// We are wasting bytes because of padding but that's not an issue right now
 
-			ResourceDescT ResourceDescConcept;
+			ResourceDescT ResourceDesc;
 			void* NativeResource;
 		};
 
@@ -111,9 +112,10 @@ namespace Earendil::Graphics::Resources
 		ASSERT_N_EQUAL(CreationDesc, nullptr);
 		ASSERT_N_EQUAL(NativeResource, nullptr);
 
-		const ResourceDescT *desc{ static_cast<const ResourceDescT *>(CreationDesc) };
+		const ResourceDescT *desc{ static_cast<const ResourceDescT*>(CreationDesc) };
 		auto [handle, block]{ CreateResourceInternal(*desc) };
 		ASSERT_N_EQUAL(block, nullptr);
+		block->ExternalResource = true;
 		block->NativeResource = NativeResource;
 		return handle;
 	}
@@ -125,8 +127,9 @@ namespace Earendil::Graphics::Resources
 		ASSERT(HasResource(ResourceHandle));
 
 		ResourceAllocationBlock& block{ Resources[ResourceHandle.GetIndex()] };
+		ASSERT_EQUAL(block.Free, false);
 
-		if (block.NativeResource)
+		if (block.NativeResource && !block.ExternalResource)
 		{
 			const ResourceTypeInfo& info{ Owner.get().GetResourceManager().GetResourceTypeRegistry().GetResourceTypeInfo(ResourceDescT::ResourceTypeID) };
 			ASSERT(info.Callbacks.IsValid());
@@ -139,7 +142,7 @@ namespace Earendil::Graphics::Resources
 		// Keep the generation !
 
 		// Manually call the destructor
-		block.ResourceDescConcept.~ResourceDescT();
+		block.ResourceDesc.~ResourceDescT();
 
 		// Add index to free list
 		for (auto it{ FreeAllocationBlocks.begin() }; it != FreeAllocationBlocks.end(); ++it)
@@ -183,8 +186,9 @@ namespace Earendil::Graphics::Resources
 				block.Generation++;
 			}
 			block.Free = false;
+			block.ExternalResource = false;
 			// Copy the creation desc
-			block.ResourceDescConcept = Desc;
+			block.ResourceDesc = Desc;
 			ASSERT_EQUAL(block.NativeResource, nullptr);
 			block.NativeResource = nullptr;
 
@@ -202,7 +206,7 @@ namespace Earendil::Graphics::Resources
 				return std::make_pair(INVALID_HANDLE, nullptr);
 			}
 			// Copy the creation desc
-			returned_block = &Resources.emplace_back(0, false, Desc, nullptr);
+			returned_block = &Resources.emplace_back(0, false, false, Desc, nullptr);
 			returned_handle = Earendil::Handle{ static_cast<std::uint32_t>(new_index), 0u};
 		}
 		UsedBlocksCount++;
@@ -219,8 +223,10 @@ namespace Earendil::Graphics::Resources
 
 		ResourceAllocationBlock& block{ Resources[ResourceHandle.GetIndex()] };
 		ASSERT_EQUAL(block.NativeResource, nullptr);
+		ASSERT_EQUAL(block.Free, false);
+		ASSERT_EQUAL(block.ExternalResource, false);
 
-		block.NativeResource = info.Callbacks.CreateResource(Owner.get(), ResourceDescT::ResourceTypeID, &block.ResourceDescConcept);
+		block.NativeResource = info.Callbacks.CreateResource(Owner.get(), ResourceDescT::ResourceTypeID, &block.ResourceDesc);
 	}
 
 	template<ResourceDescConcept ResourceDescT>
@@ -228,8 +234,8 @@ namespace Earendil::Graphics::Resources
 	{
 		// Reorders the element of Resources vector, keeping their original order but separating in two groups according to the predicate
 		auto it{ std::stable_partition(Resources.begin(), Resources.end(), [](const ResourceAllocationBlock &block) {
-			// Keep all blocks in used (Free == false) at the beginning
-			return block.Free == false;
+				// Keep all blocks in used (Free == false) at the beginning
+				return block.Free == false;
 			})
 		};
 
