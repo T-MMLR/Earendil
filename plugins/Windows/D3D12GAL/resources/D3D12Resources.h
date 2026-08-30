@@ -4,6 +4,7 @@
 #define EARENDIL_PLUGINS_D3D12_GAL_RESOURCES_D3D12_RESOURCES_H
 
 #include <common/GeneratedPlatformDefines.h> // EARENDIL_DEBUG
+#include <common/Result.h> // EmptyResult
 #include <common/Guid.h> // Guid
 
 #include <vector> // std::vector
@@ -39,8 +40,13 @@ namespace Earendil::D3D12GAL::Resources
 	private:
 		void UnregisterD3D12Resources();
 
+		static Earendil::EmptyResult<std::string> ValidateBufferCreateDesc(Earendil::Graphics::IGraphicsLogicalDevice& Device, Guid ResourceTypeID, const void *CreateDesc);
 		static void* CreateBuffer(Earendil::Graphics::IGraphicsLogicalDevice& Device, Guid ResourceTypeID, const void *CreateDesc);
 		static void DestroyBuffer(Earendil::Graphics::IGraphicsLogicalDevice& Device, Guid ResourceTypeID, void *Resource);
+
+		static Earendil::EmptyResult<std::string> ValidateTexture1DCreateDesc(Earendil::Graphics::IGraphicsLogicalDevice& Device, Guid ResourceTypeID, const void *CreateDesc);
+		static void *CreateTexture1D(Earendil::Graphics::IGraphicsLogicalDevice &Device, Guid ResourceTypeID, const void *CreateDesc);
+		static void DestroyTexture1D(Earendil::Graphics::IGraphicsLogicalDevice &Device, Guid ResourceTypeID, void *Resource);
 
 	private:
 		D3D12GraphicsLogicalDevice& Owner;

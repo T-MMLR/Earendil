@@ -78,8 +78,7 @@ namespace Earendil::Graphics::Resources
 		std::optional<typename std::vector<std::size_t>::iterator> GetFirstFreeBlockIndex();
 
 	private:
-
-		// Instead of a  reference, which prevents moving or copy assignment
+		// Instead of a reference, which prevents moving or copy assignment
 		std::reference_wrapper<IGraphicsLogicalDevice> Owner;
 		std::vector<ResourceAllocationBlock> Resources{};
 		std::vector<std::size_t> FreeAllocationBlocks{};

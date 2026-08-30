@@ -40,6 +40,7 @@ namespace Earendil::Graphics::Resources
 		EARENDIL_API ~ResourceManager() noexcept;
 
 		EARENDIL_API bool HasAnyResourceOfType(Earendil::Guid ResourceTypeID) const;
+		[[nodiscard]] EARENDIL_API Earendil::EmptyResult<std::string> ValidateCreationDesc(Earendil::Guid ResourceTypeID, const void *CreationDesc);
 		[[nodiscard]] EARENDIL_API Earendil::Result<Earendil::Handle, std::string> CreateResource(Earendil::Guid ResourceTypeID, const void* CreationDesc);
 		[[nodiscard]] EARENDIL_API Earendil::Result<Earendil::Handle, std::string> AddExternalResource(Earendil::Guid ResourceTypeID, const void *CreationDesc, void *NativeResource);;
 		/**

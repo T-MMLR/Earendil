@@ -26,10 +26,32 @@ bool ResourceManager::HasAnyResourceOfType(Earendil::Guid ResourceTypeID) const
 	return !it->second.get()->IsEmpty();
 }
 
+Earendil::EmptyResult<std::string> ResourceManager::ValidateCreationDesc(Earendil::Guid ResourceTypeID, const void *CreationDesc)
+{
+	ASSERT_N_EQUAL(TypeRegistry, nullptr);
+	ASSERT_N_EQUAL(CreationDesc, nullptr);
+	ASSERT(TypeRegistry.get()->IsResourceTypeRegistered(ResourceTypeID));
+
+	const ResourceTypeInfo& info{ TypeRegistry.get()->GetResourceTypeInfo(ResourceTypeID) };
+	ASSERT_N_EQUAL(info.Callbacks.ValidateCreateDesc, nullptr);
+
+	Earendil::EmptyResult<std::string> result{ info.Callbacks.ValidateCreateDesc(Owner, ResourceTypeID, CreationDesc) };
+	if (result.IsError())
+	{
+		return Earendil::Error<std::string>(result.ErrorValue());
+	}
+	return Earendil::EmptyResult<std::string>();
+}
+
 Earendil::Result<Earendil::Handle, std::string> ResourceManager::CreateResource(Earendil::Guid ResourceTypeID, const void* CreationDesc)
 {
 	ASSERT_N_EQUAL(TypeRegistry, nullptr);
 	ASSERT_N_EQUAL(CreationDesc, nullptr);
+
+	if (Earendil::EmptyResult<std::string> result{ ValidateCreationDesc(ResourceTypeID, CreationDesc) }; result.IsError())
+	{
+		return Earendil::Error<std::string>(result.ErrorValue());
+	}
 
 	IResourcePool& pool{ GetOrCreateResourcePool(ResourceTypeID) };
 	Earendil::Handle handle{ pool.CreateResource(CreationDesc, true) };
@@ -51,7 +73,12 @@ Earendil::Result<Earendil::Handle, std::string> ResourceManager::AddExternalReso
 	ASSERT_N_EQUAL(CreationDesc, nullptr);
 	ASSERT_N_EQUAL(NativeResource, nullptr);
 
-	IResourcePool&pool{ GetOrCreateResourcePool(ResourceTypeID) };
+	if (Earendil::EmptyResult<std::string> result{ ValidateCreationDesc(ResourceTypeID, CreationDesc) }; result.IsError())
+	{
+		return Earendil::Error<std::string>(result.ErrorValue());
+	}
+
+	IResourcePool& pool{ GetOrCreateResourcePool(ResourceTypeID) };
 	Earendil::Handle handle{ pool.AddExternalResource(CreationDesc, NativeResource) };
 	return Earendil::Valid<Earendil::Handle>(handle);
 }

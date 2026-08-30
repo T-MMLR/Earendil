@@ -32,6 +32,7 @@ namespace Earendil::Graphics::Resources
 		// virtual std::size_t GetNumResources() const = 0;
 		// TODO : maybe add a query method for number of resources
 		// TODO : maybe add a query method for resource size in bytes
+		// TODO : add a query method for native resource ptr
 	};
 }
 

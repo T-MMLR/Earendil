@@ -6,6 +6,8 @@
 #include <graphics/resources/ResourceTypeRegistry.h> // ResourceTypeRegistry
 #include <graphics/resources/ResourceManager.h> // ResourceTypeRegistry
 #include <graphics/resources/types/Buffer.h> // BufferCreationDesc
+#include <graphics/resources/types/Texture1D.h> // Texture1DCreationDesc
+#include <graphics/resources/types/Texture2D.h> // Texture2DCreationDesc
 
 // Windows-specific headers and defines
 #ifndef WIN32_LEAN_AND_MEAN
@@ -20,6 +22,7 @@
 
 #include "../D3D12GraphicsLogicalDevice.h" // D3D12GraphicsLogicalDevice
 #include "../D3D12GAL.h" // D3D12GAL_LOGGER
+#include "../D3D12GALService.h" // D3D12GALService
 #include "../DXGI/DXGIGraphicsDevice.h" // DXGIGraphicsDevice
 
 #include <D3D12MemAlloc.h> // D3D12MemoryAllocator library
@@ -29,6 +32,7 @@
 
 using namespace Earendil::D3D12GAL::Resources;
 using namespace Earendil::Graphics::Resources;
+using namespace std::string_literals;
 
 static bool AlwaysTrue()
 {
@@ -89,9 +93,11 @@ void D3D12Resources::RegisterD3D12Resources()
 		}
 	};
 
-#define REGISTER_RESOURCE_TYPE(T, Name) register_type.template operator()<T>(ResourceTypeCallbacks{.IsResourceSupported=::AlwaysTrue, .CreateResource=CreateBuffer, .DestroyResource=DestroyBuffer}, (Name))
+#define REGISTER_RESOURCE_TYPE(T, Name, ValidationFn, CreateFn, DestroyFn) register_type.template operator()<T>(ResourceTypeCallbacks{.IsResourceSupported=::AlwaysTrue, .ValidateCreateDesc=(ValidationFn), .CreateResource=(CreateFn), .DestroyResource=(DestroyFn)}, (Name))
 
-	REGISTER_RESOURCE_TYPE(BufferCreationDesc, "D3D12 Buffer");
+	REGISTER_RESOURCE_TYPE(BufferCreationDesc, "D3D12 Buffer", ValidateBufferCreateDesc, CreateBuffer, DestroyBuffer);
+	// REGISTER_RESOURCE_TYPE(Texture1DCreationDesc, "D3D12 Texture1D");
+	// REGISTER_RESOURCE_TYPE(Texture2DCreationDesc, "D3D12 Texture2D");
 
 #undef REGISTER_RESOURCE_TYPE
 
@@ -108,6 +114,20 @@ void D3D12Resources::UnregisterD3D12Resources()
 	}
 
 	RegisteredTypes.clear();
+}
+
+Earendil::EmptyResult<std::string> D3D12Resources::ValidateBufferCreateDesc(Earendil::Graphics::IGraphicsLogicalDevice& Device, Guid ResourceTypeID, const void *CreateDesc)
+{
+	ASSERT_EQUAL(ResourceTypeID, BufferCreationDesc::ResourceTypeID);
+	ASSERT_N_EQUAL(CreateDesc, nullptr);
+
+	const BufferCreationDesc *buffer_desc{ static_cast<const BufferCreationDesc*>(CreateDesc) };
+	if (buffer_desc->SizeInBytes <= 0)
+	{
+		return Earendil::Error("The buffer size must be >= 1."s);
+	}
+
+	return Earendil::EmptyResult<std::string>();
 }
 
 void* D3D12Resources::CreateBuffer(Earendil::Graphics::IGraphicsLogicalDevice& Device, Guid ResourceTypeID, const void* CreateDesc)
@@ -158,4 +178,33 @@ void D3D12Resources::DestroyBuffer([[maybe_unused]] Earendil::Graphics::IGraphic
 	D3D12MA::Allocation* allocation{ static_cast<D3D12MA::Allocation*>(Resource) };
 	// Will also release the D3D12 resource
 	allocation->Release();
+}
+
+Earendil::EmptyResult<std::string> D3D12Resources::ValidateTexture1DCreateDesc(Earendil::Graphics::IGraphicsLogicalDevice& Device, Guid ResourceTypeID, const void *CreateDesc)
+{
+	ASSERT_EQUAL(ResourceTypeID, Texture1DCreationDesc::ResourceTypeID);
+	ASSERT_N_EQUAL(CreateDesc, nullptr);
+
+	const Texture1DCreationDesc *texture1D_desc{ static_cast<const Texture1DCreationDesc*>(CreateDesc) };
+
+	if (!texture1D_desc->Format.IsValid())
+	{
+		return Earendil::Error("The Texture1D format must be valid."s);
+	}
+
+	const D3D12GALService *const instance{ D3D12GALService::GetInstance() };
+	ASSERT_N_EQUAL(instance, nullptr);
+
+	// TODO : test supports usage
+	if (!instance->GetFormatInfo(texture1D_desc->Format.FormatLayout).SupportsValueType(texture1D_desc->Format.ValueType))
+	{
+		return Earendil::Error("The Texture1D format isn't supported."s);
+	}
+
+	if (texture1D_desc->Width <= 0)
+	{
+		return Earendil::Error("The Texture1D width must be >= 1."s);
+	}
+
+	return Earendil::EmptyResult<std::string>();
 }

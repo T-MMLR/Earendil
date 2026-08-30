@@ -29,10 +29,10 @@ namespace Earendil::Graphics::Resources
 
 	// Callback and creation functions
 	using IsResourceSupportedFunction = bool(*)();
+	using ValidateCreateDescFunction = EmptyResult<std::string>(*)(IGraphicsLogicalDevice& Device, Guid ResourceTypeID, const void *CreateDesc);
 	using CreateResourceFunction = void*(*)(IGraphicsLogicalDevice& Device, Guid ResourceTypeID, const void *CreateDesc);
 	using DestroyResourceFunction = void(*)(IGraphicsLogicalDevice& Device, Guid ResourceTypeID, void *Resource);
 	using CreateResourcePoolFunction = std::unique_ptr<IResourcePool>(*)(IGraphicsLogicalDevice& Owner);
-	// TODO : add a ResourceCreateDesc validation function
 
 	/**
 	 * @brief This class holds the common callbacks for resource management,
@@ -43,13 +43,14 @@ namespace Earendil::Graphics::Resources
 	public:
 		// In C++26, use std::function_ref, to allow capturing lambdas
 		IsResourceSupportedFunction IsResourceSupported;
+		ValidateCreateDescFunction ValidateCreateDesc;
 		CreateResourceFunction CreateResource;
 		DestroyResourceFunction DestroyResource;
 
 	public:
 		constexpr bool IsValid() const
 		{
-			return IsResourceSupported && CreateResource && DestroyResource;
+			return IsResourceSupported && ValidateCreateDesc && CreateResource && DestroyResource;
 		}
 	};
 
