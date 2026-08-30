@@ -41,7 +41,7 @@ namespace Earendil::Graphics::Resources
 
 		EARENDIL_API bool HasAnyResourceOfType(Earendil::Guid ResourceTypeID) const;
 		[[nodiscard]] EARENDIL_API Earendil::Result<Earendil::Handle, std::string> CreateResource(Earendil::Guid ResourceTypeID, const void* CreationDesc);
-
+		[[nodiscard]] EARENDIL_API Earendil::Result<Earendil::Handle, std::string> AddExternalResource(Earendil::Guid ResourceTypeID, const void *CreationDesc, void *NativeResource);;
 		/**
 		 * @brief Prefer this version for clarity, which infers the resource type ID from the argument.
 		 * @tparam ResourceDescT A BaseCreationDesc derived class.

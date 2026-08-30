@@ -4,6 +4,7 @@
 #define EARENDIL_CORE_GRAPHICS_IGRAPHICS_SWAP_CHAIN_H
 
 #include <common/EarendilExport.h> // EARENDIL_API
+#include <common/Handle.h> // Handle
 #include <graphics/DisplayMode.h> // ScreenMode, RefreshRate
 #include <graphics/ResourceFormat.h> // ResourceFormatLayout, ResourceFormatValueTypeFlags, ResourceFormat
 #include <graphics/IPlatformWindow.h> // WindowHandle
@@ -405,6 +406,7 @@ namespace Earendil::Graphics
 		virtual void ResizeSwapChain(const SwapChainBufferSettings& NewSettings) = 0;
 		virtual void SetBufferCount(std::size_t NewBufferCount) = 0;
 		[[nodiscard]] virtual std::size_t GetBufferCount() const = 0;
+		[[nodiscard]] virtual Earendil::Handle GetBuffer(std::size_t BufferIndex) const = 0;
 		virtual void SetBufferFormat(ResourceFormat NewBufferFormat) = 0;
 		[[nodiscard]] virtual ResourceFormat GetBufferFormat() const = 0;
 

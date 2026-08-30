@@ -24,6 +24,7 @@ namespace Earendil::Graphics::Resources
 	public:
 		virtual ~IResourcePool() noexcept = default;
 		virtual Earendil::Handle CreateResource(const void *CreationDesc, bool Allocate) = 0;
+		virtual Earendil::Handle AddExternalResource(const void *CreationDesc, void *NativeResource) = 0;
 		virtual void ReleaseResource(Earendil::Handle ResourceHandle) = 0;
 		virtual bool HasResource(Earendil::Handle ResourceHandle) const = 0;
 		virtual bool IsEmpty() const = 0;

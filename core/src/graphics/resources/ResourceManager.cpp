@@ -28,7 +28,8 @@ bool ResourceManager::HasAnyResourceOfType(Earendil::Guid ResourceTypeID) const
 
 Earendil::Result<Earendil::Handle, std::string> ResourceManager::CreateResource(Earendil::Guid ResourceTypeID, const void* CreationDesc)
 {
-	ASSERT(TypeRegistry);
+	ASSERT_N_EQUAL(TypeRegistry, nullptr);
+	ASSERT_N_EQUAL(CreationDesc, nullptr);
 
 	IResourcePool& pool{ GetOrCreateResourcePool(ResourceTypeID) };
 	Earendil::Handle handle{ pool.CreateResource(CreationDesc, true) };
@@ -43,6 +44,17 @@ Earendil::Result<Earendil::Handle, std::string> ResourceManager::CreateResource(
 {
 	return CreateResource(CreationDesc, &CreationDesc);
 }*/
+
+Earendil::Result<Earendil::Handle, std::string> ResourceManager::AddExternalResource(Earendil::Guid ResourceTypeID, const void *CreationDesc, void *NativeResource)
+{
+	ASSERT_N_EQUAL(TypeRegistry, nullptr);
+	ASSERT_N_EQUAL(CreationDesc, nullptr);
+	ASSERT_N_EQUAL(NativeResource, nullptr);
+
+	IResourcePool&pool{ GetOrCreateResourcePool(ResourceTypeID) };
+	Earendil::Handle handle{ pool.AddExternalResource(CreationDesc, NativeResource) };
+	return Earendil::Valid<Earendil::Handle>(handle);
+}
 
 std::optional<Earendil::Guid> ResourceManager::GetResourceType(Earendil::Handle ResourceHandle) const
 {
@@ -91,7 +103,7 @@ ResourceTypeRegistry& ResourceManager::GetResourceTypeRegistry() const
 
 IResourcePool& ResourceManager::GetOrCreateResourcePool(Earendil::Guid ResourceTypeID)
 {
-	ASSERT(TypeRegistry);
+	ASSERT_N_EQUAL(TypeRegistry, nullptr);
 	ASSERT(TypeRegistry.get()->IsResourceTypeRegistered(ResourceTypeID));
 
 	const ResourceTypeInfo& info{ TypeRegistry.get()->GetResourceTypeInfo(ResourceTypeID) };

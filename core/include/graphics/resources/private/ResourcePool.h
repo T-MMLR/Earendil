@@ -16,7 +16,7 @@
 #include <optional> // std::optional, std::nullopt
 #include <memory> // std::unique_ptr
 #include <vector> // std::vector
-#include <utility> // std::reference_wrapper
+#include <utility> // std::reference_wrapper, std::pair
 
 namespace Earendil::Graphics
 {
@@ -52,13 +52,14 @@ namespace Earendil::Graphics::Resources
 
 		virtual ~ResourcePool() override = default;
 		virtual Earendil::Handle CreateResource(const void *CreationDesc, bool Allocate) override;
+		virtual Earendil::Handle AddExternalResource(const void *CreationDesc, void *NativeResource) override;
 		virtual void ReleaseResource(Earendil::Handle ResourceHandle) override;
 		virtual bool HasResource(Earendil::Handle ResourceHandle) const override;
 		virtual bool IsEmpty() const override;
 		virtual ResourceState GetResourceState(Earendil::Handle ResourceHandle) const override;
 
 	private:
-		Earendil::Handle CreateResourceInternal(const ResourceDescT& Desc);
+		std::pair<Earendil::Handle, ResourceAllocationBlock*> CreateResourceInternal(const ResourceDescT& Desc);
 
 		void AllocateResource(Earendil::Handle ResourceHandle);
 
@@ -94,13 +95,26 @@ namespace Earendil::Graphics::Resources
 	{
 		ASSERT_N_EQUAL(CreationDesc, nullptr);
 
-		const ResourceDescT *desc{ static_cast<const ResourceDescT *>(CreationDesc) };
-		Earendil::Handle handle{ CreateResourceInternal(*desc) };
+		const ResourceDescT *desc{ static_cast<const ResourceDescT*>(CreationDesc) };
+		Earendil::Handle handle{ CreateResourceInternal(*desc).first };
 		if (Allocate)
 		{
 			AllocateResource(handle);
 		}
 
+		return handle;
+	}
+
+	template<ResourceDescConcept ResourceDescT>
+	inline Earendil::Handle ResourcePool<ResourceDescT>::AddExternalResource(const void *CreationDesc, void *NativeResource)
+	{
+		ASSERT_N_EQUAL(CreationDesc, nullptr);
+		ASSERT_N_EQUAL(NativeResource, nullptr);
+
+		const ResourceDescT *desc{ static_cast<const ResourceDescT *>(CreationDesc) };
+		auto [handle, block]{ CreateResourceInternal(*desc) };
+		ASSERT_N_EQUAL(block, nullptr);
+		block->NativeResource = NativeResource;
 		return handle;
 	}
 
@@ -142,9 +156,10 @@ namespace Earendil::Graphics::Resources
 	}
 
 	template<ResourceDescConcept ResourceDescT>
-	inline Earendil::Handle ResourcePool<ResourceDescT>::CreateResourceInternal(const ResourceDescT& Desc)
+	inline std::pair<Earendil::Handle, typename ResourcePool<ResourceDescT>::ResourceAllocationBlock*> ResourcePool<ResourceDescT>::CreateResourceInternal(const ResourceDescT& Desc)
 	{
 		Earendil::Handle returned_handle{ Earendil::INVALID_HANDLE };
+		ResourceAllocationBlock *returned_block{ nullptr };
 
 		auto candidate_free_block{ GetFirstFreeBlockIndex() };
 		if (candidate_free_block.has_value())
@@ -152,7 +167,7 @@ namespace Earendil::Graphics::Resources
 			std::size_t free_index{ *candidate_free_block.value() };
 			if (free_index >= (std::numeric_limits<std::uint32_t>::max)())
 			{
-				return INVALID_HANDLE;
+				return std::make_pair(INVALID_HANDLE, nullptr);
 			}
 
 			ResourceAllocationBlock& block{ Resources[*candidate_free_block.value()] };
@@ -176,6 +191,7 @@ namespace Earendil::Graphics::Resources
 			// Remove the index of the block from the free list, candidate_free_block.value() being an iterator
 			FreeAllocationBlocks.erase(candidate_free_block.value());
 			returned_handle = Earendil::Handle{ static_cast<std::uint32_t>(free_index), block.Generation};
+			returned_block = &block;
 		}
 		else
 		{
@@ -183,14 +199,14 @@ namespace Earendil::Graphics::Resources
 			
 			if (new_index >= (std::numeric_limits<std::uint32_t>::max)())
 			{
-				return INVALID_HANDLE;
+				return std::make_pair(INVALID_HANDLE, nullptr);
 			}
 			// Copy the creation desc
-			Resources.emplace_back(0, false, Desc, nullptr);
+			returned_block = &Resources.emplace_back(0, false, Desc, nullptr);
 			returned_handle = Earendil::Handle{ static_cast<std::uint32_t>(new_index), 0u};
 		}
 		UsedBlocksCount++;
-		return returned_handle;
+		return std::make_pair(returned_handle, returned_block);
 	}
 
 	template<ResourceDescConcept ResourceDescT>

@@ -6,6 +6,8 @@
 #include <graphics/ISwapChain.h> // ISwapChain
 #include <common/Result.h> // Result
 
+#include <set> // std::set
+
 // Windows-specific headers and defines
 #ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN
@@ -24,6 +26,15 @@ namespace Earendil::D3D12GAL
 {
 	class D3D12GraphicsLogicalDevice;
 
+	/**
+	 * @brief The backbuffers (obtained with IDXGISwapChain::GetBuffer) never change during the lifetime of the swapchain, except :
+	 * - After ResizeBuffers
+	 * - After ResizeTargets
+	 * 
+	 * In these cases, all the outstanding references must be released.
+	 * 
+	 * This is handled in InitializeBackBufferHandles, which is called during swapchain creation and those two cases above.
+	 */
 	class DXGISwapChain final : public Earendil::Graphics::ISwapChain
 	{
 	public:
@@ -46,11 +57,13 @@ namespace Earendil::D3D12GAL
 		 * Resizes the backbuffer. The front buffer resizing is handled by DXGI.
 		 * Call this when reacting to WM_SIZE message.
 		 * This calls IDXGISwapChain::ResizeBuffers.
+		 * This calls InitializeBackBufferHandles.
 		 * @param NewSettings 
 		 */
 		void ResizeSwapChain(const Earendil::Graphics::SwapChainBufferSettings& NewSettings) override;
 		void SetBufferCount(std::size_t NewBufferCount) override;
 		[[nodiscard]] std::size_t GetBufferCount() const override;
+		[[nodiscard]] Earendil::Handle GetBuffer(std::size_t BufferIndex) const override;
 		void SetBufferFormat(Earendil::Graphics::ResourceFormat NewBufferFormat) override;
 		[[nodiscard]] Earendil::Graphics::ResourceFormat GetBufferFormat() const override;
 
@@ -61,6 +74,7 @@ namespace Earendil::D3D12GAL
 		void WaitBlockingOnLastPresentFinished() override;
 
 
+		// DXGI specific queries
 		[[nodiscard]] Microsoft::WRL::ComPtr<IDXGISwapChain> GetDXGISwapChain() const;
 		[[nodiscard]] Microsoft::WRL::ComPtr<IDXGIOutput> GetDXGIRestrictedOutput() const;
 		[[nodiscard]] Microsoft::WRL::ComPtr<IDXGIOutput> GetDXGIRestrictedOutputFromCreationSettings() const;
@@ -69,6 +83,8 @@ namespace Earendil::D3D12GAL
 		Earendil::Graphics::SwapChainCreationSettings GetCompatibleCreationSettings(const Earendil::Graphics::SwapChainCreationSettings& Settings) const;
 		void InitializeSwapChain(const Earendil::Graphics::SwapChainCreationSettings& Settings);
 		void DeinitializeSwapChain();
+		void InitializeBackBufferHandles();
+		void DeinitializeBackBufferHandles();
 
 		void SetScreenStateWindowed(std::size_t Width, std::size_t Height);
 		// Windowed to fullscreen
@@ -91,13 +107,15 @@ namespace Earendil::D3D12GAL
 		Microsoft::WRL::ComPtr<IDXGISwapChain> SwapChain{ nullptr };
 		Earendil::Graphics::SwapChainCreationSettings CurrentCreationSettings;
 		Earendil::D3D12GAL::D3D12GraphicsLogicalDevice& Owner;
+
+		std::set<Earendil::Handle> BackBuffers;
 		std::size_t CurrentBackBufferIndex{ 0 };
 		std::size_t PresentCount{ 0 };
 		// Cached version of the DXGI_SWAP_CHAIN_FLAG values used when creating the swapchain. Set by InitializeSwapChain
 		::UINT SwapChainFlagsDXGI{ 0 };
 #if DXGI_MAX_VERSION >= 3
 		::HANDLE WaitableHandle{ INVALID_HANDLE_VALUE };
-#endif
+#endif		
 	};
 }
 

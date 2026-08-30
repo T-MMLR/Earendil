@@ -4,6 +4,8 @@
 #include <common/Utils_Windows.h> // WCharStrToString, GetWindow
 #include <common/Logger.h> // LOG_DEBUG, LOG_ERROR_BREAK, LOG_WARN
 #include <graphics/IGraphicsOutputDevice.h> // IGraphicsOutputDevice
+#include <graphics/IGraphicsLogicalDevice.h> // IGraphicsLogicalDevice for ResourceManager
+#include <graphics/resources/ResourceManager.h> // ResourceManager
 #include "DXGIConstants.h" // Earendil::D3D12GAL::DXGIConstants namespace
 #include "DXGIOutputDevice.h" // DXGIOutputDevice
 #include "DXGIUtils.h" // MonitorRotationToDXGI_MODE_ROTATION, DXGI_MODE_ROTATIONToMonitorRotation
@@ -20,6 +22,7 @@
 using Microsoft::WRL::ComPtr;
 using namespace Earendil::D3D12GAL;
 using namespace Earendil::Graphics;
+using namespace Earendil::Graphics::Resources;
 using namespace Earendil::Service;
 
 // IDXGISwapChain4 (dxgi1_5.h) adds SetHDRMetaData, which is deprecated because the metadata may be ignored, see recommended HDR https://learn.microsoft.com/en-us/windows/win32/direct3darticles/high-dynamic-range
@@ -591,6 +594,8 @@ void DXGISwapChain::ResizeSwapChain(const SwapChainBufferSettings& NewSettings)
 
 	LOG_INFO(DXGIConstants::DXGI_LOGGER, "Resized swapchain buffers to size : {}x{} ({} buffers).", CurrentCreationSettings.BufferSettings.Width, CurrentCreationSettings.BufferSettings.Height, CurrentCreationSettings.BufferSettings.BufferCount);
 
+	InitializeBackBufferHandles();
+
 	/*
 	
 	The only difference between IDXGISwapChain::ResizeBuffers in Windows 8 versus Windows 7 is with flip presentation model swap chains that you create with the DXGI_SWAP_EFFECT_FLIP_SEQUENTIAL or DXGI_SWAP_EFFECT_FLIP_DISCARD value set. In Windows 8, you must call ResizeBuffers to realize a transition between full-screen mode and windowed mode; otherwise, your next call to the IDXGISwapChain::Present method fails.
@@ -609,6 +614,7 @@ std::size_t DXGISwapChain::GetBufferCount() const
 {
 	ASSERT_N_EQUAL(SwapChain, nullptr);
 
+	// In debug builds, perform extra checks to make sure that the cached buffer count matches the one queried from DXGI
 #if defined(EARENDIL_DEBUG)
 
 	::UINT current_dxgi_buffer_count{ 0 };
@@ -645,6 +651,14 @@ std::size_t DXGISwapChain::GetBufferCount() const
 #endif
 	return CurrentCreationSettings.BufferSettings.BufferCount;
 }
+
+Earendil::Handle DXGISwapChain::GetBuffer(std::size_t BufferIndex) const
+{
+	ASSERT(BufferIndex < GetBufferCount());
+	// SwapChain->GetBuffer
+	return Earendil::Handle();
+}
+
 
 void DXGISwapChain::SetBufferFormat(ResourceFormat NewBufferFormat)
 {
@@ -1168,26 +1182,30 @@ void DXGISwapChain::InitializeSwapChain(const Earendil::Graphics::SwapChainCreat
 	}
 
 #endif
+
+	InitializeBackBufferHandles();
 }
 
 void DXGISwapChain::DeinitializeSwapChain()
 {
 	if (SwapChain)
 	{
-		if (GetFullScreenState() != ScreenMode::FULLSCREEN_EXCLUSIVE)
+		DeinitializeBackBufferHandles();
+
+		// We must set the swapchain out of fullscreen exclusive
+		if (GetFullScreenState() == ScreenMode::FULLSCREEN_EXCLUSIVE)
 		{
-			return;
+			if (FAILED(SwapChain->SetFullscreenState(false, nullptr)))
+			{
+				LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "Failed to set swapchain back to windowed during release : '{}'.", Earendil::Windows::GetLastErrorCodeString());
+				return;
+			}
+			else
+			{
+				LOG_INFO(DXGIConstants::DXGI_LOGGER, "Swapchain was in fullscreen exclusive mode, setting it back to windowed during release.");
+			}
 		}
 
-		if (FAILED(SwapChain->SetFullscreenState(false, nullptr)))
-		{
-			LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "Failed to set swapchain back to windowed during release : '{}'.", Earendil::Windows::GetLastErrorCodeString());
-			return;
-		}
-		else
-		{
-			LOG_INFO(DXGIConstants::DXGI_LOGGER, "Swapchain was in fullscreen exclusive mode, setting it back to windowed during release.");
-		}
 		SwapChain = nullptr;
 	}
 
@@ -1204,6 +1222,23 @@ void DXGISwapChain::DeinitializeSwapChain()
 	}
 
 #endif
+}
+
+void DXGISwapChain::InitializeBackBufferHandles()
+{
+	ASSERT_N_EQUAL(SwapChain, nullptr);
+
+	DeinitializeBackBufferHandles();
+
+	ResourceManager& resource_manager{ Owner.GetResourceManager() };
+	// resource_manager.AddExternalResource()
+}
+
+void DXGISwapChain::DeinitializeBackBufferHandles()
+{
+
+
+	BackBuffers.clear();
 }
 
 void DXGISwapChain::SetScreenStateWindowed(std::size_t Width, std::size_t Height)
@@ -1308,6 +1343,7 @@ void DXGISwapChain::SetScreenStateWindowed(std::size_t Width, std::size_t Height
 			// Will resize window and changes the display mode, without having to call SetWindowPos
 			// For a composition swapchain or a UWP app (not supported), this will fail, resize the window
 			SwapChain->ResizeTarget(&mode_desc);
+			InitializeBackBufferHandles();
 		}
 
 		// If the app has correctly implemented window resize through the WM_MESSAGE, as the window was resized, the buffers should be resized
@@ -1406,6 +1442,8 @@ void Earendil::D3D12GAL::DXGISwapChain::SetScreenStateFullscreenExclusive()
 	CurrentCreationSettings.ScreenState = ScreenMode::FULLSCREEN_EXCLUSIVE;
 
 	ASSERT_EQUAL(GetFullScreenState(), ScreenMode::FULLSCREEN_EXCLUSIVE);
+
+	InitializeBackBufferHandles();
 }
 
 void Earendil::D3D12GAL::DXGISwapChain::SetScreenStateFullscreenWindowed()

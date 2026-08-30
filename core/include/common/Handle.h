@@ -6,6 +6,7 @@
 #include <cstdint> // std::uint32_t, std::uint64_t
 
 #include <limits> // std::numeric_limits
+#include <functional> // std::hash
 
 namespace Earendil
 {
