@@ -27,14 +27,20 @@ namespace Earendil::Plugin
 		// GraphicsService
 	};
 
+	
+
 	struct PluginDependency
 	{
 	public:
 		const char *DependencyName;
-		bool Mandatory{ true };
+		enum class PluginRequirementType {
+			MANDATORY,
+			OPTIONAL
+		} Requirement{ PluginRequirementType::MANDATORY };
 
 	public:
-		inline PluginDependency(const char *DependencyName, bool Mandatory=true) noexcept : DependencyName{ DependencyName }, Mandatory{ Mandatory }
+		// We can't make it "explicit" as string literals are const char[N], which requires an implicit conversion to const char*
+		inline PluginDependency(const char *DependencyName, PluginRequirementType Mandatory=PluginRequirementType::MANDATORY) noexcept : DependencyName{ DependencyName }, Requirement{ PluginRequirementType::MANDATORY }
 		{
 		}
 	};
