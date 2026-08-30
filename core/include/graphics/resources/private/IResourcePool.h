@@ -31,6 +31,7 @@ namespace Earendil::Graphics::Resources
 		virtual ResourceState GetResourceState(Earendil::Handle ResourceHandle) const = 0;
 		// virtual std::size_t GetNumResources() const = 0;
 		// TODO : maybe add a query method for number of resources
+		// TODO : maybe add a query method for resource size in bytes
 	};
 }
 

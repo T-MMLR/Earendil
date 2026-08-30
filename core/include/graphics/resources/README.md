@@ -240,6 +240,10 @@ Use `D3D12_RESOURCE_DESC1` or `CD3DX12_RESOURCE_DESC1` with *d3dx12.h* with `ID3
 - `CD3DX12_RESOURCE_DESC::Tex2D`
 - `CD3DX12_RESOURCE_DESC::Tex3D`
 
+Even though D3D12 treats buffer and textures of all dimensions (including cube textures) as generic resources (represented by `D3D12_RESOURCE_DESC` and `ID3D12Resource`), I chose to better differentiate them :
+- Each texture dimension will have a separate type
+- This allows to clearly define texture array and MSAA support in the type system directly
+
 Source : https://gpuopen.com/learn/using-d3d12-heap-type-gpu-upload/
 Source : https://microsoft.github.io/DirectX-Specs/d3d/D3D12GPUUploadHeaps.html
 Source : https://learn.microsoft.com/en-us/windows/win32/direct3d12/memory-management
@@ -267,5 +271,15 @@ Textures : only supported for Texture2D, single mip level, single array slice, 6
 This is used for buffers and for staging textures when uploading data from CPU.
 
 TODO : others
+
+# Texture arrays
+
+Texture arrays store textures of the same size, format, MSAA settings and mip levels.
+
+Texture array is only supported for Texture1D and Texture2D, the "DepthOrArraySize" field in `D3D12_RESOURCE_DESC` (and `D3D12_RESOURCE_DESC1`) serves as third dimension depth for 3D textures.
+
+You can still make texture arrays by allocating contiguous textures and using descriptor indexing in shader (bindless).
+
+In HLSL, there is a dedicated type for texture arrays SRV : `Texture1DArray` and `Texture2DArray`.
 
 See : https://therealmjp.github.io/posts/gpu-memory-pool/

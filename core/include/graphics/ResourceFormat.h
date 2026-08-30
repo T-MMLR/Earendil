@@ -1364,6 +1364,8 @@ namespace Earendil::Graphics
         }
     };
 
+    constexpr ResourceFormat INVALID_RESOURCE_FORMAT{ .FormatLayout = ResourceFormatLayout::NUM, .ValueType = ResourceFormatValueFlags::UNKNOWN };
+
 
 	struct EARENDIL_API ResourceFormatInfo
 	{

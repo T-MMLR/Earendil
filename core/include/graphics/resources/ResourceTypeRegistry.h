@@ -32,6 +32,7 @@ namespace Earendil::Graphics::Resources
 	using CreateResourceFunction = void*(*)(IGraphicsLogicalDevice& Device, Guid ResourceTypeID, const void *CreateDesc);
 	using DestroyResourceFunction = void(*)(IGraphicsLogicalDevice& Device, Guid ResourceTypeID, void *Resource);
 	using CreateResourcePoolFunction = std::unique_ptr<IResourcePool>(*)(IGraphicsLogicalDevice& Owner);
+	// TODO : add a ResourceCreateDesc validation function
 
 	/**
 	 * @brief This class holds the common callbacks for resource management,
@@ -40,7 +41,7 @@ namespace Earendil::Graphics::Resources
 	struct ResourceTypeCallbacks
 	{
 	public:
-		// In C++26, use std::function_ref
+		// In C++26, use std::function_ref, to allow capturing lambdas
 		IsResourceSupportedFunction IsResourceSupported;
 		CreateResourceFunction CreateResource;
 		DestroyResourceFunction DestroyResource;

@@ -13,7 +13,7 @@
 namespace Earendil::Graphics::Resources
 {
 	/**
-	 * D3D12 : D3D12_RESOURCE_DESC or CD3DX12_RESOURCE_DESC
+	 * D3D12 : D3D12_RESOURCE_DESC or CD3DX12_RESOURCE_DESC (and D3D12_RESOURCE_DESC1 and CD3DX12_RESOURCE_DESC1)
 	 */
 	class BufferCreationDesc : public BaseCreationDesc
 	{
