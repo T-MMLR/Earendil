@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AutoVisualizer xmlns="http://schemas.microsoft.com/vstudio/debugger/natvis/2010">
+  <Type Name="Earendil::Handle">
+    <DisplayString Condition="Index &gt;= INVALID_HANDLE_NUMBER || Generation &gt;= INVALID_HANDLE_NUMBER">Invalid handle</DisplayString>
+    <DisplayString>{{ Index={Index,x}, Gen={Generation,x} }}</DisplayString>
+  </Type>
+  <Type Name="Earendil::Guid">
+    <DisplayString>{Data[0],x}-{Data[1],x}-{Data[2],x}-{Data[3],x}</DisplayString>
+  </Type>
+</AutoVisualizer>
