@@ -60,6 +60,8 @@ namespace Earendil::Graphics::Resources
 	};
 
 	static_assert(ResourceDescConcept<Texture2DCreationDesc>);
+
+	using Texture2DHandle = TypedHandle<Texture2DCreationDesc>;
 }
 
 #endif // EARENDIL_CORE_GRAPHICS_RESOURCES_TYPES_TEXTURE_2D_H

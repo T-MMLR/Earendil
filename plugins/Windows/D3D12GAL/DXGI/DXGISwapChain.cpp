@@ -1257,7 +1257,7 @@ void DXGISwapChain::InitializeBackBufferHandles()
 		ASSERT(support_info.SupportsValueType(corresponding_format.ValueType));
 
 		Texture2DCreationDesc texture(std::format("Texture2D-Backbuffer{}", buffer_index), corresponding_format, resource_desc.Width, resource_desc.Height, 1);
-		Earendil::Result<Earendil::Handle, std::string> result{ resource_manager.AddExternalResource(texture, backbuffer.Get()) };
+		Earendil::Result<Texture2DHandle, std::string> result{ resource_manager.AddExternalResource(texture, backbuffer.Get()) };
 		if (result.IsError())
 		{
 			LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "Failed to add external resource for backbuffer at index {} : '{}'.", buffer_index, result.ErrorValue());

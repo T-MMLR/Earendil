@@ -134,10 +134,10 @@ namespace Earendil::Graphics::Resources
 			const ResourceTypeInfo& info{ Owner.get().GetResourceManager().GetResourceTypeRegistry().GetResourceTypeInfo(ResourceDescT::ResourceTypeID) };
 			ASSERT(info.Callbacks.IsValid());
 			info.Callbacks.DestroyResource(Owner.get(), ResourceDescT::ResourceTypeID, block.NativeResource);
-			block.NativeResource = nullptr;
+			
 		}
 		
-
+		block.NativeResource = nullptr;
 		block.Free = true;
 		// Keep the generation !
 

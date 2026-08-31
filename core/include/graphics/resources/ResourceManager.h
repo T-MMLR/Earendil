@@ -10,14 +10,14 @@
 #include <common/Handle.h> // Handle
 #include <common/Guid.h> // Guid
 
-#include <graphics/resources/ResourceCreationDesc.h> // ResourceDescConcept, BaseCreationDesc
+#include <graphics/resources/ResourceCreationDesc.h> // ResourceDescConcept, BaseCreationDesc, TypedHandle
 #include <graphics/resources/private/IResourcePool.h> // IResourcePool, ResourcePool for ResourceTypeRegistry
 
 
 #include <memory> // std::unique_ptr
 #include <unordered_map> // std::unordered_map
 #include <string> // std::string
-#include <utility> // std::reference_wrapper
+#include <utility> // std::reference_wrapper, std::move
 #include <optional> // std::optional
 
 namespace Earendil::Graphics
@@ -44,7 +44,10 @@ namespace Earendil::Graphics::Resources
 		[[nodiscard]] EARENDIL_API Earendil::Result<Earendil::Handle, std::string> CreateResource(Earendil::Guid ResourceTypeID, const void* CreationDesc);
 		[[nodiscard]] EARENDIL_API Earendil::Result<Earendil::Handle, std::string> AddExternalResource(Earendil::Guid ResourceTypeID, const void *CreationDesc, void *NativeResource);
 		[[nodiscard]] EARENDIL_API Earendil::EmptyResult<std::string> ReleaseResource(Earendil::Guid ResourceTypeID, Earendil::Handle ResourceHandle);
-		
+		// EARENDIL_API Earendil::Result<Earendil::Handle, std::string> CreateResource(const BaseCreationDesc& CreationDesc);
+		EARENDIL_API bool HasResource(Earendil::Handle ResourceHandle, Earendil::Guid ResourceTypeID) const;
+		EARENDIL_API ResourceTypeRegistry& GetResourceTypeRegistry() const;
+
 		/**
 		 * @brief Prefer this version for clarity, which infers the resource type ID from the argument.
 		 * @tparam ResourceDescT A BaseCreationDesc derived class.
@@ -52,21 +55,22 @@ namespace Earendil::Graphics::Resources
 		 * @return A Handle to the resource or an error message if failed.
 		 */
 		template<ResourceDescConcept ResourceDescT>
-		[[nodiscard]] Earendil::Result<Earendil::Handle, std::string> CreateResource(const ResourceDescT& CreationDesc)
+		[[nodiscard]] Earendil::Result<TypedHandle<ResourceDescT>, std::string> CreateResource(const ResourceDescT& CreationDesc)
 		{
 			return CreateResource(ResourceDescT::ResourceTypeID, &CreationDesc);
 		}
 
 		template<ResourceDescConcept ResourceDescT>
-		[[nodiscard]] Earendil::Result<Earendil::Handle, std::string> AddExternalResource(const ResourceDescT& CreationDesc, void *NativeResource)
+		[[nodiscard]] Earendil::Result<TypedHandle<ResourceDescT>, std::string> AddExternalResource(const ResourceDescT& CreationDesc, void *NativeResource)
 		{
 			return AddExternalResource(ResourceDescT::ResourceTypeID, &CreationDesc, NativeResource);
 		}
 
-		// EARENDIL_API Earendil::Result<Earendil::Handle, std::string> CreateResource(const BaseCreationDesc& CreationDesc);
-		// Fast path : provide the known resource type explicitely
-		EARENDIL_API bool HasResource(Earendil::Handle ResourceHandle, Earendil::Guid ResourceTypeID) const;
-		EARENDIL_API ResourceTypeRegistry& GetResourceTypeRegistry() const;
+		template<ResourceDescConcept ResourceDescT>
+		[[nodiscard]] bool HasResource(const TypedHandle<ResourceDescT>& ResourceHandle) const
+		{
+			return HasResource(ResourceHandle, ResourceDescT::ResourceTypeID);
+		}
 
 	private:
 		IResourcePool& GetOrCreateResourcePool(Earendil::Guid ResourceTypeID);

@@ -53,7 +53,22 @@ namespace Earendil
 		/* implicit */ constexpr Result(Error<ErrorT> ErrorValue) : Variant{ std::move(ErrorValue) }
 		{}
 
-		constexpr Result(const Result &Other) : Variant{ Other.Variant } {}
+		// Allow "covariant" initializations through converting constructors
+		template<typename OtherValidT>
+		/* implicit */ constexpr Result(const Result<OtherValidT, ErrorT>& Other) noexcept : Variant(Other.IsValid()
+			? std::variant<Valid<ValidT>, Error<ErrorT>>(Valid<ValidT>(Other.ValidValue()))
+			: std::variant<Valid<ValidT>, Error<ErrorT>>(Error<ErrorT>(Other.ErrorValue())))
+		{}
+
+		template<typename OtherValidT>
+		/* implicit */ constexpr Result(Result<OtherValidT, ErrorT>&& Other) noexcept : Variant(Other.IsValid()
+			? std::variant<Valid<ValidT>, Error<ErrorT>>(Valid<ValidT>(std::move(Other).ValidValue()))
+			: std::variant<Valid<ValidT>, Error<ErrorT>>(Error<ErrorT>(std::move(Other).ErrorValue())))
+		{}
+
+		// Copy ctor
+		constexpr Result(const Result& Other) : Variant{ Other.Variant } {}
+		// Copy assignment operator
 		constexpr Result& operator=(const Result& Other) {
 			Variant = Other.Variant;
 			return *this;

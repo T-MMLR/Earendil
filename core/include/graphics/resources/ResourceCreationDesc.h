@@ -6,6 +6,7 @@
 #include <common/EarendilExport.h> // EARENDIL_API
 #include <common/GeneratedPlatformDefines.h> // EARENDIL_DEBUG
 #include <common/Guid.h> // Guid
+#include <common/Handle.h> // Handle
 
 #include <string> // std::string
 #include <concepts> // std::same_as, std::derived_from
@@ -97,6 +98,16 @@ namespace Earendil::Graphics::Resources
 		requires std::derived_from<T, BaseCreationDesc>;
 		// Allow inheritance but no vtable/vptr, to avoid using too much memory in the ResourcePool
 		requires !std::is_polymorphic_v<T>;
+	};
+
+	template<ResourceDescConcept T>
+	class TypedHandle final : public Earendil::Handle
+	{
+	public:
+		using ResourceDescType = T;
+
+		/* implicit */ TypedHandle(Earendil::Handle Handle) : Earendil::Handle(Handle)
+		{ }
 	};
 }
 

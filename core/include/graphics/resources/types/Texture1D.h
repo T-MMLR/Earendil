@@ -55,6 +55,8 @@ namespace Earendil::Graphics::Resources
 	};
 
 	static_assert(ResourceDescConcept<Texture1DCreationDesc>);
+
+	using Texture1DHandle = TypedHandle<Texture1DCreationDesc>;
 }
 
 #endif // EARENDIL_CORE_GRAPHICS_RESOURCES_TYPES_TEXTURE_1D_H
