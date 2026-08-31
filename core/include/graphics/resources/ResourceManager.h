@@ -44,9 +44,8 @@ namespace Earendil::Graphics::Resources
 		[[nodiscard]] EARENDIL_API Earendil::Result<Earendil::Handle, std::string> CreateResource(Earendil::Guid ResourceTypeID, const void* CreationDesc);
 		[[nodiscard]] EARENDIL_API Earendil::Result<Earendil::Handle, std::string> AddExternalResource(Earendil::Guid ResourceTypeID, const void *CreationDesc, void *NativeResource);
 		[[nodiscard]] EARENDIL_API Earendil::EmptyResult<std::string> ReleaseResource(Earendil::Guid ResourceTypeID, Earendil::Handle ResourceHandle);
-		// EARENDIL_API Earendil::Result<Earendil::Handle, std::string> CreateResource(const BaseCreationDesc& CreationDesc);
 		EARENDIL_API bool HasResource(Earendil::Handle ResourceHandle, Earendil::Guid ResourceTypeID) const;
-		EARENDIL_API ResourceTypeRegistry& GetResourceTypeRegistry() const;
+		[[nodiscard]] EARENDIL_API ResourceTypeRegistry& GetResourceTypeRegistry() const;
 
 		/**
 		 * @brief Prefer this version for clarity, which infers the resource type ID from the argument.

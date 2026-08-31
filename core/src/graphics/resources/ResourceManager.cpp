@@ -62,11 +62,6 @@ Earendil::Result<Earendil::Handle, std::string> ResourceManager::CreateResource(
 	return Earendil::Valid<Earendil::Handle>(handle);
 }
 
-/*Earendil::Result<Earendil::Handle, std::string> ResourceManager::CreateResource(const BaseCreationDesc& CreationDesc)
-{
-	return CreateResource(CreationDesc, &CreationDesc);
-}*/
-
 Earendil::Result<Earendil::Handle, std::string> ResourceManager::AddExternalResource(Earendil::Guid ResourceTypeID, const void *CreationDesc, void *NativeResource)
 {
 	ASSERT_N_EQUAL(TypeRegistry, nullptr);
