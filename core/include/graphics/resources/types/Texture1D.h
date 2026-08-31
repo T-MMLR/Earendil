@@ -3,6 +3,7 @@
 #ifndef EARENDIL_CORE_GRAPHICS_RESOURCES_TYPES_TEXTURE_1D_H
 #define EARENDIL_CORE_GRAPHICS_RESOURCES_TYPES_TEXTURE_1D_H
 
+#include <common/EarendilExport.h> // EARENDIL_API
 #include <graphics/resources/ResourceCreationDesc.h> // ResourceDescConcept, BaseCreationDesc
 
 #include <common/Guid.h>
@@ -23,7 +24,7 @@ namespace Earendil::Graphics::Resources
 	 * Doesn't support MSAA.
 	 * Supports render targets.
 	 */
-	class Texture1DCreationDesc : public BaseCreationDesc
+	class EARENDIL_API Texture1DCreationDesc : public BaseCreationDesc
 	{
 	public:
 		static inline Earendil::Guid ResourceTypeID{ "Texture1D" };

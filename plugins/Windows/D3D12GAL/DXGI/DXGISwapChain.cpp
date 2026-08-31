@@ -1,11 +1,12 @@
 #include "DXGISwapChain.h"
 
-#include <common/Asserts.h> // ASSERT_N_EQUAL, ASSERT, ASSERT_EQUAL
+#include <common/Asserts.h> // ASSERT_N_EQUAL, ASSERT, ASSERT_EQUAL, ASSERT_DEBUG
 #include <common/Utils_Windows.h> // WCharStrToString, GetWindow
 #include <common/Logger.h> // LOG_DEBUG, LOG_ERROR_BREAK, LOG_WARN
 #include <graphics/IGraphicsOutputDevice.h> // IGraphicsOutputDevice
 #include <graphics/IGraphicsLogicalDevice.h> // IGraphicsLogicalDevice for ResourceManager
 #include <graphics/resources/ResourceManager.h> // ResourceManager
+#include <graphics/resources/types/Texture2D.h> // Texture2DCreationDesc
 #include "DXGIConstants.h" // Earendil::D3D12GAL::DXGIConstants namespace
 #include "DXGIOutputDevice.h" // DXGIOutputDevice
 #include "DXGIUtils.h" // MonitorRotationToDXGI_MODE_ROTATION, DXGI_MODE_ROTATIONToMonitorRotation
@@ -18,6 +19,7 @@
 #include <dwmapi.h> // DwmIsCompositionEnabled
 
 #include <memory> // std::dynamic_pointer_cast
+#include <format> // std::format
 
 using Microsoft::WRL::ComPtr;
 using namespace Earendil::D3D12GAL;
@@ -1229,14 +1231,61 @@ void DXGISwapChain::InitializeBackBufferHandles()
 	ASSERT_N_EQUAL(SwapChain, nullptr);
 
 	DeinitializeBackBufferHandles();
+	ASSERT(BackBuffers.empty());
+
+	D3D12GALService *const gal{ D3D12GALService::GetInstance() };
+	ASSERT_N_EQUAL(gal, nullptr);
 
 	ResourceManager& resource_manager{ Owner.GetResourceManager() };
-	// resource_manager.AddExternalResource()
+
+	for (::UINT buffer_index{ 0 }; buffer_index < static_cast<::UINT>(GetBufferCount()); ++buffer_index)
+	{
+		::ComPtr<::ID3D12Resource> backbuffer{ nullptr };
+		if (FAILED(SwapChain->GetBuffer(buffer_index, IID_PPV_ARGS(backbuffer.GetAddressOf()))))
+		{
+			LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "Failed to set swapchain backbuffer resource at index {} : '{}'.", buffer_index, Earendil::Windows::GetLastErrorCodeString());
+			return;
+		}
+
+		::D3D12_RESOURCE_DESC resource_desc{ backbuffer->GetDesc() };
+
+		ASSERT_EQUAL(resource_desc.DepthOrArraySize, 1);
+		ASSERT_EQUAL(resource_desc.MipLevels, 1);
+		ResourceFormat corresponding_format{ gal->GetResourceFormatFromAPIEnumValue(static_cast<std::uint32_t>(resource_desc.Format)) };
+		ResourceFormatInfo support_info{ gal->GetFormatInfo(corresponding_format.FormatLayout) };
+		ASSERT(support_info.IsSupported());
+		ASSERT(support_info.SupportsValueType(corresponding_format.ValueType));
+
+		Texture2DCreationDesc texture(std::format("Texture2D-Backbuffer{}", buffer_index), corresponding_format, resource_desc.Width, resource_desc.Height, 1);
+		Earendil::Result<Earendil::Handle, std::string> result{ resource_manager.AddExternalResource(texture, backbuffer.Get()) };
+		if (result.IsError())
+		{
+			LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "Failed to add external resource for backbuffer at index {} : '{}'.", buffer_index, result.ErrorValue());
+			return;
+		}
+
+		BackBuffers.insert(result.ValidValue());
+	}
 }
 
 void DXGISwapChain::DeinitializeBackBufferHandles()
 {
+	ASSERT_N_EQUAL(SwapChain, nullptr);
+	ResourceManager& resource_manager{ Owner.GetResourceManager() };
 
+	for (Earendil::Handle handle : BackBuffers)
+	{
+		ASSERT(handle.IsValid());
+		ASSERT(resource_manager.HasResource(handle, Texture2DCreationDesc::ResourceTypeID));
+
+		Earendil::EmptyResult<std::string> result{ resource_manager.ReleaseResource(Texture2DCreationDesc::ResourceTypeID, handle) };
+		if (result.IsError())
+		{
+			LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "Could not release backbuffer resource : '{}'.", result.ErrorValue());
+			return;
+		}
+		ASSERT_DEBUG(!resource_manager.HasResource(handle, Texture2DCreationDesc::ResourceTypeID));
+	}
 
 	BackBuffers.clear();
 }

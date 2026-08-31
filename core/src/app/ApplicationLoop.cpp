@@ -256,9 +256,6 @@ void ApplicationLoop::OnApplicationLoopInitialize()
 			{
 				Earendil::Handle buffer_handle{ result_buffer.ValidValue() };
 				ASSERT(buffer_handle.IsValid());
-				auto resource_type{ logical_device.get()->GetResourceManager().GetResourceType(buffer_handle) };
-				ASSERT(resource_type.has_value());
-				ASSERT_EQUAL(resource_type.value(), Resources::BufferCreationDesc::ResourceTypeID);
 			}
 		}
 	}

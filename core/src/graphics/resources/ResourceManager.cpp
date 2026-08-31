@@ -83,22 +83,44 @@ Earendil::Result<Earendil::Handle, std::string> ResourceManager::AddExternalReso
 	return Earendil::Valid<Earendil::Handle>(handle);
 }
 
-std::optional<Earendil::Guid> ResourceManager::GetResourceType(Earendil::Handle ResourceHandle) const
+Earendil::EmptyResult<std::string> ResourceManager::ReleaseResource(Earendil::Guid ResourceTypeID, Earendil::Handle ResourceHandle)
 {
+	ASSERT_N_EQUAL(TypeRegistry, nullptr);
+
+	if (!TypeRegistry.get()->IsResourceTypeRegistered(ResourceTypeID))
+	{
+		return Earendil::Error<std::string>(std::format("Resource type {} not registered.", ResourceTypeID.ToString()));
+	}
+
+	if (TypeRegistry.get()->GetResourceTypeSupport(ResourceTypeID) != ResourceTypeSupport::SUPPORTED)
+	{
+		return Earendil::Error<std::string>(std::format("Resource type {} not supported.", ResourceTypeID.ToString()));
+	}
+
 	if (!ResourceHandle.IsValid())
 	{
-		return std::nullopt;
+		return Earendil::Error<std::string>("Invalid resource handle.");
 	}
 
-	for (auto& kvp : ResourcePools)
+	const ResourceTypeInfo& info{ TypeRegistry.get()->GetResourceTypeInfo(ResourceTypeID) };
+	ASSERT_N_EQUAL(info.CreateResourcePool, nullptr);
+
+	auto it{ ResourcePools.find(ResourceTypeID) };
+	if (it == ResourcePools.end())
 	{
-		if (kvp.second.get()->HasResource(ResourceHandle))
-		{
-			return kvp.first;
-		}
+		return Earendil::Error<std::string>("Resource not found.");
 	}
 
-	return std::nullopt;
+	auto resource_pool{ ResourcePools.at(ResourceTypeID).get() };
+	ASSERT_N_EQUAL(resource_pool, nullptr);
+
+	if (!resource_pool->HasResource(ResourceHandle))
+	{
+		return Earendil::Error<std::string>("Resource not found.");
+	}
+
+	resource_pool->ReleaseResource(ResourceHandle);
+	return Earendil::EmptyResult<std::string>();
 }
 
 bool ResourceManager::HasResource(Earendil::Handle ResourceHandle, Earendil::Guid ResourceTypeID) const
@@ -116,11 +138,6 @@ bool ResourceManager::HasResource(Earendil::Handle ResourceHandle, Earendil::Gui
 	}
 
 	return it->second.get()->HasResource(ResourceHandle);
-}
-
-bool ResourceManager::HasResource(Earendil::Handle ResourceHandle) const
-{
-	return GetResourceType(ResourceHandle).has_value();
 }
 
 ResourceTypeRegistry& ResourceManager::GetResourceTypeRegistry() const

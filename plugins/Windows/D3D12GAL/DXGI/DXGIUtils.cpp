@@ -210,7 +210,7 @@ namespace Earendil::D3D12GAL
 			.Height = Desc.Height,
 			.Scanline = DXGI_MODE_SCANLINE_ORDERToScanlineMode(Desc.ScanlineOrdering),
 			.RefreshRateRational = {Desc.RefreshRate.Numerator, Desc.RefreshRate.Denominator},
-			.Format = instance->GetFormatFromAPIEnumValue(static_cast<std::uint32_t>(Desc.Format)),
+			.Format = instance->GetResourceFormatFromAPIEnumValue(static_cast<std::uint32_t>(Desc.Format)),
 			// TODO : scaling
 		};
 		return display_mode;
@@ -371,7 +371,7 @@ namespace Earendil::D3D12GAL
 			.Height = Desc.Height,
 			.Scanline = DXGI_MODE_SCANLINE_ORDERToScanlineMode(Desc.ScanlineOrdering),
 			.RefreshRateRational = {Desc.RefreshRate.Numerator, Desc.RefreshRate.Denominator},
-			.Format = instance->GetFormatFromAPIEnumValue(static_cast<std::uint32_t>(Desc.Format)),
+			.Format = instance->GetResourceFormatFromAPIEnumValue(static_cast<std::uint32_t>(Desc.Format)),
 			// TODO : scaling
 		};
 		return display_mode;

@@ -6,6 +6,7 @@
 #include <common/GeneratedPlatformDefines.h> // EARENDIL_DEBUG
 #include <common/Result.h> // EmptyResult
 #include <common/Guid.h> // Guid
+#include <common/NonCopyable.h> // NonCopyable
 
 #include <vector> // std::vector
 
@@ -30,7 +31,9 @@ namespace Earendil::D3D12GAL
 
 namespace Earendil::D3D12GAL::Resources
 {
-	class D3D12Resources
+	// It is non copyable as it owns resource type registries and it doesn't make sense to copy it
+	// It also avoids initializing a variable of type D3D12Resources (without ref qualifier) from D3D12GraphicsLogicalDevice::GetResourcesAllocator
+	class D3D12Resources : public Earendil::NonCopyable
 	{
 	public:
 		D3D12Resources(D3D12GraphicsLogicalDevice& Owner);

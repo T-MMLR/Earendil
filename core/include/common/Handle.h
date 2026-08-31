@@ -68,7 +68,7 @@ namespace Earendil
 			return GetGeneration() == GenerationOther;
 		}
 
-		bool operator==(const Earendil::Handle&) const = default;
+		auto operator<=>(const Earendil::Handle&) const = default;
 	};
 
 	// 64 bits

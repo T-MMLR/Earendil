@@ -124,7 +124,7 @@ namespace Earendil::Graphics
 		 * @return The ResourceFormatInfo const ref associated with the provided format.
 		 */
 		[[nodiscard]] EARENDIL_API const Earendil::Graphics::ResourceFormatInfo& GetFormatInfo(Earendil::Graphics::ResourceFormatLayout Format) const;
-		[[nodiscard]] EARENDIL_API Earendil::Graphics::ResourceFormat GetFormatFromAPIEnumValue(std::uint32_t APIEnumValue) const;
+		[[nodiscard]] EARENDIL_API Earendil::Graphics::ResourceFormat GetResourceFormatFromAPIEnumValue(std::uint32_t APIEnumValue) const;
 
 		[[nodiscard]] static inline constexpr const std::string_view GetServiceUniqueName()
 		{

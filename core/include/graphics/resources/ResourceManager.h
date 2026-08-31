@@ -42,7 +42,9 @@ namespace Earendil::Graphics::Resources
 		EARENDIL_API bool HasAnyResourceOfType(Earendil::Guid ResourceTypeID) const;
 		[[nodiscard]] EARENDIL_API Earendil::EmptyResult<std::string> ValidateCreationDesc(Earendil::Guid ResourceTypeID, const void *CreationDesc);
 		[[nodiscard]] EARENDIL_API Earendil::Result<Earendil::Handle, std::string> CreateResource(Earendil::Guid ResourceTypeID, const void* CreationDesc);
-		[[nodiscard]] EARENDIL_API Earendil::Result<Earendil::Handle, std::string> AddExternalResource(Earendil::Guid ResourceTypeID, const void *CreationDesc, void *NativeResource);;
+		[[nodiscard]] EARENDIL_API Earendil::Result<Earendil::Handle, std::string> AddExternalResource(Earendil::Guid ResourceTypeID, const void *CreationDesc, void *NativeResource);
+		[[nodiscard]] EARENDIL_API Earendil::EmptyResult<std::string> ReleaseResource(Earendil::Guid ResourceTypeID, Earendil::Handle ResourceHandle);
+		
 		/**
 		 * @brief Prefer this version for clarity, which infers the resource type ID from the argument.
 		 * @tparam ResourceDescT A BaseCreationDesc derived class.
@@ -55,18 +57,15 @@ namespace Earendil::Graphics::Resources
 			return CreateResource(ResourceDescT::ResourceTypeID, &CreationDesc);
 		}
 
-		/**
-		 * @brief SLOW ! Finds the resource type (GUID) from a resource handle.
-		 * Only use this method if you are writing debug tools. Usually you should do your own bookkeeping and know what kind of resource your handle references.
-		 * @param ResourceHandle The resource handle.
-		 * @return The associated resource type unique ID, or nullopt if not found or the handle is invalid.
-		 */
-		EARENDIL_API std::optional<Earendil::Guid> GetResourceType(Earendil::Handle ResourceHandle) const;
+		template<ResourceDescConcept ResourceDescT>
+		[[nodiscard]] Earendil::Result<Earendil::Handle, std::string> AddExternalResource(const ResourceDescT& CreationDesc, void *NativeResource)
+		{
+			return AddExternalResource(ResourceDescT::ResourceTypeID, &CreationDesc, NativeResource);
+		}
+
 		// EARENDIL_API Earendil::Result<Earendil::Handle, std::string> CreateResource(const BaseCreationDesc& CreationDesc);
 		// Fast path : provide the known resource type explicitely
 		EARENDIL_API bool HasResource(Earendil::Handle ResourceHandle, Earendil::Guid ResourceTypeID) const;
-		// Slow path : one extra indirection level during search, uses GetResourceType
-		EARENDIL_API bool HasResource(Earendil::Handle ResourceHandle) const;
 		EARENDIL_API ResourceTypeRegistry& GetResourceTypeRegistry() const;
 
 	private:

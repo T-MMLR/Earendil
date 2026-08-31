@@ -188,7 +188,7 @@ const ResourceFormatInfo& IGraphicsService::GetFormatInfo(ResourceFormatLayout F
 	return ResourceFormats[static_cast<std::size_t>(Format)];
 }
 
-EARENDIL_API ResourceFormat IGraphicsService::GetFormatFromAPIEnumValue(std::uint32_t APIEnumValue) const
+EARENDIL_API ResourceFormat IGraphicsService::GetResourceFormatFromAPIEnumValue(std::uint32_t APIEnumValue) const
 {
 	return APIEnumValueToResourceFormat.at(APIEnumValue);
 }

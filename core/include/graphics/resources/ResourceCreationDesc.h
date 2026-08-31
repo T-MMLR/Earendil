@@ -71,7 +71,7 @@ namespace Earendil::Graphics::Resources
 
 	// TODO : create constants for common presets
 
-	class BaseCreationDesc
+	class EARENDIL_API BaseCreationDesc
 	{
 	public:
 		BaseCreationDesc([[maybe_unused]] std::string ResourceDebugName) noexcept;

@@ -128,6 +128,7 @@ namespace Earendil::Graphics::Resources
 		ResourceAllocationBlock& block{ Resources[ResourceHandle.GetIndex()] };
 		ASSERT_EQUAL(block.Free, false);
 
+		// Only destroy the native resource if it exists and if it is "owned" by this resource pool
 		if (block.NativeResource && !block.ExternalResource)
 		{
 			const ResourceTypeInfo& info{ Owner.get().GetResourceManager().GetResourceTypeRegistry().GetResourceTypeInfo(ResourceDescT::ResourceTypeID) };
