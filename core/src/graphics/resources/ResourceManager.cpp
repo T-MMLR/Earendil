@@ -1,6 +1,8 @@
 #include <graphics/resources/ResourceManager.h>
 
 #include <common/Asserts.h> // ASSERT, ASSERT_DEBUG
+
+#include <graphics/IGraphicsLogicalDevice.h> // IGraphicsLogicalDevice for ResourcePool
 #include <graphics/resources/private/ResourcePool.h> // IResourcePool, ResourcePool for ResourceTypeRegistry
 #include <graphics/resources/ResourceTypeRegistry.h> // ResourceTypeRegistry
 
