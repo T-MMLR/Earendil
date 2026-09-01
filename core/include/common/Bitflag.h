@@ -7,8 +7,8 @@
 #include <common/Asserts.h> // ASSERT
 
 #include <type_traits> // std::underlying_type_t, std::is_enum_v, std::false_type, std::true_type, std::make_unsigned_t
-#include <utility> // std::to_underlying, std::underlying_type_t
-#include <bit> // std::popcount
+#include <utility> // std::to_underlying
+#include <bit> // std::popcount, std::has_single_bit
 
 namespace Earendil
 {
@@ -57,8 +57,7 @@ constexpr int FlagsCount(T Value)
 template<Earendil::BitFlag T>
 constexpr bool IsSingleFlagSet(T Value)
 {
-	// TODO : use std::has_single_bit
-	return FlagsCount(Value) == 1;
+	return std::has_single_bit(Value); // Alternative implementation : FlagsCount(Value) == 1;
 }
 
 template<Earendil::BitFlag T>
