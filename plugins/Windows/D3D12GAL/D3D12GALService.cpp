@@ -352,7 +352,6 @@ Earendil::Graphics::ResourceFormatValueFlags Earendil::D3D12GAL::D3D12GALService
 	return Earendil::Graphics::ResourceFormatValueFlags::UNORM;
 }
 
-// TODO : move to DXGISwapChain constructor
 std::shared_ptr<Earendil::Graphics::ISwapChain> Earendil::D3D12GAL::D3D12GALService::CreateSwapChain(const Earendil::Graphics::SwapChainCreationSettings& Settings)
 {
 	using Earendil::Graphics::SwapChainCreationFlags;
@@ -777,10 +776,6 @@ void Earendil::D3D12GAL::D3D12GALService::EnumerateAdapters()
 	}
 	// Else, fallback to DXGI1.1's EnumAdapters1
 #endif
-
-	// TODO : make sure that each adapter enumerated supports D3D12, follow Unreal Engine's logic (SafeTestD3D12CreateDevice)
-	// Make a bunch of check (shader model, resource tiers, wave ops, atomics)
-
 
 	for (UINT adapter_index{ 0u }; Factory->EnumAdapters1(adapter_index, adapter.GetAddressOf()) != DXGI_ERROR_NOT_FOUND; adapter_index++)
 	{

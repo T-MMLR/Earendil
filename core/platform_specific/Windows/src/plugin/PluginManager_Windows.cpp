@@ -58,6 +58,7 @@ namespace Earendil::Plugin
 			return Error("PluginHandle is nullptr."s);
 		}
 	}
+
 	EmptyResult<std::string> PlatformFreeLibrary(const Plugin::LibraryHandle LibraryHandle)
 	{
 		if (LibraryHandle)
@@ -68,8 +69,7 @@ namespace Earendil::Plugin
 			}
 			else
 			{
-				// TODO : log error
-				return Error("Error freeing library."s);
+				return Error(std::format("Error freeing library : {}.", Earendil::Windows::GetLastErrorCodeString()));
 			}
 		}
 		else

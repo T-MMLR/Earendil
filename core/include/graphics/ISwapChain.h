@@ -433,8 +433,6 @@ namespace Earendil::Graphics
 		virtual void SetLowestLatencyMaxQueuedFramesLimit() = 0;
 		virtual void WaitBlockingOnLastPresentFinished() = 0;
 
-
-		// TODO : add a getter for the nth buffer
 		// TODO : add a setter and getter for background color
 		// TODO : add a getter SupportsTearing() or at least pass it from logical device
 	};
