@@ -57,7 +57,7 @@ constexpr int FlagsCount(T Value)
 template<Earendil::BitFlag T>
 constexpr bool IsSingleFlagSet(T Value)
 {
-	return std::has_single_bit(Value); // Alternative implementation : FlagsCount(Value) == 1;
+	return std::has_single_bit(std::to_underlying(Value)); // Alternative implementation : FlagsCount(Value) == 1;
 }
 
 template<Earendil::BitFlag T>
