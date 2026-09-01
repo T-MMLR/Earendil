@@ -51,13 +51,15 @@ constexpr T operator~(T E) { return static_cast<T>(~std::to_underlying(E)); }
 template<Earendil::BitFlag T>
 constexpr int FlagsCount(T Value)
 {
+	// Requires unsigned integers
 	return std::popcount(std::make_unsigned_t<std::underlying_type_t<T>>(std::to_underlying(Value)));
 }
 
 template<Earendil::BitFlag T>
 constexpr bool IsSingleFlagSet(T Value)
 {
-	return std::has_single_bit(std::to_underlying(Value)); // Alternative implementation : FlagsCount(Value) == 1;
+	// Requires unsigned integers
+	return std::has_single_bit(std::make_unsigned_t<std::underlying_type_t<T>>(Value)); // Alternative implementation : FlagsCount(Value) == 1;
 }
 
 template<Earendil::BitFlag T>

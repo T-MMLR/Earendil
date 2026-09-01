@@ -23,7 +23,7 @@ Earendil::Result<DisplayMode, std::string> Earendil::Graphics::IGraphicsOutputDe
 	ResourceFormatValueFlags value_type{ ResourceFormatValueFlags::UNORM };
 	if (!GAL)
 	{
-		// TODO : log error
+		return Earendil::Error<std::string>("No IGraphicsService implementation found.");
 	}
 	else
 	{

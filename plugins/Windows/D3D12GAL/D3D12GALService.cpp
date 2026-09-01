@@ -730,7 +730,7 @@ void Earendil::D3D12GAL::D3D12GALService::InitializeDXGIFactory()
 static bool CheckCanCreateD3D12Device(IDXGIAdapter1 *Adapter)
 {
 	// Passing in nullptr is allowed, it will just test if D3D12 device could be created with the default feature level for D3D12
-	if (SUCCEEDED(D3D12CreateDevice(Adapter, DEFAULT_D3D12_FEATURE_LEVEL, __uuidof(ID3D12Device), nullptr)))
+	if (SUCCEEDED(D3D12CreateDevice(Adapter, Earendil::D3D12GAL::DEFAULT_D3D12_FEATURE_LEVEL, __uuidof(ID3D12Device), nullptr)))
 	{
 		return true;
 	}
