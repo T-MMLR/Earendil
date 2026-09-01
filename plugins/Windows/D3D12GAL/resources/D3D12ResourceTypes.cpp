@@ -40,16 +40,16 @@ static bool AlwaysTrue()
 }
 
 
-D3D12Resources::D3D12Resources(D3D12GraphicsLogicalDevice& Owner) : Owner{ Owner }, RegisteredTypes{}
+D3D12ResourceTypes::D3D12ResourceTypes(D3D12GraphicsLogicalDevice& Owner) : Owner{ Owner }, RegisteredTypes{}
 {
 }
 
-D3D12Resources::~D3D12Resources() noexcept
+D3D12ResourceTypes::~D3D12ResourceTypes() noexcept
 {
 	UnregisterD3D12Resources();
 }
 
-void D3D12Resources::RegisterD3D12Resources()
+void D3D12ResourceTypes::RegisterD3D12Resources()
 {
 	UnregisterD3D12Resources();
 
@@ -103,7 +103,7 @@ void D3D12Resources::RegisterD3D12Resources()
 
 }
 
-void D3D12Resources::UnregisterD3D12Resources()
+void D3D12ResourceTypes::UnregisterD3D12Resources()
 {
 	ResourceManager& manager{ Owner.GetResourceManager() };
 	ResourceTypeRegistry& registry{ manager.GetResourceTypeRegistry() };
@@ -116,7 +116,7 @@ void D3D12Resources::UnregisterD3D12Resources()
 	RegisteredTypes.clear();
 }
 
-Earendil::EmptyResult<std::string> D3D12Resources::ValidateBufferCreateDesc(Earendil::Graphics::IGraphicsLogicalDevice& Device, Guid ResourceTypeID, const void *CreateDesc)
+Earendil::EmptyResult<std::string> D3D12ResourceTypes::ValidateBufferCreateDesc(Earendil::Graphics::IGraphicsLogicalDevice& Device, Guid ResourceTypeID, const void *CreateDesc)
 {
 	ASSERT_EQUAL(ResourceTypeID, BufferCreationDesc::ResourceTypeID);
 	ASSERT_N_EQUAL(CreateDesc, nullptr);
@@ -130,13 +130,13 @@ Earendil::EmptyResult<std::string> D3D12Resources::ValidateBufferCreateDesc(Eare
 	return Earendil::EmptyResult<std::string>();
 }
 
-void* D3D12Resources::CreateBuffer(Earendil::Graphics::IGraphicsLogicalDevice& Device, Guid ResourceTypeID, const void* CreateDesc)
+void* D3D12ResourceTypes::CreateBuffer(Earendil::Graphics::IGraphicsLogicalDevice& Device, Guid ResourceTypeID, const void* CreateDesc)
 {
 	ASSERT_EQUAL(ResourceTypeID, BufferCreationDesc::ResourceTypeID);
 	ASSERT_N_EQUAL(CreateDesc, nullptr);
 
 	D3D12GraphicsLogicalDevice& d3d12_device{ dynamic_cast<D3D12GraphicsLogicalDevice&>(Device) };
-	D3D12Resources& self{ d3d12_device.GetResourcesAllocator() };
+	D3D12ResourceTypes& self{ d3d12_device.GetResourcesAllocator() };
 
 	const BufferCreationDesc* buffer_desc{ static_cast<const BufferCreationDesc*>(CreateDesc) };
 
@@ -170,7 +170,7 @@ void* D3D12Resources::CreateBuffer(Earendil::Graphics::IGraphicsLogicalDevice& D
 	return allocation;
 }
 
-Earendil::EmptyResult<std::string> D3D12Resources::ValidateTexture1DCreateDesc(Earendil::Graphics::IGraphicsLogicalDevice& Device, Guid ResourceTypeID, const void *CreateDesc)
+Earendil::EmptyResult<std::string> D3D12ResourceTypes::ValidateTexture1DCreateDesc(Earendil::Graphics::IGraphicsLogicalDevice& Device, Guid ResourceTypeID, const void *CreateDesc)
 {
 	ASSERT_EQUAL(ResourceTypeID, Texture1DCreationDesc::ResourceTypeID);
 	ASSERT_N_EQUAL(CreateDesc, nullptr);
@@ -199,13 +199,13 @@ Earendil::EmptyResult<std::string> D3D12Resources::ValidateTexture1DCreateDesc(E
 	return Earendil::EmptyResult<std::string>();
 }
 
-void* D3D12Resources::CreateTexture1D(Earendil::Graphics::IGraphicsLogicalDevice& Device, Guid ResourceTypeID, const void *CreateDesc)
+void* D3D12ResourceTypes::CreateTexture1D(Earendil::Graphics::IGraphicsLogicalDevice& Device, Guid ResourceTypeID, const void *CreateDesc)
 {
 	ASSERT_EQUAL(ResourceTypeID, Texture1DCreationDesc::ResourceTypeID);
 	ASSERT_N_EQUAL(CreateDesc, nullptr);
 
 	D3D12GraphicsLogicalDevice& d3d12_device{ dynamic_cast<D3D12GraphicsLogicalDevice&>(Device) };
-	D3D12Resources& self{ d3d12_device.GetResourcesAllocator() };
+	D3D12ResourceTypes& self{ d3d12_device.GetResourcesAllocator() };
 
 	const Texture1DCreationDesc *texture1D_desc{ static_cast<const Texture1DCreationDesc*>(CreateDesc) };
 
@@ -244,7 +244,7 @@ void* D3D12Resources::CreateTexture1D(Earendil::Graphics::IGraphicsLogicalDevice
 	return allocation;
 }
 
-Earendil::EmptyResult<std::string> D3D12Resources::ValidateTexture2DCreateDesc(Earendil::Graphics::IGraphicsLogicalDevice& Device, Guid ResourceTypeID, const void *CreateDesc)
+Earendil::EmptyResult<std::string> D3D12ResourceTypes::ValidateTexture2DCreateDesc(Earendil::Graphics::IGraphicsLogicalDevice& Device, Guid ResourceTypeID, const void *CreateDesc)
 {
 	ASSERT_EQUAL(ResourceTypeID, Texture2DCreationDesc::ResourceTypeID);
 	ASSERT_N_EQUAL(CreateDesc, nullptr);
@@ -278,13 +278,13 @@ Earendil::EmptyResult<std::string> D3D12Resources::ValidateTexture2DCreateDesc(E
 	return Earendil::EmptyResult<std::string>();
 }
 
-void* D3D12Resources::CreateTexture2D(Earendil::Graphics::IGraphicsLogicalDevice& Device, Guid ResourceTypeID, const void *CreateDesc)
+void* D3D12ResourceTypes::CreateTexture2D(Earendil::Graphics::IGraphicsLogicalDevice& Device, Guid ResourceTypeID, const void *CreateDesc)
 {
 	ASSERT_EQUAL(ResourceTypeID, Texture2DCreationDesc::ResourceTypeID);
 	ASSERT_N_EQUAL(CreateDesc, nullptr);
 
 	D3D12GraphicsLogicalDevice& d3d12_device{ dynamic_cast<D3D12GraphicsLogicalDevice&>(Device) };
-	D3D12Resources& self{ d3d12_device.GetResourcesAllocator() };
+	D3D12ResourceTypes& self{ d3d12_device.GetResourcesAllocator() };
 
 	const D3D12GALService *const instance{ D3D12GALService::GetInstance() };
 	ASSERT_N_EQUAL(instance, nullptr);
@@ -323,7 +323,7 @@ void* D3D12Resources::CreateTexture2D(Earendil::Graphics::IGraphicsLogicalDevice
 	return allocation;
 }
 
-void D3D12Resources::DestroyGeneric([[maybe_unused]] Earendil::Graphics::IGraphicsLogicalDevice&, Guid, void *Resource)
+void D3D12ResourceTypes::DestroyGeneric([[maybe_unused]] Earendil::Graphics::IGraphicsLogicalDevice&, Guid, void *Resource)
 {
 	ASSERT_N_EQUAL(Resource, nullptr);
 

@@ -1,7 +1,7 @@
 #pragma once
 
-#ifndef EARENDIL_PLUGINS_D3D12_GAL_RESOURCES_D3D12_RESOURCES_H
-#define EARENDIL_PLUGINS_D3D12_GAL_RESOURCES_D3D12_RESOURCES_H
+#ifndef EARENDIL_PLUGINS_D3D12_GAL_RESOURCES_D3D12_RESOURCE_TYPES_H
+#define EARENDIL_PLUGINS_D3D12_GAL_RESOURCES_D3D12_RESOURCE_TYPES_H
 
 #include <common/GeneratedPlatformDefines.h> // EARENDIL_DEBUG
 #include <common/Result.h> // EmptyResult
@@ -32,12 +32,12 @@ namespace Earendil::D3D12GAL
 namespace Earendil::D3D12GAL::Resources
 {
 	// It is non copyable as it owns resource type registries and it doesn't make sense to copy it
-	// It also avoids initializing a variable of type D3D12Resources (without ref qualifier) from D3D12GraphicsLogicalDevice::GetResourcesAllocator
-	class D3D12Resources : public Earendil::NonCopyable
+	// It also avoids initializing a variable of type D3D12ResourceTypes (without ref qualifier) from D3D12GraphicsLogicalDevice::GetResourcesAllocator
+	class D3D12ResourceTypes : public Earendil::NonCopyable
 	{
 	public:
-		D3D12Resources(D3D12GraphicsLogicalDevice& Owner);
-		~D3D12Resources() noexcept;
+		D3D12ResourceTypes(D3D12GraphicsLogicalDevice& Owner);
+		~D3D12ResourceTypes() noexcept;
 		void RegisterD3D12Resources();
 
 	private:
@@ -49,7 +49,7 @@ namespace Earendil::D3D12GAL::Resources
 		static Earendil::EmptyResult<std::string> ValidateTexture1DCreateDesc(Earendil::Graphics::IGraphicsLogicalDevice& Device, Guid ResourceTypeID, const void *CreateDesc);
 		static void *CreateTexture1D(Earendil::Graphics::IGraphicsLogicalDevice &Device, Guid ResourceTypeID, const void *CreateDesc);
 
-		static Earendil::EmptyResult<std::string> ValidateTexture2DCreateDesc(Earendil::Graphics::IGraphicsLogicalDevice &Device, Guid ResourceTypeID, const void *CreateDesc);
+		static Earendil::EmptyResult<std::string> ValidateTexture2DCreateDesc(Earendil::Graphics::IGraphicsLogicalDevice& Device, Guid ResourceTypeID, const void *CreateDesc);
 		static void *CreateTexture2D(Earendil::Graphics::IGraphicsLogicalDevice &Device, Guid ResourceTypeID, const void *CreateDesc);
 		
 		static void DestroyGeneric(Earendil::Graphics::IGraphicsLogicalDevice &Device, Guid ResourceTypeID, void *Resource);
@@ -61,4 +61,4 @@ namespace Earendil::D3D12GAL::Resources
 	};
 }
 
-#endif // EARENDIL_PLUGINS_D3D12_GAL_RESOURCES_D3D12_RESOURCES_H
+#endif // EARENDIL_PLUGINS_D3D12_GAL_RESOURCES_D3D12_RESOURCE_TYPES_H

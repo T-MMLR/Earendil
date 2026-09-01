@@ -69,7 +69,7 @@ Earendil::D3D12GAL::D3D12Queue& Earendil::D3D12GAL::D3D12GraphicsLogicalDevice::
 	}
 }
 
-Earendil::D3D12GAL::Resources::D3D12Resources& Earendil::D3D12GAL::D3D12GraphicsLogicalDevice::GetResourcesAllocator()
+Earendil::D3D12GAL::Resources::D3D12ResourceTypes& Earendil::D3D12GAL::D3D12GraphicsLogicalDevice::GetResourcesAllocator()
 {
 	return ResourcesRegisterRAII;
 }

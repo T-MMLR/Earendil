@@ -5,7 +5,7 @@
 
 #include <graphics/IGraphicsLogicalDevice.h>
 
-#include "resources/D3D12Resources.h" // D3D12Resources
+#include "resources/D3D12Resources.h" // D3D12ResourceTypes
 #include "D3D12Queue.h" // D3D12Queue
 
 // Windows-specific headers and defines
@@ -42,8 +42,8 @@ namespace Earendil::D3D12GAL
 		[[nodiscard]] Earendil::D3D12GAL::D3D12Queue& GetDirectQueue() const;
 		[[nodiscard]] Earendil::D3D12GAL::D3D12Queue& GetQueue(Earendil::D3D12GAL::D3D12QueueType Type) const;
 
-		[[nodiscard]] Earendil::D3D12GAL::Resources::D3D12Resources& GetResourcesAllocator();
-		[[nodiscard]] const Earendil::D3D12GAL::Resources::D3D12Resources& GetResourcesAllocator() const;
+		[[nodiscard]] Earendil::D3D12GAL::Resources::D3D12ResourceTypes& GetResourcesAllocator();
+		[[nodiscard]] const Earendil::D3D12GAL::Resources::D3D12ResourceTypes& GetResourcesAllocator() const;
 
 		void LogDebugStoredMessages() const;
 
@@ -62,7 +62,7 @@ namespace Earendil::D3D12GAL
 		std::unique_ptr<Earendil::D3D12GAL::D3D12Queue> ComputeQueue{ nullptr };
 		std::unique_ptr<Earendil::D3D12GAL::D3D12Queue> DirectQueue{ nullptr };
 		// Handles registering D3D12 resources and unregistering them upon deletion
-		Earendil::D3D12GAL::Resources::D3D12Resources ResourcesRegisterRAII;
+		Earendil::D3D12GAL::Resources::D3D12ResourceTypes ResourcesRegisterRAII;
 	};
 }
 
