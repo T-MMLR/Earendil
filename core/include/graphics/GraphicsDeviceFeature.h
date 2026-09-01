@@ -14,11 +14,23 @@
 
 namespace Earendil::Graphics
 {
+	/**
+	 * @brief Supported types of floating point precisions for shader and ML operations.
+	 */
 	enum class FloatingPointPrecision : std::uint8_t
 	{
 		FP_10_BITS,
+		/**
+		 * @brief IEEE-754 "half" precision floating point, 16 bits (FP16, binary16).
+		 */
 		FP_HALF_16_BITS,
+		/**
+		 * @brief IEEE-754 single precision floating point, 32 bits.
+		 */
 		FP_SINGLE_32_BITS,
+		/**
+		 * @brief IEEE-754 double precision floating point, 64 bits.
+		 */
 		FP_DOUBLE_64_BITS,
 	};
 
@@ -79,6 +91,15 @@ namespace Earendil::Graphics
 		std::optional<Type> Value;
 	};
 
+	/**
+	 * @brief This class stores graphics hardware features and capabilities.
+	 * You can use this class querying or requesting.
+	 * Most of the time, you can obtain it from the graphics device, and query (read) its capabilities.
+	 * 
+	 * You can also create your own, specify your wanted values, to request any graphics device to be compatible with your requirements.
+	 * 
+	 * D3D12 : CD3DX12FeatureSupport (see : https://devblogs.microsoft.com/directx/introducing-a-new-api-for-checking-feature-support-in-direct3d-12/)
+	 */
 	class EARENDIL_API GraphicsDeviceFeatures final
 	{
 	public:
@@ -86,8 +107,10 @@ namespace Earendil::Graphics
 		bool IsCompatibleWith(const GraphicsDeviceFeatures& Requirements) const;
 
 	public:
+		// Used in multi-GPU setups (NVIDIA SLI or AMD Crossfire), number of physical GPUs
 		GraphicsFeature<std::size_t> HardwareNodeCount{ "Physical Hardware Node Count" };
 		GraphicsFeature<bool> SupportsDoubleFloat{ "Shader Supports IEEE754 Double Float" };
+		// Allows logic/bitwise operations (D3D12 : D3D12_LOGIC_OP) during the output merger stage, instead of the default blending operations. This is usually restricted to UINT/SINT render targets.
 		GraphicsFeature<bool> SupportsOutputMergerLogicOp{ "Output Merger Step Supports Logic Operations in Blend State" };
 		GraphicsFeature<FloatingPointPrecision> MinimumSupportedShaderPrecision{ "Minimum Shader Supported Floating-Point Precision" };
 		/**
@@ -99,6 +122,7 @@ namespace Earendil::Graphics
 		 * See : https://microsoft.github.io/DirectX-Specs/d3d/UAVTypedLoad.html
 		 */
 		GraphicsFeature<bool> SupportsShaderTypedUAVLoad{ "Shader Supports Typed UAV Load" };
+		GraphicsFeature<bool> SupportsRasterizerOrderedViews{ "Shader Supports Rasterizer Ordered Views (ROV)" };
 
 		/**
 		 * @brief Platform type NUMA (Non Unified Memory Access) or UMA (Unified Memory Access).

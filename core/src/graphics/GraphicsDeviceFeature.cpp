@@ -10,6 +10,7 @@ void GraphicsDeviceFeatures::Reset()
 	MinimumSupportedShaderPrecision.Reset();
 	SupportsShaderStencilRefAccess.Reset();
 	SupportsShaderTypedUAVLoad.Reset();
+	SupportsRasterizerOrderedViews.Reset();
 	IsUMA.Reset();
 	MaxSwapChainBufferCount.Reset();
 }
@@ -25,6 +26,7 @@ bool Earendil::Graphics::GraphicsDeviceFeatures::IsCompatibleWith(const Graphics
 	CHECK_COMPATIBILITY(MinimumSupportedShaderPrecision)
 	CHECK_COMPATIBILITY(SupportsShaderStencilRefAccess)
 	CHECK_COMPATIBILITY(SupportsShaderTypedUAVLoad)
+	CHECK_COMPATIBILITY(SupportsRasterizerOrderedViews)
 	CHECK_COMPATIBILITY(IsUMA)
 	CHECK_COMPATIBILITY(MaxSwapChainBufferCount)
 

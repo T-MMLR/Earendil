@@ -20,7 +20,10 @@ add_library(D3D12GAL SHARED
 	"D3D12Fence.h"
 	"D3D12Fence.cpp"
 	"Commands/D3D12CommandBufferAllocator.h"
-	"Commands/D3D12CommandBufferAllocator.cpp" "resources/D3D12Resources.h" "resources/D3D12Resources.cpp")
+	"Commands/D3D12CommandBufferAllocator.cpp"
+	"resources/D3D12ResourceTypes.h"
+	"resources/D3D12ResourceTypes.cpp"
+	"D3D12Utils.h")
 
 
 # Installed through vcpkg

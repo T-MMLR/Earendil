@@ -2,6 +2,7 @@
 #include "DXGIOutputDevice.h" // DXGIOutputDevice
 #include "DXGIVersion.h" // DXGI_MAX_VERSION
 #include "DXGIConstants.h" // Earendil::D3D12GAL::DXGIConstants namespace
+#include "../D3D12Utils.h" // D3D12_FEATURE_LEVELS
 #include <common/Utils_Windows.h> // WCharStrToString, GetLastErrorCodeString
 #include <common/Asserts.h> // ASSERT_N_EQUAL
 #include <common/Logger.h> // LOG_DEBUG, LOG_ERROR_BREAK
@@ -162,7 +163,7 @@ Microsoft::WRL::ComPtr<IDXGIAdapter1> DXGIGraphicsDevice::GetDXGIAdapter() const
 	return Adapter;
 }
 
-std::optional<D3D_FEATURE_LEVEL> DXGIGraphicsDevice::GetHighestSupportedD3DFeatureLevel() const
+std::optional<::D3D_FEATURE_LEVEL> DXGIGraphicsDevice::GetHighestSupportedD3DFeatureLevel() const
 {
 	return HighestSupportedD3D12FeatureLevel;
 }
@@ -173,13 +174,12 @@ void DXGIGraphicsDevice::InitializeDeviceFeatures()
 
 	CachedDeviceFeatures.Reset();
 
-	// Start from the highest feature level
-	static constexpr auto D3D12FeatureLevels{ std::to_array<D3D_FEATURE_LEVEL>({D3D_FEATURE_LEVEL_12_2, D3D_FEATURE_LEVEL_12_1, D3D_FEATURE_LEVEL_12_0}) };
 
 	// Reset
-	HighestSupportedD3D12FeatureLevel = std::nullopt;
-
-	for (const D3D_FEATURE_LEVEL D3D12FeatureLevel : D3D12FeatureLevels)
+	HighestSupportedD3D12FeatureLevel.reset();
+	
+	// Start from the highest feature level
+	for (const D3D_FEATURE_LEVEL D3D12FeatureLevel : D3D12_FEATURE_LEVELS)
 	{
 		ComPtr<ID3D12Device> Device{ nullptr };
 		if (SUCCEEDED(D3D12CreateDevice(Adapter.Get(), D3D12FeatureLevel, IID_PPV_ARGS(Device.GetAddressOf()))))
@@ -221,6 +221,7 @@ void DXGIGraphicsDevice::InitializeDeviceFeatures()
 
 			CachedDeviceFeatures.SupportsShaderStencilRefAccess.Set(FeatureSupport.PSSpecifiedStencilRefSupported());
 			CachedDeviceFeatures.SupportsShaderTypedUAVLoad.Set(FeatureSupport.TypedUAVLoadAdditionalFormats());
+			CachedDeviceFeatures.SupportsRasterizerOrderedViews.Set(FeatureSupport.ROVsSupported());
 			CachedDeviceFeatures.IsUMA.Set(FeatureSupport.UMA());
 			CachedDeviceFeatures.MaxSwapChainBufferCount.Set(DXGI_MAX_SWAP_CHAIN_BUFFERS);
 			// TODO : use FeatureSupport.MaxSupportedFeatureLevel()

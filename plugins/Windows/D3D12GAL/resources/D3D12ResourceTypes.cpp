@@ -1,4 +1,4 @@
-#include "D3D12Resources.h"
+#include "D3D12ResourceTypes.h"
 
 #include <common/Asserts.h> // ASSERT, ASSERT_N_EQUAL, ASSERT_EQUAL
 #include <common/Logger.h> // LOG_ERROR_BREAK, LOG_INFO

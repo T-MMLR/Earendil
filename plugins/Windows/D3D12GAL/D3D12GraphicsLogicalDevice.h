@@ -5,7 +5,7 @@
 
 #include <graphics/IGraphicsLogicalDevice.h>
 
-#include "resources/D3D12Resources.h" // D3D12ResourceTypes
+#include "resources/D3D12Resourcetypes.h" // D3D12Resourcetypes
 #include "D3D12Queue.h" // D3D12Queue
 
 // Windows-specific headers and defines

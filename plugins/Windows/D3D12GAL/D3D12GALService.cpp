@@ -2,6 +2,7 @@
 
 #include "D3D12GAL.h" // D3D12GAL_LOGGER
 #include "D3D12GraphicsLogicalDevice.h" // D3D12GraphicsLogicalDevice
+#include "D3D12Utils.h" // DEFAULT_D3D12_FEATURE_LEVEL
 #include "DXGI/DXGIGraphicsDevice.h" // DXGIGraphicsDevice
 #include "DXGI/DXGIUtils.h" // SwapChainCreationSettingsToDXGI
 #include "DXGI/DXGIOutputDevice.h" // DXGIOutputDevice
@@ -728,12 +729,13 @@ void Earendil::D3D12GAL::D3D12GALService::InitializeDXGIFactory()
 
 static bool CheckCanCreateD3D12Device(IDXGIAdapter1 *Adapter)
 {
-	// Passing in nullptr is allowed, it will just test if D3D12 device could be created
-	if (SUCCEEDED(D3D12CreateDevice(Adapter, D3D_FEATURE_LEVEL_12_0, __uuidof(ID3D12Device), nullptr)))
+	// Passing in nullptr is allowed, it will just test if D3D12 device could be created with the default feature level for D3D12
+	if (SUCCEEDED(D3D12CreateDevice(Adapter, DEFAULT_D3D12_FEATURE_LEVEL, __uuidof(ID3D12Device), nullptr)))
 	{
 		return true;
 	}
 
+	// Get adapter name for displaying its name in the log
 	std::string adapter_name{ "<unknown>" };
 	DXGI_ADAPTER_DESC1 desc_1{};
 	if (SUCCEEDED(Adapter->GetDesc1(&desc_1)))
@@ -817,7 +819,7 @@ void Earendil::D3D12GAL::D3D12GALService::InitializeD3D12Device()
 	if (DeviceFactory == nullptr)
 	{
 		LOG_WARN(::D3D12GAL::D3D12GAL_LOGGER, "Can't initialize D3D12 device using Agility SDK : Device Factory is nullptr. Using the global D3D12CreateDevice global function.");
-		if (SUCCEEDED(D3D12CreateDevice(dxgi_graphics_device->GetDXGIAdapter().Get(), D3D_FEATURE_LEVEL_12_0, IID_PPV_ARGS(d3d12_device.GetAddressOf()))))
+		if (SUCCEEDED(D3D12CreateDevice(dxgi_graphics_device->GetDXGIAdapter().Get(), dxgi_graphics_device->GetHighestSupportedD3DFeatureLevel().value_or(DEFAULT_D3D12_FEATURE_LEVEL), IID_PPV_ARGS(d3d12_device.GetAddressOf()))))
 		{
 			D3D12Device = std::make_shared<D3D12GraphicsLogicalDevice>(d3d12_device, *dxgi_graphics_device);
 			LOG_INFO(::D3D12GAL::D3D12GAL_LOGGER, "Created D3D12 device on adapter '{}' using D3D12CreateDevice global function.", dxgi_graphics_device->GetDeviceName());
@@ -830,7 +832,7 @@ void Earendil::D3D12GAL::D3D12GALService::InitializeD3D12Device()
 	else
 	{
 
-		if (SUCCEEDED(DeviceFactory->CreateDevice(dxgi_graphics_device->GetDXGIAdapter().Get(), D3D_FEATURE_LEVEL_12_0, IID_PPV_ARGS(d3d12_device.GetAddressOf()))))
+		if (SUCCEEDED(DeviceFactory->CreateDevice(dxgi_graphics_device->GetDXGIAdapter().Get(), dxgi_graphics_device->GetHighestSupportedD3DFeatureLevel().value_or(DEFAULT_D3D12_FEATURE_LEVEL), IID_PPV_ARGS(d3d12_device.GetAddressOf()))))
 		{
 			D3D12Device = std::make_shared<D3D12GraphicsLogicalDevice>(d3d12_device, *dxgi_graphics_device);
 			LOG_INFO(::D3D12GAL::D3D12GAL_LOGGER, "Created D3D12 device on adapter '{}' using Agility SDK.", dxgi_graphics_device->GetDeviceName());
