@@ -25,13 +25,13 @@ namespace Earendil
 }
 
 template<Earendil::BitFlag T>
-constexpr T& operator|=(T& L, T R) { return L = std::to_underlying(L) | std::to_underlying(R)); }
+constexpr T& operator|=(T& L, T R) { return L = static_cast<T>(std::to_underlying(L) | std::to_underlying(R)); }
 
 template<Earendil::BitFlag T>
-constexpr T& operator&=(T& L, T R) { return L = std::to_underlying(L) & std::to_underlying(R)); }
+constexpr T& operator&=(T& L, T R) { return L = static_cast<T>(std::to_underlying(L) & std::to_underlying(R)); }
 
 template<Earendil::BitFlag T>
-constexpr T& operator^=(T& L, T R) { return L = std::to_underlying(L) ^ std::to_underlying(R)); }
+constexpr T& operator^=(T& L, T R) { return L = static_cast<T>(std::to_underlying(L) ^ std::to_underlying(R)); }
 
 template<Earendil::BitFlag T>
 constexpr T operator|(T L, T R) { return static_cast<T>(std::to_underlying(L) | std::to_underlying(R)); }
