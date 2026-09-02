@@ -120,6 +120,17 @@ Earendil::EmptyResult<std::string> ResourceManager::ReleaseResource(Earendil::Gu
 	return Earendil::EmptyResult<std::string>();
 }
 
+void ResourceManager::ReleaseAllResources()
+{
+	for (auto& [resource_type_id, resource_pool] : ResourcePools)
+	{
+		ASSERT_N_EQUAL(resource_pool, nullptr);
+		resource_pool->ReleaseAllResources();
+	}
+	ResourceTypes.clear();
+	ResourcePools.clear();
+}
+
 bool ResourceManager::HasResource(Earendil::Handle ResourceHandle, Earendil::Guid ResourceTypeID) const
 {
 	if (!ResourceHandle.IsValid())

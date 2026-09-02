@@ -22,12 +22,14 @@ D3D12GraphicsLogicalDevice::D3D12GraphicsLogicalDevice(ComPtr<ID3D12Device> D3D1
 	this->ComputeQueue = std::make_unique<D3D12Queue>(D3D12QueueType::COMPUTE, *this);
 	this->DirectQueue = std::make_unique<D3D12Queue>(D3D12QueueType::DIRECT, *this);
 
-	ResourcesRegisterRAII.RegisterD3D12Resources();
+	ResourcesRegisterRAII.RegisterD3D12ResourceTypes();
 }
 
 D3D12GraphicsLogicalDevice::~D3D12GraphicsLogicalDevice()
 {
 	ASSERT_N_EQUAL(D3D12Device, nullptr);
+	// Called before member variable destructors, so that all resources are freed before the ResourcesRegisterRAII member is destroyed, which will destroy the memory allocator
+	GetResourceManager().ReleaseAllResources();
 }
 
 Earendil::Graphics::IGraphicsDevice& D3D12GraphicsLogicalDevice::GetUnderlyingGraphicsDevice() const
@@ -78,6 +80,8 @@ Earendil::D3D12GAL::Resources::D3D12ResourceTypes& D3D12GraphicsLogicalDevice::G
 void D3D12GraphicsLogicalDevice::LogDebugStoredMessages() const
 {
 	ASSERT_N_EQUAL(D3D12Device, nullptr);
+
+	// TODO : see https://devblogs.microsoft.com/directx/d3d12-debug-layer-message-callback/
 
 	// If the debug controller was enabled through a device factory, D3D12GetDebugInterface wasn't called and the follwing code will fail with E_NOINTERFACE
 	ComPtr<ID3D12InfoQueue> info_queue{ nullptr };

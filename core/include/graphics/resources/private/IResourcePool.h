@@ -5,6 +5,7 @@
 
 #include <common/Handle.h> // Handle
 
+#include <cstddef> // std::size_t
 #include <cstdint> // std::uint8_t
 
 namespace Earendil::Graphics::Resources
@@ -26,9 +27,11 @@ namespace Earendil::Graphics::Resources
 		virtual Earendil::Handle CreateResource(const void *CreationDesc, bool Allocate) = 0;
 		virtual Earendil::Handle AddExternalResource(const void *CreationDesc, void *NativeResource) = 0;
 		virtual void ReleaseResource(Earendil::Handle ResourceHandle) = 0;
+		virtual std::size_t ReleaseAllResources() = 0;
 		virtual bool HasResource(Earendil::Handle ResourceHandle) const = 0;
 		virtual bool IsEmpty() const = 0;
 		virtual ResourceState GetResourceState(Earendil::Handle ResourceHandle) const = 0;
+
 		// virtual std::size_t GetNumResources() const = 0;
 		// TODO : maybe add a query method for number of resources
 		// TODO : maybe add a query method for resource size in bytes

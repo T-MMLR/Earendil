@@ -303,6 +303,12 @@ void ApplicationLoop::OnApplicationLoopDeinitialize()
 {
 	ASSERT_N_EQUAL(GraphicsService, nullptr);
 
+	if (SwapChain)
+	{
+		SwapChain->WaitBlockingOnLastPresentFinished();
+		SwapChain = nullptr;
+	}
+
 	IGraphicsService *GAL{ ServiceRegistry::GetInstance().GetPreferredImplementation<IGraphicsService>() };
 
 	if (GAL)

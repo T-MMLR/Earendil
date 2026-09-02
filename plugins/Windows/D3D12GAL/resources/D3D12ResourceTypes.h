@@ -8,16 +8,16 @@
 #include <common/Guid.h> // Guid
 #include <common/NonCopyable.h> // NonCopyable
 
+#include <common/IncludeBeforeWindowsHeaders.h>
+
+#include <D3D12MemAlloc.h> // D3D12MemoryAllocator library
+
 #include <vector> // std::vector
 
 #include <wrl.h> // ComPtr
 
 using Microsoft::WRL::ComPtr;
 
-namespace D3D12MA
-{
-	class Allocator;
-}
 
 namespace Earendil::Graphics
 {
@@ -37,11 +37,11 @@ namespace Earendil::D3D12GAL::Resources
 	{
 	public:
 		D3D12ResourceTypes(D3D12GraphicsLogicalDevice& Owner);
-		~D3D12ResourceTypes() noexcept;
-		void RegisterD3D12Resources();
+		~D3D12ResourceTypes() noexcept = default;
+		void RegisterD3D12ResourceTypes();
 
 	private:
-		void UnregisterD3D12Resources();
+		void UnregisterD3D12ResourceTypes();
 
 		static Earendil::EmptyResult<std::string> ValidateBufferCreateDesc(Earendil::Graphics::IGraphicsLogicalDevice& Device, Guid ResourceTypeID, const void *CreateDesc);
 		static void* CreateBuffer(Earendil::Graphics::IGraphicsLogicalDevice& Device, Guid ResourceTypeID, const void *CreateDesc);

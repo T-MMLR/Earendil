@@ -31,6 +31,7 @@ namespace Earendil::D3D12GAL
 	{
 	public:
 		explicit D3D12GraphicsLogicalDevice(Microsoft::WRL::ComPtr<ID3D12Device> D3D12Device, DXGIGraphicsDevice& GraphicsDevice);
+		// Called before member variable destructors : ensures that ResourceManagerInstance frees all the remaining resources, and then frees the member ResourcesRegisterRAII owning the memory allocator
 		~D3D12GraphicsLogicalDevice() override;
 
 		// Inherited via IGraphicsLogicalDevice
@@ -62,6 +63,8 @@ namespace Earendil::D3D12GAL
 		std::unique_ptr<Earendil::D3D12GAL::D3D12Queue> ComputeQueue{ nullptr };
 		std::unique_ptr<Earendil::D3D12GAL::D3D12Queue> DirectQueue{ nullptr };
 		// Handles registering D3D12 resources and unregistering them upon deletion
+		// When destroyed, it gets destroyed before the base class's ResourceManager member, leading to an error :
+		// The D3D12MemoryAllocator instance will be destroyed before ResourceManager can even release the memory
 		Earendil::D3D12GAL::Resources::D3D12ResourceTypes ResourcesRegisterRAII;
 	};
 }

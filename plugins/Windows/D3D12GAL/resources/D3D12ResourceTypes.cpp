@@ -25,8 +25,6 @@
 #include "../D3D12GALService.h" // D3D12GALService
 #include "../DXGI/DXGIGraphicsDevice.h" // DXGIGraphicsDevice
 
-#include <D3D12MemAlloc.h> // D3D12MemoryAllocator library
-
 #include <utility> // std::move
 
 
@@ -44,14 +42,9 @@ D3D12ResourceTypes::D3D12ResourceTypes(D3D12GraphicsLogicalDevice& Owner) : Owne
 {
 }
 
-D3D12ResourceTypes::~D3D12ResourceTypes() noexcept
+void D3D12ResourceTypes::RegisterD3D12ResourceTypes()
 {
-	UnregisterD3D12Resources();
-}
-
-void D3D12ResourceTypes::RegisterD3D12Resources()
-{
-	UnregisterD3D12Resources();
+	UnregisterD3D12ResourceTypes();
 
 	D3D12MemoryAllocator = nullptr;
 
@@ -103,7 +96,7 @@ void D3D12ResourceTypes::RegisterD3D12Resources()
 
 }
 
-void D3D12ResourceTypes::UnregisterD3D12Resources()
+void D3D12ResourceTypes::UnregisterD3D12ResourceTypes()
 {
 	ResourceManager& manager{ Owner.GetResourceManager() };
 	ResourceTypeRegistry& registry{ manager.GetResourceTypeRegistry() };

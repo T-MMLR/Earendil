@@ -51,10 +51,11 @@ namespace Earendil::Graphics::Resources
 	public:
 		ResourcePool(IGraphicsLogicalDevice& Owner) noexcept;
 
-		virtual ~ResourcePool() override = default;
+		virtual ~ResourcePool() override;
 		virtual Earendil::Handle CreateResource(const void *CreationDesc, bool Allocate) override;
 		virtual Earendil::Handle AddExternalResource(const void *CreationDesc, void *NativeResource) override;
 		virtual void ReleaseResource(Earendil::Handle ResourceHandle) override;
+		virtual std::size_t ReleaseAllResources() override;
 		virtual bool HasResource(Earendil::Handle ResourceHandle) const override;
 		virtual bool IsEmpty() const override;
 		virtual ResourceState GetResourceState(Earendil::Handle ResourceHandle) const override;
@@ -76,6 +77,7 @@ namespace Earendil::Graphics::Resources
 
 	private:
 		std::optional<typename std::vector<std::size_t>::iterator> GetFirstFreeBlockIndex();
+		void ReleaseBlock(ResourceAllocationBlock& Block);
 
 	private:
 		// Instead of a reference, which prevents moving or copy assignment
@@ -88,6 +90,14 @@ namespace Earendil::Graphics::Resources
 	template<ResourceDescConcept ResourceDescT>
 	inline ResourcePool<ResourceDescT>::ResourcePool(IGraphicsLogicalDevice& Owner) noexcept : Owner{ Owner }, Resources{}, FreeAllocationBlocks{}, UsedBlocksCount{ 0 }
 	{
+	}
+
+	template<ResourceDescConcept ResourceDescT>
+	inline ResourcePool<ResourceDescT>::~ResourcePool()
+	{
+		// When destroying the resource pool, we no longer have access to the ResourceManager, from which we could get the ResourceTypeRegistry
+		// and obtain callbacks to destroy the native resources.
+		ASSERT(IsEmpty());
 	}
 
 	template<ResourceDescConcept ResourceDescT>
@@ -126,23 +136,7 @@ namespace Earendil::Graphics::Resources
 		ASSERT(HasResource(ResourceHandle));
 
 		ResourceAllocationBlock& block{ Resources[ResourceHandle.GetIndex()] };
-		ASSERT_EQUAL(block.Free, false);
-
-		// Only destroy the native resource if it exists and if it is "owned" by this resource pool
-		if (block.NativeResource && !block.ExternalResource)
-		{
-			const ResourceTypeInfo& info{ Owner.get().GetResourceManager().GetResourceTypeRegistry().GetResourceTypeInfo(ResourceDescT::ResourceTypeID) };
-			ASSERT(info.Callbacks.IsValid());
-			info.Callbacks.DestroyResource(Owner.get(), ResourceDescT::ResourceTypeID, block.NativeResource);
-			
-		}
-		
-		block.NativeResource = nullptr;
-		block.Free = true;
-		// Keep the generation !
-
-		// Manually call the destructor
-		block.ResourceDesc.~ResourceDescT();
+		ReleaseBlock(block);
 
 		// Add index to free list
 		for (auto it{ FreeAllocationBlocks.begin() }; it != FreeAllocationBlocks.end(); ++it)
@@ -156,6 +150,26 @@ namespace Earendil::Graphics::Resources
 		}
 
 		FreeAllocationBlocks.push_back(ResourceHandle.GetIndex());
+	}
+
+	template<ResourceDescConcept ResourceDescT>
+	inline std::size_t ResourcePool<ResourceDescT>::ReleaseAllResources()
+	{
+		std::size_t count{ 0 };
+
+		for (ResourceAllocationBlock& block : Resources)
+		{
+			if (!block.Free)
+			{
+				ReleaseBlock(block);
+				++count;
+			}
+		}
+
+		Resources.clear();
+		FreeAllocationBlocks.clear();
+		UsedBlocksCount = 0;
+		return count;
 	}
 
 	template<ResourceDescConcept ResourceDescT>
@@ -251,18 +265,7 @@ namespace Earendil::Graphics::Resources
 	template<ResourceDescConcept ResourceDescT>
 	inline bool ResourcePool<ResourceDescT>::HasResource(Earendil::Handle ResourceHandle) const
 	{
-		/*if (!ResourceHandle.IsValid())
-		{
-			return false;
-		}
-
-		if (Resources.size() >= ResourceHandle.GetIndex())
-		{
-			return false;
-		}
-
-		const ResourceAllocationBlock& block{ Resources[ResourceHandle.GetIndex()] };
-		return !block.Free && ResourceHandle.DoGenerationMatch(block.Generation);*/
+		ASSERT(ResourceHandle.IsValid());
 		return GetResourceState(ResourceHandle) != ResourceState::NOT_EXISTS;
 	}
 
@@ -312,12 +315,6 @@ namespace Earendil::Graphics::Resources
 		return Resources[ResourceHandle.GetIndex()];
 	}
 
-	/*template<ResourceDescConcept ResourceDescT>
-	inline std::optional<typename std::vector<typename ResourcePool<ResourceDescT>::ResourceAllocationBlock>::const_iterator> ResourcePool<ResourceDescT>::GetFirstFreeBlockIndex() const
-	{
-
-	}*/
-
     template<ResourceDescConcept ResourceDescT>
 	inline std::optional<typename std::vector<std::size_t>::iterator> ResourcePool<ResourceDescT>::GetFirstFreeBlockIndex()
 	{
@@ -330,6 +327,27 @@ namespace Earendil::Graphics::Resources
 		}
 
 		return std::nullopt;
+	}
+	template<ResourceDescConcept ResourceDescT>
+	inline void ResourcePool<ResourceDescT>::ReleaseBlock(ResourceAllocationBlock& Block)
+	{
+		// Releasing an already free block is not allowed
+		ASSERT_EQUAL(Block.Free, false);
+
+		// Only destroy the native resource if it exists and if it is "owned" by this resource pool
+		if (Block.NativeResource && !Block.ExternalResource)
+		{
+			const ResourceTypeInfo& info{ Owner.get().GetResourceManager().GetResourceTypeRegistry().GetResourceTypeInfo(ResourceDescT::ResourceTypeID) };
+			ASSERT(info.Callbacks.IsValid());
+			info.Callbacks.DestroyResource(Owner.get(), ResourceDescT::ResourceTypeID, Block.NativeResource);
+		}
+
+		Block.NativeResource = nullptr;
+		Block.Free = true;
+		// Keep the generation !
+
+		// Manually call the destructor
+		Block.ResourceDesc.~ResourceDescT();
 	}
 }
 
