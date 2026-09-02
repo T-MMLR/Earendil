@@ -45,7 +45,7 @@ const std::string_view Earendil::D3D12GAL::D3D12GALService::GetAPIName() const
 	return D3D12GALService::API_NAME;
 }
 
-void Earendil::D3D12GAL::D3D12GALService::Setup(bool DebugEnabled)
+void Earendil::D3D12GAL::D3D12GALService::Setup(bool WantsDebugEnabled)
 {
 	ASSERT_CALLED_ONCE();
 	// TODO : check if this makes, sense, we could have DebugEnabled set to true even if EARENDIL_DEBUG is not defined
@@ -65,8 +65,9 @@ void Earendil::D3D12GAL::D3D12GALService::Setup(bool DebugEnabled)
 	// --- Debug features setup
 
 #if defined(EARENDIL_DEBUG)
-	if (this->DebugEnabled)
+	if (WantsDebugEnabled)
 	{
+		this->DebugEnabled = true;
 		InitializeDebugLayer();
 
 		// Initializes this->SupportsDRED
@@ -75,7 +76,6 @@ void Earendil::D3D12GAL::D3D12GALService::Setup(bool DebugEnabled)
 		{
 			EnableDRED();
 		}
-		this->DebugEnabled = true;
 	}
 #endif
 
@@ -518,9 +518,14 @@ void Earendil::D3D12GAL::D3D12GALService::InitializeDebugLayer()
 		{
 			LOG_ERROR_BREAK(::D3D12GAL::D3D12GAL_LOGGER, "Could not get 'ID3D12Debug' Debug Interface through the device factory : '{}'.", Earendil::Windows::GetLastErrorCodeString());
 		}
-		else if (FAILED(D3D12GetDebugInterface(IID_PPV_ARGS(debug_controller.GetAddressOf()))))
+
+		// If debug controller initialization through DeviceFactory failed, try using free-standing D3D12 function
+		if (!debug_controller)
 		{
-			LOG_ERROR_BREAK(::D3D12GAL::D3D12GAL_LOGGER, "Could not get 'ID3D12Debug' Debug Interface through D3D12GetDebugInterface : '{}'.", Earendil::Windows::GetLastErrorCodeString());
+			if (FAILED(D3D12GetDebugInterface(IID_PPV_ARGS(debug_controller.GetAddressOf()))))
+			{
+				LOG_ERROR_BREAK(::D3D12GAL::D3D12GAL_LOGGER, "Could not get 'ID3D12Debug' Debug Interface through D3D12GetDebugInterface : '{}'.", Earendil::Windows::GetLastErrorCodeString());
+			}
 		}
 
 		// If ID3D12Debug found, call EnableDebugLayer and try to get ID3D12Debug5 or ID3D12Debug1
@@ -983,7 +988,7 @@ void Earendil::D3D12GAL::D3D12GALService::DeinitializeD3D12Device()
 	{
 		LOG_INFO(::D3D12GAL::D3D12GAL_LOGGER, "Destroying D3D12Device instance ({}).", fmt::ptr(D3D12Device.get()));
 		// TODO : solve debug interface E_NOINTERFACE
-		// D3D12Device->LogDebugStoredMessages();
+		D3D12Device->LogDebugStoredMessages();
 		D3D12Device = nullptr;
 	}
 }

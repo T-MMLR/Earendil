@@ -38,7 +38,7 @@ namespace Earendil::D3D12GAL
 
 		// Inherited via IGraphicsService
 		[[nodiscard]] const std::string_view GetAPIName() const override;
-		void Setup(bool DebugEnabled) override;
+		void Setup(bool WantsDebugEnabled) override;
 		void Initialize() override;
 		void Deinitialize() override;
 		void BeforeRenderFrame() override;

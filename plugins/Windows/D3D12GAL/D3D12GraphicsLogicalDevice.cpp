@@ -12,49 +12,50 @@
 #include <d3d12sdklayers.h> // ID3D12InfoQueue, D3D12_MESSAGE, D3D12_MESSAGE_SEVERITY
 
 using namespace Microsoft::WRL;
+using namespace Earendil::D3D12GAL;
 
-Earendil::D3D12GAL::D3D12GraphicsLogicalDevice::D3D12GraphicsLogicalDevice(ComPtr<ID3D12Device> D3D12Device, DXGIGraphicsDevice& GraphicsDevice) : D3D12Device{ D3D12Device }, GraphicsDevice{ GraphicsDevice }, ResourcesRegisterRAII{ *this }
+D3D12GraphicsLogicalDevice::D3D12GraphicsLogicalDevice(ComPtr<ID3D12Device> D3D12Device, DXGIGraphicsDevice& GraphicsDevice) : D3D12Device{ D3D12Device }, GraphicsDevice{ GraphicsDevice }, ResourcesRegisterRAII{ *this }
 {
 	ASSERT_N_EQUAL(D3D12Device, nullptr);
 
-	this->CopyQueue = std::make_unique<Earendil::D3D12GAL::D3D12Queue>(D3D12QueueType::COPY, *this);
-	this->ComputeQueue = std::make_unique<Earendil::D3D12GAL::D3D12Queue>(D3D12QueueType::COMPUTE, *this);
-	this->DirectQueue = std::make_unique<Earendil::D3D12GAL::D3D12Queue>(D3D12QueueType::DIRECT, *this);
+	this->CopyQueue = std::make_unique<D3D12Queue>(D3D12QueueType::COPY, *this);
+	this->ComputeQueue = std::make_unique<D3D12Queue>(D3D12QueueType::COMPUTE, *this);
+	this->DirectQueue = std::make_unique<D3D12Queue>(D3D12QueueType::DIRECT, *this);
 
 	ResourcesRegisterRAII.RegisterD3D12Resources();
 }
 
-Earendil::D3D12GAL::D3D12GraphicsLogicalDevice::~D3D12GraphicsLogicalDevice()
+D3D12GraphicsLogicalDevice::~D3D12GraphicsLogicalDevice()
 {
 	ASSERT_N_EQUAL(D3D12Device, nullptr);
 }
 
-Earendil::Graphics::IGraphicsDevice& Earendil::D3D12GAL::D3D12GraphicsLogicalDevice::GetUnderlyingGraphicsDevice() const
+Earendil::Graphics::IGraphicsDevice& D3D12GraphicsLogicalDevice::GetUnderlyingGraphicsDevice() const
 {
 	return GraphicsDevice;
 }
 
-ComPtr<ID3D12Device> Earendil::D3D12GAL::D3D12GraphicsLogicalDevice::GetD3D12Device() const
+ComPtr<ID3D12Device> D3D12GraphicsLogicalDevice::GetD3D12Device() const
 {
 	return D3D12Device;
 }
 
-Earendil::D3D12GAL::D3D12Queue& Earendil::D3D12GAL::D3D12GraphicsLogicalDevice::GetCopyQueue() const
+D3D12Queue& D3D12GraphicsLogicalDevice::GetCopyQueue() const
 {
 	return *CopyQueue.get();
 }
 
-Earendil::D3D12GAL::D3D12Queue& Earendil::D3D12GAL::D3D12GraphicsLogicalDevice::GetComputeQueue() const
+D3D12Queue& D3D12GraphicsLogicalDevice::GetComputeQueue() const
 {
 	return *ComputeQueue.get();
 }
 
-Earendil::D3D12GAL::D3D12Queue& Earendil::D3D12GAL::D3D12GraphicsLogicalDevice::GetDirectQueue() const
+D3D12Queue& D3D12GraphicsLogicalDevice::GetDirectQueue() const
 {
 	return *DirectQueue.get();
 }
 
-Earendil::D3D12GAL::D3D12Queue& Earendil::D3D12GAL::D3D12GraphicsLogicalDevice::GetQueue(Earendil::D3D12GAL::D3D12QueueType Type) const
+D3D12Queue& D3D12GraphicsLogicalDevice::GetQueue(Earendil::D3D12GAL::D3D12QueueType Type) const
 {
 	switch (Type)
 	{
@@ -69,15 +70,16 @@ Earendil::D3D12GAL::D3D12Queue& Earendil::D3D12GAL::D3D12GraphicsLogicalDevice::
 	}
 }
 
-Earendil::D3D12GAL::Resources::D3D12ResourceTypes& Earendil::D3D12GAL::D3D12GraphicsLogicalDevice::GetResourcesAllocator()
+Earendil::D3D12GAL::Resources::D3D12ResourceTypes& D3D12GraphicsLogicalDevice::GetResourcesAllocator()
 {
 	return ResourcesRegisterRAII;
 }
 
-void Earendil::D3D12GAL::D3D12GraphicsLogicalDevice::LogDebugStoredMessages() const
+void D3D12GraphicsLogicalDevice::LogDebugStoredMessages() const
 {
 	ASSERT_N_EQUAL(D3D12Device, nullptr);
 
+	// If the debug controller was enabled through a device factory, D3D12GetDebugInterface wasn't called and the follwing code will fail with E_NOINTERFACE
 	ComPtr<ID3D12InfoQueue> info_queue{ nullptr };
 	if (SUCCEEDED(D3D12Device->QueryInterface(IID_PPV_ARGS(info_queue.GetAddressOf()))))
 	{

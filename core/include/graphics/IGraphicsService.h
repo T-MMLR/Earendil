@@ -66,9 +66,9 @@ namespace Earendil::Graphics
 		 * @brief This is run once by the application loop to set some common settings variables.
 		 * This should be a lightweight method, and avoid to create heavy state (this should be done in Initialize).
 		 * After calling Setup, graphics devices should have been detected and available for selection.
-		 * @param DebugEnabled Whether to enable debug features.
+		 * @param WantsDebugEnabled Whether to enable debug features.
 		 */
-		virtual void Setup(bool DebugEnabled) = 0;
+		virtual void Setup(bool WantsDebugEnabled) = 0;
 		/**
 		 * @brief This is called by the application loop after the call to Setup, once per application.
 		 */
