@@ -19,3 +19,13 @@ ServiceRegistry& ServiceRegistry::GetInstance()
 	return *Instance;
 }
 
+void ServiceRegistry::Shutdown()
+{
+	if (!Instance)
+	{
+		return;
+	}
+
+	Instance.reset();
+}
+

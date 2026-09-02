@@ -315,6 +315,8 @@ void ApplicationLoop::OnApplicationLoopDeinitialize()
 	{
 		GAL->Deinitialize();
 	}
+
+	ServiceRegistry::Shutdown();
 }
 
 IPlatformApplication& ApplicationLoop::GetPlatformApplication() const

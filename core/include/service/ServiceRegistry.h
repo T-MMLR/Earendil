@@ -53,6 +53,7 @@ namespace Earendil::Service
 		 * @return The singleton instance.
 		 */
 		[[nodiscard]] EARENDIL_API static ServiceRegistry& GetInstance();
+		[[nodiscard]] EARENDIL_API static void Shutdown();
 
 		template<ServiceInterface T>
 		[[nodiscard]] std::shared_ptr<ServiceData<T>> GetOrCreateService();
