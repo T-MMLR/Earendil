@@ -26,6 +26,6 @@ void ServiceRegistry::Shutdown()
 		return;
 	}
 
-	Instance.reset();
+	Instance->Services.clear();
 }
 

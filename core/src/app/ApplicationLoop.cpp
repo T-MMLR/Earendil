@@ -316,6 +316,7 @@ void ApplicationLoop::OnApplicationLoopDeinitialize()
 		GAL->Deinitialize();
 	}
 
+	PlatformApp.GetPluginManager().UnloadAllPlugins();
 	ServiceRegistry::Shutdown();
 }
 
