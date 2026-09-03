@@ -483,6 +483,7 @@ void DXGISwapChain::ResizeSwapChain(const SwapChainBufferSettings& NewSettings)
 	const bool change_format{ NewSettings.Format.IsValid() && NewSettings.Format != GetBufferFormat() };
 	// A default value of 0 preserves the buffer count
 	std::size_t new_buffer_count{ 0 };
+	// A default value of DXGI_FORMAT_UNKNOWN keeps the current format
 	DXGI_FORMAT new_format{ DXGI_FORMAT_UNKNOWN };
 
 	if (change_buffer_count)
@@ -531,6 +532,9 @@ void DXGISwapChain::ResizeSwapChain(const SwapChainBufferSettings& NewSettings)
 	// Instead of recomputing the flags, use the cached one set by InitializeSwapChain
 	ASSERT_EQUAL(SwapChainFlagsDXGI, SwapChainCreationFlagsToDXGI_SWAP_CHAIN_FLAG(CurrentCreationSettings.CreationFlags));
 
+
+	// Release all backbuffer resources first
+	DeinitializeBackBufferHandles();
 
 	// TODO : free all references to backbuffers before resizing swapchain
 	// In D3D11, you could call ID3D11DeviceContext::ClearState, but this approach doesn't exist for D3D12
@@ -649,6 +653,7 @@ std::size_t DXGISwapChain::GetBufferCount() const
 	}
 
 	ASSERT_EQUAL(CurrentCreationSettings.BufferSettings.BufferCount, current_dxgi_buffer_count);
+	ASSERT_EQUAL(CurrentCreationSettings.BufferSettings.BufferCount, BackBuffers.size());
 
 #endif
 	return CurrentCreationSettings.BufferSettings.BufferCount;
@@ -657,8 +662,8 @@ std::size_t DXGISwapChain::GetBufferCount() const
 Earendil::Handle DXGISwapChain::GetBuffer(std::size_t BufferIndex) const
 {
 	ASSERT(BufferIndex < GetBufferCount());
-	// SwapChain->GetBuffer
-	return Earendil::Handle();
+	ASSERT_EQUAL(BackBuffers.size(), GetBufferCount());
+	return BackBuffers[BufferIndex];
 }
 
 
@@ -1238,7 +1243,10 @@ void DXGISwapChain::InitializeBackBufferHandles()
 
 	ResourceManager& resource_manager{ Owner.GetResourceManager() };
 
-	for (::UINT buffer_index{ 0 }; buffer_index < static_cast<::UINT>(GetBufferCount()); ++buffer_index)
+	const std::size_t buffer_count{ GetBufferCount() };
+	BackBuffers.reserve(buffer_count);
+
+	for (::UINT buffer_index{ 0 }; buffer_index < static_cast<::UINT>(buffer_count); ++buffer_index)
 	{
 		::ComPtr<::ID3D12Resource> backbuffer{ nullptr };
 		if (FAILED(SwapChain->GetBuffer(buffer_index, IID_PPV_ARGS(backbuffer.GetAddressOf()))))
@@ -1264,7 +1272,7 @@ void DXGISwapChain::InitializeBackBufferHandles()
 			return;
 		}
 
-		BackBuffers.insert(result.ValidValue());
+		BackBuffers.push_back(result.ValidValue());
 	}
 }
 

@@ -6,7 +6,7 @@
 #include <graphics/ISwapChain.h> // ISwapChain
 #include <common/Result.h> // Result
 
-#include <set> // std::set
+#include <vector> // std::vector
 
 // Windows-specific headers and defines
 #ifndef WIN32_LEAN_AND_MEAN
@@ -108,7 +108,7 @@ namespace Earendil::D3D12GAL
 		Earendil::Graphics::SwapChainCreationSettings CurrentCreationSettings;
 		Earendil::D3D12GAL::D3D12GraphicsLogicalDevice& Owner;
 
-		std::set<Earendil::Handle> BackBuffers;
+		std::vector<Earendil::Handle> BackBuffers;
 		std::size_t CurrentBackBufferIndex{ 0 };
 		std::size_t PresentCount{ 0 };
 		// Cached version of the DXGI_SWAP_CHAIN_FLAG values used when creating the swapchain. Set by InitializeSwapChain
