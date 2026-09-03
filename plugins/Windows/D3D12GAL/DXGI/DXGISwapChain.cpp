@@ -477,8 +477,11 @@ void DXGISwapChain::ResizeSwapChain(const SwapChainBufferSettings& NewSettings)
 	// See this doc : https://learn.microsoft.com/en-us/windows/win32/direct3ddxgi/d3d10-graphics-programming-guide-dxgi#handling-window-resizing
 	// See this doc : https://learn.microsoft.com/en-us/windows/win32/api/DXGI/nf-dxgi-idxgiswapchain-resizebuffers
 
+	// Release all resources beforehand with DeinitializeBackBufferHandles
+	ASSERT(BackBuffers.empty());
 	
-	const std::size_t current_buffer_count{ GetBufferCount() };
+	// Don't call GetBuffersCount as it does checks in DEBUG to assert that the size of BackBuffers is the same. But here, all resources must have been released beforehand.
+	const std::size_t current_buffer_count{ CurrentCreationSettings.BufferSettings.BufferCount };
 	const bool change_buffer_count{ NewSettings.BufferCount > 0 && NewSettings.BufferCount != current_buffer_count };
 	const bool change_format{ NewSettings.Format.IsValid() && NewSettings.Format != GetBufferFormat() };
 	// A default value of 0 preserves the buffer count
@@ -533,9 +536,6 @@ void DXGISwapChain::ResizeSwapChain(const SwapChainBufferSettings& NewSettings)
 	ASSERT_EQUAL(SwapChainFlagsDXGI, SwapChainCreationFlagsToDXGI_SWAP_CHAIN_FLAG(CurrentCreationSettings.CreationFlags));
 
 
-	// Release all backbuffer resources first
-	DeinitializeBackBufferHandles();
-
 	// TODO : free all references to backbuffers before resizing swapchain
 	// In D3D11, you could call ID3D11DeviceContext::ClearState, but this approach doesn't exist for D3D12
 
@@ -561,7 +561,7 @@ void DXGISwapChain::ResizeSwapChain(const SwapChainBufferSettings& NewSettings)
 
 		// Some flags can not be changed during a call to ResizeBuffers. They must remain identical to the swapchain's creation flags
 		// Otherwise a E_INVALIDARG error will be returned
-		if (FAILED(SwapChain->ResizeBuffers(new_buffer_count, static_cast<::UINT>(NewSettings.Width), static_cast<::UINT>(NewSettings.Height), new_format, SwapChainFlagsDXGI)))
+		if (HRESULT result = SwapChain->ResizeBuffers(new_buffer_count, static_cast<::UINT>(NewSettings.Width), static_cast<::UINT>(NewSettings.Height), new_format, SwapChainFlagsDXGI); FAILED(result))
 		{
 			LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "ResizeBuffers failed.");
 			return;
@@ -613,6 +613,8 @@ void DXGISwapChain::SetBufferCount(std::size_t NewBufferCount)
 {
 	SwapChainBufferSettings buffer_settings_copy{ CurrentCreationSettings.BufferSettings };
 	buffer_settings_copy.BufferCount = NewBufferCount;
+	// Release all backbuffer resources first
+	DeinitializeBackBufferHandles();
 	ResizeSwapChain(buffer_settings_copy);
 }
 
@@ -671,6 +673,8 @@ void DXGISwapChain::SetBufferFormat(ResourceFormat NewBufferFormat)
 {
 	SwapChainBufferSettings buffer_settings_copy{ CurrentCreationSettings.BufferSettings };
 	buffer_settings_copy.Format = NewBufferFormat;
+	// Release all backbuffer resources first
+	DeinitializeBackBufferHandles();
 	ResizeSwapChain(buffer_settings_copy);
 }
 
@@ -1243,7 +1247,10 @@ void DXGISwapChain::InitializeBackBufferHandles()
 
 	ResourceManager& resource_manager{ Owner.GetResourceManager() };
 
-	const std::size_t buffer_count{ GetBufferCount() };
+	// Don't call GetBufferCount here, as in DEBUG builds it does a bunch of other checks, which will fail :
+	// As the BackBuffers vector was just cleared, there is a buffer count mismatch.
+	const std::size_t buffer_count{ CurrentCreationSettings.BufferSettings.BufferCount };
+	ASSERT(buffer_count > 0);
 	BackBuffers.reserve(buffer_count);
 
 	for (::UINT buffer_index{ 0 }; buffer_index < static_cast<::UINT>(buffer_count); ++buffer_index)
@@ -1529,6 +1536,9 @@ void Earendil::D3D12GAL::DXGISwapChain::SetScreenStateFullscreenWindowed()
 		LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "Could not find any window with swapchain handle : '{}'.", CurrentCreationSettings.Window);
 		return;
 	}
+
+	// Release all backbuffer resources first
+	DeinitializeBackBufferHandles();
 
 
 	// First, query monitor resolution
