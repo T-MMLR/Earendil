@@ -9,14 +9,7 @@
 #include <graphics/resources/types/Texture1D.h> // Texture1DCreationDesc
 #include <graphics/resources/types/Texture2D.h> // Texture2DCreationDesc
 
-// Windows-specific headers and defines
-#ifndef WIN32_LEAN_AND_MEAN
-#define WIN32_LEAN_AND_MEAN
-#endif // WIN32_LEAN_AND_MEAN
-
-#ifndef NOMINMAX
-#define NOMINMAX
-#endif
+#include <common/IncludeBeforeWindowsHeaders.h>
 
 #include <common/Utils_Windows.h> // GetLastErrorCodeString
 

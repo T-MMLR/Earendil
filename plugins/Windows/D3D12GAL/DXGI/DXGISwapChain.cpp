@@ -477,10 +477,11 @@ void DXGISwapChain::ResizeSwapChain(const SwapChainBufferSettings& NewSettings)
 	// See this doc : https://learn.microsoft.com/en-us/windows/win32/direct3ddxgi/d3d10-graphics-programming-guide-dxgi#handling-window-resizing
 	// See this doc : https://learn.microsoft.com/en-us/windows/win32/api/DXGI/nf-dxgi-idxgiswapchain-resizebuffers
 
-	// Release all resources beforehand with DeinitializeBackBufferHandles
+	// Release all resources beforehand with DeinitializeBackBufferResources
+	ASSERT(BackBuffersResourceHandles.empty());
 	ASSERT(BackBuffers.empty());
 	
-	// Don't call GetBuffersCount as it does checks in DEBUG to assert that the size of BackBuffers is the same. But here, all resources must have been released beforehand.
+	// Don't call GetBuffersCount as it does checks in DEBUG to assert that the size of BackBuffers/BackBuffersResourceHandles is the same. But here, all resources must have been released beforehand.
 	const std::size_t current_buffer_count{ CurrentCreationSettings.BufferSettings.BufferCount };
 	const bool change_buffer_count{ NewSettings.BufferCount > 0 && NewSettings.BufferCount != current_buffer_count };
 	const bool change_format{ NewSettings.Format.IsValid() && NewSettings.Format != GetBufferFormat() };
@@ -600,7 +601,7 @@ void DXGISwapChain::ResizeSwapChain(const SwapChainBufferSettings& NewSettings)
 
 	LOG_INFO(DXGIConstants::DXGI_LOGGER, "Resized swapchain buffers to size : {}x{} ({} buffers).", CurrentCreationSettings.BufferSettings.Width, CurrentCreationSettings.BufferSettings.Height, CurrentCreationSettings.BufferSettings.BufferCount);
 
-	InitializeBackBufferHandles();
+	InitializeBackBufferResources();
 
 	/*
 	
@@ -614,7 +615,7 @@ void DXGISwapChain::SetBufferCount(std::size_t NewBufferCount)
 	SwapChainBufferSettings buffer_settings_copy{ CurrentCreationSettings.BufferSettings };
 	buffer_settings_copy.BufferCount = NewBufferCount;
 	// Release all backbuffer resources first
-	DeinitializeBackBufferHandles();
+	DeinitializeBackBufferResources();
 	ResizeSwapChain(buffer_settings_copy);
 }
 
@@ -656,6 +657,7 @@ std::size_t DXGISwapChain::GetBufferCount() const
 
 	ASSERT_EQUAL(CurrentCreationSettings.BufferSettings.BufferCount, current_dxgi_buffer_count);
 	ASSERT_EQUAL(CurrentCreationSettings.BufferSettings.BufferCount, BackBuffers.size());
+	ASSERT_EQUAL(CurrentCreationSettings.BufferSettings.BufferCount, BackBuffersResourceHandles.size());
 
 #endif
 	return CurrentCreationSettings.BufferSettings.BufferCount;
@@ -664,8 +666,8 @@ std::size_t DXGISwapChain::GetBufferCount() const
 Earendil::Handle DXGISwapChain::GetBuffer(std::size_t BufferIndex) const
 {
 	ASSERT(BufferIndex < GetBufferCount());
-	ASSERT_EQUAL(BackBuffers.size(), GetBufferCount());
-	return BackBuffers[BufferIndex];
+	ASSERT_EQUAL(BackBuffersResourceHandles.size(), GetBufferCount());
+	return BackBuffersResourceHandles[BufferIndex];
 }
 
 
@@ -674,7 +676,7 @@ void DXGISwapChain::SetBufferFormat(ResourceFormat NewBufferFormat)
 	SwapChainBufferSettings buffer_settings_copy{ CurrentCreationSettings.BufferSettings };
 	buffer_settings_copy.Format = NewBufferFormat;
 	// Release all backbuffer resources first
-	DeinitializeBackBufferHandles();
+	DeinitializeBackBufferResources();
 	ResizeSwapChain(buffer_settings_copy);
 }
 
@@ -1194,14 +1196,14 @@ void DXGISwapChain::InitializeSwapChain(const Earendil::Graphics::SwapChainCreat
 
 #endif
 
-	InitializeBackBufferHandles();
+	InitializeBackBufferResources();
 }
 
 void DXGISwapChain::DeinitializeSwapChain()
 {
 	if (SwapChain)
 	{
-		DeinitializeBackBufferHandles();
+		DeinitializeBackBufferResources();
 
 		// We must set the swapchain out of fullscreen exclusive
 		if (GetFullScreenState() == ScreenMode::FULLSCREEN_EXCLUSIVE)
@@ -1235,11 +1237,12 @@ void DXGISwapChain::DeinitializeSwapChain()
 #endif
 }
 
-void DXGISwapChain::InitializeBackBufferHandles()
+void DXGISwapChain::InitializeBackBufferResources()
 {
 	ASSERT_N_EQUAL(SwapChain, nullptr);
 
-	DeinitializeBackBufferHandles();
+	DeinitializeBackBufferResources();
+	ASSERT(BackBuffersResourceHandles.empty());
 	ASSERT(BackBuffers.empty());
 
 	D3D12GALService *const gal{ D3D12GALService::GetInstance() };
@@ -1248,10 +1251,11 @@ void DXGISwapChain::InitializeBackBufferHandles()
 	ResourceManager& resource_manager{ Owner.GetResourceManager() };
 
 	// Don't call GetBufferCount here, as in DEBUG builds it does a bunch of other checks, which will fail :
-	// As the BackBuffers vector was just cleared, there is a buffer count mismatch.
+	// As the BackBuffers/BackBuffersResourceHandles vectors were just cleared, there is a buffer count mismatch.
 	const std::size_t buffer_count{ CurrentCreationSettings.BufferSettings.BufferCount };
 	ASSERT(buffer_count > 0);
 	BackBuffers.reserve(buffer_count);
+	BackBuffersResourceHandles.reserve(buffer_count);
 
 	for (::UINT buffer_index{ 0 }; buffer_index < static_cast<::UINT>(buffer_count); ++buffer_index)
 	{
@@ -1279,30 +1283,41 @@ void DXGISwapChain::InitializeBackBufferHandles()
 			return;
 		}
 
-		BackBuffers.push_back(result.ValidValue());
+		BackBuffersResourceHandles.push_back(result.ValidValue());
+		BackBuffers.push_back(backbuffer);
 	}
 }
 
-void DXGISwapChain::DeinitializeBackBufferHandles()
+void DXGISwapChain::DeinitializeBackBufferResources()
 {
 	ASSERT_N_EQUAL(SwapChain, nullptr);
+	ASSERT_EQUAL(BackBuffers.size(), BackBuffersResourceHandles.size());
+
 	ResourceManager& resource_manager{ Owner.GetResourceManager() };
 
-	for (Earendil::Handle handle : BackBuffers)
+	for (std::size_t index{ 0 }; index < BackBuffers.size(); ++index)
 	{
+		// First release resource handle from ResourceManager (doesn't actually release ID3D12Resource)
+		ASSERT_EQUAL(BackBuffers.size(), BackBuffersResourceHandles.size());
+		Earendil::Handle& handle{ BackBuffersResourceHandles[index] };
 		ASSERT(handle.IsValid());
 		ASSERT(resource_manager.HasResource(handle, Texture2DCreationDesc::ResourceTypeID));
-
-		Earendil::EmptyResult<std::string> result{ resource_manager.ReleaseResource(Texture2DCreationDesc::ResourceTypeID, handle) };
+		Earendil::EmptyResult<std::string> result{ resource_manager.ReleaseResource(Texture2DCreationDesc::ResourceTypeID, handle, ExternalAllocationRelease::NO_RELEASE_EXTERNAL_RESOURCE) };
 		if (result.IsError())
 		{
 			LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "Could not release backbuffer resource : '{}'.", result.ErrorValue());
 			return;
 		}
 		ASSERT_DEBUG(!resource_manager.HasResource(handle, Texture2DCreationDesc::ResourceTypeID));
+
+		::ComPtr<ID3D12Resource> backbuffer{ BackBuffers[index] };
+		ASSERT(backbuffer);
+		backbuffer->Release();
 	}
 
+	BackBuffersResourceHandles.clear();
 	BackBuffers.clear();
+	
 }
 
 void DXGISwapChain::SetScreenStateWindowed(std::size_t Width, std::size_t Height)
@@ -1407,7 +1422,7 @@ void DXGISwapChain::SetScreenStateWindowed(std::size_t Width, std::size_t Height
 			// Will resize window and changes the display mode, without having to call SetWindowPos
 			// For a composition swapchain or a UWP app (not supported), this will fail, resize the window
 			SwapChain->ResizeTarget(&mode_desc);
-			InitializeBackBufferHandles();
+			InitializeBackBufferResources();
 		}
 
 		// If the app has correctly implemented window resize through the WM_MESSAGE, as the window was resized, the buffers should be resized
@@ -1507,7 +1522,7 @@ void Earendil::D3D12GAL::DXGISwapChain::SetScreenStateFullscreenExclusive()
 
 	ASSERT_EQUAL(GetFullScreenState(), ScreenMode::FULLSCREEN_EXCLUSIVE);
 
-	InitializeBackBufferHandles();
+	InitializeBackBufferResources();
 }
 
 void Earendil::D3D12GAL::DXGISwapChain::SetScreenStateFullscreenWindowed()
@@ -1538,7 +1553,7 @@ void Earendil::D3D12GAL::DXGISwapChain::SetScreenStateFullscreenWindowed()
 	}
 
 	// Release all backbuffer resources first
-	DeinitializeBackBufferHandles();
+	DeinitializeBackBufferResources();
 
 
 	// First, query monitor resolution
