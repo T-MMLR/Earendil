@@ -41,7 +41,7 @@ namespace Earendil::Graphics::Resources
 			 */
 			std::uint32_t Generation;
 			bool Free;
-			bool ExternalResource;
+			bool IsExternalResource;
 			// We are wasting bytes because of padding but that's not an issue right now
 
 			ResourceDescT ResourceDesc;
@@ -54,11 +54,12 @@ namespace Earendil::Graphics::Resources
 		virtual ~ResourcePool() override;
 		virtual Earendil::Handle CreateResource(const void *CreationDesc, bool Allocate) override;
 		virtual Earendil::Handle AddExternalResource(const void *CreationDesc, void *NativeResource) override;
-		virtual void ReleaseResource(Earendil::Handle ResourceHandle) override;
+		virtual void ReleaseResource(Earendil::Handle ResourceHandle, bool ReleaseIfExternal = false) override;
 		virtual std::size_t ReleaseAllResources() override;
 		virtual bool HasResource(Earendil::Handle ResourceHandle) const override;
 		virtual bool IsEmpty() const override;
 		virtual ResourceState GetResourceState(Earendil::Handle ResourceHandle) const override;
+		virtual bool IsExternal(Earendil::Handle ResourceHandle) const override;
 
 	private:
 		std::pair<Earendil::Handle, ResourceAllocationBlock*> CreateResourceInternal(const ResourceDescT& Desc);
@@ -77,7 +78,7 @@ namespace Earendil::Graphics::Resources
 
 	private:
 		std::optional<typename std::vector<std::size_t>::iterator> GetFirstFreeBlockIndex();
-		void ReleaseBlock(ResourceAllocationBlock& Block);
+		void ReleaseBlock(ResourceAllocationBlock& Block, bool ReleaseIfExternal);
 
 	private:
 		// Instead of a reference, which prevents moving or copy assignment
@@ -85,6 +86,7 @@ namespace Earendil::Graphics::Resources
 		std::vector<ResourceAllocationBlock> Resources{};
 		std::vector<std::size_t> FreeAllocationBlocks{};
 		std::size_t UsedBlocksCount{ 0 };
+
 	};
 
 	template<ResourceDescConcept ResourceDescT>
@@ -124,19 +126,19 @@ namespace Earendil::Graphics::Resources
 		const ResourceDescT *desc{ static_cast<const ResourceDescT*>(CreationDesc) };
 		auto [handle, block]{ CreateResourceInternal(*desc) };
 		ASSERT_N_EQUAL(block, nullptr);
-		block->ExternalResource = true;
+		block->IsExternalResource = true;
 		block->NativeResource = NativeResource;
 		return handle;
 	}
 
 	template<ResourceDescConcept ResourceDescT>
-	inline void ResourcePool<ResourceDescT>::ReleaseResource(Earendil::Handle ResourceHandle)
+	inline void ResourcePool<ResourceDescT>::ReleaseResource(Earendil::Handle ResourceHandle, bool ReleaseIfExternal /*= false*/)
 	{
 		ASSERT(ResourceHandle.IsValid());
 		ASSERT(HasResource(ResourceHandle));
 
 		ResourceAllocationBlock& block{ Resources[ResourceHandle.GetIndex()] };
-		ReleaseBlock(block);
+		ReleaseBlock(block, ReleaseIfExternal);
 
 		// Add index to free list
 		for (auto it{ FreeAllocationBlocks.begin() }; it != FreeAllocationBlocks.end(); ++it)
@@ -161,7 +163,7 @@ namespace Earendil::Graphics::Resources
 		{
 			if (!block.Free)
 			{
-				ReleaseBlock(block);
+				ReleaseBlock(block, true);
 				++count;
 			}
 		}
@@ -200,7 +202,7 @@ namespace Earendil::Graphics::Resources
 				block.Generation++;
 			}
 			block.Free = false;
-			block.ExternalResource = false;
+			block.IsExternalResource = false;
 			// Copy the creation desc
 			block.ResourceDesc = Desc;
 			ASSERT_EQUAL(block.NativeResource, nullptr);
@@ -238,7 +240,7 @@ namespace Earendil::Graphics::Resources
 		ResourceAllocationBlock& block{ Resources[ResourceHandle.GetIndex()] };
 		ASSERT_EQUAL(block.NativeResource, nullptr);
 		ASSERT_EQUAL(block.Free, false);
-		ASSERT_EQUAL(block.ExternalResource, false);
+		ASSERT_EQUAL(block.IsExternalResource, false);
 
 		block.NativeResource = info.Callbacks.CreateResource(Owner.get(), ResourceDescT::ResourceTypeID, &block.ResourceDesc);
 	}
@@ -298,6 +300,13 @@ namespace Earendil::Graphics::Resources
 	}
 
 	template<ResourceDescConcept ResourceDescT>
+	inline bool ResourcePool<ResourceDescT>::IsExternal(Earendil::Handle ResourceHandle) const
+	{
+		ASSERT(HasResource(ResourceHandle));
+		return Resources[ResourceHandle.GetIndex()].IsExternalResource;
+	}
+
+	template<ResourceDescConcept ResourceDescT>
 	inline ResourceDescT* ResourcePool<ResourceDescT>::GetResourceCreationDesc(Earendil::Handle ResourceHandle) const
 	{
 		// Only check in DEBUG configuration builds, as this does the same computation twice, and this is usually called in a hot path.
@@ -312,7 +321,7 @@ namespace Earendil::Graphics::Resources
 			return nullptr;
 		}
 
-		return Resources[ResourceHandle.GetIndex()];
+		return Resources[ResourceHandle.GetIndex()].ResourceDesc;
 	}
 
     template<ResourceDescConcept ResourceDescT>
@@ -329,13 +338,14 @@ namespace Earendil::Graphics::Resources
 		return std::nullopt;
 	}
 	template<ResourceDescConcept ResourceDescT>
-	inline void ResourcePool<ResourceDescT>::ReleaseBlock(ResourceAllocationBlock& Block)
+	inline void ResourcePool<ResourceDescT>::ReleaseBlock(ResourceAllocationBlock& Block, bool ReleaseIfExternal)
 	{
 		// Releasing an already free block is not allowed
 		ASSERT_EQUAL(Block.Free, false);
 
-		// Only destroy the native resource if it exists and if it is "owned" by this resource pool
-		if (Block.NativeResource && !Block.ExternalResource)
+		// Only destroy the native resource if it exists
+		// For external resources, only release if ReleaseIfExternal is true
+		if (Block.NativeResource && (!Block.IsExternalResource || ReleaseIfExternal))
 		{
 			const ResourceTypeInfo& info{ Owner.get().GetResourceManager().GetResourceTypeRegistry().GetResourceTypeInfo(ResourceDescT::ResourceTypeID) };
 			ASSERT(info.Callbacks.IsValid());
