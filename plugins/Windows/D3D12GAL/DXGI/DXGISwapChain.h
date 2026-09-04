@@ -6,20 +6,14 @@
 #include <graphics/ISwapChain.h> // ISwapChain
 #include <common/Result.h> // Result
 
-#include <set> // std::set
+#include <vector> // std::vector
 
-// Windows-specific headers and defines
-#ifndef WIN32_LEAN_AND_MEAN
-#define WIN32_LEAN_AND_MEAN
-#endif // WIN32_LEAN_AND_MEAN
-
-#ifndef NOMINMAX
-#define NOMINMAX
-#endif
+#include <common/IncludeBeforeWindowsHeaders.h>
 
 #include <wrl/client.h> // ComPtr
 
 #include "DXGIVersion.h" // IDXGISwapChain,DXGI_SWAP_CHAIN_DESC1
+#include <directx/d3d12.h> // ID3D12Resource
 
 
 namespace Earendil::D3D12GAL
@@ -33,7 +27,7 @@ namespace Earendil::D3D12GAL
 	 * 
 	 * In these cases, all the outstanding references must be released.
 	 * 
-	 * This is handled in InitializeBackBufferHandles, which is called during swapchain creation and those two cases above.
+	 * This is handled in InitializeBackBufferResources, which is called during swapchain creation and those two cases above.
 	 */
 	class DXGISwapChain final : public Earendil::Graphics::ISwapChain
 	{
@@ -57,7 +51,7 @@ namespace Earendil::D3D12GAL
 		 * Resizes the backbuffer. The front buffer resizing is handled by DXGI.
 		 * Call this when reacting to WM_SIZE message.
 		 * This calls IDXGISwapChain::ResizeBuffers.
-		 * This calls InitializeBackBufferHandles.
+		 * This calls InitializeBackBufferResources.
 		 * @param NewSettings 
 		 */
 		void ResizeSwapChain(const Earendil::Graphics::SwapChainBufferSettings& NewSettings) override;
@@ -83,8 +77,8 @@ namespace Earendil::D3D12GAL
 		Earendil::Graphics::SwapChainCreationSettings GetCompatibleCreationSettings(const Earendil::Graphics::SwapChainCreationSettings& Settings) const;
 		void InitializeSwapChain(const Earendil::Graphics::SwapChainCreationSettings& Settings);
 		void DeinitializeSwapChain();
-		void InitializeBackBufferHandles();
-		void DeinitializeBackBufferHandles();
+		void InitializeBackBufferResources();
+		void DeinitializeBackBufferResources();
 
 		void SetScreenStateWindowed(std::size_t Width, std::size_t Height);
 		// Windowed to fullscreen
@@ -108,7 +102,8 @@ namespace Earendil::D3D12GAL
 		Earendil::Graphics::SwapChainCreationSettings CurrentCreationSettings;
 		Earendil::D3D12GAL::D3D12GraphicsLogicalDevice& Owner;
 
-		std::set<Earendil::Handle> BackBuffers;
+		std::vector<Earendil::Handle> BackBuffersResourceHandles;
+		std::vector<Microsoft::WRL::ComPtr<ID3D12Resource>> BackBuffers;
 		std::size_t CurrentBackBufferIndex{ 0 };
 		std::size_t PresentCount{ 0 };
 		// Cached version of the DXGI_SWAP_CHAIN_FLAG values used when creating the swapchain. Set by InitializeSwapChain

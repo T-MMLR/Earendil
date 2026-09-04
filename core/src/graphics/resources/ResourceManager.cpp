@@ -80,7 +80,7 @@ Earendil::Result<Earendil::Handle, std::string> ResourceManager::AddExternalReso
 	return Earendil::Valid<Earendil::Handle>(handle);
 }
 
-Earendil::EmptyResult<std::string> ResourceManager::ReleaseResource(Earendil::Guid ResourceTypeID, Earendil::Handle ResourceHandle)
+Earendil::EmptyResult<std::string> ResourceManager::ReleaseResource(Earendil::Guid ResourceTypeID, Earendil::Handle ResourceHandle, ExternalAllocationRelease ExternalResourceReleasePolicy /*= ExternalAllocationRelease::NO_RELEASE_EXTERNAL_RESOURCE*/)
 {
 	ASSERT_N_EQUAL(TypeRegistry, nullptr);
 
@@ -116,7 +116,13 @@ Earendil::EmptyResult<std::string> ResourceManager::ReleaseResource(Earendil::Gu
 		return Earendil::Error<std::string>("Resource not found.");
 	}
 
-	resource_pool->ReleaseResource(ResourceHandle);
+	const bool release_external{ ExternalResourceReleasePolicy == ExternalAllocationRelease::RELEASE_EXTERNAL };
+	if (release_external && !resource_pool->IsExternal(ResourceHandle))
+	{
+		return Earendil::Error<std::string>("Resource is not external but 'ExternalResourceReleasePolicy' is RELEASE_EXTERNAL.");
+	}
+
+	resource_pool->ReleaseResource(ResourceHandle, release_external);
 	return Earendil::EmptyResult<std::string>();
 }
 

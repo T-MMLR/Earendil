@@ -283,3 +283,15 @@ You can still make texture arrays by allocating contiguous textures and using de
 In HLSL, there is a dedicated type for texture arrays SRV : `Texture1DArray` and `Texture2DArray`.
 
 See : https://therealmjp.github.io/posts/gpu-memory-pool/
+
+# Backbuffers
+
+When manipulating `IDXGISwapChain`, you can get the associated backbuffers using `IDXGISwapChain::GetBuffer` which returns an `ID3D12Resource`.
+
+You need to pass an index.
+
+The backbuffers won't change during executing, until you call `IDXGISwapChain::ResizeBuffers` (to change format or resolution) :
+- You can safely store your backbuffers in an array of `ComPtr<ID3D12Resource>` after initializing the 
+- Before calling `ResizeBuffers`, all *outstanding* references to the backbuffers must be released
+- Any reference (`ComPtr`) you made to the backbuffer is an *outstanding* reference, call `Reset` (or set to `nullptr`)
+- When calling `ResizeBuffers`, there must be only 1 reference to each backbuffer : the swapchain itself

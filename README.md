@@ -46,6 +46,17 @@ Plugins can be loaded on demand or automatically, and they can each list their d
 
 To simplify coding, we don't support "externally distributed" plugins : everything must be compiled with the same compiler and build mode as lots of data breaks DLL boundary.
 
+# Windows (Visual Studio) debug symbols
+
+When debugging with Visual Studio, dependencies debug symbols might not be setup correctly :
+- Enable Microsoft server symbol Tools > Options > Debugging > Symbol and check "Microsoft Server"
+- Add vcpkg dependencies' debug symbols : in that same window, using the "+" button, add the location of the debug binaries. On my computer it is *Earendil\out\build\x64-debug\vcpkg_installed\x64-windows\debug\bin*
+- Optionally, click on "Load Symbols"
+- Click Ok and debug your project
+
+This is also important for *D3D12Core.dll* and *d3d12SDKLayers.dll*, which get copied next to the executable, without their PDB.
+
+
 # Resources
 
 See : https://github.com/nuclex-shared/build-system/blob/b603ba603037d8156cab03a7b3202460abdf0680/cmake/cplusplus.cmake
