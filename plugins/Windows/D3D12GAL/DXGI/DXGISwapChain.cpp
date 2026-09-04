@@ -479,6 +479,7 @@ void DXGISwapChain::ResizeSwapChain(const SwapChainBufferSettings& NewSettings)
 
 	// Release all resources beforehand with DeinitializeBackBufferResources
 	ASSERT(BackBuffersResourceHandles.empty());
+	// No outstanding references to the backbuffers (the ID3D12Resource refcount is expected to be 1, as they are owned by the swapchain)
 	ASSERT(BackBuffers.empty());
 	
 	// Don't call GetBuffersCount as it does checks in DEBUG to assert that the size of BackBuffers/BackBuffersResourceHandles is the same. But here, all resources must have been released beforehand.
@@ -1309,13 +1310,10 @@ void DXGISwapChain::DeinitializeBackBufferResources()
 			return;
 		}
 		ASSERT_DEBUG(!resource_manager.HasResource(handle, Texture2DCreationDesc::ResourceTypeID));
-
-		::ComPtr<ID3D12Resource> backbuffer{ BackBuffers[index] };
-		ASSERT(backbuffer);
-		backbuffer->Release();
 	}
 
 	BackBuffersResourceHandles.clear();
+	// Will release the ID3D12Resources, leaving them with a refcount of 1, as they are used by the swapchain, meaning that a call to IDXGISwapChain::ResizeBuffers is valid !
 	BackBuffers.clear();
 	
 }
