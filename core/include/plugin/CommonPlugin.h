@@ -10,7 +10,7 @@
 #include <common/Version.h> // EarendilVersion, EARENDIL_VERSION
 
 #include <cstddef> // std::size_t
-#include <stdint.h> // int32_t
+#include <stdint.h> // std::int32_t
 #include <string> // std::string
 #include <string_view> // std::string_view
 #include <type_traits> // std::is_same_v
@@ -22,7 +22,7 @@ namespace Earendil::Plugin
 	class IPlugin;
 
 	// In the future, this would allow auto discovery of plugins of specific known types
-	enum class PluginUsageFlags : int32_t
+	enum class PluginUsageFlags : std::int32_t
 	{
 		// GraphicsService
 	};
