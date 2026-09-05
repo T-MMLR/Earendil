@@ -311,8 +311,11 @@ void ApplicationLoop::OnApplicationLoopDeinitialize()
 
 	if (SwapChain)
 	{
+		LOG_INFO(EARENDIL_LOGGER, "Starting swapchain deinitialization. Waiting for last present to finish.")
 		SwapChain->WaitBlockingOnLastPresentFinished();
+		LOG_INFO(EARENDIL_LOGGER, "Last present finished. Destroying swapchain.");
 		SwapChain = nullptr;
+		LOG_INFO(EARENDIL_LOGGER, "Swapchain destroyed");
 	}
 
 	IGraphicsService *GAL{ ServiceRegistry::GetInstance().GetPreferredImplementation<IGraphicsService>() };

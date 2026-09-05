@@ -1218,7 +1218,6 @@ void DXGISwapChain::DeinitializeSwapChain()
 			}
 		}
 
-		WaitBlockingOnLastPresentFinished();
 		DeinitializeBackBufferResources();
 
 		// TODO : wait for GPU to finish
