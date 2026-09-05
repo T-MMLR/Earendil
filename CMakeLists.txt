@@ -18,6 +18,8 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS $<IF:$<CONFIG:Debug>,On,Off>)
 # Use manifest vcpkg.json
 set(VCPKG_MANIFEST_MODE ON)
 
+set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>DLL")
+
 find_package(spdlog REQUIRED)
 # Unfortunately, the vcpkg port of shader-slang doesn't provide the cmake config/modules for finding the library
 # We need our own custom config file, which is created in the /cmake/ subdirectory

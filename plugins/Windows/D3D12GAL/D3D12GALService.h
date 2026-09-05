@@ -3,6 +3,7 @@
 #ifndef EARENDIL_PLUGINS_D3D12_GAL_SERVICE_H
 #define EARENDIL_PLUGINS_D3D12_GAL_SERVICE_H
 
+#include <service/SelfRegisteringService.h> // SelfRegisteringService
 #include <graphics/IGraphicsService.h>
 #include <graphics/ResourceFormat.h> // ResourceFormatInfo, ResourceFormat
 #include <vector> // std::vector
@@ -30,7 +31,7 @@ namespace Earendil::D3D12GAL
 	class DXGIGraphicsDevice;
 	class D3D12GraphicsLogicalDevice;
 
-	class D3D12GALService final : public Earendil::Graphics::IGraphicsService
+	class D3D12GALService final : public Earendil::Service::SelfRegisteringService<Earendil::Graphics::IGraphicsService>
 	{
 	public:
 		D3D12GALService();
