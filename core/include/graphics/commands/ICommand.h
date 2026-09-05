@@ -13,7 +13,7 @@
 
 namespace Earendil::Graphics
 {
-	// Opcode
+	// Unique command identifier (opcode), generated from the hash of the command name
 	using CommandID = std::uint32_t;
 
 	// Usually 8 bytes
@@ -28,19 +28,13 @@ namespace Earendil::Graphics
 		requires std::alignment_of_v<T> == COMMAND_ALIGNMENT;
 	};
 
-	template<CommandExecutionLaneType Lane, const char* Name>
+	template<CommandExecutionLaneType MaxSupportedLane, const char* Name>
 	class alignas(COMMAND_ALIGNMENT) CommandPacketBase
 	{
 	public:
-		static constexpr CommandExecutionLaneType QueueCompatibility{ Lane };
+		static constexpr CommandExecutionLaneType QueueCompatibility{ MaxSupportedLane };
 		static constexpr const char *CommandName{ Name };
 		static constexpr CommandID TypeID{ FNV1a32Hash(Name) };
-
-		// TODO : move to .cpp
-		CommandPacketBase() noexcept
-		{
-			// TODO : add to registry for mapping ID <-> types
-		}
 
 		virtual CommandID GetCommandID() const { return TypeID; };
 		virtual const char* GetCommandName() const { return CommandName; };

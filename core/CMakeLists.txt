@@ -121,6 +121,7 @@ add_library(Earendil SHARED
     "include/graphics/driver/IGraphicsDriverService.h"
     "include/graphics/display/EDID.h"
     "include/graphics/commands/ICommandList.h"
+    "src/graphics/commands/ICommandList.cpp"
     "include/graphics/commands/ICommand.h"
     "include/graphics/commands/CommandExecutionLane.h"
     "include/common/Hash.h"

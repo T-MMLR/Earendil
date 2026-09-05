@@ -22,13 +22,15 @@ namespace Earendil::Graphics
 	enum class CommandListType
 	{
 		/**
-		 * @brief 
+		 * @brief A primary command list that can be executed directly, containing all the required state and resources.
+		 * It can be reused, if closed and reset properly, but it can't be executed from another command list.
 		 * 
 		 * Vulkan : VK_COMMAND_BUFFER_LEVEL_PRIMARY
 		 */
 		DIRECT,
 		/**
-		 * @brief 
+		 * @brief A bundle command list is a secondary type of command list that can be executed from a direct command list.
+		 * Allows the graphics driver to preprocess and optimize the commands, and reuse them in multiple direct command lists, or multiple times in the same.
 		 * 
 		 * Vulkan : VK_COMMAND_BUFFER_LEVEL_SECONDARY
 		 */
@@ -116,6 +118,13 @@ namespace Earendil::Graphics
 	class ICommandList
 	{
 	private:
+		/**
+		 * @brief A CommandHeader is an internal structure used by the ICommandList to store information about each command packet :
+		 * - Its type ID (unique type identifier)
+		 * - Packet size
+		 * 
+		 * In the future, maybe a debug name could be added.
+		 */
 		struct alignas(COMMAND_ALIGNMENT) CommandHeader
 		{
 		public:
@@ -131,8 +140,13 @@ namespace Earendil::Graphics
 		};
 
 	public:
+		/**
+		 * @brief Overridden in IDirectCommandLista and IBundledCommandList.
+		 * @return The command list type, either DIRECT or BUNDLE.
+		 */
 		virtual CommandListType GetCommandListType() const = 0;
-		virtual void Begin() = 0;
+		void Begin();
+		// TODO : in Close, translate all commands
 		virtual void Close() = 0;
 		// TODO : call destructors of command packets
 		virtual void Cleanup() = 0;
@@ -146,8 +160,29 @@ namespace Earendil::Graphics
 		template<typename Func>
 		void ForEachCommand(Func&& Functor) const;
 
+		bool IsImmediate() const;
+		bool IsRecording() const;
+		std::size_t GetCommandCount() const;
+
 	protected:
 		[[nodiscard]] virtual bool SupportsCommandType(const Earendil::Graphics::CommandID& ID) const = 0;
+		/**
+		 * @brief Performs actual execution/translation of the command packet.
+		 * @param ID Command (opcode) ID.
+		 * @param PacketData The packet (type matches concept CommandPacket).
+		 */
+		virtual void ExecuteCommandPacket(const Earendil::Graphics::CommandID& ID, const void *PacketData) = 0;
+		/**
+		 * @brief Called by Begin, allows each implementation to add its own checks and initialization
+		 */
+		virtual void OnBegin() = 0;
+		/**
+		 * @brief Called by Close, allows each implementation to add its own checks and initialization
+		 */
+		virtual void OnClose() = 0;
+	
+	private:
+		void ExecuteAllCommands();
 
 	private:
 		CommandExecutionLaneType CompatibleQueueType;
@@ -156,38 +191,45 @@ namespace Earendil::Graphics
 		 * Stored as : CommandHeader followed by the command packet (derived from CommandPacketBase)
 		 */
 		std::vector<std::byte> DeferredCommandBuffer;
+		/**
+		 * @brief Size, in elements/bytes of DeferredCommandBuffer.
+		 */
 		std::size_t DeferredCommandBufferSize{ 0 };
+		std::size_t CommandCount{ 0 };
 		bool IsImmediateExecution{ false };
-	};
-
-	class IDirectCommandList : public ICommandList
-	{
-	public:
-		EARENDIL_API virtual inline CommandListType GetCommandListType() const override { return CommandListType::DIRECT; }
+		bool IsRecordingCommands{ false };
 	};
 
 	class IBundledCommandList : public ICommandList
 	{
 	public:
-		EARENDIL_API virtual inline CommandListType GetCommandListType() const override { return CommandListType::BUNDLE; }
+		EARENDIL_API virtual inline CommandListType GetCommandListType() const final override { return CommandListType::BUNDLE; }
+	};
+
+	class IDirectCommandList : public ICommandList
+	{
+	public:
+		EARENDIL_API virtual inline CommandListType GetCommandListType() const final override { return CommandListType::DIRECT; }
+
+		virtual void ExecuteBundledCommandList(IBundledCommandList *TargetCommandList) = 0;
 	};
 
 	template<CommandPacket T, typename ...ArgsType>
-	inline T *ICommandList::EmplaceCommand(ArgsType && ...Args)
+	inline T* ICommandList::EmplaceCommand(ArgsType&& ...Args)
 	{
+		if (!IsRecording())
+		{
+			// We should be logging an error here
+			return nullptr;
+		}
 		if (IsImmediateExecution)
 		{
 			T immediate_command(std::forward<ArgsType>(Args)...);
-			// TODO : execute command and don't store in buffer
+			// Execute command and don't store in buffer, don't increase DeferredCommandBufferSize
+			ExecuteCommandPacket(T::TypeID, &immediate_command);
+			++CommandCount;
 			return nullptr;
 		}
-
-		// Align up ptr to write CommandHeader
-		// std::byte *const header_ptr{ AlignUp_Pointer(ptr, std::alignment_of_v<CommandHeader>) };
-		// ASSERT_N_EQUAL(aligned_header_ptr, nullptr);
-
-		// std::byte *const aligned_packet_ptr{ AlignUp_Pointer(aligned_header_ptr + sizeof(*aligned_header_ptr), std::alignment_of_v<T>)};
-		// ASSERT_N_EQUAL(aligned_packet_ptr, nullptr);
 
 		// They should both have the same alignment, so we can safely assume that no padding is needed
 		const std::size_t bytes_needed{ sizeof(CommandHeader) + sizeof(T) };
@@ -210,7 +252,8 @@ namespace Earendil::Graphics
 		constexpr std::size_t header_size{ sizeof(*header) };
 
 		DeferredCommandBufferSize += bytes_needed;
-		ASSERT(DeferredCommandBufferSize <= DeferredCommandBuffer.size());
+		++CommandCount;
+		ASSERT(DeferredCommandBufferSize <= DeferredCommandBuffer.capacity());
 
 		// Placement new the packet and initialize
 		return new (ptr + header_size) T(std::forward<ArgsType>(Args)...);
@@ -233,21 +276,25 @@ namespace Earendil::Graphics
 		const std::byte *const end_ptr{ start_ptr + DeferredCommandBufferSize };
 		const std::byte *ptr{ start_ptr };
 
+		std::size_t command_index{ 0 };
+
 		// Avoids integer underflow :
 		// - end_ptr is always >= ptr (no underflow during subtraction)
 		while ((end_ptr - ptr) >= static_cast<std::ptrdiff_t>(sizeof(CommandHeader)))
 		{
+			ASSERT(command_index < CommandCount);
 			const CommandHeader *const header{ reinterpret_cast<const CommandHeader*>(ptr) };
 
 			// Full packet : header + data
-			const std::size_t total_chunk_size = sizeof(CommandHeader) + header->PacketSize;
+			const std::size_t total_chunk_size{ sizeof(CommandHeader) + header->PacketSize };
 			ASSERT(static_cast<std::size_t>(end_ptr - ptr) >= total_chunk_size);
 
 			ptr += sizeof(CommandHeader);
 
-			Functor(ptr);
+			Functor(header->TypeID, header->PacketSize, ptr);
 
 			ptr += header->PacketSize;
+			++command_index;
 		}
 	}
 }
