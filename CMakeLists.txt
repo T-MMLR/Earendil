@@ -34,8 +34,9 @@ if (EARENDIL_ENABLE_SANITIZERS)
         add_compile_options($<$<CONFIG:Debug>:/fsanitize=address> /Zi)
         add_link_options($<$<CONFIG:Debug>:/fsanitize=address> /INCREMENTAL:NO /DEBUG)
     else()
-        add_compile_options($<$<CONFIG:Debug>:-fsanitize=address -fsanitize=leak -fsanitize=undefined -fsanitize=memory>)
-        add_link_options($<$<CONFIG:Debug>:-fsanitize=address -fsanitize=leak -fsanitize=undefined -fsanitize=memory>)
+        # AddressSanitizer and MemorySanitizer can not be used together
+        add_compile_options($<$<CONFIG:Debug>:-fsanitize=address,leak,undefined)
+        add_link_options($<$<CONFIG:Debug>:-fsanitize=address,leak,undefined)
     endif(MSVC)
 endif(EARENDIL_ENABLE_SANITIZERS)
 
