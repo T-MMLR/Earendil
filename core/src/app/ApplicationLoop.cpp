@@ -317,6 +317,7 @@ void ApplicationLoop::OnApplicationLoopDeinitialize()
 	}
 
 	PlatformApp.GetPluginManager().UnloadAllPlugins();
+	// Each plugin should unregister its services and implementations
 	ServiceRegistry::Shutdown();
 }
 
