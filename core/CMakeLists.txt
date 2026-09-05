@@ -155,8 +155,9 @@ endif(${EARENDIL_PLATFORM_WINDOWS})
 if (MSVC)
     # The /SUBSYSTEM option has no impact on a library as it only defines the entry point of an executable
     # target_link_options(TestApp PRIVATE "/SUBSYSTEM:WINDOWS")
-    # target_compile_options(Earendil PRIVATE $<$<CONFIG:Debug>:/fsanitize=address> /Zi)
-    # target_link_options(Earendil PRIVATE $<$<CONFIG:Debug>:/fsanitize=address> /INCREMENTAL:NO /DEBUG)
+    # ASAN
+    target_compile_options(Earendil PRIVATE $<$<CONFIG:Debug>:/fsanitize=address> /Zi)
+    target_link_options(Earendil PRIVATE $<$<CONFIG:Debug>:/fsanitize=address> /INCREMENTAL:NO /DEBUG)
     target_sources(Earendil PRIVATE ../Earendil.natvis)
 else()
     target_compile_options(Earendil PRIVATE $<$<CONFIG:Debug>:-fsanitize=address>)

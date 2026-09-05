@@ -64,8 +64,6 @@ int WindowsApplication::GetExitCode() const
     }
     case WM_DESTROY:
     {
-        // Poorly named, just minimizes window, calls ShowWindow with SW_MINIMIZE
-        ::CloseWindow(hwnd);
         ::PostQuitMessage(0); // Triggers a WM_QUIT, which won't be received by this window procedure
         LOG_INFO(WINDOWS_LOGGER, "Received message WM_DESTROY.");
         return 0;

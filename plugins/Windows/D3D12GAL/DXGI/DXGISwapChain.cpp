@@ -815,7 +815,7 @@ void DXGISwapChain::WaitBlockingOnLastPresentFinished()
 	if (WaitableHandle)
 	{
 		LOG_DEBUG(DXGIConstants::DXGI_LOGGER, "Wait on swapchain present start.");
-		::DWORD result{ ::WaitForSingleObjectEx(WaitableHandle, 1000 /* Milliseconds */, true)};
+		::DWORD result{ ::WaitForSingleObjectEx(WaitableHandle, 5000 /* Milliseconds */, true)};
 
 		// Signaled
 		if (result == WAIT_OBJECT_0)
@@ -1204,8 +1204,6 @@ void DXGISwapChain::DeinitializeSwapChain()
 {
 	if (SwapChain)
 	{
-		DeinitializeBackBufferResources();
-
 		// We must set the swapchain out of fullscreen exclusive
 		if (GetFullScreenState() == ScreenMode::FULLSCREEN_EXCLUSIVE)
 		{
@@ -1220,7 +1218,12 @@ void DXGISwapChain::DeinitializeSwapChain()
 			}
 		}
 
-		SwapChain = nullptr;
+		WaitBlockingOnLastPresentFinished();
+		DeinitializeBackBufferResources();
+
+		// TODO : wait for GPU to finish
+
+		SwapChain.Reset();
 	}
 
 #if DXGI_MAX_VERSION >= 3
