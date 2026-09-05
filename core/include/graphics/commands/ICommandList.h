@@ -188,13 +188,13 @@ namespace Earendil::Graphics
 		template<typename Func>
 		void ForEachCommand(Func&& Functor) const
 		{
-			std::byte *const start_ptr{ DeferredCommandBuffer.data() };
-			std::byte *ptr{ start_ptr };
+			const std::byte *const start_ptr{ DeferredCommandBuffer.data() };
+			const std::byte *ptr{ start_ptr };
 			
 			// TODO : find which project used a CommandIterator
 			while ((ptr - start_ptr) < (DeferredCommandBuffer.size() - sizeof(CommandHeader)))
 			{
-				CommandHeader *const header{ reinterpret_cast<CommandHeader*>(ptr) };
+				const CommandHeader *const header{ reinterpret_cast<CommandHeader*>(ptr) };
 
 				ptr += sizeof(CommandHeader);
 				ASSERT((ptr + header->PacketSize - start_ptr) <= DeferredCommandBuffer.size());
