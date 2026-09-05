@@ -43,6 +43,7 @@ namespace Earendil::D3D12GAL
 
 	/**
 	 * @brief A utility wrapper class to simplify the use of D3D12 command queues.
+	 * See : https://learn.microsoft.com/en-us/windows/win32/direct3d12/design-philosophy-of-command-queues-and-command-lists
 	 */
 	class D3D12Queue final
 	{

@@ -5,9 +5,11 @@
 
 #include <common/EarendilExport.h> // EARENDIL_API
 
+#include <graphics/commands/CommandExecutionLane.h> // CommandExecutionLaneType
+#include <graphics/commands/ICommandList.h> // ICommandList, IDirectCommandList, CommandListType
+#include <graphics/CommandBufferAllocator.h> // CommandBufferAllocator
 
-
-#include <memory> // std::unique_ptr
+#include <memory> // std::unique_ptr, std::shared_ptr
 
 namespace Earendil::Graphics
 {
@@ -35,6 +37,11 @@ namespace Earendil::Graphics
 		 * @return The IGraphicsDevice instance that was used to create this logical device. 
 		 */
 		[[nodiscard]] virtual IGraphicsDevice& GetUnderlyingGraphicsDevice() const = 0;
+
+		// Implementations can pool those
+		[[nodiscard]] virtual std::shared_ptr<CommandBufferAllocator> CreateCommandAllocator(CommandExecutionLaneType Lane, CommandListType Type) const = 0;
+		[[nodiscard]] virtual std::unique_ptr<ICommandList> CreateCommandList(CommandExecutionLaneType Lane, CommandListType Type, CommandBufferAllocator& Allocator) = 0;
+		[[nodiscard]] virtual void SubmitCommandList(IDirectCommandList& CommandList) = 0;
 
 		Resources::ResourceManager& GetResourceManager();
 		const Resources::ResourceManager& GetResourceManager() const;

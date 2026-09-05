@@ -13,6 +13,7 @@
 
 using namespace Microsoft::WRL;
 using namespace Earendil::D3D12GAL;
+using namespace Earendil::Graphics;
 
 D3D12GraphicsLogicalDevice::D3D12GraphicsLogicalDevice(ComPtr<ID3D12Device> D3D12Device, DXGIGraphicsDevice& GraphicsDevice) : D3D12Device{ D3D12Device }, GraphicsDevice{ GraphicsDevice }, ResourcesRegisterRAII{ *this }
 {
@@ -32,9 +33,23 @@ D3D12GraphicsLogicalDevice::~D3D12GraphicsLogicalDevice()
 	GetResourceManager().ReleaseAllResources();
 }
 
-Earendil::Graphics::IGraphicsDevice& D3D12GraphicsLogicalDevice::GetUnderlyingGraphicsDevice() const
+IGraphicsDevice& D3D12GraphicsLogicalDevice::GetUnderlyingGraphicsDevice() const
 {
 	return GraphicsDevice;
+}
+
+std::shared_ptr<CommandBufferAllocator> D3D12GraphicsLogicalDevice::CreateCommandAllocator(CommandExecutionLaneType Lane, CommandListType Type) const
+{
+	return std::shared_ptr<CommandBufferAllocator>();
+}
+
+std::unique_ptr<ICommandList> D3D12GraphicsLogicalDevice::CreateCommandList(CommandExecutionLaneType Lane, CommandListType Type, CommandBufferAllocator& Allocator)
+{
+	return std::unique_ptr<ICommandList>();
+}
+
+void D3D12GraphicsLogicalDevice::SubmitCommandList(IDirectCommandList& CommandList)
+{
 }
 
 ComPtr<ID3D12Device> D3D12GraphicsLogicalDevice::GetD3D12Device() const

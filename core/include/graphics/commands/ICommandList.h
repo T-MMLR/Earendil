@@ -1,11 +1,12 @@
 #pragma once
 
-#ifndef EARENDIL_CORE_GRAPHICS_COMMAND_LIST_H
-#define EARENDIL_CORE_GRAPHICS_COMMAND_LIST_H
+#ifndef EARENDIL_CORE_GRAPHICS_COMMANDS_COMMAND_LIST_H
+#define EARENDIL_CORE_GRAPHICS_COMMANDS_COMMAND_LIST_H
 
+#include <common/EarendilExport.h> // EARENDIL_API
 #include <common/Asserts.h> // ASSERT_N_EQUAL
 #include <graphics/commands/ICommand.h> // CommandPacket
-#include <graphics/commands/ICommandExecutionLane.h> // CommandExecutionLaneType
+#include <graphics/commands/CommandExecutionLane.h> // CommandExecutionLaneType
 
 
 #include <vector> // std::vector
@@ -16,6 +17,22 @@
 
 namespace Earendil::Graphics
 {
+	enum class CommandListType
+	{
+		/**
+		 * @brief 
+		 * 
+		 * Vulkan : VK_COMMAND_BUFFER_LEVEL_PRIMARY
+		 */
+		DIRECT,
+		/**
+		 * @brief 
+		 * 
+		 * Vulkan : VK_COMMAND_BUFFER_LEVEL_SECONDARY
+		 */
+		BUNDLE
+	};
+
 	/**
 	 * Unreal Engine equivalent : FRHICommandListBase, FRHIComputeCommandList, FRHICommandList, FRHICommandListImmediate, FD3D12CommandList, FRHICommandBase
 	 * D3D : ID3D12CommandList
@@ -112,6 +129,7 @@ namespace Earendil::Graphics
 		};
 
 	public:
+		virtual CommandListType GetCommandListType() const = 0;
 		virtual void Begin() = 0;
 		virtual void Close() = 0;
 		// TODO : call destructors of command packets
@@ -148,13 +166,13 @@ namespace Earendil::Graphics
 
 			// Placement new the header and initialize
 			CommandHeader *const header{ new (ptr) CommandHeader() };
-			header->ID = T::TypeID;
+			header->TypeID = T::TypeID;
 			header->PacketSize = sizeof(T);
 
 			constexpr std::size_t header_size{ sizeof(*header) };
 
 			// Placement new the packet and initialize
-			return new (ptr + header_size) T(std::formward<ArgsType>(Args)...);
+			return new (ptr + header_size) T(std::forward<ArgsType>(Args)...);
 		}
 
 		template<CommandPacket T>
@@ -177,7 +195,6 @@ namespace Earendil::Graphics
 			while ((ptr - start_ptr) < (DeferredCommandBuffer.size() - sizeof(CommandHeader)))
 			{
 				CommandHeader *const header{ reinterpret_cast<CommandHeader*>(ptr) };
-				header->ID;
 
 				ptr += sizeof(CommandHeader);
 				ASSERT((ptr + header->PacketSize - start_ptr) <= DeferredCommandBuffer.size());
@@ -200,6 +217,18 @@ namespace Earendil::Graphics
 		std::vector<std::byte> DeferredCommandBuffer;
 		bool IsImmediateExecution{ false };
 	};
+
+	class IDirectCommandList : public ICommandList
+	{
+	public:
+		EARENDIL_API virtual inline CommandListType GetCommandListType() const override { return CommandListType::DIRECT; }
+	};
+
+	class IBundledCommandList : public ICommandList
+	{
+	public:
+		EARENDIL_API virtual inline CommandListType GetCommandListType() const override { return CommandListType::BUNDLE; }
+	};
 }
 
-#endif // EARENDIL_CORE_GRAPHICS_COMMAND_LIST_H
+#endif // EARENDIL_CORE_GRAPHICS_COMMANDS_COMMAND_LIST_H
