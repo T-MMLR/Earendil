@@ -194,7 +194,7 @@ namespace Earendil::Graphics
 			// TODO : find which project used a CommandIterator
 			while ((ptr - start_ptr) < (DeferredCommandBuffer.size() - sizeof(CommandHeader)))
 			{
-				const CommandHeader *const header{ reinterpret_cast<CommandHeader*>(ptr) };
+				const CommandHeader *const header{ reinterpret_cast<const CommandHeader*>(ptr) };
 
 				ptr += sizeof(CommandHeader);
 				ASSERT((ptr + header->PacketSize - start_ptr) <= DeferredCommandBuffer.size());
