@@ -44,7 +44,7 @@ namespace Earendil::D3D12GAL
 		[[nodiscard]] Earendil::D3D12GAL::D3D12Queue& GetCopyQueue() const;
 		[[nodiscard]] Earendil::D3D12GAL::D3D12Queue& GetComputeQueue() const;
 		[[nodiscard]] Earendil::D3D12GAL::D3D12Queue& GetDirectQueue() const;
-		[[nodiscard]] Earendil::D3D12GAL::D3D12Queue& GetQueue(Earendil::D3D12GAL::D3D12QueueType Type) const;
+		[[nodiscard]] Earendil::D3D12GAL::D3D12Queue& GetQueue(Earendil::Graphics::CommandExecutionLaneType Type) const;
 
 		[[nodiscard]] Earendil::D3D12GAL::Resources::D3D12ResourceTypes& GetResourcesAllocator();
 		[[nodiscard]] const Earendil::D3D12GAL::Resources::D3D12ResourceTypes& GetResourcesAllocator() const;

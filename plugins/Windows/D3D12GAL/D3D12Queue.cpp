@@ -5,7 +5,7 @@
 #include "D3D12GraphicsLogicalDevice.h" // D3D12GraphicsLogicalDevice
 #include "D3D12GAL.h" // D3D12GAL_LOGGER
 
-Earendil::D3D12GAL::D3D12Queue::D3D12Queue(Earendil::D3D12GAL::D3D12QueueType Type, Earendil::D3D12GAL::D3D12GraphicsLogicalDevice& Device, [[maybe_unused]] std::optional<std::string> DebugName/* = std::nullopt*/, bool AllowGPUTimeout/* = true*/) : QueueType{Type}, Device{Device}
+Earendil::D3D12GAL::D3D12Queue::D3D12Queue(Earendil::Graphics::CommandExecutionLaneType Type, Earendil::D3D12GAL::D3D12GraphicsLogicalDevice& Device, [[maybe_unused]] std::optional<std::string> DebugName/* = std::nullopt*/, bool AllowGPUTimeout/* = true*/) : QueueType{Type}, Device{Device}
 {
 	ASSERT_N_EQUAL(Device.GetD3D12Device(), nullptr);
 
@@ -37,7 +37,7 @@ Earendil::D3D12GAL::D3D12Queue::D3D12Queue(Earendil::D3D12GAL::D3D12QueueType Ty
 #endif
 }
 
-Earendil::D3D12GAL::D3D12QueueType Earendil::D3D12GAL::D3D12Queue::GetQueueType() const
+Earendil::Graphics::CommandExecutionLaneType Earendil::D3D12GAL::D3D12Queue::GetQueueType() const
 {
 	return QueueType;
 }

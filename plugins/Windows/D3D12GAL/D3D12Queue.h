@@ -5,6 +5,8 @@
 
 #include <common/Asserts.h> // ASSERT, ASSERT_N_EQUAL, UNREACHEABLE
 
+#include <graphics/commands/CommandExecutionLane.h> // CommandExecutionLaneType
+
 #include <cstdint> // std::uint8_t
 #include <optional> // std::optional, std::nullopt
 #include <string> // std::string
@@ -27,19 +29,6 @@ namespace Earendil::D3D12GAL
 {
 	class D3D12GraphicsLogicalDevice;
 
-	/**
-	 * @brief Enum representing the type of command queues that can be created.
-	 * COPY : CPU <-> GPU data transfer
-	 * COMPUTE : COPY and compute capabilities
-	 * DIRECT : COPY, COMPUTE and rendering
-	 */
-	enum class D3D12QueueType : std::uint8_t
-	{
-		DIRECT,
-		COMPUTE,
-		COPY
-	};
-
 
 	/**
 	 * @brief A utility wrapper class to simplify the use of D3D12 command queues.
@@ -58,9 +47,9 @@ namespace Earendil::D3D12GAL
 		 * 
 		 * It won't affect graphics or compute workloads TDR.
 		 */
-		explicit D3D12Queue(D3D12QueueType Type, D3D12GraphicsLogicalDevice& Device, std::optional<std::string> DebugName = std::nullopt, bool AllowGPUTimeout = true);
+		explicit D3D12Queue(Earendil::Graphics::CommandExecutionLaneType Type, D3D12GraphicsLogicalDevice& Device, std::optional<std::string> DebugName = std::nullopt, bool AllowGPUTimeout = true);
 
-		[[nodiscard]] D3D12QueueType GetQueueType() const;
+		[[nodiscard]] Earendil::Graphics::CommandExecutionLaneType GetQueueType() const;
 
 		[[nodiscard]] Microsoft::WRL::ComPtr<ID3D12CommandQueue> GetD3D12CommandQueue() const;
 
@@ -95,15 +84,16 @@ namespace Earendil::D3D12GAL
 		 * @param Type The Earendil queue type.
 		 * @return The corresponding D3D enum value.
 		 */
-		[[nodiscard]] static constexpr D3D12_COMMAND_LIST_TYPE EarendilToD3D12CommandListType(D3D12QueueType Type)
+		[[nodiscard]] static constexpr D3D12_COMMAND_LIST_TYPE EarendilToD3D12CommandListType(Earendil::Graphics::CommandExecutionLaneType Type)
 		{
+			using Earendil::Graphics::CommandExecutionLaneType;
 			switch (Type)
 			{
-			case D3D12QueueType::DIRECT:
+			case CommandExecutionLaneType::GRAPHICS:
 				return D3D12_COMMAND_LIST_TYPE_DIRECT;
-			case D3D12QueueType::COMPUTE:
+			case CommandExecutionLaneType::COMPUTE:
 				return D3D12_COMMAND_LIST_TYPE_COMPUTE;
-			case D3D12QueueType::COPY:
+			case CommandExecutionLaneType::COPY:
 				return D3D12_COMMAND_LIST_TYPE_COPY;
 			default:
 				// Unknown enum value
@@ -112,17 +102,18 @@ namespace Earendil::D3D12GAL
 			}
 		}
 
-		[[nodiscard]] static constexpr std::string_view GetCommandListTypeString(D3D12QueueType Type)
+		[[nodiscard]] static constexpr std::string_view GetCommandListTypeString(Earendil::Graphics::CommandExecutionLaneType Type)
 		{
 			using namespace std::string_view_literals;
+			using Earendil::Graphics::CommandExecutionLaneType;
 
 			switch (Type)
 			{
-			case D3D12QueueType::DIRECT:
+			case CommandExecutionLaneType::GRAPHICS:
 				return "Direct (Graphics)"sv;
-			case D3D12QueueType::COMPUTE:
+			case CommandExecutionLaneType::COMPUTE:
 				return "Compute"sv;
-			case D3D12QueueType::COPY:
+			case CommandExecutionLaneType::COPY:
 				return "Copy"sv;
 			default:
 				// Unknown enum value
@@ -139,7 +130,7 @@ namespace Earendil::D3D12GAL
 		/**
 		 * @brief Cached command queue type. See GetQueueType.
 		 */
-		D3D12QueueType QueueType;
+		Earendil::Graphics::CommandExecutionLaneType QueueType;
 		D3D12GraphicsLogicalDevice& Device;
 
 		static constexpr inline ::UINT NODE_MASK_DEFAULT{ 0 };
