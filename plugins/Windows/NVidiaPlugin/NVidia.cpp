@@ -105,7 +105,7 @@ void NVidia::OnLoad() noexcept
 	}
 
 	ASSERT_EQUAL(ServiceInstance, nullptr);
-	ServiceInstance = std::make_shared<Earendil::Graphics::NVidiaDisplayManagementService>();
+	ServiceInstance = std::make_unique<Earendil::Graphics::NVidiaDisplayManagementService>();
 
 	LOG_INFO(::NVidia::NVIDIA_LOGGER, "Is primary display monitor available to NVIDIA GPU : {} (false = laptop with no MUX switch, Optimus mode).", Earendil::NVidia::IsRunningOnNonMUXLaptop());
 }
@@ -152,7 +152,7 @@ void NVidia::OnUnload() noexcept
 	}
 }
 
-std::shared_ptr<Earendil::Graphics::NVidiaDisplayManagementService> NVidia::GetDisplayManagementService()
+Earendil::Graphics::NVidiaDisplayManagementService* NVidia::GetDisplayManagementService()
 {
-	return ServiceInstance;
+	return ServiceInstance.get();
 }

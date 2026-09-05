@@ -815,7 +815,7 @@ void DXGISwapChain::WaitBlockingOnLastPresentFinished()
 	if (WaitableHandle)
 	{
 		LOG_DEBUG(DXGIConstants::DXGI_LOGGER, "Wait on swapchain present start.");
-		::DWORD result{ ::WaitForSingleObjectEx(WaitableHandle, 1000 /* Milliseconds */, true)};
+		::DWORD result{ ::WaitForSingleObjectEx(WaitableHandle, 5000 /* Milliseconds */, true)};
 
 		// Signaled
 		if (result == WAIT_OBJECT_0)
@@ -1204,8 +1204,6 @@ void DXGISwapChain::DeinitializeSwapChain()
 {
 	if (SwapChain)
 	{
-		DeinitializeBackBufferResources();
-
 		// We must set the swapchain out of fullscreen exclusive
 		if (GetFullScreenState() == ScreenMode::FULLSCREEN_EXCLUSIVE)
 		{
@@ -1220,7 +1218,11 @@ void DXGISwapChain::DeinitializeSwapChain()
 			}
 		}
 
-		SwapChain = nullptr;
+		DeinitializeBackBufferResources();
+
+		// TODO : wait for GPU to finish
+
+		SwapChain.Reset();
 	}
 
 #if DXGI_MAX_VERSION >= 3
@@ -1303,12 +1305,13 @@ void DXGISwapChain::DeinitializeBackBufferResources()
 		Earendil::Handle& handle{ BackBuffersResourceHandles[index] };
 		ASSERT(handle.IsValid());
 		ASSERT(resource_manager.HasResource(handle, Texture2DCreationDesc::ResourceTypeID));
-		Earendil::EmptyResult<std::string> result{ resource_manager.ReleaseResource(Texture2DCreationDesc::ResourceTypeID, handle, ExternalAllocationRelease::NO_RELEASE_EXTERNAL_RESOURCE) };
-		if (result.IsError())
+		// Earendil::EmptyResult<std::string> result{ resource_manager.ReleaseResource(Texture2DCreationDesc::ResourceTypeID, handle, ExternalAllocationRelease::NO_RELEASE_EXTERNAL_RESOURCE) };
+		resource_manager.ReleaseResource(Texture2DCreationDesc::ResourceTypeID, handle, ExternalAllocationRelease::NO_RELEASE_EXTERNAL_RESOURCE);
+		/*if (result.IsError())
 		{
 			LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "Could not release backbuffer resource : '{}'.", result.ErrorValue());
 			return;
-		}
+		}*/
 		ASSERT_DEBUG(!resource_manager.HasResource(handle, Texture2DCreationDesc::ResourceTypeID));
 	}
 

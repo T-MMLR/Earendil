@@ -36,12 +36,15 @@ namespace Earendil::D3D12GAL
 
 		// Inherited via IGraphicsLogicalDevice
 		[[nodiscard]] Earendil::Graphics::IGraphicsDevice& GetUnderlyingGraphicsDevice() const override;
+		[[nodiscard]] std::shared_ptr<Earendil::Graphics::CommandBufferAllocator> CreateCommandAllocator(Earendil::Graphics::CommandExecutionLaneType Lane, Earendil::Graphics::CommandListType Type) const override;
+		[[nodiscard]] std::unique_ptr<Earendil::Graphics::ICommandList> CreateCommandList(Earendil::Graphics::CommandExecutionLaneType Lane, Earendil::Graphics::CommandListType Type, Earendil::Graphics::CommandBufferAllocator& Allocator) override;
+		void SubmitCommandList(Earendil::Graphics::IDirectCommandList& CommandList) override;
 
 		[[nodiscard]] Microsoft::WRL::ComPtr<ID3D12Device> GetD3D12Device() const;
 		[[nodiscard]] Earendil::D3D12GAL::D3D12Queue& GetCopyQueue() const;
 		[[nodiscard]] Earendil::D3D12GAL::D3D12Queue& GetComputeQueue() const;
 		[[nodiscard]] Earendil::D3D12GAL::D3D12Queue& GetDirectQueue() const;
-		[[nodiscard]] Earendil::D3D12GAL::D3D12Queue& GetQueue(Earendil::D3D12GAL::D3D12QueueType Type) const;
+		[[nodiscard]] Earendil::D3D12GAL::D3D12Queue& GetQueue(Earendil::Graphics::CommandExecutionLaneType Type) const;
 
 		[[nodiscard]] Earendil::D3D12GAL::Resources::D3D12ResourceTypes& GetResourcesAllocator();
 		[[nodiscard]] const Earendil::D3D12GAL::Resources::D3D12ResourceTypes& GetResourcesAllocator() const;

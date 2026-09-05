@@ -15,12 +15,30 @@ set(CMAKE_CXX_STANDARD_REQUIRED On)
 set(CMAKE_CXX_EXTENSIONS Off)
 set(CMAKE_EXPORT_COMPILE_COMMANDS $<IF:$<CONFIG:Debug>,On,Off>)
 
+# Use manifest vcpkg.json
 set(VCPKG_MANIFEST_MODE ON)
 
 find_package(spdlog REQUIRED)
 # Unfortunately, the vcpkg port of shader-slang doesn't provide the cmake config/modules for finding the library
 # We need our own custom config file, which is created in the /cmake/ subdirectory
 find_package(shader-slang CONFIG REQUIRED)
+
+# ---------- Setup Sanitizers ----------------------------------
+option(EARENDIL_ENABLE_SANITIZERS "Enable Sanitizers (ASAN, LSAN, UBSAN, MSAN) in Debug builds" ON)
+set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>DLL")
+
+if (EARENDIL_ENABLE_SANITIZERS)
+    if (MSVC)
+        # MSVC doesn't support LeakSanitizer, UBSanitizer and MemorySanitizer
+        # See : https://learn.microsoft.com/en-us/cpp/build/reference/fsanitize?view=msvc-170
+        add_compile_options($<$<CONFIG:Debug>:/fsanitize=address> /Zi)
+        add_link_options($<$<CONFIG:Debug>:/fsanitize=address> /INCREMENTAL:NO /DEBUG)
+    else()
+        # AddressSanitizer and MemorySanitizer can not be used together
+        add_compile_options($<$<CONFIG:Debug>:-fsanitize=address,leak,undefined>)
+        add_link_options($<$<CONFIG:Debug>:-fsanitize=address,leak,undefined>)
+    endif(MSVC)
+endif(EARENDIL_ENABLE_SANITIZERS)
 
 
 # ---------- Setup output Directories -------------------------

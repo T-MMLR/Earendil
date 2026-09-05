@@ -7,20 +7,22 @@
 
 #include "DXGI/DXGIGraphicsDevice.h" // DXGIGraphicsDevice
 #include "DXGI/DXGIConstants.h" // Earendil::D3D12GAL::DXGIConstants namespace
+#include "Commands/D3D12CommandBufferAllocator.h" // D3D12CommandBufferAllocator
 
 #include <cstdlib> // std::malloc, std::free
 #include <d3d12sdklayers.h> // ID3D12InfoQueue, D3D12_MESSAGE, D3D12_MESSAGE_SEVERITY
 
 using namespace Microsoft::WRL;
 using namespace Earendil::D3D12GAL;
+using namespace Earendil::Graphics;
 
 D3D12GraphicsLogicalDevice::D3D12GraphicsLogicalDevice(ComPtr<ID3D12Device> D3D12Device, DXGIGraphicsDevice& GraphicsDevice) : D3D12Device{ D3D12Device }, GraphicsDevice{ GraphicsDevice }, ResourcesRegisterRAII{ *this }
 {
 	ASSERT_N_EQUAL(D3D12Device, nullptr);
 
-	this->CopyQueue = std::make_unique<D3D12Queue>(D3D12QueueType::COPY, *this);
-	this->ComputeQueue = std::make_unique<D3D12Queue>(D3D12QueueType::COMPUTE, *this);
-	this->DirectQueue = std::make_unique<D3D12Queue>(D3D12QueueType::DIRECT, *this);
+	this->CopyQueue = std::make_unique<D3D12Queue>(CommandExecutionLaneType::COPY, *this);
+	this->ComputeQueue = std::make_unique<D3D12Queue>(CommandExecutionLaneType::COMPUTE, *this);
+	this->DirectQueue = std::make_unique<D3D12Queue>(CommandExecutionLaneType::GRAPHICS, *this);
 
 	ResourcesRegisterRAII.RegisterD3D12ResourceTypes();
 }
@@ -32,9 +34,23 @@ D3D12GraphicsLogicalDevice::~D3D12GraphicsLogicalDevice()
 	GetResourceManager().ReleaseAllResources();
 }
 
-Earendil::Graphics::IGraphicsDevice& D3D12GraphicsLogicalDevice::GetUnderlyingGraphicsDevice() const
+IGraphicsDevice& D3D12GraphicsLogicalDevice::GetUnderlyingGraphicsDevice() const
 {
 	return GraphicsDevice;
+}
+
+std::shared_ptr<CommandBufferAllocator> D3D12GraphicsLogicalDevice::CreateCommandAllocator(CommandExecutionLaneType Lane, CommandListType Type) const
+{
+	return std::make_shared<D3D12CommandBufferAllocator>(*D3D12Device.Get(), &GetQueue(Lane));
+}
+
+std::unique_ptr<ICommandList> D3D12GraphicsLogicalDevice::CreateCommandList(CommandExecutionLaneType Lane, CommandListType Type, CommandBufferAllocator& Allocator)
+{
+	return std::unique_ptr<ICommandList>();
+}
+
+void D3D12GraphicsLogicalDevice::SubmitCommandList(IDirectCommandList& CommandList)
+{
 }
 
 ComPtr<ID3D12Device> D3D12GraphicsLogicalDevice::GetD3D12Device() const
@@ -57,15 +73,15 @@ D3D12Queue& D3D12GraphicsLogicalDevice::GetDirectQueue() const
 	return *DirectQueue.get();
 }
 
-D3D12Queue& D3D12GraphicsLogicalDevice::GetQueue(Earendil::D3D12GAL::D3D12QueueType Type) const
+D3D12Queue& D3D12GraphicsLogicalDevice::GetQueue(CommandExecutionLaneType Type) const
 {
 	switch (Type)
 	{
-	case D3D12QueueType::COPY:
+	case CommandExecutionLaneType::COPY:
 		return GetCopyQueue();
-	case D3D12QueueType::COMPUTE:
+	case CommandExecutionLaneType::COMPUTE:
 		return GetComputeQueue();
-	case D3D12QueueType::DIRECT:
+	case CommandExecutionLaneType::GRAPHICS:
 		return GetDirectQueue();
 	default:
 		UNREACHEABLE();

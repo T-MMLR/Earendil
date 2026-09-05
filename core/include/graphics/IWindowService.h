@@ -7,6 +7,7 @@
 #include <service/Service.h>
 #include <graphics/IPlatformWindow.h> // IPlatformWindow, WindowInitialSettings, WindowHandle
 
+#include <string> // std::string
 #include <memory> // std::shared_ptr
 #include <unordered_map> // std::unordered_map
 
@@ -25,10 +26,7 @@ namespace Earendil::Graphics
 		[[nodiscard]] EARENDIL_API std::shared_ptr<Earendil::Graphics::IPlatformWindow> GetWindow(Earendil::Graphics::WindowHandle Window) const;
 		EARENDIL_API void UnregisterAllWindows();
 
-		[[nodiscard]] static inline constexpr const std::string_view GetServiceUniqueName()
-		{
-			return "WINDOW_SERVICE";
-		}
+		static inline constexpr const char* ServiceUniqueName{ "WINDOW_SERVICE" };
 
 	protected:
 		/**

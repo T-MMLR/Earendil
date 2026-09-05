@@ -43,10 +43,7 @@ namespace Earendil::Graphics
 		virtual void SetStatValue(const std::string& StatName, float Value) = 0;
 
 
-		[[nodiscard]] static inline constexpr const std::string_view GetServiceUniqueName()
-		{
-			return "GRAPHICS_PROFILING_SERVICE";
-		}
+		static inline constexpr const char* ServiceUniqueName{ "GRAPHICS_PROFILING_SERVICE" };
 	};
 
 	static_assert(Earendil::Service::ServiceInterface<IGraphicsProfilingService>);

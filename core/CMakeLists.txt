@@ -98,7 +98,6 @@ add_library(Earendil SHARED
     "include/graphics/ResourceFormat.h"
     "src/graphics/ResourceFormat.cpp"
     "src/graphics/IGraphicsService.cpp"
-    
     "include/common/CommonMacros.h"
     "include/common/Bitflag.h"
     "include/graphics/IPlatformWindow.h"
@@ -109,7 +108,6 @@ add_library(Earendil SHARED
     "include/graphics/IGraphicsProfilingService.h"
     "include/graphics/GraphicsProfiler.h"
     "src/graphics/GraphicsProfiler.cpp"
-    "include/graphics/ICommandList.h"
     "include/graphics/CommandBufferAllocator.h"
     "include/service/LifetimeToken.h"
     "src/service/LifetimeToken.cpp"
@@ -122,9 +120,9 @@ add_library(Earendil SHARED
     "src/graphics/IDisplayManagementService.cpp"
     "include/graphics/driver/IGraphicsDriverService.h"
     "include/graphics/display/EDID.h"
-    "include/graphics/ICommandList.h"
+    "include/graphics/commands/ICommandList.h"
     "include/graphics/commands/ICommand.h"
-    "include/graphics/commands/ICommandExecutionLane.h"
+    "include/graphics/commands/CommandExecutionLane.h"
     "include/common/Hash.h"
     "include/common/memory/Alignment.h"
     "include/graphics/resources/ResourceTypeRegistry.h"
@@ -151,16 +149,10 @@ if(${EARENDIL_PLATFORM_WINDOWS})
    target_link_libraries(Earendil PRIVATE WindowsApp.lib)
 endif(${EARENDIL_PLATFORM_WINDOWS})
 
-
 if (MSVC)
     # The /SUBSYSTEM option has no impact on a library as it only defines the entry point of an executable
     # target_link_options(TestApp PRIVATE "/SUBSYSTEM:WINDOWS")
-    # target_compile_options(Earendil PRIVATE $<$<CONFIG:Debug>:/fsanitize=address> /Zi)
-    # target_link_options(Earendil PRIVATE $<$<CONFIG:Debug>:/fsanitize=address> /INCREMENTAL:NO /DEBUG)
     target_sources(Earendil PRIVATE ../Earendil.natvis)
-else()
-    target_compile_options(Earendil PRIVATE $<$<CONFIG:Debug>:-fsanitize=address>)
-    target_link_options(Earendil PRIVATE $<$<CONFIG:Debug>:-fsanitize=address>)
 endif(MSVC)
 
 include_directories(Earendil PRIVATE

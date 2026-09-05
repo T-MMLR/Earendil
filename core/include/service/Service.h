@@ -10,9 +10,10 @@
 
 #include <vector> // std::vector
 #include <cstdint> // std::size_t
-#include <string_view> // std::string_view
+#include <string> // std::string
 #include <algorithm> // std::find
 #include <concepts> // std::same_as
+#include <type_traits> // std::is_polymorphic_v, std::remove_cvref_t
 #include <functional> // std::function
 
 namespace Earendil::Service
@@ -20,7 +21,7 @@ namespace Earendil::Service
 	/**
 	 * @brief The concept that every service base class must respect :
 	 * - Being an abstract type
-	 * - Having a static GetServiceUniqueName function (returning an std::string_view)
+	 * - Having a static GetServiceUniqueName function (returning a const std::string&)
 	 * 
 	 * Inside the "requires" parameters, types are not looked up until une constraints are evaluated.
 	 * 
@@ -30,12 +31,8 @@ namespace Earendil::Service
 	template<typename T>
 	concept ServiceInterface = requires
 	{
-		// Static methods requirements : unique name getter static function
-		{ T::GetServiceUniqueName() } -> std::same_as<const std::string_view>;
-		/*requires requires(T t)
-		{
-			{ t.GetServiceImplementationID() } -> std::same_as<const Earendil::Guid>;
-		};*/
+		// Static methods requirements : unique name static variable
+		requires std::same_as<std::remove_cvref_t<decltype(T::ServiceUniqueName)>, const char*>;
 		// Member methods requirements : compatibility check (0 or 1 context argument) member variable
 		requires 
 			// Case 1: has a ContextCompatibilityType type and a matching IsContextCompatible with that parameter type
@@ -88,9 +85,9 @@ namespace Earendil::Service
 	public:
 		virtual ~ServiceData() override;
 
-		[[nodiscard]] Earendil::EmptyResult<std::string_view> RegisterImplementation(T *NewImplementation, Earendil::Plugin::IPlugin *Owner = nullptr);
-		[[nodiscard]] Earendil::EmptyResult<std::string_view> UnregisterImplementation(T *Implementation);
-		// [[nodiscard]] Earendil::EmptyResult<std::string_view> UnregisterAllImplementations(Earendil::Plugin::IPlugin* Owner);
+		[[nodiscard]] Earendil::EmptyResult<std::string> RegisterImplementation(T *NewImplementation, Earendil::Plugin::IPlugin *Owner = nullptr);
+		[[nodiscard]] Earendil::EmptyResult<std::string> UnregisterImplementation(T *Implementation);
+		// [[nodiscard]] Earendil::EmptyResult<std::string> UnregisterAllImplementations(Earendil::Plugin::IPlugin* Owner);
 
 		// Set the preferred implementation explicitely by index, sets UserCachedPreferredImplementation
 		void SetPreferredImplementation(std::size_t Index);
@@ -130,7 +127,7 @@ namespace Earendil::Service
 	}
 
 	template<ServiceInterface T>
-	inline Earendil::EmptyResult<std::string_view> ServiceData<T>::RegisterImplementation(T *NewImplementation, Earendil::Plugin::IPlugin *Owner /* = nullptr */)
+	inline Earendil::EmptyResult<std::string> ServiceData<T>::RegisterImplementation(T *NewImplementation, Earendil::Plugin::IPlugin *Owner /* = nullptr */)
 	{
 		// TODO : store owner plugin and allow lazy creation of service instance (through factory)
 		ASSERT_N_EQUAL(NewImplementation, nullptr);
@@ -145,13 +142,13 @@ namespace Earendil::Service
 
 			SetDefaultPreferredImplementation();
 
-			return Earendil::EmptyResult<std::string_view>{};
+			return Earendil::EmptyResult<std::string>{};
 		}
-		return Earendil::Error<std::string_view>("Implementation wasn't registered, because it already is.");
+		return Earendil::Error<std::string>("Implementation wasn't registered, because it already is.");
 	}
 
 	template<ServiceInterface T>
-	inline Earendil::EmptyResult<std::string_view> ServiceData<T>::UnregisterImplementation(T *Implementation)
+	inline Earendil::EmptyResult<std::string> ServiceData<T>::UnregisterImplementation(T *Implementation)
 	{
 		if (auto it = std::find(Implementations.cbegin(), Implementations.cend(), Implementation); it != Implementations.cend())
 		{
@@ -174,11 +171,11 @@ namespace Earendil::Service
 				OnImplementationUnregistered(*Implementation);
 			}
 
-			return Earendil::EmptyResult<std::string_view>{};
+			return Earendil::EmptyResult<std::string>{};
 		}
 		else
 		{
-			return Earendil::Error<std::string_view>("Implementation wasn't registered, can not unregister it.");
+			return Earendil::Error<std::string>("Iplementation wasn't registered, can not unregister it.");
 		}
 	}
 
@@ -244,7 +241,7 @@ namespace Earendil::Service
 	}
 	
 	/*template<ServiceInterface T>
-	inline Earendil::EmptyResult<std::string_view> ServiceData<T>::UnregisterAllImplementations(Earendil::Plugin::IPlugin* Owner)
+	inline Earendil::EmptyResult<std::string> ServiceData<T>::UnregisterAllImplementations(Earendil::Plugin::IPlugin* Owner)
 	{
 		ASSERT_N_EQUAL(Owner, nullptr);
 
@@ -256,7 +253,7 @@ namespace Earendil::Service
 			{
 				if (!Implementations.contains(value))
 				{
-					return Earendil::Error<std::string_view>(std::format("Found implementation owned by plugin '{}' that is no longer registered.", Owner->GetPluginName()));
+					return Earendil::Error<std::string>(std::format("Found implementation owned by plugin '{}' that is no longer registered.", Owner->GetPluginName()));
 				}
 				implementations_to_remove.push_back(value);
 			}

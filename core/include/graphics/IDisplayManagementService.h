@@ -141,10 +141,7 @@ namespace Earendil::Graphics
 		 */
 		[[nodiscard]] virtual std::optional<Earendil::Graphics::ResourceFormat> GetBestResourceFormatForHDRMode(HDRStandard Mode) const = 0;
 
-		[[nodiscard]] static inline constexpr const std::string_view GetServiceUniqueName()
-		{
-			return "DISPLAY_MANAGEMENT_SERVICE";
-		}
+		static inline constexpr const char* ServiceUniqueName{ "DISPLAY_MANAGEMENT_SERVICE" };
 
 	protected:
 		[[nodiscard]] virtual bool IsContextCompatible_Internal(const ContextCompatibilityType& Context) const = 0;

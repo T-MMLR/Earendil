@@ -127,13 +127,13 @@ namespace Earendil::Service
 		 * - A service unique ID (in the future, it would be a wrapper type instead of an std::string)
 		 * - A list of implementations, all deriving from the same base interface for the same service ID, wrapped in a IService class instance
 		 */
-		std::unordered_map<std::string_view, std::shared_ptr<IServiceData>> Services;
+		std::unordered_map<std::string, std::shared_ptr<IServiceData>> Services;
 	};
 
 	template<ServiceInterface T>
 	inline std::shared_ptr<ServiceData<T>> ServiceRegistry::GetOrCreateService()
 	{
-		const std::string_view service_name{ T::GetServiceUniqueName() };
+		const std::string service_name{ T::ServiceUniqueName };
 
 		std::shared_ptr<ServiceData<T>> found_service{ GetService<T>() };
 		if (found_service)
@@ -152,7 +152,7 @@ namespace Earendil::Service
 	template<ServiceInterface T>
 	inline std::shared_ptr<ServiceData<T>> ServiceRegistry::GetService() const
 	{
-		const std::string_view service_name{ T::GetServiceUniqueName() };
+		const std::string service_name{ T::ServiceUniqueName };
 		auto it{ Services.find(service_name) };
 		if (it != Services.end())
 		{
@@ -173,7 +173,7 @@ namespace Earendil::Service
 	template<ServiceInterface T>
 	inline bool ServiceRegistry::UnregisterService()
 	{
-		const std::string_view service_name{ T::GetServiceUniqueName() };
+		const std::string& service_name{ T::ServiceUniqueName };
 		const bool unregistered{ Services.erase(service_name) != 0 };
 		if (unregistered)
 		{
@@ -192,10 +192,10 @@ namespace Earendil::Service
 		// If the service data doesn't exist yet, it will be created
 		const std::shared_ptr<ServiceData<T>>& service{ GetOrCreateService<T>() };
 		ASSERT_N_EQUAL(service, nullptr);
-		Earendil::EmptyResult<std::string_view> res{ service->RegisterImplementation(NewImplementation, Owner) };
+		Earendil::EmptyResult<std::string> res{ service->RegisterImplementation(NewImplementation, Owner) };
 		if (res.IsError())
 		{
-			LOG_ERROR_BREAK(SERVICE_LOGGER, "Could not register implementation for service '{}' : '{}'.", T::GetServiceUniqueName(), res.ErrorValue());
+			LOG_ERROR_BREAK(SERVICE_LOGGER, "Could not register implementation for service '{}' : '{}'.", T::ServiceUniqueName, res.ErrorValue());
 		}
 	}
 
@@ -209,10 +209,10 @@ namespace Earendil::Service
 		// In that case, the caller shouldn't have called UnregisterImplementation in the first place.
 		ASSERT_N_EQUAL(service, nullptr);
 
-		Earendil::EmptyResult<std::string_view> res{ service->UnregisterImplementation(Implementation) };
+		Earendil::EmptyResult<std::string> res{ service->UnregisterImplementation(Implementation) };
 		if (res.IsError())
 		{
-			LOG_ERROR_BREAK(SERVICE_LOGGER, "Could not unregister implementation for service '{}' : '{}'.", T::GetServiceUniqueName(), res.ErrorValue());
+			LOG_ERROR_BREAK(SERVICE_LOGGER, "Could not unregister implementation for service '{}' : '{}'.", T::ServiceUniqueName, res.ErrorValue());
 		}
 	}
 
@@ -323,7 +323,6 @@ namespace Earendil::Service
 	template<ServiceInterface T>
 	inline bool ServiceRegistry::ForEachImplementation(std::function<void(T *)> UnaryFunc)
 	{
-		const std::string_view service_name{ T::GetServiceUniqueName() };
 		std::shared_ptr<ServiceData<T>> service{ GetService<T>() };
 		if (service)
 		{

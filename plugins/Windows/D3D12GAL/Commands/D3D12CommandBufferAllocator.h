@@ -21,7 +21,7 @@ namespace Earendil::D3D12GAL
 	class D3D12CommandBufferAllocator final : public Earendil::Graphics::CommandBufferAllocator
 	{
 	public:
-		explicit D3D12CommandBufferAllocator(ID3D12Device& Device, std::weak_ptr<D3D12Queue> Owner);
+		explicit D3D12CommandBufferAllocator(ID3D12Device& Device, D3D12Queue* Owner);
 
 		// Inherited via CommandBufferAllocator
 		void Reset(bool FreeAllMemoryToSystem) override;
@@ -32,7 +32,7 @@ namespace Earendil::D3D12GAL
 
 	private:
 		::ComPtr<ID3D12CommandAllocator> CommandAllocator{ nullptr };
-		std::weak_ptr<D3D12Queue> Owner{};
+		D3D12Queue *Owner{ nullptr };
 	};
 }
 

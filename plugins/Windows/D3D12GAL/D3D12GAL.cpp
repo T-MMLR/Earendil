@@ -20,9 +20,8 @@ void D3D12GAL::OnLoad() noexcept
 
 	Earendil::Service::ServiceRegistry& Registry{ Earendil::Service::ServiceRegistry::GetInstance() };
 	ASSERT_EQUAL(ServiceInstance, nullptr);
-	ServiceInstance = new (std::nothrow) Earendil::D3D12GAL::D3D12GALService;
+	ServiceInstance = std::make_unique<Earendil::D3D12GAL::D3D12GALService>();
 	ASSERT_N_EQUAL(ServiceInstance, nullptr);
-	Registry.RegisterImplementation<Earendil::Graphics::IGraphicsService>(ServiceInstance, this);
 }
 
 void D3D12GAL::OnUnload() noexcept
@@ -31,7 +30,5 @@ void D3D12GAL::OnUnload() noexcept
 	Earendil::Service::ServiceRegistry& Registry{ Earendil::Service::ServiceRegistry::GetInstance() };
 	
 	ASSERT_N_EQUAL(ServiceInstance, nullptr);
-	Registry.UnregisterImplementation<Earendil::Graphics::IGraphicsService>(ServiceInstance);
-	delete ServiceInstance;
-	ServiceInstance = nullptr;
+	ServiceInstance.reset();
 }

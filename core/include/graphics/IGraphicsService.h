@@ -19,6 +19,7 @@
 #include <optional> // std::optional
 #include <unordered_map> // std::unordered_map
 #include <concepts> // std::copyable, std::movable
+#include <string> // std::string
 
 namespace Earendil::Graphics
 {
@@ -126,10 +127,7 @@ namespace Earendil::Graphics
 		[[nodiscard]] EARENDIL_API const Earendil::Graphics::ResourceFormatInfo& GetFormatInfo(Earendil::Graphics::ResourceFormatLayout Format) const;
 		[[nodiscard]] EARENDIL_API Earendil::Graphics::ResourceFormat GetResourceFormatFromAPIEnumValue(std::uint32_t APIEnumValue) const;
 
-		[[nodiscard]] static inline constexpr const std::string_view GetServiceUniqueName()
-		{
-			return "GRAPHICS_SERVICE";
-		}
+		static inline constexpr const char* ServiceUniqueName{ "GRAPHICS_SERVICE" };
 
 	protected:
 		EARENDIL_API void SetFormatSupport(Earendil::Graphics::ResourceFormatLayout FormatLayout, const Earendil::Graphics::ResourceFormatInfo::SupportInfo& SupportInfo);

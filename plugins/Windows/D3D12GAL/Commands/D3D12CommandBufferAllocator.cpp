@@ -6,18 +6,19 @@
 #include "../D3D12GAL.h" // D3D12GAL_LOGGER
 
 using namespace Earendil::D3D12GAL;
+using namespace Earendil::Graphics;
 
-D3D12CommandBufferAllocator::D3D12CommandBufferAllocator(ID3D12Device& Device, std::weak_ptr<D3D12Queue> Owner) : CommandAllocator{ nullptr }, Owner{ Owner }
+D3D12CommandBufferAllocator::D3D12CommandBufferAllocator(ID3D12Device& Device, D3D12Queue *OwnerQueue) : CommandAllocator{ nullptr }, Owner{ OwnerQueue }
 {
-	if (std::shared_ptr<D3D12Queue> owner_shared{ Owner.lock() })
+	if (Owner)
 	{
-		const D3D12QueueType queue_type{ owner_shared->GetQueueType() };
+		const CommandExecutionLaneType queue_type{ Owner->GetQueueType() };
 		const D3D12_COMMAND_LIST_TYPE command_list_type{ D3D12Queue::EarendilToD3D12CommandListType(queue_type) };
 		if (FAILED(Device.CreateCommandAllocator(command_list_type, IID_PPV_ARGS(CommandAllocator.GetAddressOf()))))
 		{
 			LOG_ERROR_BREAK(::D3D12GAL::D3D12GAL_LOGGER, "Failed to create ID3D12CommandAllocator for queue type {}.", D3D12Queue::GetCommandListTypeString(queue_type));
 			CommandAllocator = nullptr;
-			Owner.reset();
+			Owner = nullptr;
 		}
 	}
 	else

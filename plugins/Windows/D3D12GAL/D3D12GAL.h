@@ -7,6 +7,8 @@
 
 #include <service/LifetimeToken.h> // LifetimeToken
 
+#include <memory> // std::unique_ptr
+
 namespace Earendil::D3D12GAL
 {
 	class D3D12GALService;
@@ -25,7 +27,7 @@ public:
 	static constexpr inline const char *const D3D12GAL_LOGGER{ "LogD3D12" };
 
 private:
-	Earendil::D3D12GAL::D3D12GALService *ServiceInstance{ nullptr };
+	std::unique_ptr<Earendil::D3D12GAL::D3D12GALService> ServiceInstance{};
 	std::shared_ptr<Earendil::Service::LifetimeToken> LifetimeToken{ nullptr };
 };
 

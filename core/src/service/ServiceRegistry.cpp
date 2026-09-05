@@ -26,6 +26,11 @@ void ServiceRegistry::Shutdown()
 		return;
 	}
 
+	for (auto& [service_name, service_data] : Instance->Services)
+	{
+		LOG_ERROR(ServiceRegistry::SERVICE_LOGGER, "Service {} still has implementations registered.", service_name);
+	}
+
 	Instance->Services.clear();
 }
 

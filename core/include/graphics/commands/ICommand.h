@@ -4,7 +4,7 @@
 #define EARENDIL_CORE_GRAPHICS_COMMAND_COMMAND_H
 
 #include <common/Hash.h>
-#include <graphics/commands/ICommandExecutionLane.h> // CommandExecutionLaneType
+#include <graphics/commands/CommandExecutionLane.h> // CommandExecutionLaneType
 
 #include <concepts> // std::same_as
 #include <type_traits> // std::is_trivially_destructible_v, std::alignment_of_v
@@ -33,7 +33,7 @@ namespace Earendil::Graphics
 	class alignas(COMMAND_ALIGNMENT) CommandPacketBase
 	{
 	public:
-		using QueueCompatibility = Lane;
+		static constexpr CommandExecutionLaneType QueueCompatibility{ Lane };
 		static constexpr const char *CommandName{ Name };
 		static constexpr CommandID ID{ FNV1a32Hash(Name) };
 

@@ -26,7 +26,7 @@ void WinPix::OnLoad() noexcept
 	std::ignore = ::LoadLibraryEx("WinPixEventRuntime.dll", NULL, 0);
 
 	ASSERT_EQUAL(ServiceInstance, nullptr);
-	ServiceInstance = std::make_shared<Earendil::Graphics::WinPixGraphicsProfilingService>();
+	ServiceInstance = std::make_unique<Earendil::Graphics::WinPixGraphicsProfilingService>();
 }
 
 void WinPix::OnUnload() noexcept
@@ -34,5 +34,5 @@ void WinPix::OnUnload() noexcept
 	LOG_INFO(::WinPix::WIN_PIX_LOGGER, "OnUnload called. Unregistering WinPix graphics profiling service.");
 
 	ASSERT_N_EQUAL(ServiceInstance, nullptr);
-	ServiceInstance = nullptr;
+	ServiceInstance.reset();
 }

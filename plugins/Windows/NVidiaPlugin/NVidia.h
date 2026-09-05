@@ -5,7 +5,7 @@
 
 #include <plugin/IPlugin.h>
 
-#include <memory> // std::shared_ptr
+#include <memory> // std::unique_ptr
 
 #include <nvapi.h> // NvEventHandle, NVAPI_DEFAULT_HANDLE
 
@@ -24,10 +24,10 @@ public:
 
 	virtual void OnUnload() noexcept override;
 
-	std::shared_ptr<Earendil::Graphics::NVidiaDisplayManagementService> GetDisplayManagementService();
+	Earendil::Graphics::NVidiaDisplayManagementService* GetDisplayManagementService();
 
 private:
-	std::shared_ptr<Earendil::Graphics::NVidiaDisplayManagementService> ServiceInstance{ nullptr };
+	std::unique_ptr<Earendil::Graphics::NVidiaDisplayManagementService> ServiceInstance{ nullptr };
 	::NvEventHandle EventOutputModeChangeHandle{ NVAPI_DEFAULT_HANDLE };
 	::NvEventHandle EventColorimetryChangeHandle{ NVAPI_DEFAULT_HANDLE };
 
