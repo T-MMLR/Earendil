@@ -17,6 +17,8 @@ using namespace Earendil::App;
 using namespace Earendil::Service;
 using namespace Earendil::Graphics;
 
+static std::size_t tick{ 0 };
+
 ApplicationLoop::ApplicationLoop(IPlatformApplication& OwningApplication) : PlatformApp{OwningApplication}, GraphicsService{ nullptr }
 {
 }
@@ -31,6 +33,8 @@ void ApplicationLoop::OnApplicationLoopInitialize()
 	ASSERT_EQUAL(GraphicsService, nullptr);
 
 	LOG_INFO(EARENDIL_LOGGER, "Application loop initialization.");
+
+	tick = 0;
 
 	if (std::optional<KnownPlatform> platform{ PlatformGetKnownPlatform() })
 	{
@@ -270,7 +274,6 @@ void ApplicationLoop::OnApplicationLoopInitialize()
 void ApplicationLoop::OnBeforeRenderFrame()
 {
 	ASSERT_N_EQUAL(GraphicsService, nullptr);
-	static std::size_t tick{ 0 };
 
 	IGraphicsService *GAL{ ServiceRegistry::GetInstance().GetPreferredImplementation<IGraphicsService>() };
 
@@ -296,7 +299,10 @@ void ApplicationLoop::OnRenderFrame()
 	GraphicsProfiler::SetCPUMarker("RenderFrameMarker");
 	GraphicsProfiler::SetGPUMarker("RenderFrameMarker");
 	SwapChain->WaitBlockingOnLastPresentFinished();
+	const std::size_t present_count{ SwapChain->GetPresentCount() };
+	LOG_INFO(EARENDIL_LOGGER, "Presenting frame {} (present count : {}).", tick, present_count);
 	SwapChain->Present();
+	LOG_INFO(EARENDIL_LOGGER, "Presented frame {} (present count : {}).", tick, present_count);
 }
 
 void ApplicationLoop::OnApplicationLoopDeinitialize()
