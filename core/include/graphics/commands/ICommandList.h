@@ -10,9 +10,11 @@
 
 
 #include <vector> // std::vector
-#include <cstdint> // std::byte, std::size_t
+#include <cstdint> // std::byte
+#include <cstddef> // std::size_t, std::ptrdiff_t
 #include <memory> // std::align
 #include <type_traits> // std::alignment_of
+#include <utility> // std::forward
 
 
 namespace Earendil::Graphics
@@ -136,74 +138,13 @@ namespace Earendil::Graphics
 		virtual void Cleanup() = 0;
 		
 		template<CommandPacket T, typename... ArgsType>
-		T* EmplaceCommand(ArgsType&&... Args)
-		{
-			if (IsImmediateExecution)
-			{
-				// TODO : execute command and don't store in buffer
-				return nullptr;
-			}
-
-			// Align up ptr to write CommandHeader
-			// std::byte *const header_ptr{ AlignUp_Pointer(ptr, std::alignment_of_v<CommandHeader>) };
-			// ASSERT_N_EQUAL(aligned_header_ptr, nullptr);
-
-			// std::byte *const aligned_packet_ptr{ AlignUp_Pointer(aligned_header_ptr + sizeof(*aligned_header_ptr), std::alignment_of_v<T>)};
-			// ASSERT_N_EQUAL(aligned_packet_ptr, nullptr);
-
-			// They should both have the same alignment, so we can safely assume that no padding is needed
-			const std::size_t bytes_needed{ sizeof(CommandHeader) + sizeof(T) };
-			
-			if ((DeferredCommandBuffer.size() + bytes_needed) > DeferredCommandBuffer.capacity())
-			{
-				// Basic incremental grow, in the future, adopt a smarter strategy, such as growing the required number of bytes + a percentage of headroom
-				DeferredCommandBuffer.reserve(DeferredCommandBuffer.size() + bytes_needed);
-			}
-
-			// Beware that after a reserve, the backing memory of the std::vector may have been reallocated, we need to query the end pointer afterwards
-
-			std::byte *const ptr{ DeferredCommandBuffer.data() + DeferredCommandBuffer.size() };
-
-			// Placement new the header and initialize
-			CommandHeader *const header{ new (ptr) CommandHeader() };
-			header->TypeID = T::TypeID;
-			header->PacketSize = sizeof(T);
-
-			constexpr std::size_t header_size{ sizeof(*header) };
-
-			// Placement new the packet and initialize
-			return new (ptr + header_size) T(std::forward<ArgsType>(Args)...);
-		}
+		T* EmplaceCommand(ArgsType&&... Args);
 
 		template<CommandPacket T>
-		[[nodiscard]] bool SupportsCommandType() const
-		{
-			if (IsExecutionLaneTypeCompatible(T::QueueCompatibility, CompatibleQueueType))
-			{
-				return false;
-			}
-			return SupportsCommandType(T::CommandGuid);
-		}
+		[[nodiscard]] bool SupportsCommandType() const;
 
 		template<typename Func>
-		void ForEachCommand(Func&& Functor) const
-		{
-			const std::byte *const start_ptr{ DeferredCommandBuffer.data() };
-			const std::byte *ptr{ start_ptr };
-			
-			// TODO : find which project used a CommandIterator
-			while ((ptr - start_ptr) < (DeferredCommandBuffer.size() - sizeof(CommandHeader)))
-			{
-				const CommandHeader *const header{ reinterpret_cast<const CommandHeader*>(ptr) };
-
-				ptr += sizeof(CommandHeader);
-				ASSERT((ptr + header->PacketSize - start_ptr) <= DeferredCommandBuffer.size());
-
-				Functor(ptr);
-
-				ptr += header->PacketSize;
-			}
-		}
+		void ForEachCommand(Func&& Functor) const;
 
 	protected:
 		[[nodiscard]] virtual bool SupportsCommandType(const Earendil::Graphics::CommandID& ID) const = 0;
@@ -215,6 +156,7 @@ namespace Earendil::Graphics
 		 * Stored as : CommandHeader followed by the command packet (derived from CommandPacketBase)
 		 */
 		std::vector<std::byte> DeferredCommandBuffer;
+		std::size_t DeferredCommandBufferSize{ 0 };
 		bool IsImmediateExecution{ false };
 	};
 
@@ -229,6 +171,85 @@ namespace Earendil::Graphics
 	public:
 		EARENDIL_API virtual inline CommandListType GetCommandListType() const override { return CommandListType::BUNDLE; }
 	};
+
+	template<CommandPacket T, typename ...ArgsType>
+	inline T *ICommandList::EmplaceCommand(ArgsType && ...Args)
+	{
+		if (IsImmediateExecution)
+		{
+			T immediate_command(std::forward<ArgsType>(Args)...);
+			// TODO : execute command and don't store in buffer
+			return nullptr;
+		}
+
+		// Align up ptr to write CommandHeader
+		// std::byte *const header_ptr{ AlignUp_Pointer(ptr, std::alignment_of_v<CommandHeader>) };
+		// ASSERT_N_EQUAL(aligned_header_ptr, nullptr);
+
+		// std::byte *const aligned_packet_ptr{ AlignUp_Pointer(aligned_header_ptr + sizeof(*aligned_header_ptr), std::alignment_of_v<T>)};
+		// ASSERT_N_EQUAL(aligned_packet_ptr, nullptr);
+
+		// They should both have the same alignment, so we can safely assume that no padding is needed
+		const std::size_t bytes_needed{ sizeof(CommandHeader) + sizeof(T) };
+
+		if ((DeferredCommandBufferSize + bytes_needed) > DeferredCommandBuffer.capacity())
+		{
+			// Basic incremental grow, in the future, adopt a smarter strategy, such as growing the required number of bytes + a percentage of headroom
+			DeferredCommandBuffer.reserve(DeferredCommandBufferSize + bytes_needed);
+		}
+
+		// Beware that after a reserve, the backing memory of the std::vector may have been reallocated, we need to query the end pointer afterwards
+
+		std::byte *const ptr{ DeferredCommandBuffer.data() + DeferredCommandBufferSize };
+
+		// Placement new the header and initialize
+		CommandHeader *const header{ new (ptr) CommandHeader() };
+		header->TypeID = T::TypeID;
+		header->PacketSize = sizeof(T);
+
+		constexpr std::size_t header_size{ sizeof(*header) };
+
+		DeferredCommandBufferSize += bytes_needed;
+		ASSERT(DeferredCommandBufferSize <= DeferredCommandBuffer.size());
+
+		// Placement new the packet and initialize
+		return new (ptr + header_size) T(std::forward<ArgsType>(Args)...);
+	}
+
+	template<CommandPacket T>
+	[[nodiscard]] inline bool ICommandList::SupportsCommandType() const
+	{
+		if (IsExecutionLaneTypeCompatible(T::QueueCompatibility, CompatibleQueueType))
+		{
+			return false;
+		}
+		return SupportsCommandType(T::TypeID);
+	}
+
+	template<typename Func>
+	inline void ICommandList::ForEachCommand(Func&& Functor) const
+	{
+		const std::byte *const start_ptr{ DeferredCommandBuffer.data() };
+		const std::byte *const end_ptr{ start_ptr + DeferredCommandBufferSize };
+		const std::byte *ptr{ start_ptr };
+
+		// Avoids integer underflow :
+		// - end_ptr is always >= ptr (no underflow during subtraction)
+		while ((end_ptr - ptr) >= static_cast<std::ptrdiff_t>(sizeof(CommandHeader)))
+		{
+			const CommandHeader *const header{ reinterpret_cast<const CommandHeader*>(ptr) };
+
+			// Full packet : header + data
+			const std::size_t total_chunk_size = sizeof(CommandHeader) + header->PacketSize;
+			ASSERT(static_cast<std::size_t>(end_ptr - ptr) >= total_chunk_size);
+
+			ptr += sizeof(CommandHeader);
+
+			Functor(ptr);
+
+			ptr += header->PacketSize;
+		}
+	}
 }
 
 #endif // EARENDIL_CORE_GRAPHICS_COMMANDS_COMMAND_LIST_H

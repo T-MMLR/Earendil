@@ -17,7 +17,7 @@ namespace Earendil::Graphics
 	using CommandID = std::uint32_t;
 
 	// Usually 8 bytes
-	constexpr std::size_t COMMAND_ALIGNMENT{ std::alignment_of_v<std::max_align_t>};
+	constexpr std::size_t COMMAND_ALIGNMENT{ std::alignment_of_v<std::max_align_t> };
 
 	template<typename T>
 	concept CommandPacket = requires
@@ -25,7 +25,6 @@ namespace Earendil::Graphics
 		{ T::QueueCompatibility } -> std::same_as<CommandExecutionLaneType>;
 		{ T::CommandName } -> std::same_as<const char *>;
 		{ T::TypeID } -> std::same_as<CommandID>;
-		requires std::is_trivially_destructible_v<T>;
 		requires std::alignment_of_v<T> == COMMAND_ALIGNMENT;
 	};
 
@@ -35,7 +34,7 @@ namespace Earendil::Graphics
 	public:
 		static constexpr CommandExecutionLaneType QueueCompatibility{ Lane };
 		static constexpr const char *CommandName{ Name };
-		static constexpr CommandID ID{ FNV1a32Hash(Name) };
+		static constexpr CommandID TypeID{ FNV1a32Hash(Name) };
 
 		// TODO : move to .cpp
 		CommandPacketBase() noexcept
@@ -43,7 +42,7 @@ namespace Earendil::Graphics
 			// TODO : add to registry for mapping ID <-> types
 		}
 
-		virtual CommandID GetCommandID() const { return ID; };
+		virtual CommandID GetCommandID() const { return TypeID; };
 		virtual const char* GetCommandName() const { return CommandName; };
 
 		// Each implementation can add members
