@@ -173,7 +173,7 @@ namespace Earendil::Service
 	template<ServiceInterface T>
 	inline bool ServiceRegistry::UnregisterService()
 	{
-		const std::string_view service_name{ T::ServiceUniqueName };
+		const std::string& service_name{ T::ServiceUniqueName };
 		const bool unregistered{ Services.erase(service_name) != 0 };
 		if (unregistered)
 		{
