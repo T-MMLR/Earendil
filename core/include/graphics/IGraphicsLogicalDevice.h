@@ -7,7 +7,7 @@
 
 #include <graphics/commands/CommandExecutionLane.h> // CommandExecutionLaneType
 #include <graphics/commands/ICommandList.h> // ICommandList, IDirectCommandList, CommandListType
-#include <graphics/CommandBufferAllocator.h> // CommandBufferAllocator
+#include <graphics/CommandBufferAllocator.h> // ICommandBufferAllocator
 
 #include <memory> // std::unique_ptr, std::shared_ptr
 
@@ -39,8 +39,8 @@ namespace Earendil::Graphics
 		[[nodiscard]] virtual IGraphicsDevice& GetUnderlyingGraphicsDevice() const = 0;
 
 		// Implementations can pool those
-		[[nodiscard]] virtual std::shared_ptr<CommandBufferAllocator> CreateCommandAllocator(CommandExecutionLaneType Lane, CommandListType Type) const = 0;
-		[[nodiscard]] virtual std::unique_ptr<ICommandList> CreateCommandList(CommandExecutionLaneType Lane, CommandListType Type, CommandBufferAllocator& Allocator) = 0;
+		[[nodiscard]] virtual std::shared_ptr<ICommandBufferAllocator> CreateCommandAllocator(CommandExecutionLaneType Lane, CommandListType Type) const = 0;
+		[[nodiscard]] virtual std::unique_ptr<ICommandList> CreateCommandList(CommandExecutionLaneType Lane, CommandListType Type, ICommandBufferAllocator& Allocator) = 0;
 		[[nodiscard]] virtual void SubmitCommandList(IDirectCommandList& CommandList) = 0;
 
 		Resources::ResourceManager& GetResourceManager();

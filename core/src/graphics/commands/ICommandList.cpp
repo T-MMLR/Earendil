@@ -2,6 +2,10 @@
 
 using namespace Earendil::Graphics;
 
+ICommandList::ICommandList(bool ImmediateExecution) noexcept : IsImmediateExecution{ ImmediateExecution }
+{
+}
+
 void ICommandList::Begin()
 {
 	// Calling Begin while the command list is already recording is invalid

@@ -12,7 +12,7 @@ namespace Earendil::Graphics
 	 * Vulkan : VkCommandPool (https://docs.vulkan.org/refpages/latest/refpages/source/VkCommandPool.html)
 	 * Metal : MTL4CommandAllocator
 	 */
-	class CommandBufferAllocator
+	class ICommandBufferAllocator
 	{
 	public:
 		/**
@@ -29,7 +29,7 @@ namespace Earendil::Graphics
 
 		/**
 		 * Frees unused memory back to the system. When allocating command buffers and calling Reset (with false),
-		 * and recording commands in the same command buffers, the CommandBufferAllocator's internal memory pool might still be large.
+		 * and recording commands in the same command buffers, the ICommandBufferAllocator's internal memory pool might still be large.
 		 * Calling this frees the remaining memory to the system.
 		 * 
 		 * This may be expensive.

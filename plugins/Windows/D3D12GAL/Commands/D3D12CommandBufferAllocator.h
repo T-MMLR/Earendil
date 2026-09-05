@@ -18,12 +18,12 @@ using Microsoft::WRL::ComPtr;
 
 namespace Earendil::D3D12GAL
 {
-	class D3D12CommandBufferAllocator final : public Earendil::Graphics::CommandBufferAllocator
+	class D3D12CommandBufferAllocator final : public Earendil::Graphics::ICommandBufferAllocator
 	{
 	public:
 		explicit D3D12CommandBufferAllocator(ID3D12Device& Device, D3D12Queue* Owner);
 
-		// Inherited via CommandBufferAllocator
+		// Inherited via ICommandBufferAllocator
 		void Reset(bool FreeAllMemoryToSystem) override;
 		/**
 		 * @brief Frees unused memory back to the system. Does nothing for D3D12.

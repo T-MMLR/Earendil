@@ -25,6 +25,7 @@ namespace Earendil::Graphics
 		 * @brief A primary command list that can be executed directly, containing all the required state and resources.
 		 * It can be reused, if closed and reset properly, but it can't be executed from another command list.
 		 * 
+		 * D3D12 : D3D12_COMMAND_LIST_TYPE_DIRECT or D3D12_COMMAND_LIST_TYPE_COMPUTE or D3D12_COMMAND_LIST_TYPE_COPY
 		 * Vulkan : VK_COMMAND_BUFFER_LEVEL_PRIMARY
 		 */
 		DIRECT,
@@ -32,6 +33,7 @@ namespace Earendil::Graphics
 		 * @brief A bundle command list is a secondary type of command list that can be executed from a direct command list.
 		 * Allows the graphics driver to preprocess and optimize the commands, and reuse them in multiple direct command lists, or multiple times in the same.
 		 * 
+		 * D3D12 : D3D12_COMMAND_LIST_TYPE_BUNDLE
 		 * Vulkan : VK_COMMAND_BUFFER_LEVEL_SECONDARY
 		 */
 		BUNDLE
@@ -140,14 +142,16 @@ namespace Earendil::Graphics
 		};
 
 	public:
+		EARENDIL_API explicit ICommandList(bool ImmediateExecution) noexcept;
+		EARENDIL_API void Begin();
+		EARENDIL_API void Close();
+
 		/**
 		 * @brief Overridden in IDirectCommandLista and IBundledCommandList.
 		 * @return The command list type, either DIRECT or BUNDLE.
 		 */
 		virtual CommandListType GetCommandListType() const = 0;
-		void Begin();
-		// TODO : in Close, translate all commands
-		virtual void Close() = 0;
+
 		// TODO : call destructors of command packets
 		virtual void Cleanup() = 0;
 		
@@ -160,9 +164,9 @@ namespace Earendil::Graphics
 		template<typename Func>
 		void ForEachCommand(Func&& Functor) const;
 
-		bool IsImmediate() const;
-		bool IsRecording() const;
-		std::size_t GetCommandCount() const;
+		EARENDIL_API bool IsImmediate() const;
+		EARENDIL_API bool IsRecording() const;
+		EARENDIL_API std::size_t GetCommandCount() const;
 
 	protected:
 		[[nodiscard]] virtual bool SupportsCommandType(const Earendil::Graphics::CommandID& ID) const = 0;
