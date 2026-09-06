@@ -29,7 +29,7 @@ namespace Earendil::Plugin
 		requires std::same_as<decltype(&T::EARENDIL_PLUGIN_SYMBOL_PLUGIN_INSTANCE_DESTROY), Earendil::Plugin::PluginInstanceDestroyFunction>;
 		requires std::same_as<decltype(&T::EARENDIL_PLUGIN_SYMBOL_PLUGIN_MANIFEST_VARIABLE), Earendil::Plugin::PluginManifest>;
 		requires !std::is_abstract_v<T>;
-		// std::derived_from checks for public inheritance, while std::is_base_of_v checks for derivated no matter what access specifier
+		// std::derived_from checks for public inheritance, while std::is_base_of_v checks for derived no matter what access specifier
 		requires std::derived_from<T, Earendil::Plugin::IPlugin>;
 	};
 

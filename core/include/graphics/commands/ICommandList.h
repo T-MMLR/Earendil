@@ -200,7 +200,7 @@ namespace Earendil::Graphics
 		virtual void OnClose() = 0;
 	
 	private:
-		void ExecuteAllCommands();
+		void TranslateDeferredCommands();
 
 	private:
 		CommandExecutionLaneType MaxCompatibleLane;

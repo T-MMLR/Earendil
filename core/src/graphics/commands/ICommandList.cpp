@@ -34,7 +34,7 @@ void ICommandList::Close()
 		}
 		
 		// If not immediately executed (in which case all commands are already executed), translates all commands
-		ExecuteAllCommands();
+		TranslateDeferredCommands();
 	}
 
 	// TODO : call destructors of command packets and free all
@@ -62,7 +62,7 @@ CommandExecutionLaneType ICommandList::GetCompatibleLane() const
 	return MaxCompatibleLane;
 }
 
-void ICommandList::ExecuteAllCommands()
+void ICommandList::TranslateDeferredCommands()
 {
 	const std::byte *const start_ptr{ DeferredCommandBuffer.data() };
 	const std::byte *const end_ptr{ start_ptr + DeferredCommandBufferSize };
@@ -85,6 +85,9 @@ void ICommandList::ExecuteAllCommands()
 
 		ASSERT_DEBUG(SupportsCommandType(header->TypeID));
 		ExecuteCommandPacket(header->TypeID, ptr);
+		// Call destructor manually
+		const ICommandPacket *base{ reinterpret_cast<const ICommandPacket*>(ptr) };
+		base->~ICommandPacket();
 
 		ptr += header->PacketSize;
 		++command_index;
