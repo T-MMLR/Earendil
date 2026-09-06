@@ -1,12 +1,15 @@
 #include <graphics/commands/ICommandList.h>
 
+#include <graphics/commands/ICommandEncoder.h> // ICommandEncoder
+
 using namespace Earendil::Graphics;
 
-ICommandList::ICommandList(bool ImmediateExecution) noexcept : IsImmediateExecution{ ImmediateExecution }
+ICommandList::ICommandList(bool ImmediateExecution, CommandExecutionLaneType MaxCompatibility) noexcept : IsImmediateExecution{ ImmediateExecution }, MaxCompatibleLane{ MaxCompatibility }
 {
+	// TODO : fix constructor missing initializations
 }
 
-void ICommandList::Begin()
+void ICommandList::Begin(ICommandEncoder& BackingAllocator)
 {
 	// Calling Begin while the command list is already recording is invalid
 	ASSERT(!IsRecording());
@@ -14,7 +17,7 @@ void ICommandList::Begin()
 	ASSERT(GetCommandCount() == 0);
 
 	IsRecordingCommands = true;
-	OnBegin();
+	OnBegin(BackingAllocator);
 }
 
 void ICommandList::Close()
@@ -34,6 +37,7 @@ void ICommandList::Close()
 		ExecuteAllCommands();
 	}
 
+	// TODO : call destructors of command packets and free all
 	IsRecordingCommands = false;
 	OnClose();
 }
@@ -51,6 +55,11 @@ bool ICommandList::IsRecording() const
 std::size_t ICommandList::GetCommandCount() const
 {
 	return CommandCount;
+}
+
+CommandExecutionLaneType ICommandList::GetCompatibleLane() const
+{
+	return MaxCompatibleLane;
 }
 
 void ICommandList::ExecuteAllCommands()

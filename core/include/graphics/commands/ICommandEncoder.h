@@ -1,18 +1,24 @@
 #pragma once
 
-#ifndef EARENDIL_CORE_GRAPHICS_COMMAND_BUFFER_ALLOCATOR_H
-#define EARENDIL_CORE_GRAPHICS_COMMAND_BUFFER_ALLOCATOR_H
+#ifndef EARENDIL_CORE_GRAPHICS_COMMANDS_COMMAND_ENCODER_H
+#define EARENDIL_CORE_GRAPHICS_COMMANDS_COMMAND_ENCODER_H
 
 namespace Earendil::Graphics
 {
 	/**
 	 * These are usually "opaque" objects. We can't really control how or where the memory is allocated. Hence the minimal interface here.
 	 * 
+	 * This is used during the translation phase :
+	 * - Commands are stored in a ICommandList, using our own "deferred" representation
+	 * - Once a command list is Closed, it translates all of its commands to the graphics API "real" command list using that encoder/allocator
+	 * 
+	 * Generally, these should be pool to keep : FramesInFlight x RecordingThreads command encoders
+	 * 
 	 * D3D12 : ID3D12CommandAllocator 
 	 * Vulkan : VkCommandPool (https://docs.vulkan.org/refpages/latest/refpages/source/VkCommandPool.html)
 	 * Metal : MTL4CommandAllocator
 	 */
-	class ICommandBufferAllocator
+	class ICommandEncoder
 	{
 	public:
 		/**
@@ -29,7 +35,7 @@ namespace Earendil::Graphics
 
 		/**
 		 * Frees unused memory back to the system. When allocating command buffers and calling Reset (with false),
-		 * and recording commands in the same command buffers, the ICommandBufferAllocator's internal memory pool might still be large.
+		 * and recording commands in the same command buffers, the ICommandEncoder's internal memory pool might still be large.
 		 * Calling this frees the remaining memory to the system.
 		 * 
 		 * This may be expensive.
@@ -41,4 +47,4 @@ namespace Earendil::Graphics
 	};
 }
 
-#endif // EARENDIL_CORE_GRAPHICS_COMMAND_BUFFER_ALLOCATOR_H
+#endif // EARENDIL_CORE_GRAPHICS_COMMANDS_COMMAND_ENCODER_H

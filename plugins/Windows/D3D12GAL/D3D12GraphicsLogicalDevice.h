@@ -5,17 +5,11 @@
 
 #include <graphics/IGraphicsLogicalDevice.h>
 
+
+#include <common/IncludeBeforeWindowsHeaders.h>
+
 #include "resources/D3D12Resourcetypes.h" // D3D12Resourcetypes
 #include "D3D12Queue.h" // D3D12Queue
-
-// Windows-specific headers and defines
-#ifndef WIN32_LEAN_AND_MEAN
-#define WIN32_LEAN_AND_MEAN
-#endif // WIN32_LEAN_AND_MEAN
-
-#ifndef NOMINMAX
-#define NOMINMAX
-#endif
 
 #include <wrl.h> // ComPtr
 #include <directx/d3dx12.h> // ID3D12Device
@@ -36,8 +30,8 @@ namespace Earendil::D3D12GAL
 
 		// Inherited via IGraphicsLogicalDevice
 		[[nodiscard]] Earendil::Graphics::IGraphicsDevice& GetUnderlyingGraphicsDevice() const override;
-		[[nodiscard]] std::shared_ptr<Earendil::Graphics::ICommandBufferAllocator> CreateCommandAllocator(Earendil::Graphics::CommandExecutionLaneType Lane, Earendil::Graphics::CommandListType Type) const override;
-		[[nodiscard]] std::unique_ptr<Earendil::Graphics::ICommandList> CreateCommandList(Earendil::Graphics::CommandExecutionLaneType Lane, Earendil::Graphics::CommandListType Type, Earendil::Graphics::ICommandBufferAllocator& Allocator) override;
+		[[nodiscard]] std::shared_ptr<Earendil::Graphics::ICommandEncoder> CreateCommandAllocator(Earendil::Graphics::CommandExecutionLaneType Lane, Earendil::Graphics::CommandListType Type) const override;
+		[[nodiscard]] std::unique_ptr<Earendil::Graphics::ICommandList> CreateCommandList(Earendil::Graphics::CommandExecutionLaneType Lane, Earendil::Graphics::CommandListType Type, Earendil::Graphics::ICommandEncoder& Allocator) override;
 		void SubmitCommandList(Earendil::Graphics::IDirectCommandList& CommandList) override;
 
 		[[nodiscard]] Microsoft::WRL::ComPtr<ID3D12Device> GetD3D12Device() const;

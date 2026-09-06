@@ -5,23 +5,72 @@
 
 #include <common/IncludeBeforeWindowsHeaders.h>
 #include <graphics/commands/ICommandList.h>
-#include <graphics/CommandBufferAllocator.h> // ICommandBufferAllocator
+#include <graphics/commands/ICommandEncoder.h> // ICommandEncoder
+
 
 #include <directx/d3d12.h> // ID3D12CommandAllocator
 
 #include <wrl.h> // ComPtr
 
+#include "D3D12CommandBufferAllocator.h" // D3D12CommandBufferAllocator
+
 using Microsoft::WRL::ComPtr;
 
 namespace Earendil::D3D12GAL
 {
-	class D3D12CommandList final : public Earendil::Graphics::IDirectCommandList
+	/**
+	 * @brief Abstract class.
+	 * Holds a ID3D12GraphicsCommandList (upto ID3D12GraphicsCommandList10)
+	 */
+	class D3D12CommandListCommon
 	{
 	public:
-		explicit D3D12CommandList(bool ImmediateExecution, Earendil::Graphics::CommandListType Type, ::ComPtr<ID3D12CommandAllocator> Allocator) noexcept;
+		explicit D3D12CommandListCommon(ID3D12Device& Device, Earendil::Graphics::CommandListType Type, Earendil::Graphics::CommandExecutionLaneType Lane) noexcept;
+
+		const Earendil::Graphics::ICommandEncoder *GetCurrentCommandEncoder() const;
+		bool CommonSupportsCommandType(const Earendil::Graphics::CommandID& ID, Earendil::Graphics::CommandExecutionLaneType Lane, Earendil::Graphics::CommandListType Type) const;
+		void ExecuteCommandPacket(const Earendil::Graphics::CommandID& ID, const void *PacketData);
+		void CommonOnBegin(D3D12CommandBufferAllocator& Allocator);
+		void CommonOnClose();
+
+
+		ID3D12GraphicsCommandList *GetD3D12CommandList();
+		ID3D12CommandAllocator *GetD3D12CommandAllocator();
+		Earendil::Graphics::ICommandEncoder *GetCommandEncoder();
+
+	public:
+		static constexpr inline const char *const D3D12_COMMAND_LOGGER{ "LogD3D12Commands" };
 
 	private:
-		::ComPtr<ID3D12CommandAllocator> CommandAllocator{ nullptr };
+		Earendil::Graphics::CommandListType Type;
+		::ComPtr<ID3D12GraphicsCommandList> CommandList{ nullptr };
+		D3D12CommandBufferAllocator *CurrentCommandBufferAllocator{ nullptr };
+		ID3D12Device *OwnerDevice{ nullptr };
+	};
+
+	class D3D12DirectCommandList : public D3D12CommandListCommon, public Earendil::Graphics::IDirectCommandList
+	{
+	public:
+		explicit D3D12DirectCommandList(ID3D12Device& Device, bool ImmediateExecution, Earendil::Graphics::CommandExecutionLaneType Lane) noexcept;
+
+		Earendil::Graphics::ICommandEncoder* GetCurrentCommandEncoder() override;
+		bool SupportsCommandType(const Earendil::Graphics::CommandID& ID) const override;
+		void ExecuteCommandPacket(const Earendil::Graphics::CommandID& ID, const void *PacketData) override;
+		void OnBegin(Earendil::Graphics::ICommandEncoder& BackingAllocator) override;
+		void OnClose() override;
+		void ExecuteBundledCommandList(Earendil::Graphics::IBundledCommandList *TargetCommandList) override;
+	};
+
+	class D3D12BundleCommandList : public D3D12CommandListCommon, public Earendil::Graphics::IBundledCommandList
+	{
+	public:
+		explicit D3D12BundleCommandList(ID3D12Device& Device, bool ImmediateExecution, Earendil::Graphics::CommandExecutionLaneType Lane) noexcept;
+
+		Earendil::Graphics::ICommandEncoder* GetCurrentCommandEncoder() override;
+		bool SupportsCommandType(const Earendil::Graphics::CommandID& ID) const override;
+		void ExecuteCommandPacket(const Earendil::Graphics::CommandID& ID, const void *PacketData) override;
+		void OnBegin(Earendil::Graphics::ICommandEncoder& BackingAllocator) override;
+		void OnClose() override;
 	};
 }
 

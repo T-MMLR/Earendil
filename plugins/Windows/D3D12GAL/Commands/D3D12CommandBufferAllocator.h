@@ -5,7 +5,7 @@
 
 #include <common/GeneratedPlatformDefines.h> // EARENDIL_DEBUG
 
-#include <graphics/CommandBufferAllocator.h>
+#include <graphics/commands/ICommandEncoder.h>
 #include "../D3D12Queue.h" // D3D12Queue
 
 #include <memory> // std::weak_ptr
@@ -18,7 +18,7 @@ using Microsoft::WRL::ComPtr;
 
 namespace Earendil::D3D12GAL
 {
-	class D3D12CommandBufferAllocator final : public Earendil::Graphics::ICommandBufferAllocator
+	class D3D12CommandBufferAllocator final : public Earendil::Graphics::ICommandEncoder
 	{
 	public:
 		explicit D3D12CommandBufferAllocator(ID3D12Device& Device, D3D12Queue* Owner);
@@ -29,6 +29,8 @@ namespace Earendil::D3D12GAL
 		 * @brief Frees unused memory back to the system. Does nothing for D3D12.
 		 */
 		void FreeUnusedMemoryToSystem() override;
+
+		ID3D12CommandAllocator *GetD3D12CommandAllocator();
 
 	private:
 		::ComPtr<ID3D12CommandAllocator> CommandAllocator{ nullptr };

@@ -19,6 +19,8 @@
 
 namespace Earendil::Graphics
 {
+	class ICommandEncoder;
+
 	enum class CommandListType
 	{
 		/**
@@ -142,8 +144,14 @@ namespace Earendil::Graphics
 		};
 
 	public:
-		EARENDIL_API explicit ICommandList(bool ImmediateExecution) noexcept;
-		EARENDIL_API void Begin();
+		EARENDIL_API explicit ICommandList(bool ImmediateExecution, CommandExecutionLaneType MaxCompatibility) noexcept;
+		/**
+		 * @brief Begin recordinhg commands. The command list must be in non-recording state.
+		 * In this library, newly created command lists are expected to be in non-recording state, an initial call to Begin must always precede any command recording.
+		 * @param BackingAllocator The encoder/allocator that will be used by the underlying graphics API to hold the commands. This could have been passed only in Close (when translating),
+		 * but it needs to support immediate execution, hence the need to have it in Begin.
+		 */
+		EARENDIL_API void Begin(ICommandEncoder& BackingAllocator);
 		EARENDIL_API void Close();
 
 		/**
@@ -152,8 +160,12 @@ namespace Earendil::Graphics
 		 */
 		virtual CommandListType GetCommandListType() const = 0;
 
-		// TODO : call destructors of command packets
-		virtual void Cleanup() = 0;
+		/**
+		 * @brief Gets the current command encoder used by the grapgics API, when recording command.
+		 * It is only valid to call when recording commands (see IsRecording) and should return the command encoded passed to the last call to Begin.
+		 * @return The current command encoder or nullptr if not recording.
+		 */
+		virtual ICommandEncoder* GetCurrentCommandEncoder() = 0;
 		
 		template<CommandPacket T, typename... ArgsType>
 		T* EmplaceCommand(ArgsType&&... Args);
@@ -167,6 +179,7 @@ namespace Earendil::Graphics
 		EARENDIL_API bool IsImmediate() const;
 		EARENDIL_API bool IsRecording() const;
 		EARENDIL_API std::size_t GetCommandCount() const;
+		EARENDIL_API CommandExecutionLaneType GetCompatibleLane() const;
 
 	protected:
 		[[nodiscard]] virtual bool SupportsCommandType(const Earendil::Graphics::CommandID& ID) const = 0;
@@ -178,8 +191,9 @@ namespace Earendil::Graphics
 		virtual void ExecuteCommandPacket(const Earendil::Graphics::CommandID& ID, const void *PacketData) = 0;
 		/**
 		 * @brief Called by Begin, allows each implementation to add its own checks and initialization
+		 * @param BackingAllocator The new command encoder.
 		 */
-		virtual void OnBegin() = 0;
+		virtual void OnBegin(ICommandEncoder& BackingAllocator) = 0;
 		/**
 		 * @brief Called by Close, allows each implementation to add its own checks and initialization
 		 */
@@ -189,7 +203,7 @@ namespace Earendil::Graphics
 		void ExecuteAllCommands();
 
 	private:
-		CommandExecutionLaneType CompatibleQueueType;
+		CommandExecutionLaneType MaxCompatibleLane;
 		/**
 		 * @brief The backing memory for deferred commands.
 		 * Stored as : CommandHeader followed by the command packet (derived from CommandPacketBase)
@@ -202,17 +216,20 @@ namespace Earendil::Graphics
 		std::size_t CommandCount{ 0 };
 		bool IsImmediateExecution{ false };
 		bool IsRecordingCommands{ false };
+		ICommandEncoder *TranslationEncoder{ nullptr };
 	};
 
 	class IBundledCommandList : public ICommandList
 	{
 	public:
+		using ICommandList::ICommandList;
 		EARENDIL_API virtual inline CommandListType GetCommandListType() const final override { return CommandListType::BUNDLE; }
 	};
 
 	class IDirectCommandList : public ICommandList
 	{
 	public:
+		using ICommandList::ICommandList;
 		EARENDIL_API virtual inline CommandListType GetCommandListType() const final override { return CommandListType::DIRECT; }
 
 		virtual void ExecuteBundledCommandList(IBundledCommandList *TargetCommandList) = 0;
@@ -266,7 +283,7 @@ namespace Earendil::Graphics
 	template<CommandPacket T>
 	[[nodiscard]] inline bool ICommandList::SupportsCommandType() const
 	{
-		if (IsExecutionLaneTypeCompatible(T::QueueCompatibility, CompatibleQueueType))
+		if (IsExecutionLaneTypeCompatible(T::QueueCompatibility, MaxCompatibleLane))
 		{
 			return false;
 		}

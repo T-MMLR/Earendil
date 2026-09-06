@@ -39,12 +39,12 @@ IGraphicsDevice& D3D12GraphicsLogicalDevice::GetUnderlyingGraphicsDevice() const
 	return GraphicsDevice;
 }
 
-std::shared_ptr<ICommandBufferAllocator> D3D12GraphicsLogicalDevice::CreateCommandAllocator(CommandExecutionLaneType Lane, CommandListType Type) const
+std::shared_ptr<ICommandEncoder> D3D12GraphicsLogicalDevice::CreateCommandAllocator(CommandExecutionLaneType Lane, CommandListType Type) const
 {
 	return std::make_shared<D3D12CommandBufferAllocator>(*D3D12Device.Get(), &GetQueue(Lane));
 }
 
-std::unique_ptr<ICommandList> D3D12GraphicsLogicalDevice::CreateCommandList(CommandExecutionLaneType Lane, CommandListType Type, ICommandBufferAllocator& Allocator)
+std::unique_ptr<ICommandList> D3D12GraphicsLogicalDevice::CreateCommandList(CommandExecutionLaneType Lane, CommandListType Type, ICommandEncoder& Allocator)
 {
 	return std::unique_ptr<ICommandList>();
 }

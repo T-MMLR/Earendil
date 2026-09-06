@@ -50,3 +50,8 @@ void D3D12CommandBufferAllocator::FreeUnusedMemoryToSystem()
 
 	// Do nothing, as D3D12 doesn't have an equivalent of vkTrimCommandPool
 }
+
+ID3D12CommandAllocator *D3D12CommandBufferAllocator::GetD3D12CommandAllocator()
+{
+	return CommandAllocator.Get();
+}

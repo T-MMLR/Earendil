@@ -1,15 +1,169 @@
 #include "D3D12CommandList.h"
 
+#include <common/Asserts.h> // ASSERT_N_EQUAL
+#include <common/Logger.h> // LOG_ERROR, LOG_ERROR_BREAK
+#include <common/Utils_Windows.h> // GetLastErrorCodeString
+
+#include "../D3D12Utils.h" // EarendilToD3D12_COMMAND_LIST_TYPE
+
+
 using namespace Earendil::D3D12GAL;
 using namespace Earendil::Graphics;
 
-D3D12CommandList::D3D12CommandList(bool ImmediateExecution, CommandListType Type, ::ComPtr<ID3D12CommandAllocator> Allocator) noexcept : IDirectCommandList(ImmediateExecution), CommandAllocator{ Allocator }
+D3D12CommandListCommon::D3D12CommandListCommon(ID3D12Device& Device, CommandListType Type, CommandExecutionLaneType Lane) noexcept : OwnerDevice{ &Device }, Type{ Type }
 {
-	// CreateCommandList creates a command list from an ID3D12CommandAllocator, in open state
-	// CreateCommandList1 creates a command list in a closed stated, very minimal overhead. You then manually call Reset (passing in the ID3D12CommandAllocator).
+	// CreateCommandList creates a command list from an ID3D12CommandAllocator, in an initial recording state (it needs a ID3D12CommandAllocator and optionally an initial PSO=
+	// CreateCommandList1 creates a command list in a closed state, very minimal overhead. You then manually call Reset (passing in the ID3D12CommandAllocator).
+	// We should favor that second approach that sets the command list in a lighter state, only passing the command allocator when starting recording.
 
-	// TODO : since a single ID3D12CommandAllocator can be used to create multiple command lists but only one of them can be recording at a time, there will usually
-	// be one ID3D12CommandAllocator per command list.
-	// Don't expose the notion of command allocator to the main library API, have the ID3D12CommandAllocator be created and managed in this class.
 	// If the translation is clunky, error-prone, switch to a registry based system, like resources with callbacks for support querying, translation, etc...
+	
+	const ::D3D12_COMMAND_LIST_TYPE command_list_type{ EarendilToD3D12_COMMAND_LIST_TYPE(Type, Lane) };
+
+	::ComPtr<ID3D12Device4> device_4{ nullptr };
+	if (SUCCEEDED(Device.QueryInterface(IID_PPV_ARGS(device_4.GetAddressOf()))))
+	{
+		// No flags are available
+		if (FAILED(device_4->CreateCommandList1(0u, command_list_type, ::D3D12_COMMAND_LIST_FLAG_NONE, IID_PPV_ARGS(CommandList.GetAddressOf()))))
+		{
+			// Log error and continue
+			LOG_ERROR(D3D12_COMMAND_LOGGER, "Could not create closed command list using ID3D12Device4 : '{}'.", Earendil::Windows::GetLastErrorCodeString());
+		}
+	}
+
+	// If ID3D12Device4 is not available or CreateCommandList1 didn't succeed, fallback to ID3D12Device::CreateCommandList
+	if (!CommandList)
+	{
+		// The initial PSO is optional. If nullptr, the D3D12 runtime will create a dummy PSO, which shouldn't be a noticeable overhead for direct command lists.
+		// For bundle command lists, we should try to pass a small, reusable PSO, because the cost of creating that default one will be higher (relatively, given that bundle command lists are generally smaller)
+		if (FAILED(Device.CreateCommandList(0u, command_list_type, GetD3D12CommandAllocator(), /* initial PSO */ nullptr, IID_PPV_ARGS(CommandList.GetAddressOf()))))
+		{
+			LOG_ERROR_BREAK(D3D12_COMMAND_LOGGER, "Could not create command list using ID3D12Device : '{}'.", Earendil::Windows::GetLastErrorCodeString());
+		}
+		else
+		{
+			// The CommandList starts in an initial recording state, close it to match the library requirements and the ID3D12Device4::CreateCommandList1 logic
+			if (FAILED(CommandList->Close()))
+			{
+				LOG_ERROR_BREAK(D3D12_COMMAND_LOGGER, "Could not close command list to set correct initial state : '{}'.", Earendil::Windows::GetLastErrorCodeString());
+			}
+		}
+	}
+}
+
+bool D3D12CommandListCommon::CommonSupportsCommandType(const CommandID& ID, CommandExecutionLaneType Lane, CommandListType Type) const
+{
+	return false;
+}
+
+void D3D12CommandListCommon::CommonOnBegin(D3D12CommandBufferAllocator& Allocator)
+{
+	ASSERT_N_EQUAL(CommandList, nullptr);
+	CurrentCommandBufferAllocator = &Allocator;
+
+	// Reset works on both direct and bundle command lists
+	// The list must be in closed state
+
+	// nullptr PSO will cause the D3D12 runtime to create a default PSO
+	if (FAILED(CommandList->Reset(Allocator.GetD3D12CommandAllocator(), nullptr)))
+	{
+		LOG_ERROR_BREAK(D3D12_COMMAND_LOGGER, "Could not reset command list to recording state : '{}'.", Earendil::Windows::GetLastErrorCodeString());
+	}
+}
+
+void D3D12CommandListCommon::CommonOnClose()
+{
+	ASSERT_N_EQUAL(CommandList, nullptr);
+
+	if (FAILED(CommandList->Close()))
+	{
+		LOG_ERROR_BREAK(D3D12_COMMAND_LOGGER, "Could not close command list : '{}'.", Earendil::Windows::GetLastErrorCodeString());
+	}
+}
+
+void D3D12CommandListCommon::ExecuteCommandPacket(const Earendil::Graphics::CommandID& ID, const void *PacketData)
+{
+}
+
+ID3D12GraphicsCommandList *D3D12CommandListCommon::GetD3D12CommandList()
+{
+	return CommandList.Get();
+}
+
+ID3D12CommandAllocator *D3D12CommandListCommon::GetD3D12CommandAllocator()
+{
+	if (!CurrentCommandBufferAllocator)
+	{
+		return nullptr;
+	}
+	ASSERT_N_EQUAL(CurrentCommandBufferAllocator->GetD3D12CommandAllocator(), nullptr);
+	return CurrentCommandBufferAllocator->GetD3D12CommandAllocator();
+}
+
+ICommandEncoder *D3D12CommandListCommon::GetCommandEncoder()
+{
+	return CurrentCommandBufferAllocator;
+}
+
+D3D12DirectCommandList::D3D12DirectCommandList(ID3D12Device& Device, bool ImmediateExecution, Earendil::Graphics::CommandExecutionLaneType Lane) noexcept : IDirectCommandList(ImmediateExecution, Lane), D3D12CommandListCommon(Device, GetCommandListType(), Lane)
+{
+}
+
+ICommandEncoder *D3D12DirectCommandList::GetCurrentCommandEncoder()
+{
+	return GetCurrentCommandEncoder();
+}
+
+bool Earendil::D3D12GAL::D3D12DirectCommandList::SupportsCommandType(const Earendil::Graphics::CommandID& ID) const
+{
+	return CommonSupportsCommandType(ID, GetCompatibleLane(), GetCommandListType());
+}
+
+void D3D12DirectCommandList::ExecuteCommandPacket(const Earendil::Graphics::CommandID& ID, const void *PacketData)
+{
+}
+
+void D3D12DirectCommandList::OnBegin(ICommandEncoder& BackingAllocator)
+{
+	D3D12CommandBufferAllocator& encoder{ dynamic_cast<D3D12CommandBufferAllocator&>(BackingAllocator) };
+	CommonOnBegin(encoder);
+}
+
+void D3D12DirectCommandList::OnClose()
+{
+	CommonOnClose();
+}
+
+void D3D12DirectCommandList::ExecuteBundledCommandList(IBundledCommandList *TargetCommandList)
+{
+	ASSERT_N_EQUAL(TargetCommandList, nullptr);
+}
+
+D3D12BundleCommandList::D3D12BundleCommandList(ID3D12Device& Device, bool ImmediateExecution, Earendil::Graphics::CommandExecutionLaneType Lane) noexcept : IBundledCommandList(ImmediateExecution, Lane), D3D12CommandListCommon(Device, GetCommandListType(), Lane)
+{
+}
+
+ICommandEncoder *D3D12BundleCommandList::GetCurrentCommandEncoder()
+{
+	return GetCommandEncoder();
+}
+
+bool D3D12BundleCommandList::SupportsCommandType(const Earendil::Graphics::CommandID& ID) const
+{
+	return CommonSupportsCommandType(ID, GetCompatibleLane(), GetCommandListType());
+}
+
+void D3D12BundleCommandList::ExecuteCommandPacket(const Earendil::Graphics::CommandID& ID, const void *PacketData)
+{
+}
+
+void D3D12BundleCommandList::OnBegin(ICommandEncoder& BackingAllocator)
+{
+	D3D12CommandBufferAllocator& encoder{ dynamic_cast<D3D12CommandBufferAllocator&>(BackingAllocator) };
+	CommonOnBegin(encoder);
+}
+
+void D3D12BundleCommandList::OnClose()
+{
+	CommonOnClose();
 }
