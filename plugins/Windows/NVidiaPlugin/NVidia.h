@@ -14,6 +14,8 @@ namespace Earendil::Graphics
 	class NVidiaDisplayManagementService;
 }
 
+// TODO : must read https://developer.nvidia.com/reading-between-threads-shader-intrinsics
+// Integrate using : https://developer.nvidia.com/blog/unlocking-gpu-intrinsics-in-hlsl
 
 class NVidia final : public Earendil::Plugin::IPlugin
 {

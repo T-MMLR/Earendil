@@ -243,7 +243,15 @@ namespace Earendil::Graphics
 			// We should be logging an error here
 			return nullptr;
 		}
-		if (IsImmediateExecution)
+
+		if (IsExecutionLaneTypeCompatible(T::QueueCompatibility, GetCompatibleLane()))
+		{
+			// We should be logging an error here
+			return nullptr;
+		}
+
+
+		if (IsImmediate())
 		{
 			T immediate_command(std::forward<ArgsType>(Args)...);
 			// Execute command and don't store in buffer, don't increase DeferredCommandBufferSize

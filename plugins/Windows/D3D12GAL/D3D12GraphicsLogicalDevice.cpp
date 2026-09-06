@@ -62,8 +62,11 @@ std::unique_ptr<ICommandList> D3D12GraphicsLogicalDevice::CreateCommandList(Comm
 
 void D3D12GraphicsLogicalDevice::SubmitCommandList(IDirectCommandList& CommandList)
 {
+	ASSERT(!CommandList.IsRecording());
 	const CommandExecutionLaneType compatible_lane{ CommandList.GetCompatibleLane() };
-	// GetQueue(compatible_lane).GetD3D12CommandQueue()->ExecuteCommandLists(1u, CommandListCast);
+	D3D12DirectCommandList& direct_command_list{ dynamic_cast<D3D12DirectCommandList&>(CommandList) };
+	ID3D12CommandList *d3d12_command_list{ direct_command_list.GetD3D12CommandList() };
+	GetQueue(compatible_lane).GetD3D12CommandQueue()->ExecuteCommandLists(1u, &d3d12_command_list);
 }
 
 ComPtr<ID3D12Device> D3D12GraphicsLogicalDevice::GetD3D12Device() const

@@ -3,15 +3,18 @@
 This is the repository of Earendil : a modern cross-platform graphics library, built around a modular architecture, allowing any graphics API to be implemented as a backend.
 
 Currently supporting :
-- D3D12
-- Windows
-- Linux executable and plugin loading
+- D3D12 and Agility SDK
+- Windows (64 bits)
+- Linux (W.I.P. : only base executable and plugin loading)
 - AMD AGS
 - NVIDIA NVAPI & Aftermath
 - Intel IGCL
 - Windows Pix integration
 
-Linux full support and Vulkan coming soon !
+Work in progress :
+- Full Linux application support
+- Vulkan
+
 
 # Project structure :
 - /out/ : output binaries and install logic, *ignored by .gitignore*
@@ -19,7 +22,7 @@ Linux full support and Vulkan coming soon !
 - /core/src/ : private header and cpp files
 - /core/include/ : public headers to distribute for plugin makers
 - /plugins/ : plugins root
-- /plugins/<plugin name>/ : specific plugin root
+- /plugins/<plugin name>/ : specific plugin source code
 - /apps/ : apps and testing code
 
 # Requirements
@@ -30,7 +33,7 @@ Linux full support and Vulkan coming soon !
 
 **C++23** (compiled on MSVC, GCC or Clang)
 
-Backends : D3D12, Vulkan
+Backends : D3D12, Vulkan (W.I.P.)
 
 Platforms : Windows 10 (and above), Linux
 
