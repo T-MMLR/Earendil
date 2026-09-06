@@ -8,6 +8,7 @@
 #include "DXGI/DXGIGraphicsDevice.h" // DXGIGraphicsDevice
 #include "DXGI/DXGIConstants.h" // Earendil::D3D12GAL::DXGIConstants namespace
 #include "Commands/D3D12CommandBufferAllocator.h" // D3D12CommandBufferAllocator
+#include "Commands/D3D12CommandList.h" // D3D12DirectCommandList, D3D12BundledCommandList
 
 #include <cstdlib> // std::malloc, std::free
 #include <d3d12sdklayers.h> // ID3D12InfoQueue, D3D12_MESSAGE, D3D12_MESSAGE_SEVERITY
@@ -41,16 +42,28 @@ IGraphicsDevice& D3D12GraphicsLogicalDevice::GetUnderlyingGraphicsDevice() const
 
 std::shared_ptr<ICommandEncoder> D3D12GraphicsLogicalDevice::CreateCommandAllocator(CommandExecutionLaneType Lane, CommandListType Type) const
 {
+	ASSERT_N_EQUAL(D3D12Device, nullptr);
 	return std::make_shared<D3D12CommandBufferAllocator>(*D3D12Device.Get(), &GetQueue(Lane));
 }
 
 std::unique_ptr<ICommandList> D3D12GraphicsLogicalDevice::CreateCommandList(CommandExecutionLaneType Lane, CommandListType Type, ICommandEncoder& Allocator)
 {
-	return std::unique_ptr<ICommandList>();
+	ASSERT_N_EQUAL(D3D12Device, nullptr);
+	D3D12CommandBufferAllocator& d3d12_encoder{ dynamic_cast<D3D12CommandBufferAllocator&>(Allocator) };
+	if (Type == CommandListType::DIRECT)
+	{
+		return std::make_unique<D3D12DirectCommandList>(*D3D12Device.Get(), d3d12_encoder, false, Lane);
+	}
+	else
+	{
+		return std::make_unique<D3D12BundledCommandList>(*D3D12Device.Get(), d3d12_encoder, false, Lane);
+	}
 }
 
 void D3D12GraphicsLogicalDevice::SubmitCommandList(IDirectCommandList& CommandList)
 {
+	const CommandExecutionLaneType compatible_lane{ CommandList.GetCompatibleLane() };
+	// GetQueue(compatible_lane).GetD3D12CommandQueue()->ExecuteCommandLists(1u, CommandListCast);
 }
 
 ComPtr<ID3D12Device> D3D12GraphicsLogicalDevice::GetD3D12Device() const

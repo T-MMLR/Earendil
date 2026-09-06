@@ -10,7 +10,7 @@
 using namespace Earendil::D3D12GAL;
 using namespace Earendil::Graphics;
 
-D3D12CommandListCommon::D3D12CommandListCommon(ID3D12Device& Device, CommandListType Type, CommandExecutionLaneType Lane) noexcept : OwnerDevice{ &Device }, Type{ Type }
+D3D12CommandListCommon::D3D12CommandListCommon(ID3D12Device& Device, D3D12CommandBufferAllocator& InitialAllocator, CommandListType Type, CommandExecutionLaneType Lane) noexcept : Type{ Type }, CurrentCommandBufferAllocator{ &InitialAllocator }, OwnerDevice{ &Device }
 {
 	// CreateCommandList creates a command list from an ID3D12CommandAllocator, in an initial recording state (it needs a ID3D12CommandAllocator and optionally an initial PSO=
 	// CreateCommandList1 creates a command list in a closed state, very minimal overhead. You then manually call Reset (passing in the ID3D12CommandAllocator).
@@ -34,6 +34,7 @@ D3D12CommandListCommon::D3D12CommandListCommon(ID3D12Device& Device, CommandList
 	// If ID3D12Device4 is not available or CreateCommandList1 didn't succeed, fallback to ID3D12Device::CreateCommandList
 	if (!CommandList)
 	{
+		ASSERT_N_EQUAL(CurrentCommandBufferAllocator, nullptr);
 		// The initial PSO is optional. If nullptr, the D3D12 runtime will create a dummy PSO, which shouldn't be a noticeable overhead for direct command lists.
 		// For bundle command lists, we should try to pass a small, reusable PSO, because the cost of creating that default one will be higher (relatively, given that bundle command lists are generally smaller)
 		if (FAILED(Device.CreateCommandList(0u, command_list_type, GetD3D12CommandAllocator(), /* initial PSO */ nullptr, IID_PPV_ARGS(CommandList.GetAddressOf()))))
@@ -105,7 +106,7 @@ ICommandEncoder *D3D12CommandListCommon::GetCommandEncoder()
 	return CurrentCommandBufferAllocator;
 }
 
-D3D12DirectCommandList::D3D12DirectCommandList(ID3D12Device& Device, bool ImmediateExecution, Earendil::Graphics::CommandExecutionLaneType Lane) noexcept : IDirectCommandList(ImmediateExecution, Lane), D3D12CommandListCommon(Device, GetCommandListType(), Lane)
+D3D12DirectCommandList::D3D12DirectCommandList(ID3D12Device& Device, D3D12CommandBufferAllocator& InitialAllocator, bool ImmediateExecution, Earendil::Graphics::CommandExecutionLaneType Lane) noexcept : IDirectCommandList(ImmediateExecution, Lane), D3D12CommandListCommon(Device, InitialAllocator, GetCommandListType(), Lane)
 {
 }
 
@@ -139,31 +140,31 @@ void D3D12DirectCommandList::ExecuteBundledCommandList(IBundledCommandList *Targ
 	ASSERT_N_EQUAL(TargetCommandList, nullptr);
 }
 
-D3D12BundleCommandList::D3D12BundleCommandList(ID3D12Device& Device, bool ImmediateExecution, Earendil::Graphics::CommandExecutionLaneType Lane) noexcept : IBundledCommandList(ImmediateExecution, Lane), D3D12CommandListCommon(Device, GetCommandListType(), Lane)
+D3D12BundledCommandList::D3D12BundledCommandList(ID3D12Device& Device, D3D12CommandBufferAllocator& InitialAllocator, bool ImmediateExecution, Earendil::Graphics::CommandExecutionLaneType Lane) noexcept : IBundledCommandList(ImmediateExecution, Lane), D3D12CommandListCommon(Device, InitialAllocator, GetCommandListType(), Lane)
 {
 }
 
-ICommandEncoder *D3D12BundleCommandList::GetCurrentCommandEncoder()
+ICommandEncoder *D3D12BundledCommandList::GetCurrentCommandEncoder()
 {
 	return GetCommandEncoder();
 }
 
-bool D3D12BundleCommandList::SupportsCommandType(const Earendil::Graphics::CommandID& ID) const
+bool D3D12BundledCommandList::SupportsCommandType(const Earendil::Graphics::CommandID& ID) const
 {
 	return CommonSupportsCommandType(ID, GetCompatibleLane(), GetCommandListType());
 }
 
-void D3D12BundleCommandList::ExecuteCommandPacket(const Earendil::Graphics::CommandID& ID, const void *PacketData)
+void D3D12BundledCommandList::ExecuteCommandPacket(const Earendil::Graphics::CommandID& ID, const void *PacketData)
 {
 }
 
-void D3D12BundleCommandList::OnBegin(ICommandEncoder& BackingAllocator)
+void D3D12BundledCommandList::OnBegin(ICommandEncoder& BackingAllocator)
 {
 	D3D12CommandBufferAllocator& encoder{ dynamic_cast<D3D12CommandBufferAllocator&>(BackingAllocator) };
 	CommonOnBegin(encoder);
 }
 
-void D3D12BundleCommandList::OnClose()
+void D3D12BundledCommandList::OnClose()
 {
 	CommonOnClose();
 }

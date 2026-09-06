@@ -25,7 +25,8 @@ namespace Earendil::D3D12GAL
 	class D3D12CommandListCommon
 	{
 	public:
-		explicit D3D12CommandListCommon(ID3D12Device& Device, Earendil::Graphics::CommandListType Type, Earendil::Graphics::CommandExecutionLaneType Lane) noexcept;
+		// We need the initial allocator in case we can't call ID3D12Device::CreateCommndList1
+		explicit D3D12CommandListCommon(ID3D12Device& Device, D3D12CommandBufferAllocator& InitialAllocator, Earendil::Graphics::CommandListType Type, Earendil::Graphics::CommandExecutionLaneType Lane) noexcept;
 
 		const Earendil::Graphics::ICommandEncoder *GetCurrentCommandEncoder() const;
 		bool CommonSupportsCommandType(const Earendil::Graphics::CommandID& ID, Earendil::Graphics::CommandExecutionLaneType Lane, Earendil::Graphics::CommandListType Type) const;
@@ -51,7 +52,7 @@ namespace Earendil::D3D12GAL
 	class D3D12DirectCommandList : public D3D12CommandListCommon, public Earendil::Graphics::IDirectCommandList
 	{
 	public:
-		explicit D3D12DirectCommandList(ID3D12Device& Device, bool ImmediateExecution, Earendil::Graphics::CommandExecutionLaneType Lane) noexcept;
+		explicit D3D12DirectCommandList(ID3D12Device& Device, D3D12CommandBufferAllocator& InitialAllocator, bool ImmediateExecution, Earendil::Graphics::CommandExecutionLaneType Lane) noexcept;
 
 		Earendil::Graphics::ICommandEncoder* GetCurrentCommandEncoder() override;
 		bool SupportsCommandType(const Earendil::Graphics::CommandID& ID) const override;
@@ -61,10 +62,10 @@ namespace Earendil::D3D12GAL
 		void ExecuteBundledCommandList(Earendil::Graphics::IBundledCommandList *TargetCommandList) override;
 	};
 
-	class D3D12BundleCommandList : public D3D12CommandListCommon, public Earendil::Graphics::IBundledCommandList
+	class D3D12BundledCommandList : public D3D12CommandListCommon, public Earendil::Graphics::IBundledCommandList
 	{
 	public:
-		explicit D3D12BundleCommandList(ID3D12Device& Device, bool ImmediateExecution, Earendil::Graphics::CommandExecutionLaneType Lane) noexcept;
+		explicit D3D12BundledCommandList(ID3D12Device& Device, D3D12CommandBufferAllocator& InitialAllocator, bool ImmediateExecution, Earendil::Graphics::CommandExecutionLaneType Lane) noexcept;
 
 		Earendil::Graphics::ICommandEncoder* GetCurrentCommandEncoder() override;
 		bool SupportsCommandType(const Earendil::Graphics::CommandID& ID) const override;
