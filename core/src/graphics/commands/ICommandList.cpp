@@ -35,9 +35,16 @@ void ICommandList::Close()
 		
 		// If not immediately executed (in which case all commands are already executed), translates all commands
 		TranslateDeferredCommands();
+
+		DeferredCommandBufferSize = 0;
+		CommandCount = 0;
+		DeferredCommandBuffer.clear();
 	}
 
-	// TODO : call destructors of command packets and free all
+	ASSERT_EQUAL(DeferredCommandBufferSize, 0);
+	ASSERT_EQUAL(GetCommandCount(), 0);
+	ASSERT(DeferredCommandBuffer.empty());
+
 	IsRecordingCommands = false;
 	OnClose();
 }
