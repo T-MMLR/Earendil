@@ -47,8 +47,6 @@ namespace Earendil::Graphics::Resources
 		std::size_t ArraySize;
 		
 
-		
-
 	public:
 		Texture1DCreationDesc([[maybe_unused]] std::string ResourceDebugName) noexcept;
 		Texture1DCreationDesc([[maybe_unused]] std::string ResourceDebugName, ResourceFormat Format, std::size_t Width, std::size_t MipLevels, std::size_t ArraySize=1) noexcept;
@@ -57,6 +55,8 @@ namespace Earendil::Graphics::Resources
 	static_assert(ResourceDescConcept<Texture1DCreationDesc>);
 
 	using Texture1DHandle = TypedHandle<Texture1DCreationDesc>;
+
+	// Provide some shorthand utility functions for creating Texture1DCreationDesc
 }
 
 #endif // EARENDIL_CORE_GRAPHICS_RESOURCES_TYPES_TEXTURE_1D_H

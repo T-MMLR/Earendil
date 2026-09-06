@@ -295,3 +295,5 @@ The backbuffers won't change during executing, until you call `IDXGISwapChain::R
 - Before calling `ResizeBuffers`, all *outstanding* references to the backbuffers must be released
 - Any reference (`ComPtr`) you made to the backbuffer is an *outstanding* reference, call `Reset` (or set to `nullptr`)
 - When calling `ResizeBuffers`, there must be only 1 reference to each backbuffer : the swapchain itself
+
+Provide a way to wrap all of current frame's resource with : https://github.com/microsoft/DirectX-Graphics-Samples/blob/master/Samples/Desktop/D3D12Multithreading/src/FrameResource.cpp

@@ -99,7 +99,7 @@ void DXGIOutputDevice::InitializeOutputProperties()
 				Earendil::Result<std::string, std::string> result{ Earendil::Windows::GetMonitorUserFriendlyName(desc_1.Monitor) };
 				if (result.IsError())
 				{
-					// TODO : log error
+					LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "Could not get monitor name : '{}'.", result.ErrorValue());
 				}
 				else
 				{
@@ -112,12 +112,13 @@ void DXGIOutputDevice::InitializeOutputProperties()
 		}
 		else
 		{
-			// TODO : log error but continue execution
+			LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "Could not get DXGI_OUTPUT_DESC1 : '{}'.", Earendil::Windows::GetLastErrorCodeString());
+
 		}
 	}
 	else
 	{
-		// TODO : log error but continue execution
+		LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "Could not get IDXGIOutput6 : '{}'.", Earendil::Windows::GetLastErrorCodeString());
 	}
 #endif
 
@@ -152,7 +153,7 @@ void DXGIOutputDevice::InitializeOutputProperties()
 			Earendil::Result<std::string, std::string> result{ Earendil::Windows::GetMonitorUserFriendlyName(desc.Monitor) };
 			if (result.IsError())
 			{
-				// TODO : log error
+				LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "Could not get monitor name : '{}'.", result.ErrorValue());
 			}
 			else
 			{
@@ -165,7 +166,7 @@ void DXGIOutputDevice::InitializeOutputProperties()
 	}
 	else
 	{
-		// TODO : log error
+		LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "Could not get DXGI_OUTPUT_DESC : '{}'.", Earendil::Windows::GetLastErrorCodeString());
 		this->OutputUserFriendlyName = "UNKNOWN OUTPUT";
 	}
 }
