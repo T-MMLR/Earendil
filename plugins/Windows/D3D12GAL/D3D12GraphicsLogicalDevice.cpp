@@ -119,13 +119,13 @@ void D3D12GraphicsLogicalDevice::LogDebugStoredMessages() const
 	ComPtr<ID3D12InfoQueue> info_queue{ nullptr };
 	if (SUCCEEDED(D3D12Device->QueryInterface(IID_PPV_ARGS(info_queue.GetAddressOf()))))
 	{
-		D3D12_MESSAGE *message{ nullptr };
-		SIZE_T message_size{ 0 };
+		::D3D12_MESSAGE *message{ nullptr };
+		::SIZE_T message_size{ 0 };
 
-		const UINT64 num_messages{ info_queue->GetNumStoredMessagesAllowedByRetrievalFilter() };
-		for (UINT64 message_index{ 0 }; message_index < num_messages; ++message_index)
+		const ::UINT64 num_messages{ info_queue->GetNumStoredMessagesAllowedByRetrievalFilter() };
+		for (::UINT64 message_index{ 0 }; message_index < num_messages; ++message_index)
 		{
-			SIZE_T new_message_size{ 0 };
+			::SIZE_T new_message_size{ 0 };
 
 			// Obtain the size first
 			if (FAILED(info_queue->GetMessage(message_index, nullptr, &new_message_size)))
@@ -139,7 +139,7 @@ void D3D12GraphicsLogicalDevice::LogDebugStoredMessages() const
 				message = nullptr;
 				message_size = 0;
 
-				message = static_cast<D3D12_MESSAGE*>(std::malloc(new_message_size));
+				message = static_cast<::D3D12_MESSAGE*>(std::malloc(new_message_size));
 				message_size = new_message_size;
 			}
 			
@@ -167,7 +167,8 @@ void D3D12GraphicsLogicalDevice::LogDebugStoredMessages() const
 			{
 				LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "ID3D12InfoQueue::GetMessage failed to get message content (index {}) : '{}'.", message_index, Earendil::Windows::GetLastErrorCodeString());
 			}
-			ASSERT_EQUAL(new_message_size, message_size);
+			// It can sometimes be < for some reason
+			ASSERT(new_message_size <= message_size);
 		}
 
 		if (message)

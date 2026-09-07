@@ -858,79 +858,87 @@ void D3D12GALService::DeinitializeDebugLayer()
 
 	ASSERT(DebugEnabled);
 
-#if DXGI_MAX_VERSION >= 3
-	// DXGIGetDebugInterface1 comes from dxgi1_3.h.
-	// DXGIGetDebugInterface comes from the dxgidebug dll (and dxgidebug.h header), which you need to access using LoadPackagedLibrary and GetModuleHandle.
-	// Since this is not allowed for windows store apps, DXGIGetDebugInterface1 was added for DXGI.
-	ComPtr<IDXGIInfoQueue> dxgi_info_queue{ nullptr };
-
-	// Can be used to get any of the following interfaces : IDXGIDebug, IDXGIDebug1, and IDXGIInfoQueue
-	// The first parameter ("Flags") is unused.
-	if (SUCCEEDED(DXGIGetDebugInterface1(0, IID_PPV_ARGS(dxgi_info_queue.GetAddressOf()))))
+	if (D3D12Device)
 	{
-		DXGI_INFO_QUEUE_MESSAGE* message{ nullptr };
-		SIZE_T message_size{ 0 };
+		D3D12Device->LogDebugStoredMessages();
+	}
+#if DXGI_MAX_VERSION >= 3
+	else
+	{
+		// DXGIGetDebugInterface1 comes from dxgi1_3.h.
+		// DXGIGetDebugInterface comes from the dxgidebug dll (and dxgidebug.h header), which you need to access using LoadPackagedLibrary and GetModuleHandle.
+		// Since this is not allowed for windows store apps, DXGIGetDebugInterface1 was added for DXGI.
+		ComPtr<IDXGIInfoQueue> dxgi_info_queue{ nullptr };
 
-		const UINT64 num_messages{ dxgi_info_queue->GetNumStoredMessagesAllowedByRetrievalFilters(DXGI_DEBUG_ALL) };
-		for (UINT64 message_index{ 0 }; message_index < num_messages; ++message_index)
+		// Can be used to get any of the following interfaces : IDXGIDebug, IDXGIDebug1, and IDXGIInfoQueue
+		// The first parameter ("Flags") is unused.
+		if (SUCCEEDED(DXGIGetDebugInterface1(0, IID_PPV_ARGS(dxgi_info_queue.GetAddressOf()))))
 		{
-			SIZE_T new_message_size{ 0 };
+			DXGI_INFO_QUEUE_MESSAGE *message{ nullptr };
+			SIZE_T message_size{ 0 };
 
-			// Obtain the size first
-			if (FAILED(dxgi_info_queue->GetMessage(DXGI_DEBUG_ALL, message_index, nullptr, &new_message_size)))
+			const UINT64 num_messages{ dxgi_info_queue->GetNumStoredMessagesAllowedByRetrievalFilters(DXGI_DEBUG_ALL) };
+			for (UINT64 message_index{ 0 }; message_index < num_messages; ++message_index)
 			{
-				LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "IDXGIInfoQueue::GetMessage failed to get message size (index {}) : '{}'.", message_index, Earendil::Windows::GetLastErrorCodeString());
+				SIZE_T new_message_size{ 0 };
+
+				// Obtain the size first
+				if (FAILED(dxgi_info_queue->GetMessage(DXGI_DEBUG_ALL, message_index, nullptr, &new_message_size)))
+				{
+					LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "IDXGIInfoQueue::GetMessage failed to get message size (index {}) : '{}'.", message_index, Earendil::Windows::GetLastErrorCodeString());
+				}
+
+				if (new_message_size > message_size || !message)
+				{
+					std::free(message);
+					message = nullptr;
+					message_size = 0;
+
+					message = static_cast<DXGI_INFO_QUEUE_MESSAGE *>(std::malloc(new_message_size));
+					message_size = new_message_size;
+				}
+
+				// Then get the message's content
+				if (SUCCEEDED(dxgi_info_queue->GetMessage(DXGI_DEBUG_ALL, message_index, message, &new_message_size)))
+				{
+					ASSERT_N_EQUAL(message, nullptr);
+					switch (message->Severity)
+					{
+					case DXGI_INFO_QUEUE_MESSAGE_SEVERITY_CORRUPTION:
+					case DXGI_INFO_QUEUE_MESSAGE_SEVERITY_ERROR:
+						LOG_ERROR(DXGIConstants::DXGI_LOGGER, "[DXGI DEBUG MESSAGE {}] {}", message_index, message->pDescription);
+						break;
+					case DXGI_INFO_QUEUE_MESSAGE_SEVERITY_WARNING:
+						LOG_WARN(DXGIConstants::DXGI_LOGGER, "[DXGI DEBUG MESSAGE {}] {}", message_index, message->pDescription);
+						break;
+					case DXGI_INFO_QUEUE_MESSAGE_SEVERITY_INFO:
+					case DXGI_INFO_QUEUE_MESSAGE_SEVERITY_MESSAGE:
+					default:
+						LOG_INFO(DXGIConstants::DXGI_LOGGER, "[DXGI DEBUG MESSAGE {}] {}", message_index, message->pDescription);
+						break;
+					}
+				}
+				else
+				{
+					LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "IDXGIInfoQueue::GetMessage failed to get message content (index {}) : '{}'.", message_index, Earendil::Windows::GetLastErrorCodeString());
+				}
+				// It can sometimes be < for some reason
+				ASSERT(new_message_size <= message_size);
 			}
 
-			if (new_message_size > message_size || !message)
+			if (message)
 			{
 				std::free(message);
 				message = nullptr;
 				message_size = 0;
-
-				message = static_cast<DXGI_INFO_QUEUE_MESSAGE*>(std::malloc(new_message_size));
-				message_size = new_message_size;
 			}
 
-			// Then get the message's content
-			if (SUCCEEDED(dxgi_info_queue->GetMessage(DXGI_DEBUG_ALL, message_index, message, &new_message_size)))
-			{
-				ASSERT_N_EQUAL(message, nullptr);
-				switch (message->Severity)
-				{
-				case DXGI_INFO_QUEUE_MESSAGE_SEVERITY_CORRUPTION:
-				case DXGI_INFO_QUEUE_MESSAGE_SEVERITY_ERROR:
-					LOG_ERROR(DXGIConstants::DXGI_LOGGER, "[DXGI DEBUG MESSAGE {}] {}", message_index, message->pDescription);
-					break;
-				case DXGI_INFO_QUEUE_MESSAGE_SEVERITY_WARNING:
-					LOG_WARN(DXGIConstants::DXGI_LOGGER, "[DXGI DEBUG MESSAGE {}] {}", message_index, message->pDescription);
-					break;
-				case DXGI_INFO_QUEUE_MESSAGE_SEVERITY_INFO:
-				case DXGI_INFO_QUEUE_MESSAGE_SEVERITY_MESSAGE:
-				default:
-					LOG_INFO(DXGIConstants::DXGI_LOGGER, "[DXGI DEBUG MESSAGE {}] {}", message_index, message->pDescription);
-					break;
-				}
-			}
-			else
-			{
-				LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "IDXGIInfoQueue::GetMessage failed to get message content (index {}) : '{}'.", message_index, Earendil::Windows::GetLastErrorCodeString());
-			}
-			ASSERT_EQUAL(new_message_size, message_size);
+			dxgi_info_queue->ClearStoredMessages(DXGI_DEBUG_ALL);
 		}
-
-		if (message)
+		else
 		{
-			std::free(message);
-			message = nullptr;
-			message_size = 0;
+			LOG_ERROR_BREAK(::D3D12GAL::D3D12GAL_LOGGER, "Could not get DXGI Debug Info Queue Interface : '{}'.", Earendil::Windows::GetLastErrorCodeString());
 		}
-
-		dxgi_info_queue->ClearStoredMessages(DXGI_DEBUG_ALL);
-	}
-	else
-	{
-		LOG_ERROR_BREAK(::D3D12GAL::D3D12GAL_LOGGER, "Could not get DXGI Debug Info Queue Interface : '{}'.", Earendil::Windows::GetLastErrorCodeString());
 	}
 #endif
 
