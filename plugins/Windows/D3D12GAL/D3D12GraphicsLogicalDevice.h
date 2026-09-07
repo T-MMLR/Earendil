@@ -14,6 +14,7 @@
 #include <wrl.h> // ComPtr
 #include <directx/d3dx12.h> // ID3D12Device
 #include <memory> // std::unique_ptr
+#include <type_traits> // std::is_same_v
 
 
 namespace Earendil::D3D12GAL
@@ -46,6 +47,10 @@ namespace Earendil::D3D12GAL
 		void LogDebugStoredMessages() const;
 
 	private:
+		static void HandleD3D12Message(::D3D12_MESSAGE_CATEGORY Category, ::D3D12_MESSAGE_SEVERITY Severity, ::D3D12_MESSAGE_ID ID, ::LPCSTR Description, void *Context);
+		static_assert(std::is_same_v<decltype(&HandleD3D12Message), ::D3D12MessageFunc>);
+
+	private:
 		/**
 		 * The underlying D3D12 device.
 		 */
@@ -63,6 +68,12 @@ namespace Earendil::D3D12GAL
 		// When destroyed, it gets destroyed before the base class's ResourceManager member, leading to an error :
 		// The D3D12MemoryAllocator instance will be destroyed before ResourceManager can even release the memory
 		Earendil::D3D12GAL::Resources::D3D12ResourceTypes ResourcesRegisterRAII;
+#if defined(EARENDIL_DEBUG)
+		/**
+		 * 0 indicates that the callback wasn't registered.
+		 */
+		::DWORD DebugMessageCallbackCookie{ 0 };
+#endif
 	};
 }
 

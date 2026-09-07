@@ -1,6 +1,6 @@
 #include "D3D12GraphicsLogicalDevice.h"
 
-#include <common/Asserts.h> // ASSERT_N_EQUAL
+#include <common/Asserts.h> // ASSERT_N_EQUAL, ASSERT_EQUAL
 #include <common/Logger.h> // LOG_ERROR_BREAK, LOG_WARN, LOG_ERROR, LOG_INFO
 #include <common/Utils_Windows.h> // GetLastErrorCodeString
 #include <graphics/resources/ResourceManager.h> // ResourceTypeRegistry
@@ -21,6 +21,21 @@ D3D12GraphicsLogicalDevice::D3D12GraphicsLogicalDevice(ComPtr<ID3D12Device> D3D1
 {
 	ASSERT_N_EQUAL(D3D12Device, nullptr);
 
+	// Callback for displaying (and consuming) messages
+	// See : https://microsoft.github.io/DirectX-Specs/d3d/MessageCallback.html
+	// See : https://devblogs.microsoft.com/directx/d3d12-debug-layer-message-callback/
+#if defined(EARENDIL_DEBUG)
+	::ComPtr<ID3D12InfoQueue1> info_queue1{ nullptr };
+	if (SUCCEEDED(D3D12Device->QueryInterface(IID_PPV_ARGS(info_queue1.GetAddressOf()))))
+	{
+		ASSERT_EQUAL(DebugMessageCallbackCookie, 0);
+		if (FAILED(info_queue1->RegisterMessageCallback(HandleD3D12Message, D3D12_MESSAGE_CALLBACK_FLAG_NONE, /* user provided context */nullptr, &DebugMessageCallbackCookie)))
+		{
+			LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "ID3D12InfoQueue1::RegisterMessageCallback failed : '{}'.", Earendil::Windows::GetLastErrorCodeString());
+		}
+	}
+#endif
+
 	this->CopyQueue = std::make_unique<D3D12Queue>(CommandExecutionLaneType::COPY, *this);
 	this->ComputeQueue = std::make_unique<D3D12Queue>(CommandExecutionLaneType::COMPUTE, *this);
 	this->DirectQueue = std::make_unique<D3D12Queue>(CommandExecutionLaneType::GRAPHICS, *this);
@@ -31,8 +46,23 @@ D3D12GraphicsLogicalDevice::D3D12GraphicsLogicalDevice(ComPtr<ID3D12Device> D3D1
 D3D12GraphicsLogicalDevice::~D3D12GraphicsLogicalDevice()
 {
 	ASSERT_N_EQUAL(D3D12Device, nullptr);
+
 	// Called before member variable destructors, so that all resources are freed before the ResourcesRegisterRAII member is destroyed, which will destroy the memory allocator
 	GetResourceManager().ReleaseAllResources();
+
+#if defined(EARENDIL_DEBUG)
+	if (DebugMessageCallbackCookie)
+	{
+		// Only available Windows 10 Release Preview build 20236
+		::ComPtr<ID3D12InfoQueue1> info_queue1{ nullptr };
+		if (SUCCEEDED(D3D12Device->QueryInterface(IID_PPV_ARGS(info_queue1.GetAddressOf()))))
+		{
+			info_queue1->UnregisterMessageCallback(DebugMessageCallbackCookie);
+		}
+	}
+#endif
+
+	LogDebugStoredMessages();
 }
 
 IGraphicsDevice& D3D12GraphicsLogicalDevice::GetUnderlyingGraphicsDevice() const
@@ -115,7 +145,7 @@ void D3D12GraphicsLogicalDevice::LogDebugStoredMessages() const
 
 	// TODO : see https://devblogs.microsoft.com/directx/d3d12-debug-layer-message-callback/
 
-	// If the debug controller was enabled through a device factory, D3D12GetDebugInterface wasn't called and the follwing code will fail with E_NOINTERFACE
+	// If the debug controller was enabled through a device factory, D3D12GetDebugInterface wasn't called and the following code will fail with E_NOINTERFACE
 	ComPtr<ID3D12InfoQueue> info_queue{ nullptr };
 	if (SUCCEEDED(D3D12Device->QueryInterface(IID_PPV_ARGS(info_queue.GetAddressOf()))))
 	{
@@ -183,5 +213,24 @@ void D3D12GraphicsLogicalDevice::LogDebugStoredMessages() const
 	else
 	{
 		LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "Could not get ID3D12InfoQueue from ID3D12Device. Maybe debugging is disabled.");
+	}
+}
+
+void D3D12GraphicsLogicalDevice::HandleD3D12Message(::D3D12_MESSAGE_CATEGORY Category, ::D3D12_MESSAGE_SEVERITY Severity, ::D3D12_MESSAGE_ID ID, ::LPCSTR Description, void *Context)
+{
+	switch (Severity)
+	{
+	case D3D12_MESSAGE_SEVERITY_CORRUPTION:
+	case D3D12_MESSAGE_SEVERITY_ERROR:
+		LOG_ERROR(DXGIConstants::DXGI_LOGGER, "[D3D DEBUG MESSAGE] {}", Description);
+		break;
+	case D3D12_MESSAGE_SEVERITY_WARNING:
+		LOG_WARN(DXGIConstants::DXGI_LOGGER, "[D3D DEBUG MESSAGE] {}", Description);
+		break;
+	case D3D12_MESSAGE_SEVERITY_INFO:
+	case D3D12_MESSAGE_SEVERITY_MESSAGE:
+	default:
+		LOG_INFO(DXGIConstants::DXGI_LOGGER, "[D3D DEBUG MESSAGE] {}", Description);
+		break;
 	}
 }
