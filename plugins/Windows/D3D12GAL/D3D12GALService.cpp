@@ -20,6 +20,7 @@
 #include <utility> // std::to_underlying, std::move
 
 using namespace Microsoft::WRL;
+using namespace Earendil::D3D12GAL;
 
 // Static variables
 Earendil::D3D12GAL::D3D12GALService *Earendil::D3D12GAL::D3D12GALService::Instance{ nullptr };
@@ -855,6 +856,8 @@ void Earendil::D3D12GAL::D3D12GALService::DeinitializeDebugLayer()
 {
 	ASSERT_CALLED_ONCE();
 
+	ASSERT(DebugEnabled);
+
 #if DXGI_MAX_VERSION >= 3
 	// DXGIGetDebugInterface1 comes from dxgi1_3.h.
 	// DXGIGetDebugInterface comes from the dxgidebug dll (and dxgidebug.h header), which you need to access using LoadPackagedLibrary and GetModuleHandle.
@@ -931,19 +934,7 @@ void Earendil::D3D12GAL::D3D12GALService::DeinitializeDebugLayer()
 	}
 #endif
 
-	ComPtr<IDXGIDebug1> debug_controller{ nullptr };
-	if (SUCCEEDED(DXGIGetDebugInterface1(0, IID_PPV_ARGS(&debug_controller))))
-	{
-		HRESULT hr = debug_controller->ReportLiveObjects(DXGI_DEBUG_ALL, DXGI_DEBUG_RLO_FLAGS(DXGI_DEBUG_RLO_SUMMARY | DXGI_DEBUG_RLO_IGNORE_INTERNAL));
-		if (FAILED(hr))
-		{
-			LOG_ERROR_BREAK(::D3D12GAL::D3D12GAL_LOGGER, "Failed to call ReportLiveObjects on the IDXGIDebug1 instance : '{}'.", Earendil::Windows::GetLastErrorCodeString());
-		}
-	}
-	else
-	{
-		LOG_ERROR_BREAK(::D3D12GAL::D3D12GAL_LOGGER, "Failed to get the IDXGIDebug1 Debug Interface : '{}'.", Earendil::Windows::GetLastErrorCodeString());
-	}
+	LogLiveObjects();
 }
 
 void Earendil::D3D12GAL::D3D12GALService::DeinitializeAgilitySDK()
@@ -1309,6 +1300,28 @@ Microsoft::WRL::ComPtr<ID3D12Device> Earendil::D3D12GAL::D3D12GALService::GetD3D
 Microsoft::WRL::ComPtr<IDXGIFactory1> Earendil::D3D12GAL::D3D12GALService::GetDXGIFactory() const
 {
 	return Factory;
+}
+
+void D3D12GALService::LogLiveObjects()
+{
+	if (!DebugEnabled)
+	{
+		return;
+	}
+
+	ComPtr<IDXGIDebug1> debug_controller{ nullptr };
+	if (SUCCEEDED(DXGIGetDebugInterface1(/* unused */ 0, IID_PPV_ARGS(&debug_controller))))
+	{
+		HRESULT hr = debug_controller->ReportLiveObjects(DXGI_DEBUG_ALL, DXGI_DEBUG_RLO_FLAGS(DXGI_DEBUG_RLO_SUMMARY | DXGI_DEBUG_RLO_IGNORE_INTERNAL));
+		if (FAILED(hr))
+		{
+			LOG_ERROR_BREAK(::D3D12GAL::D3D12GAL_LOGGER, "Failed to call ReportLiveObjects on the IDXGIDebug1 instance : '{}'.", Earendil::Windows::GetLastErrorCodeString());
+		}
+	}
+	else
+	{
+		LOG_ERROR_BREAK(::D3D12GAL::D3D12GAL_LOGGER, "Failed to get the IDXGIDebug1 Debug Interface : '{}'.", Earendil::Windows::GetLastErrorCodeString());
+	}
 }
 
 Earendil::D3D12GAL::D3D12GALService* Earendil::D3D12GAL::D3D12GALService::GetInstance()

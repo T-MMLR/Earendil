@@ -1,5 +1,6 @@
 #include "DXGISwapChain.h"
 
+#include <common/GeneratedPlatformDefines.h> // EARENDIL_DEBUG
 #include <common/Asserts.h> // ASSERT_N_EQUAL, ASSERT, ASSERT_EQUAL, ASSERT_DEBUG
 #include <common/Utils_Windows.h> // WCharStrToString, GetWindow
 #include <common/Logger.h> // LOG_DEBUG, LOG_ERROR_BREAK, LOG_WARN
@@ -101,6 +102,10 @@ DXGISwapChain::DXGISwapChain(D3D12GraphicsLogicalDevice& Owner, const SwapChainC
 
 DXGISwapChain::~DXGISwapChain()
 {
+	Owner.LogDebugStoredMessages();
+	D3D12GALService* const instance{ D3D12GALService::GetInstance() };
+	ASSERT_N_EQUAL(instance, nullptr);
+	instance->LogLiveObjects();
 	DeinitializeSwapChain();
 }
 
@@ -563,7 +568,7 @@ void DXGISwapChain::ResizeSwapChain(const SwapChainBufferSettings& NewSettings)
 
 		// Some flags can not be changed during a call to ResizeBuffers. They must remain identical to the swapchain's creation flags
 		// Otherwise a E_INVALIDARG error will be returned
-		if (HRESULT result = SwapChain->ResizeBuffers(new_buffer_count, static_cast<::UINT>(NewSettings.Width), static_cast<::UINT>(NewSettings.Height), new_format, SwapChainFlagsDXGI); FAILED(result))
+		if (::HRESULT result{ SwapChain->ResizeBuffers(new_buffer_count, static_cast<::UINT>(NewSettings.Width), static_cast<::UINT>(NewSettings.Height), new_format, SwapChainFlagsDXGI) }; FAILED(result))
 		{
 			LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "ResizeBuffers failed.");
 			return;
@@ -1313,6 +1318,17 @@ void DXGISwapChain::DeinitializeBackBufferResources()
 			return;
 		}*/
 		ASSERT_DEBUG(!resource_manager.HasResource(handle, Texture2DCreationDesc::ResourceTypeID));
+
+#if defined(EARENDIL_DEBUG)
+		// Adds +1 ref
+		::ComPtr<ID3D12Resource> d3d12_backbuffer{ BackBuffers[index] };
+		std::uint32_t ref_count{ Windows::GetRefCount(d3d12_backbuffer) };
+		// Ref count is expected to be 4 : 1 by swapchain, 1 in BackBuffers array, 1 in the d3d12_backbuffer variable and 1 because of the temporary AddRef trick above
+		if (ref_count != 4u)
+		{
+			LOG_WARN(DXGIConstants::DXGI_LOGGER, "BackBuffer {} has refcount {}.", index, ref_count - 1);
+		}
+#endif
 	}
 
 	BackBuffersResourceHandles.clear();

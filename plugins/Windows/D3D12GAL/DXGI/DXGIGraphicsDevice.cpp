@@ -361,8 +361,8 @@ void DXGIGraphicsDevice::InitializeVendorAndLUID()
 	DXGI_ADAPTER_DESC desc{};
 	if (SUCCEEDED(Adapter->GetDesc(&desc)))
 	{
-		static constexpr ::DWORD DWORD_MAX{ 0xFFFFFFFF };
-		LUID = (static_cast<DeviceLUID>(desc.AdapterLuid.LowPart) & DWORD_MAX) | (static_cast<DeviceLUID>(desc.AdapterLuid.HighPart) << (sizeof(desc.AdapterLuid.HighPart) * 8));
+		static constexpr ::DWORD DWORD_MAX_VALUE{ 0xFFFFFFFF };
+		LUID = (static_cast<DeviceLUID>(desc.AdapterLuid.LowPart) & DWORD_MAX_VALUE) | (static_cast<DeviceLUID>(desc.AdapterLuid.HighPart) << (sizeof(desc.AdapterLuid.HighPart) * 8));
 		switch (static_cast<KnownDXGIVendorId>(desc.VendorId))
 		{
 		case KnownDXGIVendorId::AMD:

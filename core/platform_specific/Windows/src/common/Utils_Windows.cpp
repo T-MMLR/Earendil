@@ -4,14 +4,7 @@
 #include <service/ServiceRegistry.h> // ServiceRegistry
 #include <graphics/IWindowService.h> // IWindowService
 
-// Windows-specific headers and defines
-#ifndef WIN32_LEAN_AND_MEAN
-#define WIN32_LEAN_AND_MEAN
-#endif // WIN32_LEAN_AND_MEAN
-
-#ifndef NOMINMAX
-#define NOMINMAX
-#endif // NOMINMAX
+#include <utility> // std::ignore
 
 #include <winuser.h> // GetDisplayConfigBufferSizes, QueryDisplayConfig
 
@@ -337,4 +330,13 @@ Earendil::Result<std::string, std::string> Earendil::Windows::GetMonitorUserFrie
     // display_device.DeviceString is the user friendly name
 
     return Earendil::Valid<std::string>(Earendil::Windows::WCharStrToString(display_device.DeviceString));
+}
+
+std::uint32_t Earendil::Windows::GetRefCount(::ComPtr<::IUnknown> Object)
+{
+    ASSERT_N_EQUAL(Object, nullptr);
+	// Trick to get COM object refcount : add reference (which returns new refcount) and release immediately, then subtract 1 to refcount.
+	::ULONG ref_count{ Object->AddRef() };
+    std::ignore = Object->Release();
+    return static_cast<std::uint32_t>(ref_count);
 }

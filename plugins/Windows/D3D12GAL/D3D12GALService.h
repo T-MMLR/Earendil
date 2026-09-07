@@ -61,6 +61,7 @@ namespace Earendil::D3D12GAL
 
 		[[nodiscard]] Microsoft::WRL::ComPtr<ID3D12Device> GetD3D12LogicalDevice() const;
 		[[nodiscard]] Microsoft::WRL::ComPtr<IDXGIFactory1> GetDXGIFactory() const;
+		void LogLiveObjects();
 
 		[[nodiscard]] static D3D12GALService* GetInstance();
 
@@ -95,7 +96,7 @@ namespace Earendil::D3D12GAL
 		void InitializeD3D12Device();
 
 		// Corresponding Application deinitialization methods
-		void DeinitializeDebugLayer(); // Called once per application
+		void DeinitializeDebugLayer(); // Called once per application, only allowed if DebugEnabled is true
 		void DeinitializeAgilitySDK(); // Called once per application
 
 		/**

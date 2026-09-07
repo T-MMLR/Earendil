@@ -9,20 +9,16 @@
 #include <graphics/IPlatformWindow.h> // IPlatformWindow
 #include <graphics/DisplayMode.h> // MonitorHandle
 
-// Windows-specific headers and defines
-#ifndef WIN32_LEAN_AND_MEAN
-#define WIN32_LEAN_AND_MEAN
-#endif // WIN32_LEAN_AND_MEAN
-
-#ifndef NOMINMAX
-#define NOMINMAX
-#endif // NOMINMAX
+#include <common/IncludeBeforeWindowsHeaders.h>
 
 #include <windows.h> // WCHAR
+#include <wrl.h> // ComPtr
 
 #include <string> // std::string
 #include <cstdint> // std::uint32_t
 #include <memory> // std::shared_ptr
+
+using Microsoft::WRL::ComPtr;
 
 namespace Earendil::Windows
 {
@@ -79,6 +75,7 @@ namespace Earendil::Windows
 	[[nodiscard]] EARENDIL_API extern std::string GetLastErrorCodeString();
 	[[nodiscard]] EARENDIL_API extern std::shared_ptr<Earendil::Graphics::IPlatformWindow> GetWindow(Earendil::Graphics::WindowHandle Window);
 	[[nodiscard]] EARENDIL_API extern Earendil::Result<std::string, std::string> GetMonitorUserFriendlyName(Earendil::Graphics::MonitorHandle Monitor);
+	[[nodiscard]] EARENDIL_API extern std::uint32_t GetRefCount(::ComPtr<::IUnknown> Object);
 }
 
 #endif // EARENDIL_COMMON_UTILS_WINDOWS_H
