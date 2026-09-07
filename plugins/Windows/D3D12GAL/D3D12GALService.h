@@ -11,14 +11,7 @@
 #include <utility> // std::variant
 #include <mutex> // std::once_flag, std::call_once
 
-// Windows-specific headers and defines
-#ifndef WIN32_LEAN_AND_MEAN
-#define WIN32_LEAN_AND_MEAN
-#endif // WIN32_LEAN_AND_MEAN
-
-#ifndef NOMINMAX
-#define NOMINMAX
-#endif
+#include <common/IncludeBeforeWindowsHeaders.h>
 
 #include <wrl.h> // ComPtr
 // Has to be installed either from https://github.com/microsoft/DirectX-Headers/blob/main/include/directx/, or using vcpkg (port : directx-headers)

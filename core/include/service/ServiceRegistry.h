@@ -321,7 +321,7 @@ namespace Earendil::Service
 	}
 
 	template<ServiceInterface T>
-	inline bool ServiceRegistry::ForEachImplementation(std::function<void(T *)> UnaryFunc)
+	inline bool ServiceRegistry::ForEachImplementation(std::function<void(T*)> UnaryFunc)
 	{
 		std::shared_ptr<ServiceData<T>> service{ GetService<T>() };
 		if (service)

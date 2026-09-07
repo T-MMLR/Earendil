@@ -4,25 +4,31 @@
 #define EARENDIL_CORE_COMMON_DEBUG_NAME_H
 
 #include <common/GeneratedPlatformDefines.h> // EARENDIL_DEBUG
+#include <common/EarendilExport.h> // EARENDIL_API
 
 #include <string> // std::string
 #include <string_view> // std::string_view
 
 namespace Earendil
 {
-	template<typename T>
+	// Vulkan : vkSetDebugUtilsObjectNameEXT
+	// D3D12 : ID3D12Object::SetName
+	// See : https://devblogs.microsoft.com/directx/d3d12-debug-object-auto-naming/ and D3D12Debug5::SetEnableAutoDebugName (only visible in DRED and Debug Layer messages)
+
 	class DebugName
 	{
 	public:
-		void SetDebugName(std::string_view Name)
+		EARENDIL_API virtual void SetDebugName_Internal(std::string_view Name) {}
+
+		EARENDIL_API void SetDebugName(std::string_view Name)
 		{
 #if defined(EARENDIL_DEBUG)
 			ObjectDebugName = Name;
-			// TODO : call a service to handle setting the debug name
+			SetDebugName_Internal(Name);
 #endif
 		}
 
-		std::string_view GetDebugName() const
+		EARENDIL_API std::string_view GetDebugName() const
 		{
 #if defined(EARENDIL_DEBUG)
 			return ObjectDebugName;
