@@ -1323,10 +1323,10 @@ void DXGISwapChain::DeinitializeBackBufferResources()
 		// Adds +1 ref
 		::ComPtr<ID3D12Resource> d3d12_backbuffer{ BackBuffers[index] };
 		std::uint32_t ref_count{ Windows::GetRefCount(d3d12_backbuffer) };
-		// Ref count is expected to be 4 : 1 by swapchain, 1 in BackBuffers array, 1 in the d3d12_backbuffer variable and 1 because of the temporary AddRef trick above
-		if (ref_count != 4u)
+		// Ref count is expected to be 3 : 1 by swapchain, 1 in BackBuffers array and 1 in the d3d12_backbuffer variable
+		if (ref_count != 3u)
 		{
-			LOG_WARN(DXGIConstants::DXGI_LOGGER, "BackBuffer {} has refcount {}.", index, ref_count - 1);
+			LOG_WARN(DXGIConstants::DXGI_LOGGER, "BackBuffer {} has refcount {}.", index, ref_count);
 		}
 #endif
 	}

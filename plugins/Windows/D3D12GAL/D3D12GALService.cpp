@@ -1312,7 +1312,7 @@ void D3D12GALService::LogLiveObjects()
 	ComPtr<IDXGIDebug1> debug_controller{ nullptr };
 	if (SUCCEEDED(DXGIGetDebugInterface1(/* unused */ 0, IID_PPV_ARGS(&debug_controller))))
 	{
-		HRESULT hr = debug_controller->ReportLiveObjects(DXGI_DEBUG_ALL, DXGI_DEBUG_RLO_FLAGS(DXGI_DEBUG_RLO_SUMMARY | DXGI_DEBUG_RLO_IGNORE_INTERNAL));
+		::HRESULT hr{ debug_controller->ReportLiveObjects(DXGI_DEBUG_ALL, DXGI_DEBUG_RLO_FLAGS(DXGI_DEBUG_RLO_ALL)) };
 		if (FAILED(hr))
 		{
 			LOG_ERROR_BREAK(::D3D12GAL::D3D12GAL_LOGGER, "Failed to call ReportLiveObjects on the IDXGIDebug1 instance : '{}'.", Earendil::Windows::GetLastErrorCodeString());

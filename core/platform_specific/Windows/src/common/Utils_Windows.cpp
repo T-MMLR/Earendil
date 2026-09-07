@@ -338,5 +338,5 @@ std::uint32_t Earendil::Windows::GetRefCount(::ComPtr<::IUnknown> Object)
 	// Trick to get COM object refcount : add reference (which returns new refcount) and release immediately, then subtract 1 to refcount.
 	::ULONG ref_count{ Object->AddRef() };
     std::ignore = Object->Release();
-    return static_cast<std::uint32_t>(ref_count);
+    return static_cast<std::uint32_t>(ref_count) - 1u;
 }
