@@ -189,9 +189,13 @@ As a developer we have to be careful not to overcommit memory : physical RAM is 
 
 If we overlow the physical RAM budget, the Windows video memory manager (VidMM, part of DirectX graphics kernel) will not fail immediately :
 - It tries its best to keep the program running
-- It will use slower memory available (such as moving resources from GPU VRAM to CPU ram, etc...) or even evict (swap) the pages to disk
+- It will use slower memory available (such as demoting heap from GPU VRAM to CPU ram, etc...) or even evict (swap) the pages to disk
 - It an result in slower execution, which can be seen on low memory GPU systems
 - This applies to programs, user-mode drivers (UMD) and kernel-mode drivers (KMD) using graphics memory resources
+
+On a discrete GPU system, we can consider that the GPU has two banks/pools of memory available (`D3D12_MEMORY_POOL` / `DXGI_MEMORY_SEGMENT_GROUP`) :
+- L0 (system/host memory) : system RAM (`D3D12_MEMORY_POOL_0` == `DXGI_MEMORY_SEGMENT_GROUP_LOCAL`)
+- L1 (device memory) : GPU VRAM (`D3D12_MEMORY_POOL_1` == `DXGI_MEMORY_SEGMENT_GROUP_NON_LOCAL`)
 
 On windows, VidMM allocates a certain amount of system RAM to be available for graphics (even with a discrete GPU) :
 
@@ -216,8 +220,15 @@ Residency can not manually be controlled on some architectures without GPU virtu
 - Even if supported, you need to be careful if `MaxGPUVirtualAddressBitsPerProcess` is nearly equal to available physical memory budget, Evict can become unreliable
 - In that case, if your application supports it, destroying the heap (and its resource) is the only reliable way to free some memory
 
+It is advised that programs specify their minimal supported amount of physical memory budget :
+- `IDXGIAdapter3::SetVideoMemoryReservation`
+- It should help the memory management system make better auto eviction choices
+- Unreal Engine calls it in `FD3D12DynamicRHI::Init`, and sets it to `min(LocalMemoryInfo.AvailableForReservation, LocalMemoryInfo.Budget * 0.90f)`
 
-On unified memory architectures (UMA) : 
+
+On unified memory architectures (UMA) :
+- Only one memory pool available (`D3D12_MEMORY_POOL_L0`)
+TODO
 
 
 Windows 10 version 1703 (Creators Update), `ID3D12Device1::SetResidencyPriority` has been added to manage automatic VidMM evictions :
@@ -285,7 +296,8 @@ TODO : resource tier
 
 `D3D12_HEAP_FLAG_CREATE_NOT_ZEROED` is an optimization that indicates the D3D12 runtime that it can avoid zero-initializing the memory, which can speed up the heap creation.
 - This is just a hint, there is no guanrantee that it will have any effect
-- Some resources still need initialization (render targets, depth/stencil, resource after an aliasing barrier), use the appropriate command (Clear, DiscardResource, Copy)
+- This is only for **heap** creation. If you create a resource A in the heap, destroy it, create a resource B which happens to be mapped to a memory region over the old A, you might still be able to access traces of A's content !
+- That's why some resources still need initialization (render targets, depth/stencil, resource after an aliasing barrier), use the appropriate command (Clear, DiscardResource, Copy)
 - See : https://learn.microsoft.com/en-us/windows/win32/api/d3d12/nf-d3d12-id3d12device-createplacedresource#notes-on-the-required-resource-initialization
 
 
