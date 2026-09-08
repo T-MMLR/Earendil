@@ -172,6 +172,69 @@ bool GPUUploadHeapSupported = false;
 
 You can then query the amount of VRAM available to CPU using `IDXGIAdapter3::QueryVideoMemoryInfo` and `DXGI_MEMORY_SEGMENT_GROUP_LOCAL` (also knonw as L1 memory).
 
+# D3D12 memory residency
+
+With virtual address spaces, the CPU can access an allocated area of memory that has been swapped to disk. This will result in a page fault, which the OS' kernel will intercept, see that the page exists in the swap file on disk, and map it to physical RAM.
+
+However, when the GPU needs to access a heap or a resource, it can not rely on this page fault swap file mechanism. The developer has to manage paging memory in and out of VRAM or system ram :
+- This applies for GPU VRAM and system RAM, where resources can both reside !
+- GPU memory allocation is resident when it is in VRAM
+- CPU/system memory allocation is resident when the RAM pages are pinned (marked as non swappable to disk)
+
+Residency refers to the GPU having access to a heap, managing allocated memory's availablity to the GPU when it needs it, and evicting it back when unused.
+
+As a developer we have to be careful not to overcommit memory : physical RAM is a scarce resource these days ! The amount of physical memory budget available (free) is know  as the budget :
+- Use `IDXGIAdapter3::QueryVideoMemoryInfo` and `IDXGIAdapter3::RegisterVideoMemoryBudgetChangeNotificationEvent` to know the memory budget
+- It can fluctuate during executing (because of other processes)
+
+If we overlow the physical RAM budget, the Windows video memory manager (VidMM, part of DirectX graphics kernel) will not fail immediately :
+- It tries its best to keep the program running
+- It will use slower memory available (such as moving resources from GPU VRAM to CPU ram, etc...) or even evict (swap) the pages to disk
+- It an result in slower execution, which can be seen on low memory GPU systems
+- This applies to programs, user-mode drivers (UMD) and kernel-mode drivers (KMD) using graphics memory resources
+
+On windows, VidMM allocates a certain amount of system RAM to be available for graphics (even with a discrete GPU) :
+
+```c++
+TotalSystemMemoryAvailableForGraphics = MIN((TotalSystemMemory * 80%), MAX((TotalSystemMemory - 16GB), (TotalSystemMemory * 50%))
+```
+
+This memory is only available at a single time for a driver : other drivers can evict their own pages while a new one uses it.
+
+Newly created heaps and resources will be made resident by D3D12 (except if `D3D12_HEAP_FLAG_CREATE_NOT_RESIDENT` is used, forcing you to manually make it resident).
+MakeResident, EnqueueMakeResident and Evict give the developer **manual** control over memory residency **at the heap (or committed resource which have an implicit heap) granularity**.
+- MakeResident loads the swapped-out pages from disk, and re-allocates the physical memory (RAM or VRAM). It blocks the execution until it succeeds (or fails).
+- EnqueueMakeResident (ID3D12Device3) makes heaps resident asynchronously (signaling a fence afterwards), with a flag allowing to overcommit memory or not
+- Evict marks the heap for eviction. If VidMM needs memory, it will eventually swap the memory pages to disk, but avoids to
+- Any request to make memory resident can fail, and this must be handled by the developer, even if there is enough physical memory available in total, if it is too fragmented
+- You must call MakeResient (and the EnqueueMakeResident variant) the same number of times that Evict was called. There is a ref counting mechanism.
+
+Every resource and heap referenced by an active command list must not be  evicted (but they might have been demoted to a slower memory region or swapped to disk by automatic VidMM eviction if running low on memory) !
+
+Residency can not manually be controlled on some architectures without GPU virtual address space (test with ` D3D12_FEATURE_DATA_GPU_VIRTUAL_ADDRESS_SUPPORT`) :
+- Legacy hardware and systems
+- Even if supported, you need to be careful if `MaxGPUVirtualAddressBitsPerProcess` is nearly equal to available physical memory budget, Evict can become unreliable
+- In that case, if your application supports it, destroying the heap (and its resource) is the only reliable way to free some memory
+
+
+On unified memory architectures (UMA) : 
+
+
+Windows 10 version 1703 (Creators Update), `ID3D12Device1::SetResidencyPriority` has been added to manage automatic VidMM evictions :
+- 5 priority buckets/levels are available, **but developers can add intermediate values**
+- It allows to prioritize the automatic eviction of some heaps when running low on memory
+- VidMM will try to physically evict the heaps that have a lower priority and that are still resident
+- This gives slightly more control to the developer
+- Doesn't affect already evicted heaps : they are either already swapped to disk or selected as piority candidates for getting physical memory back !
+- If you don't specify a priority, the default algorithm will try to keep GPU-written heaps (RT, Depth/Stencil, UAVs) in physical RAM, differentiating them furthermore based on their size (the lowest 16 bits become a multiple of the heap size)
+
+D3D12 provides the residency library for easy management of residency : https://learn.microsoft.com/en-us/samples/microsoft/directx-graphics-samples/d3d12-residency-starter-library-win32/.
+
+
+Source (VidMM) : https://learn.microsoft.com/en-us/windows-hardware/drivers/display/video-memory-management-and-gpu-scheduling
+Source : https://learn.microsoft.com/en-us/windows/win32/direct3d12/residency
+Source : https://devblogs.microsoft.com/directx/coming-to-directx-12-more-control-over-memory-allocation/
+
 # D3D12 resource heaps
 
 DXGI_MEMORY_SEGMENT_GROUP_LOCAL = D3D12_MEMORY_POOL_L0
@@ -217,6 +280,20 @@ This structure can be obtained from an existing heap using `ID3D12Heap::GetDesc`
 TODO : tight alignment
 TODO : resource tier
 
+# Specific heap flags :
+`D3D12_HEAP_FLAG_CREATE_NOT_RESIDENT` forces the heap to be made non resident, you then have to make it resident manually (MakeResident or EnqueueMakeResident).
+
+`D3D12_HEAP_FLAG_CREATE_NOT_ZEROED` is an optimization that indicates the D3D12 runtime that it can avoid zero-initializing the memory, which can speed up the heap creation.
+- This is just a hint, there is no guanrantee that it will have any effect
+- Some resources still need initialization (render targets, depth/stencil, resource after an aliasing barrier), use the appropriate command (Clear, DiscardResource, Copy)
+- See : https://learn.microsoft.com/en-us/windows/win32/api/d3d12/nf-d3d12-id3d12device-createplacedresource#notes-on-the-required-resource-initialization
+
+
+These new flags are available if :
+- `ID3D12Device8` is available
+- Or `D3D12_FEATURE_D3D12_OPTIONS7` can be queried
+- They don't have a dedicated support flag
+
 # D3D12 resource heap type D3D12_HEAP_TYPE_GPU_UPLOAD (ReBAR)
 
 
@@ -244,9 +321,13 @@ Even though D3D12 treats buffer and textures of all dimensions (including cube t
 - Each texture dimension will have a separate type
 - This allows to clearly define texture array and MSAA support in the type system directly
 
+
+When a resource is created it is generally zero-initialized (either a comitted resource or a placed resource in a heap). The flag `D3D12_HEAP_FLAG_CREATE_NOT_ZEROED` hints the driver to skip this zero-initialization to avoid the overhead, but it doesn't guarantee anything.
+
 Source : https://gpuopen.com/learn/using-d3d12-heap-type-gpu-upload/
 Source : https://microsoft.github.io/DirectX-Specs/d3d/D3D12GPUUploadHeaps.html
 Source : https://learn.microsoft.com/en-us/windows/win32/direct3d12/memory-management
+Source : https://devblogs.microsoft.com/directx/coming-to-directx-12-more-control-over-memory-allocation/
 
 # ID3D12Resource
 
