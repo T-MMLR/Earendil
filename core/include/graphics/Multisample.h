@@ -32,6 +32,9 @@ namespace Earendil::Graphics
 		std::uint32_t Samples;
 		/**
 		 * @brief Quality level. Must be first queried with the logical device : some resource formats don't support the same number of quality levels as others.
+		 * 
+		 * D3D12 : DXGI_SAMPLE_DESC::Quality
+		 * Vulkan : ignored
 		 */
 		std::uint32_t Quality;
 
@@ -52,19 +55,28 @@ namespace Earendil::Graphics
 		MultisampleDesc SampleDesc;
 		std::optional<std::array<bool, Samples>> SampleOffsets;
 		/**
-		 * @brief 1 pixel shader invokation per sample (= Super Sampling)
+		 * @brief Regular MSAA invokes the pixel shader once per fragment (attributes interpolated to the center of the fragment) when the triangle ovelaps at least one subsample.
+		 * The output value of the pixel shader is then propagated to the covered subsamples.
+		 * Using "per-sample shading", we can have pixel shader invokations per sample (= Super Sampling).
 		 * 
-		 * Vulkan : sampleShadingEnable in VkPipelineMultisampleStateCreateInfo
+		 * Vulkan : sampleShadingEnable and minSampleShading in VkPipelineMultisampleStateCreateInfo (and also when using builtin decorators "SampleId" or "SamplePosition" input variable in a shader).
+		 * - minSampleShading [0 ; 1] controls the minimum percentage of subsamples for which pixel shader is invoked.
+		 * - At least one pixel shader invokation will happen (even if trying to set minSampleShading to 0)
+		 * - If using builtin decorators "SampleId" or "SamplePosition" on input variable, it will force 1 pixel shader invokation per subsamble, ignoring minSampleShading
 		 * D3D12 : no way to enable it, but you can fake it by adding an attribute with SV_SampleIndex to the pixel shader input to force its evaluation, or adding a "sample" attribute modifier
 		 * 
 		 * This will conflict with VRS
+		 * See : https://docs.vulkan.org/spec/latest/chapters/primsrast.html#primsrast-sampleshading
 		 */
 		bool EnablePerSampleShading;
 		/**
 		 * @brief 
 		 * 
 		 * Vulkan : alphaToCoverageEnable in VkPipelineMultisampleStateCreateInfo
-		 * 
+		 * - Also exposes alphaToOneEnable which forces the first color attachment output of the pixel shader to have an alpha value of 1 for blending, AFTER alpha to coverage has been written
+		 * - This allows to use any alpha value, benefit from correct coverage representation with alpha to coverage, without influencing color blending in the written subsamples, forcing the alpha value to 1 afterwards
+		 * We should be using both at the same time.
+		 * - Query the support using VkPhysicalDeviceFeatures::alphaToOne
 		 */
 		bool EnableAlphaToCoverage;
 	};

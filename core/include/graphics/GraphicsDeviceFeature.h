@@ -141,7 +141,8 @@ namespace Earendil::Graphics
 		 */
 		GraphicsFeature<std::size_t> MaxSwapChainBufferCount{ "Maximum Number of Swap Chain Backbuffer Supported (inclusive)" };
 		/**
-		 * @brief Always true on D3D12, but check with the IGraphicsLogicalDevice for format and sample count specific quality support.
+		 * D3D : Always true on D3D12, but check with the IGraphicsLogicalDevice for format and sample count specific quality support.
+		 * Vulkan : VkPhysicalDeviceProperties::limits (framebufferColorSampleCounts, framebufferDepthSampleCounts, framebufferStencilSampleCounts, framebufferNoAttachmentsSampleCounts, sampledImageColorSampleCounts, sampledImageIntegerSampleCounts, sampledImageDepthSampleCounts, sampledImageStencilSampleCounts, storageImageSampleCounts)
 		 */
 		GraphicsFeature<bool> SupportsMultisampling{ "Device Supports Multisampling" };
 	};
