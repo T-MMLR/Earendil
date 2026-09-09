@@ -139,7 +139,8 @@ add_library(Earendil SHARED
     "src/graphics/resources/types/Texture2D.cpp"
     "include/graphics/resources/ResourceCreationDesc.h"
     "src/graphics/resources/ResourceCreationDesc.cpp"
-    "include/common/DebugName.h")
+    "include/common/DebugName.h"
+    "include/math/ScalarRange.h")
 
 generate_export_header(Earendil EXPORT_MACRO_NAME "EARENDIL_API" EXPORT_FILE_NAME "${CMAKE_CURRENT_SOURCE_DIR}/include/common/EarendilExport.h")
 

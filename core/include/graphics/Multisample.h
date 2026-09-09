@@ -3,6 +3,8 @@
 #ifndef EARENDIL_CORE_GRAPHICS_MULTISAMPLE_H
 #define EARENDIL_CORE_GRAPHICS_MULTISAMPLE_H
 
+#include <math/ScalarRange.h> // ScalarRangeInclusive
+
 #include <cstdint> // std::uint32_t
 #include <bit> // std::has_single_bit
 #include <optional> // std::optional
@@ -79,6 +81,9 @@ namespace Earendil::Graphics
 		 * - Query the support using VkPhysicalDeviceFeatures::alphaToOne
 		 */
 		bool EnableAlphaToCoverage;
+
+
+		// Earendil::Math::ScalarRangeInclusive<float, 0.0f, 1.0f> SubSampleShadingInvocationFraction{ 0.0f };
 	};
 
 	// D3D12_SAMPLE_POSITION
