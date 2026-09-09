@@ -40,7 +40,7 @@ namespace Earendil::Math
 		Type Value;
 
 	public:
-		explicit constexpr ScalarRange(T Input) : Value{ Input }
+		constexpr ScalarRange(T&& Input) : Value{ Input }
 		{
 		}
 
@@ -48,6 +48,8 @@ namespace Earendil::Math
 		{
 			return CmpTypeLow{}(Value, LowBound) && CmpTypeHigh{}(Value, HighBound);
 		}
+
+		static_assert(LowBound < HighBound, "The interval must be valid.");
 	};
 	
 	// Closed interval

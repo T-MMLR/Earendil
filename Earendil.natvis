@@ -7,4 +7,11 @@
   <Type Name="Earendil::Guid">
     <DisplayString>{Data[0],x}-{Data[1],x}-{Data[2],x}-{Data[3],x}</DisplayString>
   </Type>
+  <Type Name="Earendil::Math::ScalarRange&lt;*,*,*,*,*&gt;">
+    <!-- $T3 = MinValueEndPoint, $T5 = MaxValueEndPoint -->
+    <DisplayString Condition="$T3 == Earendil::Math::RangeEndPoint::INCLUSIVE &amp;&amp; $T5 == Earendil::Math::RangeEndPoint::INCLUSIVE">{Value} in [{$T2} ; {$T4}]</DisplayString>
+    <DisplayString Condition="$T3 == Earendil::Math::RangeEndPoint::INCLUSIVE &amp;&amp; $T5 == Earendil::Math::RangeEndPoint::EXCLUSIVE">{Value} in [{$T2} ; {$T4}[</DisplayString>
+    <DisplayString Condition="$T3 == Earendil::Math::RangeEndPoint::EXCLUSIVE &amp;&amp; $T5 == Earendil::Math::RangeEndPoint::INCLUSIVE">{Value} in ]{$T2} ; {$T4}]</DisplayString>
+    <DisplayString Condition="$T3 == Earendil::Math::RangeEndPoint::EXCLUSIVE &amp;&amp; $T5 == Earendil::Math::RangeEndPoint::EXCLUSIVE">{Value} in ]{$T2} ; {$T4}[</DisplayString>
+  </Type>
 </AutoVisualizer>
