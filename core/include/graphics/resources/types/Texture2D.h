@@ -5,12 +5,14 @@
 
 #include <common/EarendilExport.h> // EARENDIL_API
 #include <graphics/resources/ResourceCreationDesc.h> // ResourceDescConcept, BaseCreationDesc
+#include <graphics/Multisample.h> // MultisampleDesc
 
 #include <common/Guid.h>
 #include <graphics/ResourceFormat.h> // ResourceFormat
 
 #include <string> // std::string
 #include <cstddef> // std::size_t
+#include <optional> // std::optional, std::nullopt
 
 namespace Earendil::Graphics::Resources
 {
@@ -51,17 +53,24 @@ namespace Earendil::Graphics::Resources
 		 */
 		std::size_t ArraySize;
 		
-		// TODO : MSAA settings
+		std::optional<MultisampleDesc> Multisample;
 		
 
 	public:
 		Texture2DCreationDesc([[maybe_unused]] std::string ResourceDebugName) noexcept;
-		Texture2DCreationDesc([[maybe_unused]] std::string ResourceDebugName, ResourceFormat Format, std::size_t Width, std::size_t Height, std::size_t MipLevels, std::size_t ArraySize=1) noexcept;
+		Texture2DCreationDesc([[maybe_unused]] std::string ResourceDebugName, ResourceFormat Format, std::size_t Width, std::size_t Height, std::size_t MipLevels, std::size_t ArraySize = 1, std::optional<MultisampleDesc> Multisample = std::nullopt) noexcept;
+
+		bool HasMultisample() const;
 	};
 
 	static_assert(ResourceDescConcept<Texture2DCreationDesc>);
 
 	using Texture2DHandle = TypedHandle<Texture2DCreationDesc>;
+
+	/*constexpr Texture2DCreationDesc MakeTexture2D([[maybe_unused]] std::string ResourceDebugName, ResourceFormat Format, std::size_t Width, std::size_t Height);
+	constexpr Texture2DCreationDesc MakeTexture2DArray([[maybe_unused]] std::string ResourceDebugName, ResourceFormat Format, std::size_t Width, std::size_t Height, std::size_t ArraySize);
+	constexpr Texture2DCreationDesc MakeTexture2DMultiSample([[maybe_unused]] std::string ResourceDebugName, ResourceFormat Format, std::size_t Width, std::size_t Height, MultisampleDesc Multisample);
+	constexpr Texture2DCreationDesc MakeTexture2DMultiSampleArray([[maybe_unused]] std::string ResourceDebugName, ResourceFormat Format, std::size_t Width, std::size_t Height, MultisampleDesc Multisample, std::size_t ArraySize);*/
 }
 
 #endif // EARENDIL_CORE_GRAPHICS_RESOURCES_TYPES_TEXTURE_2D_H

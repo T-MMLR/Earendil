@@ -5,6 +5,7 @@
 
 #include <cstdint> // std::uint32_t
 #include <bit> // std::has_single_bit
+#include <optional> // std::optional
 
 namespace Earendil::Graphics
 {
@@ -13,6 +14,9 @@ namespace Earendil::Graphics
 	 * @brief Describles multisampling samples of a texture.
 	 * 
 	 * D3D12 : DXGI_SAMPLE_DESC (and D3D12_FEATURE_DATA_MULTISAMPLE_QUALITY_LEVELS for max quality level)
+	 * Supported on :
+	 * - 2D textures without mip maps
+	 * - Set as render targets
 	 * Vulkan : VkPipelineMultisampleStateCreateInfo
 	 */
 	class MultisampleDesc

@@ -3,11 +3,13 @@
 #ifndef EARENDIL_PLUGINS_D3D12_GAL_DXGI_DXGI_UTILS_H
 #define EARENDIL_PLUGINS_D3D12_GAL_DXGI_DXGI_UTILS_H
 
+#include <common/Asserts.h> // UNREACHEABLE, ASSERT
+#include <common/Result.h> // Result
 #include <graphics/ISwapChain.h> // SwapChainCreationSettings, MonitorRotation
 #include <graphics/ResourceFormat.h> // ResourceFormat, ResourceFormatLayout, ResourceFormatValueFlags
 #include <graphics/IPlatformWindow.h> // WindowHandle
 #include <graphics/ColorSpace.h> // ColorSpace
-#include <common/Result.h> // Result
+#include <graphics/Multisample.h> // MultisampleDesc
 
 #include "DXGIVersion.h" // DXGI_SWAP_CHAIN_DESC
 
@@ -162,6 +164,16 @@ namespace Earendil::D3D12GAL
 			return true;
 		}
 		return DXGI_COLOR_SPACE_TYPEIsWCG_SDR(ColorSpaceType);
+	}
+
+	[[nodiscard]] constexpr DXGI_SAMPLE_DESC MultisampleDescToDXGI_SAMPLE_DESC(const Earendil::Graphics::MultisampleDesc& Desc)
+	{
+		ASSERT(Desc.IsValid());
+
+		return DXGI_SAMPLE_DESC{
+			.Count = static_cast<::UINT>(Desc.Samples),
+			.Quality = static_cast<::UINT>(Desc.Quality)
+		};
 	}
 }
 

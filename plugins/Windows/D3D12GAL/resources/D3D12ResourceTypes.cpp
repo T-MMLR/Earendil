@@ -17,6 +17,7 @@
 #include "../D3D12GAL.h" // D3D12GAL_LOGGER
 #include "../D3D12GALService.h" // D3D12GALService
 #include "../DXGI/DXGIGraphicsDevice.h" // DXGIGraphicsDevice
+#include "../DXGI/DXGIUtils.h" // MultisampleDescToDXGI_SAMPLE_DESC
 
 #include <utility> // std::move
 
@@ -289,9 +290,16 @@ void* D3D12ResourceTypes::CreateTexture2D(Earendil::Graphics::IGraphicsLogicalDe
 	resource_desc.DepthOrArraySize = texture2D_desc->ArraySize;
 	resource_desc.MipLevels = texture2D_desc->MipLevels;
 	resource_desc.Format = static_cast<::DXGI_FORMAT>(instance->GetFormatInfo(texture2D_desc->Format.FormatLayout).GetAPIEnumValue(texture2D_desc->Format.ValueType).value());
-	// TODO : Texture2D MSAA samples
-	resource_desc.SampleDesc.Count = 1;
-	resource_desc.SampleDesc.Quality = 0;
+	if (texture2D_desc->Multisample.has_value())
+	{
+		resource_desc.SampleDesc = MultisampleDescToDXGI_SAMPLE_DESC(texture2D_desc->Multisample.value());
+	}
+	else
+	{
+		resource_desc.SampleDesc.Count = 1;
+		resource_desc.SampleDesc.Quality = 0;
+	}
+
 	resource_desc.Layout = ::D3D12_TEXTURE_LAYOUT_ROW_MAJOR;
 	resource_desc.Flags = ::D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS;
 
