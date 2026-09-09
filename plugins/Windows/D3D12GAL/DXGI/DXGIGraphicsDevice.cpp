@@ -223,9 +223,11 @@ void DXGIGraphicsDevice::InitializeDeviceFeatures()
 			CachedDeviceFeatures.SupportsShaderTypedUAVLoad.Set(FeatureSupport.TypedUAVLoadAdditionalFormats());
 			CachedDeviceFeatures.SupportsRasterizerOrderedViews.Set(FeatureSupport.ROVsSupported());
 			CachedDeviceFeatures.IsUMA.Set(FeatureSupport.UMA());
-			CachedDeviceFeatures.MaxSwapChainBufferCount.Set(DXGI_MAX_SWAP_CHAIN_BUFFERS);
 			// TODO : use FeatureSupport.MaxSupportedFeatureLevel()
 #endif
+			CachedDeviceFeatures.MaxSwapChainBufferCount.Set(DXGI_MAX_SWAP_CHAIN_BUFFERS);
+			// Assume multisampling supported
+			CachedDeviceFeatures.SupportsMultisampling.Set(true);
 			// TODO : maybe fallback to the old D3D-style CheckFeatureSupport
 
 			CachedDeviceFeatures.HardwareNodeCount.Set(Device->GetNodeCount());

@@ -4,12 +4,13 @@
 #define EARENDIL_CORE_GRAPHICS_MULTISAMPLE_H
 
 #include <cstdint> // std::uint32_t
+#include <bit> // std::has_single_bit
 
 namespace Earendil::Graphics
 {
 
 	/**
-	 * @brief 
+	 * @brief Describles multisampling samples of a texture.
 	 * 
 	 * D3D12 : DXGI_SAMPLE_DESC (and D3D12_FEATURE_DATA_MULTISAMPLE_QUALITY_LEVELS for max quality level)
 	 * Vulkan : VkPipelineMultisampleStateCreateInfo
@@ -17,6 +18,7 @@ namespace Earendil::Graphics
 	class MultisampleDesc
 	{
 	public:
+		// TODO : limit to power of two values
 		/**
 		 * @brief Rasterization samples count. Must be at least 1 and power of two.
 		 * 
@@ -24,9 +26,19 @@ namespace Earendil::Graphics
 		 * Metal : See supportsTextureSampleCount (1, 1, 4, 8 can be supported)
 		 */
 		std::uint32_t Samples;
+		/**
+		 * @brief Quality level. Must be first queried with the logical device : some resource formats don't support the same number of quality levels as others.
+		 */
 		std::uint32_t Quality;
+
+	public:
+		inline bool IsValid() const
+		{
+			return std::has_single_bit(Samples) && Quality > 0;
+		}
 	};
 
+	// IsValid should return false
 	constexpr MultisampleDesc NO_MULTISAMPLE{ .Samples = 1u, .Quality = 0u };
 
 	template<std::uint32_t Samples> // Add a requires clause for power of two

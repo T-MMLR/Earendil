@@ -13,6 +13,7 @@ void GraphicsDeviceFeatures::Reset()
 	SupportsRasterizerOrderedViews.Reset();
 	IsUMA.Reset();
 	MaxSwapChainBufferCount.Reset();
+	SupportsMultisampling.Reset();
 }
 
 bool Earendil::Graphics::GraphicsDeviceFeatures::IsCompatibleWith(const GraphicsDeviceFeatures& Requirements) const
@@ -29,6 +30,7 @@ bool Earendil::Graphics::GraphicsDeviceFeatures::IsCompatibleWith(const Graphics
 	CHECK_COMPATIBILITY(SupportsRasterizerOrderedViews)
 	CHECK_COMPATIBILITY(IsUMA)
 	CHECK_COMPATIBILITY(MaxSwapChainBufferCount)
+	CHECK_COMPATIBILITY(SupportsMultisampling)
 
 #undef CHECK_COMPATIBILIY
 	return true;

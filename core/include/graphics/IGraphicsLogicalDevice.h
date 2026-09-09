@@ -9,12 +9,16 @@
 #include <graphics/commands/ICommandList.h> // ICommandList, IDirectCommandList, CommandListType
 #include <graphics/commands/ICommandEncoder.h> // ICommandEncoder
 
+#include <cstdint> // std::uint32_t
 #include <memory> // std::unique_ptr, std::shared_ptr
+#include <optional> // std::optional
 
 namespace Earendil::Graphics
 {
 	// Forward declarations
 	class IGraphicsDevice;
+	class MultisampleDesc;
+	class ResourceFormat;
 
 	namespace Resources
 	{
@@ -26,10 +30,10 @@ namespace Earendil::Graphics
 	 * DXGI : ID3D12DeviceX
 	 * Vulkan : vk::Device
 	 */
-	class EARENDIL_API IGraphicsLogicalDevice
+	class IGraphicsLogicalDevice
 	{
 	public:
-		IGraphicsLogicalDevice() noexcept;
+		EARENDIL_API IGraphicsLogicalDevice() noexcept;
 		virtual ~IGraphicsLogicalDevice() = default;
 
 		/**
@@ -42,9 +46,19 @@ namespace Earendil::Graphics
 		[[nodiscard]] virtual std::shared_ptr<ICommandEncoder> CreateCommandAllocator(CommandExecutionLaneType Lane, CommandListType Type) const = 0;
 		[[nodiscard]] virtual std::unique_ptr<ICommandList> CreateCommandList(CommandExecutionLaneType Lane, CommandListType Type, ICommandEncoder& InitialEncoder) = 0;
 		[[nodiscard]] virtual void SubmitCommandList(IDirectCommandList& CommandList) = 0;
+		/**
+		 * @brief Check support for texture multisample, with explicit samples and quality level.
+		 * If multisampling is not supported at all by the implementation (implementations should check GraphicsDeviceFeatures::SupportsMultisampling), retuns false.
+		 * @param Format Texture format.
+		 * @param Desc Multisample desc (samples count and quality level).
+		 * @return Whether that multisampling setting is supported on a texture using that format.
+		 */
+		// TODO : pass resource flags and resource types for better check
+		[[nodiscard]] virtual bool SupportsMultisampleDesc(ResourceFormat& Format, MultisampleDesc& Desc) = 0;
+		[[nodiscard]] virtual std::optional<std::uint32_t> GetMaxSupportedMultisampleQuality(ResourceFormat& Format, std::uint32_t SamplesCount) = 0;
 
-		Resources::ResourceManager& GetResourceManager();
-		const Resources::ResourceManager& GetResourceManager() const;
+		EARENDIL_API Resources::ResourceManager& GetResourceManager();
+		EARENDIL_API const Resources::ResourceManager& GetResourceManager() const;
 
 	private:
 		std::unique_ptr<Earendil::Graphics::Resources::ResourceManager> ResourceManagerInstance;

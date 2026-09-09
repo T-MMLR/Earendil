@@ -5,7 +5,7 @@ This is the repository of Earendil : a modern cross-platform graphics library, b
 Currently supporting :
 - D3D12 and Agility SDK
 - Windows (64 bits)
-- Linux (W.I.P. : only base executable and plugin loading)
+- Linux (*W.I.P. : only base executable and plugin loading*)
 - AMD AGS
 - NVIDIA NVAPI & Aftermath
 - Intel IGCL

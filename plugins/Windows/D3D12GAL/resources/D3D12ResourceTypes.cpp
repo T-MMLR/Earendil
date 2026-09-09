@@ -104,6 +104,7 @@ void D3D12ResourceTypes::UnregisterD3D12ResourceTypes()
 
 Earendil::EmptyResult<std::string> D3D12ResourceTypes::ValidateBufferCreateDesc(Earendil::Graphics::IGraphicsLogicalDevice& Device, Guid ResourceTypeID, const void *CreateDesc)
 {
+	// TODO : if flag MSAA -> error
 	ASSERT_EQUAL(ResourceTypeID, BufferCreationDesc::ResourceTypeID);
 	ASSERT_N_EQUAL(CreateDesc, nullptr);
 
@@ -158,6 +159,7 @@ void* D3D12ResourceTypes::CreateBuffer(Earendil::Graphics::IGraphicsLogicalDevic
 
 Earendil::EmptyResult<std::string> D3D12ResourceTypes::ValidateTexture1DCreateDesc(Earendil::Graphics::IGraphicsLogicalDevice& Device, Guid ResourceTypeID, const void *CreateDesc)
 {
+	// TODO : if flag MSAA check support with IGraphicsLogicalDevice
 	ASSERT_EQUAL(ResourceTypeID, Texture1DCreationDesc::ResourceTypeID);
 	ASSERT_N_EQUAL(CreateDesc, nullptr);
 

@@ -40,7 +40,10 @@ namespace Earendil::D3D12GAL
 		[[nodiscard]] Earendil::D3D12GAL::D3D12Queue& GetComputeQueue() const;
 		[[nodiscard]] Earendil::D3D12GAL::D3D12Queue& GetDirectQueue() const;
 		[[nodiscard]] Earendil::D3D12GAL::D3D12Queue& GetQueue(Earendil::Graphics::CommandExecutionLaneType Type) const;
+		bool SupportsMultisampleDesc(Earendil::Graphics::ResourceFormat& Format, Earendil::Graphics::MultisampleDesc &Desc) override;
+		std::optional<std::uint32_t> GetMaxSupportedMultisampleQuality(Earendil::Graphics::ResourceFormat& Format, std::uint32_t SamplesCount) override;
 
+		// Implementation specific
 		[[nodiscard]] Earendil::D3D12GAL::Resources::D3D12ResourceTypes& GetResourcesAllocator();
 		[[nodiscard]] const Earendil::D3D12GAL::Resources::D3D12ResourceTypes& GetResourcesAllocator() const;
 

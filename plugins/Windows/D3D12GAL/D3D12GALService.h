@@ -64,7 +64,7 @@ namespace Earendil::D3D12GAL
 		 */
 		void InitializeResourceFormats();
 		// Utility methods, the first one is not needed anymore
-		D3D12_FEATURE_DATA_FORMAT_SUPPORT GetD3DFormatSupport(DXGI_FORMAT Format);
+		::D3D12_FEATURE_DATA_FORMAT_SUPPORT GetD3DFormatSupport(::DXGI_FORMAT Format);
 
 		// Application Initialization methods
 		void InitializeAgilitySDK(); // Called once per application

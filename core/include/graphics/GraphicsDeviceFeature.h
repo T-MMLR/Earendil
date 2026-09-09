@@ -139,7 +139,11 @@ namespace Earendil::Graphics
 		 * D3D : constant DXGI_MAX_SWAP_CHAIN_BUFFERS
 		 * Vulkan : vkGetPhysicalDeviceSurfaceCapabilitiesKHR and vkGetPhysicalDeviceSurfaceCapabilitiesKHR
 		 */
-		GraphicsFeature<std::size_t>MaxSwapChainBufferCount{ "Maximum Number of Swap Chain Backbuffer Supported (inclusive)" };
+		GraphicsFeature<std::size_t> MaxSwapChainBufferCount{ "Maximum Number of Swap Chain Backbuffer Supported (inclusive)" };
+		/**
+		 * @brief Always true on D3D12, but check with the IGraphicsLogicalDevice for format and sample count specific quality support.
+		 */
+		GraphicsFeature<bool> SupportsMultisampling{ "Device Supports Multisampling" };
 	};
 
 	// TODO : look at this https://d3d12infodb.boolka.dev/

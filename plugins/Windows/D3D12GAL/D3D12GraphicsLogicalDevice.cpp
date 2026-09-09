@@ -3,6 +3,8 @@
 #include <common/Asserts.h> // ASSERT_N_EQUAL, ASSERT_EQUAL
 #include <common/Logger.h> // LOG_ERROR_BREAK, LOG_WARN, LOG_ERROR, LOG_INFO
 #include <common/Utils_Windows.h> // GetLastErrorCodeString
+#include <graphics/ResourceFormat.h> // ResourceFormat
+#include <graphics/Multisample.h> // MultisampleDesc
 #include <graphics/resources/ResourceManager.h> // ResourceTypeRegistry
 
 #include "DXGI/DXGIGraphicsDevice.h" // DXGIGraphicsDevice
@@ -132,6 +134,56 @@ D3D12Queue& D3D12GraphicsLogicalDevice::GetQueue(CommandExecutionLaneType Type) 
 	default:
 		UNREACHEABLE();
 	}
+}
+
+bool D3D12GraphicsLogicalDevice::SupportsMultisampleDesc(ResourceFormat& Format, MultisampleDesc& Desc)
+{
+	ASSERT_N_EQUAL(D3D12Device, nullptr);
+	ASSERT(Desc.IsValid());
+
+	if (!GraphicsDevice.GetDeviceFeatures().SupportsMultisampling.GetValue().value_or(false))
+	{
+		return false;
+	}
+
+	::D3D12_FEATURE_DATA_MULTISAMPLE_QUALITY_LEVELS query
+	{
+		.Format = DXGI_FORMAT_UNKNOWN,
+		.SampleCount = static_cast<::UINT>(Desc.Samples),
+		.Flags = ::D3D12_MULTISAMPLE_QUALITY_LEVELS_FLAG_NONE, // For tiled resources use D3D12_MULTISAMPLE_QUALITY_LEVELS_FLAG_TILED_RESOURCE
+		.NumQualityLevels = static_cast<::UINT>(Desc.Quality)
+	};
+
+	if (FAILED(D3D12Device->CheckFeatureSupport(::D3D12_FEATURE_MULTISAMPLE_QUALITY_LEVELS, &query, sizeof(query))))
+	{
+		LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "Could not check multisample support.");
+		return false;
+	}
+	return static_cast<std::uint32_t>(query.NumQualityLevels) == Desc.Quality;
+}
+
+std::optional<std::uint32_t> D3D12GraphicsLogicalDevice::GetMaxSupportedMultisampleQuality(ResourceFormat& Format, std::uint32_t SamplesCount)
+{
+	ASSERT_N_EQUAL(D3D12Device, nullptr);
+
+	if (!GraphicsDevice.GetDeviceFeatures().SupportsMultisampling.GetValue().value_or(false))
+	{
+		return std::nullopt;
+	}
+
+	::D3D12_FEATURE_DATA_MULTISAMPLE_QUALITY_LEVELS query
+	{
+		.Format = DXGI_FORMAT_UNKNOWN,
+		.SampleCount = static_cast<::UINT>(SamplesCount),
+		.Flags = ::D3D12_MULTISAMPLE_QUALITY_LEVELS_FLAG_NONE, // For tiled resources use D3D12_MULTISAMPLE_QUALITY_LEVELS_FLAG_TILED_RESOURCE
+	};
+
+	if (FAILED(D3D12Device->CheckFeatureSupport(::D3D12_FEATURE_MULTISAMPLE_QUALITY_LEVELS, &query, sizeof(query))))
+	{
+		LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "Could not check multisample support.");
+		return std::nullopt;
+	}
+	return static_cast<std::uint32_t>(query.NumQualityLevels);
 }
 
 Earendil::D3D12GAL::Resources::D3D12ResourceTypes& D3D12GraphicsLogicalDevice::GetResourcesAllocator()
