@@ -8,6 +8,8 @@
 #include <cstdint> // std::uint32_t
 #include <bit> // std::has_single_bit
 #include <optional> // std::optional
+#include <vector> // std::vector
+#include <utility> // std::pair
 
 namespace Earendil::Graphics
 {
@@ -24,7 +26,6 @@ namespace Earendil::Graphics
 	class MultisampleDesc
 	{
 	public:
-		// TODO : limit to power of two values
 		/**
 		 * @brief Rasterization samples count. Must be at least 1 and power of two.
 		 * 
@@ -43,6 +44,7 @@ namespace Earendil::Graphics
 	public:
 		inline bool IsValid() const
 		{
+			// Power of two samples count (and > 0)
 			return std::has_single_bit(Samples) && Quality > 0;
 		}
 	};
@@ -50,27 +52,38 @@ namespace Earendil::Graphics
 	// IsValid should return false
 	constexpr MultisampleDesc NO_MULTISAMPLE{ .Samples = 1u, .Quality = 0u };
 
-	template<std::uint32_t Samples> // Add a requires clause for power of two
 	class MultisampleRasterizationDesc
 	{
 	public:
 		MultisampleDesc SampleDesc;
-		std::optional<std::array<bool, Samples>> SampleOffsets;
+		/**
+		 * @brief Rasterizer programmable sample position offsets.
+		 * 
+		 * D312 : array of D3D12_SAMPLE_POSITION, set in ID3D12GraphicsCommandList2::SetSamplePositions
+		 * See : https://microsoft.github.io/DirectX-Specs/d3d/ProgrammableSamplePositions.html
+		 * 
+		 * Vulkan : VK_EXT_sample_locations with vkCmdSetSampleLocationsEXT and VkSampleLocationsInfoEXT
+		 */
+		std::optional<std::vector<std::pair<float, float>>> SampleOffsets;
 		/**
 		 * @brief Regular MSAA invokes the pixel shader once per fragment (attributes interpolated to the center of the fragment) when the triangle ovelaps at least one subsample.
 		 * The output value of the pixel shader is then propagated to the covered subsamples.
 		 * Using "per-sample shading", we can have pixel shader invokations per sample (= Super Sampling).
 		 * 
+		 * Previously a boolean :
+		 * bool EnablePerSampleShading;
+		 * 
 		 * Vulkan : sampleShadingEnable and minSampleShading in VkPipelineMultisampleStateCreateInfo (and also when using builtin decorators "SampleId" or "SamplePosition" input variable in a shader).
 		 * - minSampleShading [0 ; 1] controls the minimum percentage of subsamples for which pixel shader is invoked.
 		 * - At least one pixel shader invokation will happen (even if trying to set minSampleShading to 0)
 		 * - If using builtin decorators "SampleId" or "SamplePosition" on input variable, it will force 1 pixel shader invokation per subsamble, ignoring minSampleShading
-		 * D3D12 : no way to enable it, but you can fake it by adding an attribute with SV_SampleIndex to the pixel shader input to force its evaluation, or adding a "sample" attribute modifier
+		 * D3D12 : no way to enable it, but you can fake it by adding an attribute with SV_SampleIndex to the pixel shader input to force 100% its evaluation, or adding a "sample" attribute modifier
 		 * 
 		 * This will conflict with VRS
 		 * See : https://docs.vulkan.org/spec/latest/chapters/primsrast.html#primsrast-sampleshading
 		 */
-		bool EnablePerSampleShading;
+		Earendil::Math::ScalarRangeInclusive<float, 0.0f, 1.0f> PixelShadingPerSampleInvocationFraction{ 0.0f };
+
 		/**
 		 * @brief 
 		 * 
@@ -82,8 +95,11 @@ namespace Earendil::Graphics
 		 */
 		bool EnableAlphaToCoverage;
 
-
-		// Earendil::Math::ScalarRangeInclusive<float, 0.0f, 1.0f> SubSampleShadingInvocationFraction{ 0.0f };
+	public:
+		inline bool IsPerSampleShadingEnabled() const
+		{
+			return PixelShadingPerSampleInvocationFraction.Value > 0.0f;
+		}
 	};
 
 	// D3D12_SAMPLE_POSITION
