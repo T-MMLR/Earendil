@@ -286,10 +286,32 @@ To create a heap, you need to fill the `D3D12_HEAP_DESC` struct :
 - `D3D12_HEAP_FLAGS` flag combination (allow/deny certain resource types, enable sharing for GPU only VRAM heaps)
 - A `D3D12_HEAP_PROPERTIES` (see above)
 
-This structure can be obtained from an existing heap using `ID3D12Heap::GetDesc`
+This structure can be also obtained from an existing heap using `ID3D12Heap::GetDesc`.
+
+# Heap and resource alignment
+
+Each resource type has a requires size and alignment (in bytes), which can be queried with `ID3D12Device::GetResourceAllocationInfo`.
+
+As we saw earlier, when creating a heap, we must specify the alignment in `D3D12_HEAP_DESC::Alignment`. This alignement is used for the heap's base address and for each resource allocation placement.
+
+Valid alignment values are :
+- 0 (defaults to 64KiB)
+- `D3D12_DEFAULT_RESOURCE_PLACEMENT_ALIGNMENT` 64KiB
+- `D3D12_DEFAULT_MSAA_RESOURCE_PLACEMENT_ALIGNMENT` 4 MiB
+
+64KiB is page table size in D3D12.
+
+These basic alignment requirements may waste a lot of memory space :
+- If you are allocating many small buffers, they will all be allocated to increments of 64KiB, potentially wasting memory
+
+In these specific cases, using a committed resource ensures a smaller memory heap.
 
 TODO : tight alignment
 TODO : resource tier
+
+Source : https://learn.microsoft.com/en-us/windows/win32/api/d3d12/ns-d3d12-d3d12_heap_desc
+Source : https://microsoft.github.io/DirectX-Specs/d3d/D3D12TightPlacedResourceAlignment.html
+Source : https://asawicki.info/news_1726_secrets_of_direct3d_12_resource_alignment
 
 # Specific heap flags :
 `D3D12_HEAP_FLAG_CREATE_NOT_RESIDENT` forces the heap to be made non resident, you then have to make it resident manually (MakeResident or EnqueueMakeResident).
