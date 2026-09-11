@@ -22,22 +22,24 @@ namespace Earendil::Graphics
 	class ICommandPacket
 	{
 	public:
+		// Although this is handy, I really don't like bloating the command list with the added vptr. In the future, remove these
+		// and force each implementation to provide a DestructCommandPacket(CommandID, void *) method.
 		virtual ~ICommandPacket() noexcept = default;
 		virtual CommandID GetCommandID() const = 0;
-		virtual const char *GetCommandName() const = 0;
+		virtual const char *GetCommandTypeName() const = 0;
 	};
 
 	template<typename T>
 	concept CommandPacket = requires
 	{
 		{ T::QueueCompatibility } -> std::same_as<CommandExecutionLaneType>;
-		{ T::CommandName } -> std::same_as<const char *>;
+		{ T::CommandName } -> std::same_as<const char*>;
 		{ T::TypeID } -> std::same_as<CommandID>;
 		requires std::alignment_of_v<T> == COMMAND_ALIGNMENT;
 		requires std::derived_from<T, ICommandPacket>;
 	};
 
-	template<CommandExecutionLaneType MaxSupportedLane, const char* Name>
+	template<CommandExecutionLaneType MaxSupportedLane, const char *Name>
 	class alignas(COMMAND_ALIGNMENT) CommandPacketBase : public ICommandPacket
 	{
 	public:
@@ -46,7 +48,7 @@ namespace Earendil::Graphics
 		static constexpr CommandID TypeID{ FNV1a32Hash(Name) };
 
 		virtual CommandID GetCommandID() const override final { return TypeID; };
-		virtual const char* GetCommandName() const override final { return CommandName; };
+		virtual const char* GetCommandTypeName() const override final { return CommandName; };
 
 		// Each implementation can add members
 
