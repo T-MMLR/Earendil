@@ -166,13 +166,14 @@ consteval std::size_t ConstevalArraySize(T(&)[N]) {
 }
 
 #define EARENDIL_PLUGIN_IMPLEMENTATION_WITH_MANIFEST(PluginClass, DependenciesWithParentheses, ...) \
-	static Earendil::Plugin::PluginDependency EARENDIL_PLUGIN_SYMBOL_PLUGIN_MANIFEST_DEPENDENCIES_VARIABLE[] = { DependenciesWithParentheses }; \
+	/* We have to use this trick because there can not be zero-sized arrays */ \
+	static Earendil::Plugin::PluginDependency EARENDIL_PLUGIN_SYMBOL_PLUGIN_MANIFEST_DEPENDENCIES_VARIABLE[] = { "<begin>", DependenciesWithParentheses }; \
 	extern "C" PLUGIN_EXPORT Earendil::Plugin::PluginManifest EARENDIL_PLUGIN_SYMBOL_PLUGIN_MANIFEST_VARIABLE{ \
 	\
 		.PluginName=#PluginClass, \
 		.PluginCompatibleVersion=Earendil::EARENDIL_VERSION, \
 		__VA_ARGS__, \
-		.Dependencies=EARENDIL_PLUGIN_SYMBOL_PLUGIN_MANIFEST_DEPENDENCIES_VARIABLE, \
+		.Dependencies=EARENDIL_PLUGIN_SYMBOL_PLUGIN_MANIFEST_DEPENDENCIES_VARIABLE + 1, \
 		.DependenciesCount=ConstevalArraySize(EARENDIL_PLUGIN_SYMBOL_PLUGIN_MANIFEST_DEPENDENCIES_VARIABLE) \
 	}; \
 	\

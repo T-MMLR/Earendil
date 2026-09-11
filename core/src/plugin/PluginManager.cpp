@@ -11,6 +11,7 @@
 #include <algorithm> // std::find_if
 #include <ranges> // std::range::views
 #include <utility> // std::move
+#include <stack> // std::stack
 
 namespace Earendil
 {
@@ -56,14 +57,95 @@ namespace Earendil
 		// Add ExtraPluginDirectories to the list of searched directories paths
 		DiscoverAllPlugins();
 
-		// Build dependency graph
+		LOG_INFO(PLUGIN_MANAGER_LOGGER, "Discovered {} plugins. Building dependency graph before loading...", Plugins.size());
+
+		// Build dependency graph using DFS, using iteration instead of recursion (std::stack)
 
 		// Root plugins : the non loaded (which should the state of all plugins) that have InitializeOnRegister == true
 		std::set<PluginDescriptor*> root_plugins{ GetPluginsByPredicate([](const PluginDescriptor& Plugin, void *UserData) -> bool {
 			return Plugin.GetPluginState() == PluginState::REGISTERED && Plugin.GetManifest().InitializeOnRegister; }) };
 
+		LOG_INFO(PLUGIN_MANAGER_LOGGER, "List of plugins that have InitializeOnRegister to true (root plugins) :");
+		for (PluginDescriptor *root_plugin : root_plugins)
+		{
+			LOG_INFO(PLUGIN_MANAGER_LOGGER, "- {}", root_plugin->GetPluginName());
+		}
+
+		// LIFO of plugins added as they are discovered through the dependencies declarations
+		std::stack<PluginDescriptor*> plugins_to_visit{};
+		// Quick lookup of which plugins are in the stack
+		std::set<PluginDescriptor*> in_visit{};
+		// Topological sort
+		std::set<PluginDescriptor*> visited{};
+
+		plugins_to_visit.push_range(root_plugins);
+
+		while (!plugins_to_visit.empty())
+		{
+			PluginDescriptor *plugin{ plugins_to_visit.top() };
+			ASSERT_N_EQUAL(plugin, nullptr);
+
+			// We are exploring a dependency which is an already visited/resolved plugin, skip it
+			if (visited.contains(plugin))
+			{
+				plugins_to_visit.pop();
+				continue;
+			}
+
+			if (in_visit.contains(plugin))
+			{
+				// Cycle detected
+				LOG_ERROR_BREAK(PLUGIN_MANAGER_LOGGER, "Plugin '{}' has been circularly referenced.", plugin->GetPluginName());
+				return;
+			}
+
+			// Starting visit
+			in_visit.emplace(plugin);
+			
+			bool need_to_visit_dependencies{ false };
+			for (std::size_t dependency_index{ 0 }; dependency_index < plugin->GetManifest().DependenciesCount; ++dependency_index)
+			{
+				PluginDependency& dependency{ plugin->GetManifest().Dependencies[dependency_index] };
+				PluginDescriptor *dependency_plugin{ GetRegisteredPluginByName(dependency.DependencyName) };
+				if (!dependency_plugin && dependency.Requirement == PluginDependency::PluginRequirementType::MANDATORY)
+				{
+					// TODO : how to handle this error, terminate application or just don't load the plugin
+					LOG_ERROR_BREAK(PLUGIN_MANAGER_LOGGER, "Plugin '{}' has mandatory dependency '{}' which wasn't found in the registered plugins.", plugin->GetPluginName(), dependency.DependencyName);
+					return;
+				}
+
+				// Not already in the stack and not already visited
+				if (!visited.contains(dependency_plugin))
+				{
+					plugins_to_visit.push(dependency_plugin);
+					need_to_visit_dependencies = true;
+				}
+			}
+
+			// plugin is at the top of the stack
+			if (!need_to_visit_dependencies)
+			{
+				ASSERT_EQUAL(plugin, plugins_to_visit.top());
+				plugins_to_visit.pop();
+				in_visit.erase(plugin);
+				visited.emplace(plugin);
+			}
+		}
 		
-		// Perform topological sort on the plugin dependencies graph
+		LOG_INFO(PLUGIN_MANAGER_LOGGER, "Built dependency graph topological sort. {} plugin(s) to actually load.", visited.size());
+		std::size_t index{ 0 };
+		for (PluginDescriptor *plugin : visited)
+		{
+			LOG_INFO(PLUGIN_MANAGER_LOGGER, "[{}] Plugin {} (InitializeOnRegister = {})", index, plugin->GetPluginName(), plugin->GetManifest().InitializeOnRegister);
+			ASSERT(!plugin->IsLoaded());
+			EmptyResult<std::string> result{ LoadPlugin(*plugin) };
+			if (result.IsError())
+			{
+				LOG_ERROR_BREAK(PLUGIN_MANAGER_LOGGER, "Plugin '{}' could not be loaded : '{}'.", plugin->GetPluginName(), result.ErrorValue());
+				return;
+			}
+			++index;
+		}
 	}
 
 	void PluginManager::DiscoverAllPlugins()
@@ -174,10 +256,6 @@ namespace Earendil
 				return Error("Plugin already loaded."s);
 			}
 
-			if (manifest->InitializeOnRegister)
-			{
-				return LoadPlugin(it->second);
-			}
 			return {};
 		}
 	}

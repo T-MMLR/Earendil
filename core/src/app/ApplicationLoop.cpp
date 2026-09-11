@@ -52,7 +52,7 @@ void ApplicationLoop::OnApplicationLoopInitialize()
 
 	ASSERT_N_EQUAL(GraphicsService, nullptr);
 
-	PlatformApp.GetPluginManager().DiscoverAllPlugins();
+	PlatformApp.GetPluginManager().Initialize();
 
 	PlatformApp.GetPluginManager().ForEachRegisteredPlugin([](const Earendil::Plugin::PluginDescriptor& Plugin, void*) {
 		LOG_INFO(EARENDIL_LOGGER, "Registered plugin '{}' : Path ({}), Loaded {}, Version {}.", Plugin.GetPluginName(), Plugin.GetPluginFilePath().string(), Plugin.IsLoaded(), Plugin.GetManifest().PluginCompatibleVersion.ToString());

@@ -34,6 +34,7 @@ namespace Earendil::Plugin
 		 */
 		[[nodiscard]] EARENDIL_API EmptyResult<std::string> AddPluginSearchPath(const std::string& PathDirectory);
 		EARENDIL_API void Initialize();
+		// TODO : make private and only allow to use Initialize
 		// Discovers and registers plugins
 		// Wanted future flow :
 		// - When calling DiscoverPlugins -> look in the default directories for candidate plugins but don't load or register anything
