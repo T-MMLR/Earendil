@@ -34,16 +34,7 @@ namespace Earendil::Plugin
 		 */
 		[[nodiscard]] EARENDIL_API EmptyResult<std::string> AddPluginSearchPath(const std::string& PathDirectory);
 		EARENDIL_API void Initialize();
-		// TODO : make private and only allow to use Initialize
-		// Discovers and registers plugins
-		// Wanted future flow :
-		// - When calling DiscoverPlugins -> look in the default directories for candidate plugins but don't load or register anything
-		// - Allow code to request explicit plugins by providing file paths, which get added to the list of candidates
-		// - Resolution phase : analyze their manifest, exclude those that are not compatible, and keep only those that have auto-load enabled
-		// - Register these : get their declared dependencies (plugin names), build a dependency graph. Warn in case of circular dependency or plugin name not found in candidates
-		// - Load these : initialize their dependencies and then initialize them
-		// This new approach will rely on plugin manifests, which will replace the functions for getting the plugin's name and version
-		EARENDIL_API void DiscoverAllPlugins();
+		
 		[[nodiscard]] EARENDIL_API EmptyResult<std::string> RegisterPluginByPath(const std::filesystem::path& PluginPath);
 		[[nodiscard]] EARENDIL_API EmptyResult<std::string> RegisterPluginByName(const std::string& PluginName);
 		[[nodiscard]] EARENDIL_API PluginState GetPluginState(const std::string& PluginName) const;
@@ -66,6 +57,17 @@ namespace Earendil::Plugin
 		[[nodiscard]] std::vector<std::filesystem::path> GetPluginCandidateFiles(const std::filesystem::path& Root);
 		[[nodiscard]] std::filesystem::path& GetPluginsDefaultDirectory() const;
 		[[nodiscard]] std::set<PluginDescriptor*> GetPluginsByState(PluginState State);
+		[[nodiscard]] std::set<PluginDescriptor*> GetInitializeOnRegisterPlugins();
+		// Discovers and registers plugins
+		// Wanted future flow :
+		// - When calling DiscoverPlugins -> look in the default directories for candidate plugins but don't load or register anything
+		// - Allow code to request explicit plugins by providing file paths, which get added to the list of candidates
+		// - Resolution phase : analyze their manifest, exclude those that are not compatible, and keep only those that have auto-load enabled
+		// - Register these : get their declared dependencies (plugin names), build a dependency graph. Warn in case of circular dependency or plugin name not found in candidates
+		// - Load these : initialize their dependencies and then initialize them
+		// This new approach will rely on plugin manifests, which will replace the functions for getting the plugin's name and version
+		void DiscoverAllPlugins();
+		void InitializePluginAndDependencies(std::set<PluginDescriptor*>& RootPlugins);
 
 	private:
 		/**

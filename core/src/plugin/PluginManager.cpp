@@ -62,8 +62,7 @@ namespace Earendil
 		// Build dependency graph using DFS, using iteration instead of recursion (std::stack)
 
 		// Root plugins : the non loaded (which should the state of all plugins) that have InitializeOnRegister == true
-		std::set<PluginDescriptor*> root_plugins{ GetPluginsByPredicate([](const PluginDescriptor& Plugin, void *UserData) -> bool {
-			return Plugin.GetPluginState() == PluginState::REGISTERED && Plugin.GetManifest().InitializeOnRegister; }) };
+		std::set<PluginDescriptor*> root_plugins{ GetInitializeOnRegisterPlugins() };
 
 		LOG_INFO(PLUGIN_MANAGER_LOGGER, "List of plugins that have InitializeOnRegister to true (root plugins) :");
 		for (PluginDescriptor *root_plugin : root_plugins)
@@ -71,114 +70,7 @@ namespace Earendil
 			LOG_INFO(PLUGIN_MANAGER_LOGGER, "- {}", root_plugin->GetPluginName());
 		}
 
-		// LIFO of plugins added as they are discovered through the dependencies declarations
-		std::stack<PluginDescriptor*> plugins_to_visit{};
-		// Quick lookup of which plugins are in the stack
-		std::set<PluginDescriptor*> in_visit{};
-		// Topological sort
-		std::set<PluginDescriptor*> visited{};
-
-		plugins_to_visit.push_range(root_plugins);
-
-		while (!plugins_to_visit.empty())
-		{
-			PluginDescriptor *plugin{ plugins_to_visit.top() };
-			ASSERT_N_EQUAL(plugin, nullptr);
-
-			// We are exploring a dependency which is an already visited/resolved plugin, skip it
-			if (visited.contains(plugin))
-			{
-				plugins_to_visit.pop();
-				continue;
-			}
-
-			if (in_visit.contains(plugin))
-			{
-				// Cycle detected
-				LOG_ERROR_BREAK(PLUGIN_MANAGER_LOGGER, "Plugin '{}' has been circularly referenced.", plugin->GetPluginName());
-				return;
-			}
-
-			// Starting visit
-			in_visit.emplace(plugin);
-			
-			bool need_to_visit_dependencies{ false };
-			for (std::size_t dependency_index{ 0 }; dependency_index < plugin->GetManifest().DependenciesCount; ++dependency_index)
-			{
-				PluginDependency& dependency{ plugin->GetManifest().Dependencies[dependency_index] };
-				PluginDescriptor *dependency_plugin{ GetRegisteredPluginByName(dependency.DependencyName) };
-				if (!dependency_plugin && dependency.Requirement == PluginDependency::PluginRequirementType::MANDATORY)
-				{
-					// TODO : how to handle this error, terminate application or just don't load the plugin
-					LOG_ERROR_BREAK(PLUGIN_MANAGER_LOGGER, "Plugin '{}' has mandatory dependency '{}' which wasn't found in the registered plugins.", plugin->GetPluginName(), dependency.DependencyName);
-					return;
-				}
-
-				// Not already in the stack and not already visited
-				if (!visited.contains(dependency_plugin))
-				{
-					plugins_to_visit.push(dependency_plugin);
-					need_to_visit_dependencies = true;
-				}
-			}
-
-			// plugin is at the top of the stack
-			if (!need_to_visit_dependencies)
-			{
-				ASSERT_EQUAL(plugin, plugins_to_visit.top());
-				plugins_to_visit.pop();
-				in_visit.erase(plugin);
-				visited.emplace(plugin);
-			}
-		}
-		
-		LOG_INFO(PLUGIN_MANAGER_LOGGER, "Built dependency graph topological sort. {} plugin(s) to actually load.", visited.size());
-		std::size_t index{ 0 };
-		for (PluginDescriptor *plugin : visited)
-		{
-			LOG_INFO(PLUGIN_MANAGER_LOGGER, "[{}] Plugin {} (InitializeOnRegister = {})", index, plugin->GetPluginName(), plugin->GetManifest().InitializeOnRegister);
-			ASSERT(!plugin->IsLoaded());
-			EmptyResult<std::string> result{ LoadPlugin(*plugin) };
-			if (result.IsError())
-			{
-				LOG_ERROR_BREAK(PLUGIN_MANAGER_LOGGER, "Plugin '{}' could not be loaded : '{}'.", plugin->GetPluginName(), result.ErrorValue());
-				return;
-			}
-			++index;
-		}
-	}
-
-	void PluginManager::DiscoverAllPlugins()
-	{
-		if (!Plugins.empty())
-		{
-			ASSERT(GetRegisteredPluginsCount() > 0);
-			LOG_WARN(PLUGIN_MANAGER_LOGGER, "Called DiscoverAllPlugins when {} plugins are already loaded. Calling UnloadAllPlugins first.", GetRegisteredPluginsCount());
-			UnloadAllPlugins();
-		}
-		ASSERT(Plugins.empty());
-
-		std::filesystem::path plugin_search_path{ GetPluginsDefaultDirectory() };
-		if (!PluginSearchPaths.contains(plugin_search_path))
-		{
-			LOG_WARN(PLUGIN_MANAGER_LOGGER, "The plugin default search directory wasn't part of the plugin search paths. Something went wrong during initialization.");
-			PluginSearchPaths.insert(plugin_search_path);
-		}
-
-		LOG_INFO(PLUGIN_MANAGER_LOGGER, "Searching plugin files (extension : {}) within {}.", PlatformGetLibraryExtension(), std::filesystem::absolute(plugin_search_path).string());
-
-		for (const std::filesystem::path& search_directory : PluginSearchPaths)
-		{
-			for (std::filesystem::path& candidate_path : GetPluginCandidateFiles(search_directory))
-			{
-				const EmptyResult<std::string> result{ RegisterPluginByPath(candidate_path) };
-				if (result.IsError())
-				{
-					LOG_WARN(PLUGIN_MANAGER_LOGGER, "Candidate file at path '{}' could not be registered as a plugin : '{}'.", candidate_path.string(), result.ErrorValue());
-				}
-			}
-		}
-		// TODO : add an event after all plugins automatically discovered (and those that load automatically are loaded)
+		InitializePluginAndDependencies(root_plugins);
 	}
 
 	EmptyResult<std::string> PluginManager::RegisterPluginByPath(const std::filesystem::path& PluginPath)
@@ -528,6 +420,124 @@ namespace Earendil
 		ASSERT_N_EQUAL(State, PluginState::NOT_FOUND);
 
 		return GetPluginsByPredicate([](const PluginDescriptor& Plugin, void *UserData) -> bool { return Plugin.GetPluginState() == *static_cast<PluginState*>(UserData); }, static_cast<void*>(&State));
+	}
+
+	std::set<PluginDescriptor*> PluginManager::GetInitializeOnRegisterPlugins()
+	{
+		return GetPluginsByPredicate([](const PluginDescriptor &Plugin, void *UserData) -> bool {
+			return Plugin.GetPluginState() == PluginState::REGISTERED && Plugin.GetManifest().InitializeOnRegister; });
+	}
+
+	void PluginManager::DiscoverAllPlugins()
+	{
+		if (!Plugins.empty())
+		{
+			ASSERT(GetRegisteredPluginsCount() > 0);
+			LOG_WARN(PLUGIN_MANAGER_LOGGER, "Called DiscoverAllPlugins when {} plugins are already loaded. Calling UnloadAllPlugins first.", GetRegisteredPluginsCount());
+			UnloadAllPlugins();
+		}
+		ASSERT(Plugins.empty());
+
+		std::filesystem::path plugin_search_path{ GetPluginsDefaultDirectory() };
+		if (!PluginSearchPaths.contains(plugin_search_path))
+		{
+			LOG_WARN(PLUGIN_MANAGER_LOGGER, "The plugin default search directory wasn't part of the plugin search paths. Something went wrong during initialization.");
+			PluginSearchPaths.insert(plugin_search_path);
+		}
+
+		LOG_INFO(PLUGIN_MANAGER_LOGGER, "Searching plugin files (extension : {}) within {}.", PlatformGetLibraryExtension(), std::filesystem::absolute(plugin_search_path).string());
+
+		for (const std::filesystem::path &search_directory : PluginSearchPaths)
+		{
+			for (std::filesystem::path &candidate_path : GetPluginCandidateFiles(search_directory))
+			{
+				const EmptyResult<std::string> result{ RegisterPluginByPath(candidate_path) };
+				if (result.IsError())
+				{
+					LOG_WARN(PLUGIN_MANAGER_LOGGER, "Candidate file at path '{}' could not be registered as a plugin : '{}'.", candidate_path.string(), result.ErrorValue());
+				}
+			}
+		}
+		// TODO : add an event after all plugins automatically discovered (and those that load automatically are loaded)
+	}
+
+	void PluginManager::InitializePluginAndDependencies(std::set<PluginDescriptor*>& RootPlugins)
+	{
+		// LIFO of plugins added as they are discovered through the dependencies declarations
+		std::stack<PluginDescriptor*> plugins_to_visit{};
+		// Quick lookup of which plugins are in the stack
+		std::set<PluginDescriptor*> in_visit{};
+		// Topological sort
+		std::set<PluginDescriptor*> visited{};
+
+		plugins_to_visit.push_range(RootPlugins);
+
+		while (!plugins_to_visit.empty())
+		{
+			PluginDescriptor *plugin{ plugins_to_visit.top() };
+			ASSERT_N_EQUAL(plugin, nullptr);
+
+			// We are exploring a dependency which is an already visited/resolved plugin, skip it
+			if (visited.contains(plugin))
+			{
+				plugins_to_visit.pop();
+				continue;
+			}
+
+			if (in_visit.contains(plugin))
+			{
+				// Cycle detected
+				LOG_ERROR_BREAK(PLUGIN_MANAGER_LOGGER, "Plugin '{}' has been circularly referenced.", plugin->GetPluginName());
+				return;
+			}
+
+			// Starting visit
+			in_visit.emplace(plugin);
+
+			bool need_to_visit_dependencies{ false };
+			for (std::size_t dependency_index{ 0 }; dependency_index < plugin->GetManifest().DependenciesCount; ++dependency_index)
+			{
+				PluginDependency& dependency{ plugin->GetManifest().Dependencies[dependency_index] };
+				PluginDescriptor *dependency_plugin{ GetRegisteredPluginByName(dependency.DependencyName) };
+				if (!dependency_plugin && dependency.Requirement == PluginDependency::PluginRequirementType::MANDATORY)
+				{
+					// TODO : how to handle this error, terminate application or just don't load the plugin
+					LOG_ERROR_BREAK(PLUGIN_MANAGER_LOGGER, "Plugin '{}' has mandatory dependency '{}' which wasn't found in the registered plugins.", plugin->GetPluginName(), dependency.DependencyName);
+					return;
+				}
+
+				// Not already in the stack and not already visited
+				if (!visited.contains(dependency_plugin))
+				{
+					plugins_to_visit.push(dependency_plugin);
+					need_to_visit_dependencies = true;
+				}
+			}
+
+			// plugin is at the top of the stack
+			if (!need_to_visit_dependencies)
+			{
+				ASSERT_EQUAL(plugin, plugins_to_visit.top());
+				plugins_to_visit.pop();
+				in_visit.erase(plugin);
+				visited.emplace(plugin);
+			}
+		}
+
+		LOG_INFO(PLUGIN_MANAGER_LOGGER, "Built dependency graph topological sort. {} plugin(s) to actually load.", visited.size());
+		std::size_t index{ 0 };
+		for (PluginDescriptor *plugin : visited)
+		{
+			LOG_INFO(PLUGIN_MANAGER_LOGGER, "[{}] Plugin {} (InitializeOnRegister = {})", index, plugin->GetPluginName(), plugin->GetManifest().InitializeOnRegister);
+			ASSERT(!plugin->IsLoaded());
+			EmptyResult<std::string> result{ LoadPlugin(*plugin) };
+			if (result.IsError())
+			{
+				LOG_ERROR_BREAK(PLUGIN_MANAGER_LOGGER, "Plugin '{}' could not be loaded : '{}'.", plugin->GetPluginName(), result.ErrorValue());
+				return;
+			}
+			++index;
+		}
 	}
 
 }

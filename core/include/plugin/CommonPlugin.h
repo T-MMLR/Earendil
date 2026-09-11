@@ -174,7 +174,7 @@ consteval std::size_t ConstevalArraySize(T(&)[N]) {
 		.PluginCompatibleVersion=Earendil::EARENDIL_VERSION, \
 		__VA_ARGS__, \
 		.Dependencies=EARENDIL_PLUGIN_SYMBOL_PLUGIN_MANIFEST_DEPENDENCIES_VARIABLE + 1, \
-		.DependenciesCount=ConstevalArraySize(EARENDIL_PLUGIN_SYMBOL_PLUGIN_MANIFEST_DEPENDENCIES_VARIABLE) \
+		.DependenciesCount=(ConstevalArraySize(EARENDIL_PLUGIN_SYMBOL_PLUGIN_MANIFEST_DEPENDENCIES_VARIABLE) - 1) \
 	}; \
 	\
 	static_assert(std::is_same_v<decltype(EARENDIL_PLUGIN_SYMBOL_PLUGIN_MANIFEST_VARIABLE), Earendil::Plugin::PluginManifest>); \
