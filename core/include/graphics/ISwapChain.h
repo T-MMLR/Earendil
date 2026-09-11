@@ -329,7 +329,8 @@ namespace Earendil::Graphics
 	{
 	public:
 		SwapChainBufferSettings BufferSettings;
-		// TODO : multisample settings (for bitblt only)
+		// No multisample settings for backbuffer. You should create a separate MSAA RT, resolve manually to the backbuffer
+		// std::optional<MultisampleRasterizationDesc> MultisampleSettings{ std::nullopt };
 		// TODO : backbuffer(s) usage flags
 		RefreshRate RefreshRateRational{ 60u, 1u };
 		ScreenMode ScreenState;

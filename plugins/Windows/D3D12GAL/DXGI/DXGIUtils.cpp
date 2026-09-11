@@ -93,7 +93,7 @@ namespace Earendil::D3D12GAL
 		desc.Format = format.ValidValue();
 		desc.Stereo = false;
 		// Default sampler mode, no MSAA
-		// MSAA is not supported for creating swapchains in flip models D3D12
+		// MSAA is not supported for creating directly swapchains in flip models D3D12 (only bitblt which is unsupported in D3D12).
 		// The new way is to render to a multisampled render target and then resolve to the swapchain's current backbuffer (ID3D12GraphicsCommandList::ResolveSubresource)
 		desc.SampleDesc = DXGI_SAMPLE_DESC(1u, 0u);
 		// TODO : enable other flags based on settings

@@ -290,7 +290,14 @@ This structure can be also obtained from an existing heap using `ID3D12Heap::Get
 
 # Heap and resource alignment
 
-Each resource type has a requires size and alignment (in bytes), which can be queried with `ID3D12Device::GetResourceAllocationInfo`.
+Each resource type has a required size and alignment (in bytes), both of which can be queried with `ID3D12Device::GetResourceAllocationInfo` :
+- Input a list of `D3D12_RESOURCE_DESC` (which can correspond to not yet existing resources)
+- Returns a **single** `D3D12_RESOURCE_ALLOCATION_INFO` with total size and alignment (in bytes) for **all the resources together** if they were to be allocated in the same heap. The order of the input matters, like in C++ with class member declarations on alignment/padding requirements.
+- In case or error `D3D12_RESOURCE_ALLOCATION_INFO::SizeInBytes` is `UINT64_MAX`
+- This is useless for buffers (without something called "tight alignment"), as they will all default to 64KiB alignment, which is probably too large for what you need
+- `ID3D12Device4::GetResourceAllocationInfo1` is a nice improvement as it returns one `D3D12_RESOURCE_ALLOCATION_INFO1` per input resource desc, giving you exact size, alignment and offset within the heap
+- Use these values for creating placed resources in an existing compatible heap
+- It is important to note that these methods do not perform any kind of validation on the resource descs nor does it check if they can all be placed in the same heap (incompatible types based on supported resource heap tier)
 
 As we saw earlier, when creating a heap, we must specify the alignment in `D3D12_HEAP_DESC::Alignment`. This alignement is used for the heap's base address and for each resource allocation placement.
 
@@ -301,16 +308,87 @@ Valid alignment values are :
 
 64KiB is page table size in D3D12.
 
-These basic alignment requirements may waste a lot of memory space :
-- If you are allocating many small buffers, they will all be allocated to increments of 64KiB, potentially wasting memory
+These basic alignment requirements may waste a lot of memory space when allocating resources within the heap :
+- If you are allocating many small buffers as placed resources, they will all be allocated to increments of 64KiB, potentially wasting memory for padding
+- In these specific cases, using a committed resource generally ensures a smaller memory heap.
 
-In these specific cases, using a committed resource ensures a smaller memory heap.
+To mitigate these issues, the D3D12 standard has evolved to support other alignements for resources :
+- First, they defined a much lower bound on alignment values for specific placed resources ("small resources")
+- Then in DirectX Agility SDK version 1.618, they introduced another feature known as "tight alignment" for both placed and committed resources
 
-TODO : tight alignment
+Heap creation and memory allocation hasn't changed in alignment requirements.
+
+## Small resources placement
+The default 64KiB (and 4 MiB for MSAA textures) alignment requirements were lifted for specific placement situations, called "small resources" :
+- `D3D12_TEXTURE_LAYOUT_UNKNOWN` only !
+- Not applicable to buffers, render targets or depth/stencil attachments
+- The highest mip (mip 0) must have an estimated memory size strictly smaller than the default alignment (64KiB, 4MiB for MSAA)
+
+In that case, you can use a lower alignment :
+- 4KiB instead of 64KiB
+- 64KiB instead of 4MiB for MSAA textures
+
+This is a significant gain ! However, a huge downside is that buffers are not candidates for "small resource" alignment, they stay aligned at 64KiB increments.
+**This only applies to placed resources, not committed resources (with an implicit heap).**
+
+TODO : can ID3D12Device::GetResourceAllocationInfo test for small resource alignment
+
+## Tight resource (placed and committed)
+
+Under the hood, the *D*irectX *D*river *I*nfrastructure (DDI), has been supporting smaller resource placement alignments for a long time :
+- Most IHV allow aligning buffers at 256 bytes boundaries (or even less) !
+
+This new API updade adds the `D3D12_RESOURCE_FLAG_USE_TIGHT_ALIGNMENT` flag to `D3D12_RESOURCE_FLAGS`. Use it in `D3D12_RESOURCE_DESC` when querying memory allocation info in advance or when actually placing resources.
+**Warning : when using this flag in `D3D12_RESOURCE_DESC` in conjunction with a non-zero `Alignment`, the user-provided alignment is NOT considered as a hard requirement. If it is too small, it gets clamped up to the required minimum tight alignment !**
+- Some resource uses require a specific alignment, which you must specify using the `Alignment` field
+- `ByteAddressBuffer` (Raw SRV) and `RWByteAddressBuffer` (Raw UAV) : 16B minimum
+- RT AS build : 16B minimum
+- `DispatchRays` shader binding table : 64B minimum
+- RT CLAS / OMM : 128B
+- CBV : 256B
+- Most of these are available in C++ (`D3D12_RAW_UAV_SRV_BYTE_ALIGNMENT`...)
+
+Here is the new valid ranges of supported alignments :
+
+| Resource Type  | **Tight min requirement** | **Tight max requirement**   | _"Small" old requirement_    | _Default old requirement_ |
+|----------------|---------------------------|-----------------------------|------------------------------|---------------------------|
+| Buffer         | **8B**                    | **256B**                    | _64KiB (no "small" support)_ | _64KiB_                   |
+| Texture        | **8B**                    | **64KiB / 4KiB if "small"** | _4KiB_                       | _64KiB_                   |
+| Texture2D MSAA | **8B**                    | **4MiB / 64KiB if "small"** | _64KiB_                      | _4MiB_                    |
+
+It can not go below 8 bytes (64 bits) because the GPU need to maintain support for 64 bits atomic operations, which have to be aligned to 8 bytes increments.
+With this new version, we can see that the worst alignment required for a buffer is just 256 bytes, a huge improvement over the old 64KiB increments.
+Textures still use the upper bound defined by "small" resources limits.
+
+Access these constants in C++ :
+- `D3D12_TIGHT_ALIGNMENT_MAX_PLACED_BUFFER_ALIGNMENT` : 256B
+- `D3D12_TIGHT_ALIGNMENT_MIN_PLACED_RESOURCE_ALIGNMENT` : 8B
+
+Committed resources also have their minimum alignment requirement lowered :
+
+| Resource Type  | **Tight min requirement** | **Tight max requirement**   | _"Small" old requirement_    | _Default old requirement_ |
+|----------------|---------------------------|-----------------------------|------------------------------|---------------------------|
+| Buffer         | **4KiB**                  | **256B**                    | _64KiB (no "small" support)_ | _64KiB_                   |
+| Texture        | **4KiB**                  | **64KiB / 4KiB if "small"** | _4KiB_                       | _64KiB_                   |
+| Texture2D MSAA | **4Kib**                  | **4MiB / 64KiB if "small"** | _64KiB_                      | _4MiB_                    |
+
+The minimum alignment for committed resources with "tight alignment" has to be 4KiB because VidMM allocates heaps at a 4KiB granularity : a committed resource and its implicit heap must be allocated at least following this 4KiB alignment requirement.
+
+Access these constants in C++ :
+- `D3D12_TIGHT_ALIGNMENT_MAX_COMMITTED_BUFFER_ALIGNMENT ` : 4KiB
+- `D3D12_TIGHT_ALIGNMENT_MIN_COMMITTED_RESOURCE_ALIGNMENT` : 4KiB
+
+Query the feature support with `D3D12_FEATURE_TIGHT_ALIGNMENT` or `CD3DX12FeatureSupport::TightAlignmentSupportTier()` for at least `D3D12_TIGHT_ALIGNMENT_TIER_1`.
+
+## Does it affect heap creation and allocations ?
+Resource heaps must still be allocated with 64KiB (or 4MiB if it will contain MSAA textures) alignment requirements.
+These improvements only affect placed (and committed for "tight" alignment) resources.
+
 TODO : resource tier
 
 Source : https://learn.microsoft.com/en-us/windows/win32/api/d3d12/ns-d3d12-d3d12_heap_desc
 Source : https://microsoft.github.io/DirectX-Specs/d3d/D3D12TightPlacedResourceAlignment.html
+Source : https://devblogs.microsoft.com/directx/agility-sdk-1-716-0-preview-tight-alignment/
 Source : https://asawicki.info/news_1726_secrets_of_direct3d_12_resource_alignment
 
 # Specific heap flags :
