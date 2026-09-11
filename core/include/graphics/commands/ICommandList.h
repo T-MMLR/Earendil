@@ -5,6 +5,7 @@
 
 #include <common/EarendilExport.h> // EARENDIL_API
 #include <common/Asserts.h> // ASSERT_N_EQUAL
+#include <common/Result.h> // EmptyResult
 #include <graphics/commands/ICommand.h> // CommandPacket
 #include <graphics/commands/CommandExecutionLane.h> // CommandExecutionLaneType
 
@@ -15,6 +16,7 @@
 #include <memory> // std::align
 #include <type_traits> // std::alignment_of
 #include <utility> // std::forward
+#include <string> // std::string
 
 
 namespace Earendil::Graphics
@@ -167,8 +169,12 @@ namespace Earendil::Graphics
 		 */
 		virtual ICommandEncoder* GetCurrentCommandEncoder() = 0;
 		
+
 		template<CommandPacket T, typename... ArgsType>
-		bool EmplaceCommand(ArgsType&&... Args);
+		EmptyResult<std::string> EmplaceCommand(ArgsType&&... Args);
+
+		template<CommandPacket T, typename... ArgsType>
+		EmptyResult<std::string> EmplaceCommandWithDebugName(std::string DebugName, ArgsType&&... Args);
 
 		template<CommandPacket T>
 		[[nodiscard]] bool SupportsCommandType() const;
@@ -240,18 +246,25 @@ namespace Earendil::Graphics
 	};
 
 	template<CommandPacket T, typename ...ArgsType>
-	inline bool ICommandList::EmplaceCommand(ArgsType&& ...Args)
+	inline EmptyResult<std::string> ICommandList::EmplaceCommand(ArgsType&& ...Args)
 	{
 		if (!IsRecording())
 		{
 			// We should be logging an error here
-			return false;
+			return Error("Command list not opened for recording.");
+		}
+
+		// We are not using the parameterless version here as it checks for IsExecutionLaneTypeCompatible directly, and we want detailed error message
+		// That's why the two checks are done separately
+		if (!SupportsCommandType(T::TypeID))
+		{
+			return Error("Command type not supported.");
 		}
 
 		if (!IsExecutionLaneTypeCompatible(T::QueueCompatibility, GetCompatibleLane()))
 		{
 			// We should be logging an error here
-			return false;
+			return Error("Command list lane not compatible with that command.");
 		}
 
 
@@ -262,7 +275,7 @@ namespace Earendil::Graphics
 			// Execute command and don't store in buffer, don't increase DeferredCommandBufferSize
 			ExecuteCommandPacket(T::TypeID, &immediate_command);
 			++CommandCount;
-			return true;
+			return {};
 		}
 
 		// They should both have the same alignment, so we can safely assume that no padding is needed
@@ -294,7 +307,15 @@ namespace Earendil::Graphics
 
 		// Placement new the packet and initialize
 		std::ignore = new (ptr + header_size) T(std::forward<ArgsType>(Args)...);
-		return true;
+		return {};
+	}
+
+	template<CommandPacket T, typename ...ArgsType>
+	inline EmptyResult<std::string> ICommandList::EmplaceCommandWithDebugName([[maybe_unused]] std::string DebugName, ArgsType&& ...Args)
+	{
+		// In debug builds and in immediate execution mode, ignore DebugName
+		// TODO : store the string in the command buffer
+		return EmplaceCommand(std::forward(Args)...);
 	}
 
 	template<CommandPacket T>
