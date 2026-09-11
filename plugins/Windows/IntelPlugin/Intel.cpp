@@ -13,7 +13,7 @@
 
 // IGCL docs : https://intel.github.io/drivers.gpu.control-library/api.html
 
-EARENDIL_PLUGIN_IMPLEMENTATION_WITH_MANIFEST(Intel, ("PluginA", "PluginB"),
+EARENDIL_PLUGIN_IMPLEMENTATION_WITH_MANIFEST(Intel, ,
 		.InitializeOnRegister=true,
 		.AuthorName="Tim",
 		.Description="Intel IGCL support."
