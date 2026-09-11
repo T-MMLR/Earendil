@@ -64,6 +64,17 @@ std::size_t ICommandList::GetCommandCount() const
 	return CommandCount;
 }
 
+std::size_t ICommandList::GetSizeInBytes() const
+{
+	if (IsImmediateExecution)
+	{
+		ASSERT_EQUAL(DeferredCommandBufferSize, 0);
+	}
+	// The actual storage vector might be larger to preallocate data or to avoid new commands causing reallocation
+	ASSERT(DeferredCommandBufferSize <= DeferredCommandBuffer.size());
+	return DeferredCommandBufferSize;
+}
+
 CommandExecutionLaneType ICommandList::GetCompatibleLane() const
 {
 	return MaxCompatibleLane;
@@ -71,6 +82,9 @@ CommandExecutionLaneType ICommandList::GetCompatibleLane() const
 
 void ICommandList::TranslateDeferredCommands()
 {
+	ASSERT(!IsImmediateExecution);
+	ASSERT(IsRecording());
+
 	const std::byte *const start_ptr{ DeferredCommandBuffer.data() };
 	const std::byte *const end_ptr{ start_ptr + DeferredCommandBufferSize };
 	const std::byte *ptr{ start_ptr };

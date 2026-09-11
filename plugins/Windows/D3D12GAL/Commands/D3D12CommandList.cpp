@@ -112,7 +112,7 @@ D3D12DirectCommandList::D3D12DirectCommandList(ID3D12Device& Device, D3D12Comman
 
 ICommandEncoder *D3D12DirectCommandList::GetCurrentCommandEncoder()
 {
-	return GetCurrentCommandEncoder();
+	return GetCommandEncoder();
 }
 
 bool Earendil::D3D12GAL::D3D12DirectCommandList::SupportsCommandType(const Earendil::Graphics::CommandID& ID) const

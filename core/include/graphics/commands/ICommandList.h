@@ -168,7 +168,7 @@ namespace Earendil::Graphics
 		virtual ICommandEncoder* GetCurrentCommandEncoder() = 0;
 		
 		template<CommandPacket T, typename... ArgsType>
-		T* EmplaceCommand(ArgsType&&... Args);
+		bool EmplaceCommand(ArgsType&&... Args);
 
 		template<CommandPacket T>
 		[[nodiscard]] bool SupportsCommandType() const;
@@ -179,6 +179,7 @@ namespace Earendil::Graphics
 		EARENDIL_API bool IsImmediate() const;
 		EARENDIL_API bool IsRecording() const;
 		EARENDIL_API std::size_t GetCommandCount() const;
+		EARENDIL_API std::size_t GetSizeInBytes() const;
 		EARENDIL_API CommandExecutionLaneType GetCompatibleLane() const;
 
 	protected:
@@ -205,18 +206,21 @@ namespace Earendil::Graphics
 	private:
 		CommandExecutionLaneType MaxCompatibleLane;
 		/**
-		 * @brief The backing memory for deferred commands.
+		 * @brief The backing memory for deferred commands. Should be empty when using immediate execution.
 		 * Stored as : CommandHeader followed by the command packet (derived from CommandPacketBase)
 		 */
 		std::vector<std::byte> DeferredCommandBuffer;
 		/**
-		 * @brief Size, in elements/bytes of DeferredCommandBuffer.
+		 * @brief Size, in elements/bytes of DeferredCommandBuffer. Should be zero when using immediate execution.
 		 */
 		std::size_t DeferredCommandBufferSize{ 0 };
+		/**
+		 * @brief Number of commands registered. A command bundle is considered to be a single command.
+		 * Even if immediate execution, it keeps track of the number of registered commands.
+		 */
 		std::size_t CommandCount{ 0 };
 		bool IsImmediateExecution{ false };
 		bool IsRecordingCommands{ false };
-		ICommandEncoder *TranslationEncoder{ nullptr };
 	};
 
 	class IBundledCommandList : public ICommandList
@@ -236,37 +240,41 @@ namespace Earendil::Graphics
 	};
 
 	template<CommandPacket T, typename ...ArgsType>
-	inline T* ICommandList::EmplaceCommand(ArgsType&& ...Args)
+	inline bool ICommandList::EmplaceCommand(ArgsType&& ...Args)
 	{
 		if (!IsRecording())
 		{
 			// We should be logging an error here
-			return nullptr;
+			return false;
 		}
 
-		if (IsExecutionLaneTypeCompatible(T::QueueCompatibility, GetCompatibleLane()))
+		if (!IsExecutionLaneTypeCompatible(T::QueueCompatibility, GetCompatibleLane()))
 		{
 			// We should be logging an error here
-			return nullptr;
+			return false;
 		}
 
 
 		if (IsImmediate())
 		{
+			// Construct
 			T immediate_command(std::forward<ArgsType>(Args)...);
 			// Execute command and don't store in buffer, don't increase DeferredCommandBufferSize
 			ExecuteCommandPacket(T::TypeID, &immediate_command);
 			++CommandCount;
-			return nullptr;
+			return true;
 		}
 
 		// They should both have the same alignment, so we can safely assume that no padding is needed
 		const std::size_t bytes_needed{ sizeof(CommandHeader) + sizeof(T) };
 
+		// If the required memory for storing the new command is above the capacity of the storage, resize
 		if ((DeferredCommandBufferSize + bytes_needed) > DeferredCommandBuffer.capacity())
 		{
 			// Basic incremental grow, in the future, adopt a smarter strategy, such as growing the required number of bytes + a percentage of headroom
-			DeferredCommandBuffer.reserve(DeferredCommandBufferSize + bytes_needed);
+			// Since we are calling resize, which can result in a reallocation, we mustn't hold any pointer to the old memory
+			// Can't use reserve, even though we are manually tracking actual size, because writing past size() is UB
+			DeferredCommandBuffer.resize(DeferredCommandBufferSize + bytes_needed);
 		}
 
 		// Beware that after a reserve, the backing memory of the std::vector may have been reallocated, we need to query the end pointer afterwards
@@ -285,7 +293,8 @@ namespace Earendil::Graphics
 		ASSERT(DeferredCommandBufferSize <= DeferredCommandBuffer.capacity());
 
 		// Placement new the packet and initialize
-		return new (ptr + header_size) T(std::forward<ArgsType>(Args)...);
+		std::ignore = new (ptr + header_size) T(std::forward<ArgsType>(Args)...);
+		return true;
 	}
 
 	template<CommandPacket T>

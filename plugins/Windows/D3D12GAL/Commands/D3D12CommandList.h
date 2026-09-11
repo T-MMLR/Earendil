@@ -37,6 +37,7 @@ namespace Earendil::D3D12GAL
 
 		ID3D12GraphicsCommandList *GetD3D12CommandList();
 		ID3D12CommandAllocator *GetD3D12CommandAllocator();
+		// Available to child classes
 		Earendil::Graphics::ICommandEncoder *GetCommandEncoder();
 
 	public:
