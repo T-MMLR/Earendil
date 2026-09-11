@@ -1272,7 +1272,7 @@ bool D3D12GALService::QueryWindowOcclusionChanged()
 		// If event was signaled
 		if (event_result == WAIT_OBJECT_0)
 		{
-			// TODO : check if in a multithreaded scenario, some listeners miss the even, and set the event to manual reset in CreateEvent and call reset here manually, using ResetEvent(WindowOcclusionEvent);
+			// TODO : check if in a multithreaded scenario, some listeners miss the event, and set the event to manual reset in CreateEvent and call reset here manually, using ResetEvent(WindowOcclusionEvent);
 			return true;
 		}
 		else

@@ -195,8 +195,6 @@ void D3D12GraphicsLogicalDevice::LogDebugStoredMessages() const
 {
 	ASSERT_N_EQUAL(D3D12Device, nullptr);
 
-	// TODO : see https://devblogs.microsoft.com/directx/d3d12-debug-layer-message-callback/
-
 	// If the debug controller was enabled through a device factory, D3D12GetDebugInterface wasn't called and the following code will fail with E_NOINTERFACE
 	ComPtr<ID3D12InfoQueue> info_queue{ nullptr };
 	if (SUCCEEDED(D3D12Device->QueryInterface(IID_PPV_ARGS(info_queue.GetAddressOf()))))

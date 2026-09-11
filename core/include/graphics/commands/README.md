@@ -554,7 +554,6 @@ See : https://alextardif.com/RenderingAbstractionLayers.html
 
 See : https://www.gijskaerts.com/wordpress/?p=112
 
-TODO : Resizeable BAR memory
 https://therealmjp.github.io/posts/gpu-memory-pool/
 https://asawicki.info/news_1755_untangling_direct3d_12_memory_heap_types_and_pools
 https://gpuopen.com/learn/get-the-most-out-of-smart-access-memory/

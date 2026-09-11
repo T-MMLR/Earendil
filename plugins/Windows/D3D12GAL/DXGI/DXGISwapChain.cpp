@@ -310,6 +310,12 @@ void DXGISwapChain::Present()
 		};
 		// TODO : log error
 		// TODO : use sync interval 0 if tearing is allowed
+		// TODO : check return type for DXGI_ERROR_DEVICE_REMOVED or DXGI_ERROR_DEVICE_RESET (with ID3D12Device::GetDeviceRemovedReason) and handle in main service for DRED logging
+		/*
+		TODO : alternative way :
+
+		To be called back when a device is removed, consider using ID3D12Fence::SetEventOnCompletion with a value of UINT64_MAX. That's because device removal causes all fences to be signaled to that value (which also implies completing all events waited on, because they'll all be less than UINT64_MAX).
+		*/
 		swapchain_1->Present1(1, present_flags, &dirty_rects);
 	}
 #endif

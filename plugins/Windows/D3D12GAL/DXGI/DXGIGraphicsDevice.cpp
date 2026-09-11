@@ -97,7 +97,6 @@ GraphicsDeviceMemory DXGIGraphicsDevice::GetCurrentMemoryInfo() const
 	if (SUCCEEDED(Adapter->QueryInterface(adapter_3.GetAddressOf())))
 	{
 		DXGI_QUERY_VIDEO_MEMORY_INFO info;
-		// TODO : do this for local and non local memory
 		if (FAILED(adapter_3->QueryVideoMemoryInfo(0, DXGI_MEMORY_SEGMENT_GROUP_LOCAL, &info)))
 		{
 			LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "Could not get DXGI_QUERY_VIDEO_MEMORY_INFO for LOCAL memory segment of device '{}' : '{}'.", GetDeviceName(), Earendil::Windows::GetLastErrorCodeString());

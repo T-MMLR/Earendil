@@ -1244,10 +1244,12 @@ namespace Earendil::Graphics
     enum class ResourceFormatUsageFlags
     {
         FORMAT_UNSUPPORTED = 0,
+        // TEXTURE TYPES
         TEXTURE_1D = 1,
         TEXTURE_2D = 1 << 1,
         TEXTURE_3D = 1 << 2,
         TEXTURE_CUBE = 1 << 3,
+        // TEXTURE FLAGS
         RENDER_TARGET = 1 << 4,
         DEPTH_STENCIL_TARGET = 1 << 5,
         MULTISAMPLE_RENDER_TARGET = 1 << 6,

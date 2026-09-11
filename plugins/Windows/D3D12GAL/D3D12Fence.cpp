@@ -15,7 +15,7 @@ D3D12Fence::D3D12Fence(ID3D12Device& Device, std::optional<std::string> Optional
 
 	if (FAILED(Device.CreateFence(0, D3D12_FENCE_FLAG_NONE, IID_PPV_ARGS(Fence.GetAddressOf()))))
 	{
-		// TODO : log error
+		LOG_ERROR_BREAK(::D3D12GAL::D3D12GAL_LOGGER, "Could not create D3D12 fence '{}' : '{}'.", OptionalDebugName.value_or("<unknown fence>"), Earendil::Windows::GetLastErrorCodeString());
 		return;
 	}
 
