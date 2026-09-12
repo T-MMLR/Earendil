@@ -470,7 +470,14 @@ namespace Earendil
 		// Topological sort
 		std::set<PluginDescriptor*> visited{};
 
+		// Fix for Linux github CI STDLIB not supporting push_range
+#if defined(__cpp_lib_containers_ranges) && __cpp_lib_containers_ranges >= 202202L
 		plugins_to_visit.push_range(RootPlugins);
+#else
+		for (const auto& root_plugin : RootPlugins) {
+			plugins_to_visit.push(root_plugin);
+		}
+#endif
 
 		while (!plugins_to_visit.empty())
 		{
