@@ -169,7 +169,6 @@ namespace Earendil::Service
 	* @tparam ServiceInterface The service's interface class. It needs to define a static GetServiceUniqueName method.
 	* @return true if the service was correctly unregistered, false if it wasn't found.
 	*/
-
 	template<ServiceInterface T>
 	inline bool ServiceRegistry::UnregisterService()
 	{

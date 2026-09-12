@@ -28,7 +28,10 @@ void ServiceRegistry::Shutdown()
 
 	for (auto& [service_name, service_data] : Instance->Services)
 	{
-		LOG_ERROR(ServiceRegistry::SERVICE_LOGGER, "Service {} still has implementations registered.", service_name);
+		if (service_data->GetImplementationsCount() > 0)
+		{
+			LOG_ERROR_BREAK(ServiceRegistry::SERVICE_LOGGER, "Service {} still has implementations registered.", service_name);
+		}
 	}
 
 	Instance->Services.clear();

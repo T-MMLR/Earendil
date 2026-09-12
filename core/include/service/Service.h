@@ -65,6 +65,7 @@ namespace Earendil::Service
 	{
 	public:
 		virtual ~IServiceData() = default;
+		virtual std::size_t GetImplementationsCount() const = 0;
 	};
 
 
@@ -84,6 +85,7 @@ namespace Earendil::Service
 
 	public:
 		virtual ~ServiceData() override;
+		virtual std::size_t GetImplementationsCount() const override;
 
 		[[nodiscard]] Earendil::EmptyResult<std::string> RegisterImplementation(T *NewImplementation, Earendil::Plugin::IPlugin *Owner = nullptr);
 		[[nodiscard]] Earendil::EmptyResult<std::string> UnregisterImplementation(T *Implementation);
@@ -123,7 +125,12 @@ namespace Earendil::Service
 		}
 		UserCachedPreferredImplementation = nullptr;
 		DefaultCachedPreferredImplementation = nullptr;
+	}
 
+	template<ServiceInterface T>
+	inline std::size_t ServiceData<T>::GetImplementationsCount() const
+	{
+		return Implementations.size();
 	}
 
 	template<ServiceInterface T>

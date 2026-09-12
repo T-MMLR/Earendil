@@ -323,6 +323,8 @@ void ApplicationLoop::OnApplicationLoopDeinitialize()
 	if (GAL)
 	{
 		GAL->Deinitialize();
+		// Release reference
+		GAL = nullptr;
 	}
 
 	PlatformApp.GetPluginManager().UnloadAllPlugins();
