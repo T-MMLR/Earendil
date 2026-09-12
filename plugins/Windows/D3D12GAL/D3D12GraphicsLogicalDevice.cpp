@@ -186,6 +186,19 @@ std::optional<std::uint32_t> D3D12GraphicsLogicalDevice::GetMaxSupportedMultisam
 	return static_cast<std::uint32_t>(query.NumQualityLevels);
 }
 
+bool D3D12GraphicsLogicalDevice::DebugRemoveDevice()
+{
+	ASSERT_N_EQUAL(D3D12Device, nullptr);
+
+	::ComPtr<ID3D12Device5> device_5{ nullptr };
+	if (SUCCEEDED(D3D12Device->QueryInterface(IID_PPV_ARGS(device_5.GetAddressOf()))))
+	{
+		device_5->RemoveDevice();
+		return true;
+	}
+	return false;
+}
+
 Earendil::D3D12GAL::Resources::D3D12ResourceTypes& D3D12GraphicsLogicalDevice::GetResourcesAllocator()
 {
 	return ResourcesRegisterRAII;

@@ -56,6 +56,16 @@ namespace Earendil::Graphics
 		// TODO : pass resource flags and resource types for better check
 		[[nodiscard]] virtual bool SupportsMultisampleDesc(ResourceFormat& Format, MultisampleDesc& Desc) = 0;
 		[[nodiscard]] virtual std::optional<std::uint32_t> GetMaxSupportedMultisampleQuality(ResourceFormat& Format, std::uint32_t SamplesCount) = 0;
+		/**
+		 * @brief Programmatically cause the logical device to be lost. It can call a specialized API or just do an invalid workload that the graphics API will
+		 * detect and remove the device.
+		 * 
+		 * Should only be used for debugging and testing how the application recovers after losing the device.
+		 * 
+		 * D3D12 : ID3D12Device5::RemoveDevice
+		 * @return true if the removal was carried out successfully, false if unsupported.
+		 */
+		[[nodiscard]] virtual bool DebugRemoveDevice() = 0;
 
 		EARENDIL_API Resources::ResourceManager& GetResourceManager();
 		EARENDIL_API const Resources::ResourceManager& GetResourceManager() const;

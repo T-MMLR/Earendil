@@ -844,6 +844,20 @@ void D3D12GALService::InitializeD3D12Device()
 		}
 	}
 
+	if (d3d12_device && SupportsDRED)
+	{
+		ASSERT(DebugEnabled);
+		D3D12_FEATURE_DATA_EXISTING_HEAPS existing_heaps{};
+		if (FAILED(d3d12_device->CheckFeatureSupport(D3D12_FEATURE_EXISTING_HEAPS, &existing_heaps, sizeof(existing_heaps))))
+		{
+			LOG_ERROR_BREAK(::D3D12GAL::D3D12GAL_LOGGER, "Could not check D3D12 device D3D12_FEATURE_EXISTING_HEAPS feature support : '{}'.", Earendil::Windows::GetLastErrorCodeString());
+		}
+		else if(!existing_heaps.Supported)
+		{
+			LOG_WARN(::D3D12GAL::D3D12GAL_LOGGER, "DRED has been detected as supported by the debug interface but the actual D3D12 device doesn't support D3D12_FEATURE_EXISTING_HEAPS.");
+		}
+	}
+
 	if (D3D12Device)
 	{
 		UsedAdapter = dxgi_graphics_device;
@@ -1054,6 +1068,8 @@ void D3D12GALService::TestDREDSupport()
 {
 	// Dummy
 	ComPtr<ID3D12DeviceRemovedExtendedDataSettings1> dred_settings{ nullptr };
+
+	// DRED needs D3D12_FEATURE_EXISTING_HEAPS support, but we can just safely assume that it is supported in Windows 10
 
 	// Try to test DRED support for Agility SDK Device Factory
 	if (DeviceFactory)

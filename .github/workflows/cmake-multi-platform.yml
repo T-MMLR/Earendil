@@ -5,6 +5,13 @@ name: CMake on multiple platforms
 on:
   push:
     branches: [ "master" ]
+    # Restrict CI triggers to code and build file changes only
+    paths:
+      - "**.cpp"
+      - "**.h"
+      - "CMakeLists.txt"
+      - "vcpkg.json"
+      - "vcpkg-configuration.json"
   pull_request:
     branches: [ "master" ]
 env:
@@ -15,7 +22,7 @@ jobs:
 
     strategy:
       # Set fail-fast to false to ensure that feedback is delivered for all matrix combinations. Consider changing this to true when your workflow is stable.
-      fail-fast: false
+      fail-fast: true
 
       # Set up a matrix to run the following 3 configurations:
       # 1. <Windows, Release, latest MSVC compiler toolchain on the default runner image, default generator>
@@ -52,7 +59,7 @@ jobs:
       uses: lukka/run-vcpkg@v11
       with:
         vcpkgDirectory: '${{ github.workspace }}/vcpkg'
-        doNotCache: true
+        doNotCache: false
     - name: Set reusable strings
       # Turn repeated input strings (such as the build output directory) into step outputs. These step outputs can be used throughout the workflow file.
       id: strings
