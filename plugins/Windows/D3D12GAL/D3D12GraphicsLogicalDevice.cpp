@@ -48,6 +48,7 @@ D3D12GraphicsLogicalDevice::D3D12GraphicsLogicalDevice(ComPtr<ID3D12Device> D3D1
 D3D12GraphicsLogicalDevice::~D3D12GraphicsLogicalDevice()
 {
 	ASSERT_N_EQUAL(D3D12Device, nullptr);
+	LOG_INFO(DXGIConstants::DXGI_LOGGER, "D3D12GraphicsLogicalDevice is releasing all its data.");
 
 	// Called before member variable destructors, so that all resources are freed before the ResourcesRegisterRAII member is destroyed, which will destroy the memory allocator
 	GetResourceManager().ReleaseAllResources();

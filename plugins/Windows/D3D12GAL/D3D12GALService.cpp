@@ -999,7 +999,7 @@ void D3D12GALService::DeinitializeD3D12Device()
 {
 	if (D3D12Device)
 	{
-		LOG_INFO(::D3D12GAL::D3D12GAL_LOGGER, "Destroying D3D12Device instance ({}).", fmt::ptr(D3D12Device.get()));
+		LOG_INFO(::D3D12GAL::D3D12GAL_LOGGER, "Destroying D3D12Device instance ({}), created on device {}. Remaining references : {}.", fmt::ptr(D3D12Device.get()), D3D12Device->GetUnderlyingGraphicsDevice().GetDeviceName(), D3D12Device.use_count());
 		D3D12Device = nullptr;
 	}
 }
