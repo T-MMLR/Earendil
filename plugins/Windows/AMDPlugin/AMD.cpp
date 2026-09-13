@@ -23,7 +23,7 @@ void AMD::OnLoad() noexcept
 	// This will be filled by the call to agsInitialize
 	::AGSGPUInfo gpu_info{};
 	// The second parameter is a pointer to a const AGSConfiguration. It allows to override default memory allocation functions, instead of malloc and free.
-	::AGSReturnCode status{ ::agsInitialize(AGS_CURRENT_VERSION, nullptr, &AGSContext, &gpu_info) };
+	::AGSReturnCode status{ ::agsInitialize(AGS_CURRENT_VERSION, nullptr, &AGSContext, /* out */ &gpu_info)};
 	if (status == ::AGS_NO_AMD_DRIVER_INSTALLED)
 	{
 		LOG_INFO(::AMD::AMD_LOGGER, "No AMD GPU or driver found. AMD plugin won't register any feature.");
@@ -46,6 +46,13 @@ void AMD::OnLoad() noexcept
 	}
 
 	LOG_INFO(::AMD::AMD_LOGGER, "AMD AGS library version : {} (compiled against : {}).", agsGetVersionNumber(), AGS_CURRENT_VERSION);
+	LOG_INFO(::AMD::AMD_LOGGER, "AMD driver version : {}.", gpu_info.driverVersion);
+	LOG_INFO(::AMD::AMD_LOGGER, "AMD radeon software version : {}.", gpu_info.radeonSoftwareVersion);
+	for (int i{ 0 }; i < gpu_info.numDevices; ++i)
+	{
+		LOG_INFO(::AMD::AMD_LOGGER, "AMD device {} : {}", i, gpu_info.devices[i].adapterString);
+	}
+	
 }
 
 void AMD::OnUnload() noexcept

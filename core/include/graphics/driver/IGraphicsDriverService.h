@@ -12,6 +12,9 @@
 
 namespace Earendil::Graphics
 {
+	class IGraphicsDevice;
+	class IGraphicsOutputDevice;
+
 	/**
 	 * @brief Platform and vendor agnostic type representing a graphics driver version.
 	 * The number of version numbers is arbitrary. 4 is usually enough for :
@@ -29,15 +32,31 @@ namespace Earendil::Graphics
 		COMPATIBLE_UP_TO_DATE
 	};
 
+	struct IGraphicsDriverServiceContext
+	{
+	public:
+		/**
+		 * @brief Mandatory, current active graphics device, such as NVIDIA/AMD/Intel GPU
+		 */
+		const IGraphicsDevice& GraphicsDevice;
+	};
+
 	/**
 	 * @brief Service for exposing graphics device driver features and details.
 	 */
 	class IGraphicsDriverService
 	{
 	public:
+		using ContextCompatibilityType = Earendil::Graphics::IGraphicsDriverServiceContext;
+
 		virtual ~IGraphicsDriverService() = default;
 
-		[[nodiscard]] inline bool IsContextCompatible() const { return true; };
+		/**
+		 * @brief See IsContextCompatible_Internal for virtual implementation overridden by each derived class.
+		 * @param Context
+		 * @return
+		 */
+		[[nodiscard]] EARENDIL_API bool IsContextCompatible(ContextCompatibilityType Context) const;
 
 		/**
 		 * @brief Getter for the graphics driver current version, as a universal Version struct. It is useful for comparision between driver versions.
@@ -57,6 +76,9 @@ namespace Earendil::Graphics
 		{
 			return "GRAPHICS_DRIVER_SERVICE";
 		}
+
+	protected:
+		[[nodiscard]] virtual bool IsContextCompatible_Internal(const ContextCompatibilityType& Context) const = 0;
 	};
 
 	static_assert(Earendil::Service::ServiceInterface<IGraphicsDriverService>);
