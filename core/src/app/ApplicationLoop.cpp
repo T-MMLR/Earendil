@@ -300,9 +300,9 @@ void ApplicationLoop::OnRenderFrame()
 	GraphicsProfiler::SetGPUMarker("RenderFrameMarker");
 	SwapChain->WaitBlockingOnLastPresentFinished();
 	const std::size_t present_count{ SwapChain->GetPresentCount() };
-	LOG_INFO(EARENDIL_LOGGER, "Presenting frame {} (present count : {}).", tick, present_count);
+	LOG_DEBUG(EARENDIL_LOGGER, "Presenting frame {} (current present count : {}).", tick, present_count);
 	SwapChain->Present();
-	LOG_INFO(EARENDIL_LOGGER, "Presented frame {} (present count : {}).", tick, present_count);
+	LOG_DEBUG(EARENDIL_LOGGER, "Presented frame {} (current present count : {}).", tick, present_count);
 }
 
 void ApplicationLoop::OnApplicationLoopDeinitialize()

@@ -234,7 +234,7 @@ namespace Earendil::Graphics::Resources
 			returned_block = &Resources.emplace_back(0, false, false, Desc, nullptr);
 			returned_handle = Earendil::Handle{ static_cast<std::uint32_t>(new_index), 0u};
 		}
-		UsedBlocksCount++;
+		++UsedBlocksCount;
 		ASSERT(UsedBlocksCount <= Resources.size());
 		return std::make_pair(returned_handle, returned_block);
 	}
@@ -355,6 +355,7 @@ namespace Earendil::Graphics::Resources
 
 		return std::nullopt;
 	}
+
 	template<ResourceDescConcept ResourceDescT>
 	inline void ResourcePool<ResourceDescT>::ReleaseBlock(ResourceAllocationBlock& Block, bool ReleaseIfExternal)
 	{
@@ -376,6 +377,8 @@ namespace Earendil::Graphics::Resources
 
 		// Manually call the destructor
 		Block.ResourceDesc.~ResourceDescT();
+		--UsedBlocksCount;
+		ASSERT(UsedBlocksCount <= Resources.size());
 	}
 }
 

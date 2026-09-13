@@ -1332,7 +1332,7 @@ void DXGISwapChain::DeinitializeBackBufferResources()
 		// Ref count is expected to be 3 : 1 by swapchain, 1 in BackBuffers array and 1 in the d3d12_backbuffer variable
 		if (ref_count != 3u)
 		{
-			LOG_WARN(DXGIConstants::DXGI_LOGGER, "BackBuffer {} has refcount {}.", index, ref_count);
+			LOG_WARN(DXGIConstants::DXGI_LOGGER, "BackBuffer {} has refcount {} (expected to be 3 : DXGI internal swapchain, Backbuffers array and current iteration variable) before deinitialization.", index, ref_count);
 		}
 #endif
 	}
