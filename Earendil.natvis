@@ -14,4 +14,14 @@
     <DisplayString Condition="$T3 == Earendil::Math::RangeEndPoint::EXCLUSIVE &amp;&amp; $T5 == Earendil::Math::RangeEndPoint::INCLUSIVE">{Value} in ]{$T2} ; {$T4}]</DisplayString>
     <DisplayString Condition="$T3 == Earendil::Math::RangeEndPoint::EXCLUSIVE &amp;&amp; $T5 == Earendil::Math::RangeEndPoint::EXCLUSIVE">{Value} in ]{$T2} ; {$T4}[</DisplayString>
   </Type>
+  <Type Name="Earendil::Graphics::Resources::TypedHandle&lt;*&gt;" Inheritable="true" Priority="High">
+    <DisplayString Condition="Index &gt;= INVALID_HANDLE_NUMBER || Generation &gt;= INVALID_HANDLE_NUMBER">Invalid handle</DisplayString>
+    <DisplayString>{{ Index={Index,x}, Gen={Generation,x} }}</DisplayString>
+    <DisplayString>Type : {$T1::ResourceTypeID}</DisplayString>
+  </Type>
+  <!--<Type Name="Earendil::Graphics::Resources::BufferHandle" Inheritable="false">
+    <DisplayString Condition="Index &gt;= INVALID_HANDLE_NUMBER || Generation &gt;= INVALID_HANDLE_NUMBER">Invalid handle</DisplayString>
+    <DisplayString>{{ Index={Index,x}, Gen={Generation,x} }}</DisplayString>
+    <DisplayString>Type : {$T1::ResourceTypeID}</DisplayString>
+  </Type>-->
 </AutoVisualizer>

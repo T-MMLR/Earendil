@@ -258,7 +258,7 @@ void ApplicationLoop::OnApplicationLoopInitialize()
 			}
 			else
 			{
-				Earendil::Handle buffer_handle{ result_buffer.ValidValue() };
+				Resources::BufferHandle buffer_handle{ result_buffer.ValidValue() };
 				ASSERT(buffer_handle.IsValid());
 			}
 		}
@@ -330,6 +330,7 @@ void ApplicationLoop::OnApplicationLoopDeinitialize()
 	PlatformApp.GetPluginManager().UnloadAllPlugins();
 	// Each plugin should unregister its services and implementations
 	ServiceRegistry::Shutdown();
+	PlatformApp.GetPluginManager().FreeAllPlugins();
 }
 
 IPlatformApplication& ApplicationLoop::GetPlatformApplication() const

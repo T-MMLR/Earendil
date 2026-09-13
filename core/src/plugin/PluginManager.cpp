@@ -21,7 +21,12 @@ namespace Earendil
 
 	PluginManager::~PluginManager()
 	{
-		UnloadAllPlugins();
+		if (!Plugins.empty())
+		{
+			LOG_ERROR_BREAK(PLUGIN_MANAGER_LOGGER, "Some plugins remain at PluginManagent destruction : please call UnloadAllPlugins and FreeAllPlugins first.");
+			UnloadAllPlugins();
+			FreeAllPlugins();
+		}
 	}
 
 	EmptyResult<std::string> PluginManager::AddPluginSearchPath(const std::string& PathDirectory)
@@ -257,11 +262,25 @@ namespace Earendil
 
 	void PluginManager::UnloadAllPlugins()
 	{
+		LOG_INFO(PLUGIN_MANAGER_LOGGER, "Unloading {} plugin(s).", Plugins.size());
 		for (auto& [plugin_unique_name, plugin_descriptor] : Plugins)
 		{
 			if (plugin_descriptor.PluginInstance)
 			{
 				plugin_descriptor.PluginInstance->OnUnload();
+			}
+		}
+	}
+
+	void PluginManager::FreeAllPlugins()
+	{
+		LOG_INFO(PLUGIN_MANAGER_LOGGER, "Freeing {} plugin(s).", Plugins.size());
+		for (auto& [plugin_unique_name, plugin_descriptor] : Plugins)
+		{
+			if (plugin_descriptor.PluginInstance)
+			{
+				// TODO : this just checks for PluginInstance not being nullptr, we need more granularity in the current state
+				// ASSERT(!plugin_descriptor.IsLoaded());
 				// Manually set the unique_ptr to nullptr so that the allocated memory is freed.
 				// After PlatformFreeLibrary has been called, the plugin's library has been unloaded from the memory space,
 				// which means that when calling Plugins.clear(), we need to make sure that IPlugin's overloaded destructor won't
@@ -288,7 +307,6 @@ namespace Earendil
 				}
 			}
 		}
-		LOG_INFO(PLUGIN_MANAGER_LOGGER, "Unloading {} plugin(s).", Plugins.size());
 		// Clear plugin map, calling the destructor on each PluginDescriptor object. Because they all have their PluginInstance
 		// set to nullptr, the destructor won't be called on the IPlugin field.
 		Plugins.clear();

@@ -25,7 +25,7 @@ Work in progress :
 - /core/src/ : private header and cpp files
 - /core/include/ : public headers to distribute for plugin makers
 - /plugins/ : plugins root
-- /plugins/<plugin name>/ : specific plugin source code
+- /plugins/pluginname/ : specific plugin source code
 - /apps/ : apps and testing code
 
 # Requirements
