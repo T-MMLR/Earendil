@@ -1,4 +1,5 @@
 ![Badge](https://github.com/T-MMLR/Earendil/actions/workflows/cmake-multi-platform.yml/badge.svg)
+*Note : I am out of Github Actions free plan execution time, meaning the CI jobs fail automatically*
 
 This is the repository of Earendil : a modern cross-platform graphics library, built around a modular architecture, allowing any graphics API to be implemented as a backend.
 
