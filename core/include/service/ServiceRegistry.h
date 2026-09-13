@@ -96,6 +96,11 @@ namespace Earendil::Service
 		[[nodiscard]] std::vector<T*> GetCompatibleImplementations() const;
 
 		template<ServiceInterface T>
+		[[nodiscard]] T *GetFirstCompatibleImplementation(T::ContextCompatibilityType Context) const;
+		template<ServiceInterface T>
+		[[nodiscard]] T *GetFirstCompatibleImplementation() const;
+
+		template<ServiceInterface T>
 		[[nodiscard]] bool HasService() const;
 
 		template<ServiceInterface T>
@@ -308,6 +313,50 @@ namespace Earendil::Service
 		{
 			// If service doesn't exist or there are no implementations available
 			return {};
+		}
+	}
+
+	template<ServiceInterface T>
+	inline T* ServiceRegistry::GetFirstCompatibleImplementation(T::ContextCompatibilityType Context) const
+	{
+		const std::shared_ptr<ServiceData<T>> service{ GetService<T>() };
+		if (service && service->Implementations.size() > 0)
+		{
+			for (T *implementation : service->Implementations)
+			{
+				if (implementation->IsContextCompatible(Context))
+				{
+					return implementation;
+				}
+			}
+			return nullptr;
+		}
+		else
+		{
+			// If service doesn't exist or there are no implementations available
+			return nullptr;
+		}
+	}
+
+	template<ServiceInterface T>
+	inline T* ServiceRegistry::GetFirstCompatibleImplementation() const
+	{
+		const std::shared_ptr<ServiceData<T>> service{ GetService<T>() };
+		if (service && service->Implementations.size() > 0)
+		{
+			for (T *implementation : service->Implementations)
+			{
+				if (implementation->IsContextCompatible())
+				{
+					return implementation;
+				}
+			}
+			return nullptr;
+		}
+		else
+		{
+			// If service doesn't exist or there are no implementations available
+			return nullptr;
 		}
 	}
 

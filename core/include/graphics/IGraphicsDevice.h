@@ -13,6 +13,7 @@
 namespace Earendil::Graphics
 {
 	class GraphicsDeviceFeatures;
+	class IGraphicsDriverService;
 
 	/**
 	 * @brief Represents the type of graphics device, either software or hardware.
@@ -127,6 +128,8 @@ namespace Earendil::Graphics
 		 */
 		[[nodiscard]] virtual GraphicsDeviceVendor GetKnownVendor() const = 0;
 		[[nodiscard]] virtual DeviceLUID GetLUID() const = 0;
+
+		[[nodiscard]] IGraphicsDriverService *GetGraphicsDriverService() const;
 	};
 }
 
