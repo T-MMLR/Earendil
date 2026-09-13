@@ -4,11 +4,14 @@
 #include <common/Logger.h> // LOG_ERROR, LOG_ERROR_BREAK
 #include <common/Utils_Windows.h> // GetLastErrorCodeString
 
+#include <graphics/commands/types/CommandInsertDebugMarker.h> // CommandInsertDebugMarker
+
 #include "../D3D12Utils.h" // EarendilToD3D12_COMMAND_LIST_TYPE
 
 
 using namespace Earendil::D3D12GAL;
 using namespace Earendil::Graphics;
+using namespace Earendil::Graphics::Commands;
 
 D3D12CommandListCommon::D3D12CommandListCommon(ID3D12Device& Device, D3D12CommandBufferAllocator& InitialAllocator, CommandListType Type, CommandExecutionLaneType Lane) noexcept : Type{ Type }, CurrentCommandBufferAllocator{ &InitialAllocator }, OwnerDevice{ &Device }
 {
@@ -54,6 +57,14 @@ D3D12CommandListCommon::D3D12CommandListCommon(ID3D12Device& Device, D3D12Comman
 
 bool D3D12CommandListCommon::CommonSupportsCommandType(const CommandID& ID, CommandExecutionLaneType Lane, CommandListType Type) const
 {
+	// No need to check for Lane as it was already checked in the caller method (parameterless ICommandList::SupportCommandType)
+	switch (ID)
+	{
+	case CommandInsertDebugMarker::TypeID:
+		return true;
+	default:
+		return false;
+	}
 	return false;
 }
 
@@ -84,6 +95,18 @@ void D3D12CommandListCommon::CommonOnClose()
 
 void D3D12CommandListCommon::ExecuteCommandPacket(const Earendil::Graphics::CommandID& ID, const void *PacketData)
 {
+	ASSERT_N_EQUAL(PacketData, nullptr);
+	// A switch statement is compiled down to a jump table, making the execution very fast and avoiding the slowness of virtual functions
+	switch (ID)
+	{
+	case CommandInsertDebugMarker::TypeID:
+		const CommandInsertDebugMarker *insert_debug_marker{ reinterpret_cast<const CommandInsertDebugMarker*>(PacketData) };
+		CommandList->SetMarker(0u, insert_debug_marker->NonOwningData.data(), static_cast<::UINT>(insert_debug_marker->NonOwningData.size()));
+		break;
+	default:
+		LOG_ERROR_BREAK(D3D12_COMMAND_LOGGER, "Can not execute command of type {}, this should be caught by CommonSupportsCommandType.", ID);
+
+	}
 }
 
 ID3D12GraphicsCommandList *D3D12CommandListCommon::GetD3D12CommandList()
@@ -115,7 +138,7 @@ ICommandEncoder *D3D12DirectCommandList::GetCurrentCommandEncoder()
 	return GetCommandEncoder();
 }
 
-bool Earendil::D3D12GAL::D3D12DirectCommandList::SupportsCommandType(const Earendil::Graphics::CommandID& ID) const
+bool D3D12DirectCommandList::SupportsCommandType(const Earendil::Graphics::CommandID& ID) const
 {
 	return CommonSupportsCommandType(ID, GetCompatibleLane(), GetCommandListType());
 }

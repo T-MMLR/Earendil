@@ -7,8 +7,10 @@
 #include <graphics/commands/CommandExecutionLane.h> // CommandExecutionLaneType
 
 #include <concepts> // std::same_as, std::derived_from
-#include <type_traits> // std::is_trivially_destructible_v, std::alignment_of_v
-#include <cstdint> // std::uint32_t, std::size_t, std::max_align_t
+#include <type_traits> // std::is_trivially_destructible_v, std::alignment_of_v, std::remove_cvref_t
+#include <cstddef> // std::size_t
+#include <cstdint> // std::uint32_t, std::max_align_t
+#include <algorithm> // std::copy_n
 
 
 namespace Earendil::Graphics
@@ -29,17 +31,48 @@ namespace Earendil::Graphics
 		virtual const char *GetCommandTypeName() const = 0;
 	};
 
+	template<std::size_t N>
+	class CommandTypeName
+	{
+	public:
+		// Everything must be public because CommandTypeName will be used as a non type template parameter, it must be structural
+		// It must be initialized
+		char Data[N]{};
+
+	public:
+		/* implicit */ constexpr CommandTypeName(const char(&Name)[N])
+		{
+			std::copy_n(Name, N, Data);
+		}
+
+		/* implicit */ constexpr operator const char *() const
+		{
+			return Data;
+		}
+
+		/* implicit */ constexpr operator const std::string_view() const
+		{
+			return std::string_view{ Data, N };
+		}
+	};
+
+	// If CTAD fails, use this deduction guide
+	template<std::size_t N>
+	CommandTypeName(const char(&)[N]) -> CommandTypeName<N>;
+
 	template<typename T>
 	concept CommandPacket = requires
 	{
-		{ T::QueueCompatibility } -> std::same_as<CommandExecutionLaneType>;
-		{ T::CommandName } -> std::same_as<const char*>;
-		{ T::TypeID } -> std::same_as<CommandID>;
+		requires std::same_as<std::remove_cvref_t<decltype(T::QueueCompatibility)>, CommandExecutionLaneType>;
+		requires std::same_as<std::remove_cvref_t<decltype(T::CommandName)>, const char *>;
+		requires std::same_as<std::remove_cvref_t<decltype(T::TypeID)>, CommandID>;
 		requires std::alignment_of_v<T> == COMMAND_ALIGNMENT;
 		requires std::derived_from<T, ICommandPacket>;
 	};
 
-	template<CommandExecutionLaneType MaxSupportedLane, const char *Name>
+	// Unfortunately, we can't use string literals ("MyCommandName") as non-type template parameter.
+	// We need a wrapper type, which is implicitely convertible for ease of use.
+	template<CommandExecutionLaneType MaxSupportedLane, auto Name>
 	class alignas(COMMAND_ALIGNMENT) CommandPacketBase : public ICommandPacket
 	{
 	public:
@@ -52,7 +85,8 @@ namespace Earendil::Graphics
 
 		// Each implementation can add members
 
-		static_assert(CommandPacket<CommandPacketBase>);
+		// We can't call the static_assert here as the specialization is not defined yet, resulting in a compilation error but creators of new classes are encouraged to use this static_assert for their own class definitions
+		// static_assert(CommandPacket<CommandPacketBase>);
 	};
 }
 
