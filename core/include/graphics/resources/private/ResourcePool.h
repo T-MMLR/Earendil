@@ -45,6 +45,7 @@ namespace Earendil::Graphics::Resources
 			// We are wasting bytes because of padding but that's not an issue right now
 
 			ResourceDescT ResourceDesc;
+			// Can be nullptr while not created, but must be valid for external resources
 			void* NativeResource;
 		};
 
@@ -60,6 +61,7 @@ namespace Earendil::Graphics::Resources
 		virtual bool IsEmpty() const override;
 		virtual ResourceState GetResourceState(Earendil::Handle ResourceHandle) const override;
 		virtual bool IsExternal(Earendil::Handle ResourceHandle) const override;
+		virtual std::size_t GetResourceCount() const override;
 
 	private:
 		std::pair<Earendil::Handle, ResourceAllocationBlock*> CreateResourceInternal(const ResourceDescT& Desc);
@@ -67,6 +69,7 @@ namespace Earendil::Graphics::Resources
 		void AllocateResource(Earendil::Handle ResourceHandle);
 
 		// This is an expensive operation that shouldn't be called often, only if memory starts to be very fragmented
+		// It will invalidate all handles, this is not exposed as part of the public API
 		void DeleteFreeBlocks();
 
 		/**
@@ -83,8 +86,14 @@ namespace Earendil::Graphics::Resources
 	private:
 		// Instead of a reference, which prevents moving or copy assignment
 		std::reference_wrapper<IGraphicsLogicalDevice> Owner;
+		/**
+		 * @brief Backing storage for all resources. Some of these might be marked as free, the actual number of resources might be lower than Resources.size()
+		 */
 		std::vector<ResourceAllocationBlock> Resources{};
 		std::vector<std::size_t> FreeAllocationBlocks{};
+		/**
+		 * @brief Actual number of resource blocks.
+		 */
 		std::size_t UsedBlocksCount{ 0 };
 
 	};
@@ -226,6 +235,7 @@ namespace Earendil::Graphics::Resources
 			returned_handle = Earendil::Handle{ static_cast<std::uint32_t>(new_index), 0u};
 		}
 		UsedBlocksCount++;
+		ASSERT(UsedBlocksCount <= Resources.size());
 		return std::make_pair(returned_handle, returned_block);
 	}
 
@@ -274,7 +284,7 @@ namespace Earendil::Graphics::Resources
 	template<ResourceDescConcept ResourceDescT>
 	inline bool ResourcePool<ResourceDescT>::IsEmpty() const
 	{
-		return UsedBlocksCount == 0;
+		return GetResourceCount() == 0;
 	}
 
 	template<ResourceDescConcept ResourceDescT>
@@ -304,6 +314,14 @@ namespace Earendil::Graphics::Resources
 	{
 		ASSERT(HasResource(ResourceHandle));
 		return Resources[ResourceHandle.GetIndex()].IsExternalResource;
+	}
+
+	template<ResourceDescConcept ResourceDescT>
+	inline std::size_t ResourcePool<ResourceDescT>::GetResourceCount() const
+	{
+		ASSERT(UsedBlocksCount <= Resources.size());
+		// Resources.size() might be higher because it can contain free blocks
+		return UsedBlocksCount;
 	}
 
 	template<ResourceDescConcept ResourceDescT>

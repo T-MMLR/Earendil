@@ -35,9 +35,9 @@ namespace Earendil::Graphics::Resources
 		virtual bool IsEmpty() const = 0;
 		virtual ResourceState GetResourceState(Earendil::Handle ResourceHandle) const = 0;
 		virtual bool IsExternal(Earendil::Handle ResourceHandle) const = 0;
-
-		// virtual std::size_t GetNumResources() const = 0;
-		// TODO : maybe add a query method for number of resources
+		virtual std::size_t GetResourceCount() const = 0;
+		// There is a query method for the resource desc in the template implementation (see ResourcePool.h)
+		// TODO : add a query method for the element stride (buffer) and row pitch (texture)
 		// TODO : maybe add a query method for resource size in bytes
 		// TODO : add a query method for native resource ptr
 	};
