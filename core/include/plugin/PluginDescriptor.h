@@ -30,6 +30,14 @@ namespace Earendil::Plugin
 		 * @brief The plugin is found, registered and loaded in the plugin manager, the plugin class instance has been created. OnLoad has been called on the plugin instance.
 		*/
 		LOADED,
+		/**
+		 * @brief The plugin is found, registered and has been loaded. OnUnload has been called on the plugin instance, which still exists
+		*/
+		UNLOADED,
+		/**
+		 * @brief The plugin is found, registered and has been loaded. OnUnload has been called on the plugin instance, which has been destroyed and the library released.
+		*/
+		FREED,
 	};
 
 	struct PluginDescriptor final
@@ -45,7 +53,7 @@ namespace Earendil::Plugin
 		// This corresponds to the plugin instance being created and OnLoad having being called
 		[[nodiscard]] bool IsLoaded() const;
 		[[nodiscard]] PluginState GetPluginState() const;
-		[[nodiscard]] bool IsVersionCompatible(Earendil::EarendilVersion ComparisonVersion=Earendil::EARENDIL_VERSION) const;
+		[[nodiscard]] bool IsVersionCompatible(Earendil::EarendilVersion ComparisonVersion = Earendil::EARENDIL_VERSION) const;
 		// In the future, we might want to avoid exposing that implementation detail
 		[[nodiscard]] const PluginManifest& GetManifest() const;
 
@@ -74,6 +82,8 @@ namespace Earendil::Plugin
 		 * the plugin instance in this field. Initially, it is nullptr.
 		 */
 		IPlugin *PluginInstance;
+		// NOT_FOUND is invalid
+		PluginState CurrentState{ PluginState::REGISTERED };
 	};
 }
 

@@ -1,6 +1,6 @@
 #include <common/Result.h>
 #include <plugin/PluginManager.h>
-#include <common/Asserts.h> // ASSERT_N_EQUAL, ASSERT
+#include <common/Asserts.h> // ASSERT_N_EQUAL, ASSERT, ASSERT_EQUAL
 #include <common/Logger.h> // LOG_ERROR_BREAK, LOG_WARN, LOG_INFO
 #include <common/GeneratedPlatformDefines.h> // EARENDIL_VERSION_NUMBER
 
@@ -176,7 +176,7 @@ namespace Earendil
 		return Error("No matching plugin file found."s);
 	}
 
-	PluginState PluginManager::GetPluginState(const std::string &PluginName) const
+	PluginState PluginManager::GetPluginState(const std::string& PluginName) const
 	{
 		const PluginDescriptor* const plugin_descriptor{ GetRegisteredPluginByName(PluginName) };
 		if (!plugin_descriptor)
@@ -230,7 +230,7 @@ namespace Earendil
 		PluginDescriptor* plugin_descriptor{ GetRegisteredPluginByName(PluginName) };
 		if (!plugin_descriptor)
 		{
-			// TODO : maybe try to discover the plugin
+			// TODO : this code path is incorrect, handle the result if error and call GetRegisteredPluginByName again
 			return RegisterPluginByName(PluginName);
 		}
 
@@ -243,6 +243,8 @@ namespace Earendil
 		{
 			return Error("Plugin already loaded."s);
 		}
+
+		ASSERT_EQUAL(Descriptor.GetPluginState(), PluginState::REGISTERED);
 
 		if (!Descriptor.IsVersionCompatible())
 		{
@@ -257,7 +259,8 @@ namespace Earendil
 
 		Descriptor.PluginInstance = plugin_instance;
 		Descriptor.PluginInstance->OnLoad();
-		return EmptyResult<std::string>{};
+		Descriptor.CurrentState = PluginState::LOADED;
+		return {};
 	}
 
 	void PluginManager::UnloadAllPlugins()
@@ -265,9 +268,10 @@ namespace Earendil
 		LOG_INFO(PLUGIN_MANAGER_LOGGER, "Unloading {} plugin(s).", Plugins.size());
 		for (auto& [plugin_unique_name, plugin_descriptor] : Plugins)
 		{
-			if (plugin_descriptor.PluginInstance)
+			if (plugin_descriptor.PluginInstance && plugin_descriptor.GetPluginState() == PluginState::LOADED)
 			{
 				plugin_descriptor.PluginInstance->OnUnload();
+				plugin_descriptor.CurrentState = PluginState::UNLOADED;
 			}
 		}
 	}
@@ -279,6 +283,20 @@ namespace Earendil
 		{
 			if (plugin_descriptor.PluginInstance)
 			{
+				if (plugin_descriptor.GetPluginState() == PluginState::LOADED)
+				{
+					// TODO : call UnloadPlugin
+					
+				}
+				else if (plugin_descriptor.GetPluginState() == PluginState::FREED)
+				{
+					continue;
+				}
+				else
+				{
+					ASSERT_EQUAL(plugin_descriptor.GetPluginState(), PluginState::UNLOADED);
+				}
+
 				// TODO : this just checks for PluginInstance not being nullptr, we need more granularity in the current state
 				// ASSERT(!plugin_descriptor.IsLoaded());
 				// Manually set the unique_ptr to nullptr so that the allocated memory is freed.
@@ -305,6 +323,7 @@ namespace Earendil
 				{
 					LOG_ERROR_BREAK(PLUGIN_MANAGER_LOGGER, "Plugin '{}''s library file could not be freed : '{}'.", plugin_unique_name, result.ErrorValue());
 				}
+				plugin_descriptor.CurrentState = PluginState::FREED;
 			}
 		}
 		// Clear plugin map, calling the destructor on each PluginDescriptor object. Because they all have their PluginInstance

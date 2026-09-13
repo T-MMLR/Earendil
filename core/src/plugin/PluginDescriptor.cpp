@@ -1,8 +1,10 @@
 #include <plugin/PluginDescriptor.h>
 
+#include <common/Asserts.h> // ASSERT_N_EQUAL
+
 using namespace Earendil::Plugin;
 
-PluginDescriptor::PluginDescriptor(std::filesystem::path PluginFilePath, const PluginManifest *Manifest, LibraryHandle PluginPlatformHandle, PluginInstanceFactoryFunction PluginCreateFunction, PluginInstanceDestroyFunction PluginDestroyFunction) : PluginName{ Manifest->PluginName }, PluginID{ Manifest->PluginName }, PluginFilePath{ std::move(PluginFilePath) }, PluginPlatformHandle{ PluginPlatformHandle }, PluginCreateFunction{ PluginCreateFunction }, PluginDestroyFunction{ PluginDestroyFunction }, Manifest{ Manifest }, PluginInstance { nullptr }
+PluginDescriptor::PluginDescriptor(std::filesystem::path PluginFilePath, const PluginManifest *Manifest, LibraryHandle PluginPlatformHandle, PluginInstanceFactoryFunction PluginCreateFunction, PluginInstanceDestroyFunction PluginDestroyFunction) : PluginName{ Manifest->PluginName }, PluginID{ Manifest->PluginName }, PluginFilePath{ std::move(PluginFilePath) }, PluginPlatformHandle{ PluginPlatformHandle }, PluginCreateFunction{ PluginCreateFunction }, PluginDestroyFunction{ PluginDestroyFunction }, Manifest{ Manifest }, PluginInstance { nullptr }, CurrentState{ PluginState::REGISTERED }
 {
 }
 
@@ -23,12 +25,13 @@ const std::filesystem::path& PluginDescriptor::GetPluginFilePath() const
 
 bool PluginDescriptor::IsLoaded() const
 {
-	return PluginInstance != nullptr;
+	return CurrentState == PluginState::LOADED;
 }
 
-PluginState Earendil::Plugin::PluginDescriptor::GetPluginState() const
+PluginState PluginDescriptor::GetPluginState() const
 {
-	return IsLoaded() ? PluginState::LOADED : PluginState::REGISTERED;
+	ASSERT_N_EQUAL(CurrentState, PluginState::NOT_FOUND);
+	return CurrentState;
 }
 
 bool PluginDescriptor::IsVersionCompatible(Earendil::EarendilVersion ComparisonVersion/*= Earendil::EARENDIL_VERSION*/) const

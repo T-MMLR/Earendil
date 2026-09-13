@@ -42,6 +42,11 @@ namespace Earendil::Plugin
 		[[nodiscard]] EARENDIL_API PluginDescriptor* GetRegisteredPluginByName(const std::string& PluginName);
 		[[nodiscard]] EARENDIL_API PluginDescriptor* GetPluginByInstance(const IPlugin& PluginInstance);
 		[[nodiscard]] EARENDIL_API Earendil::EmptyResult<std::string> LoadPlugin(const std::string& PluginName);
+		/**
+		 * @brief Creates the plugin instance and calls OnLoad
+		 * @param Descriptor 
+		 * @return 
+		 */
 		[[nodiscard]] EARENDIL_API Earendil::EmptyResult<std::string> LoadPlugin(PluginDescriptor& Descriptor);
 		EARENDIL_API void UnloadAllPlugins();
 		EARENDIL_API void FreeAllPlugins();
