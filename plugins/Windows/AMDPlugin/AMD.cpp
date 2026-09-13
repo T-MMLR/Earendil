@@ -50,6 +50,7 @@ void AMD::OnLoad() noexcept
 	LOG_INFO(::AMD::AMD_LOGGER, "AMD radeon software version : {}.", gpu_info.radeonSoftwareVersion);
 	for (int i{ 0 }; i < gpu_info.numDevices; ++i)
 	{
+		ASSERT_N_EQUAL(gpu_info.devices, nullptr);
 		LOG_INFO(::AMD::AMD_LOGGER, "AMD device {} : {}", i, gpu_info.devices[i].adapterString);
 	}
 	

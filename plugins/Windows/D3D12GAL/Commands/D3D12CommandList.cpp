@@ -100,9 +100,11 @@ void D3D12CommandListCommon::ExecuteCommandPacket(const Earendil::Graphics::Comm
 	switch (ID)
 	{
 	case CommandInsertDebugMarker::TypeID:
-		const CommandInsertDebugMarker *insert_debug_marker{ reinterpret_cast<const CommandInsertDebugMarker*>(PacketData) };
+	{
+		const CommandInsertDebugMarker *insert_debug_marker{ reinterpret_cast<const CommandInsertDebugMarker *>(PacketData) };
 		CommandList->SetMarker(0u, insert_debug_marker->NonOwningData.data(), static_cast<::UINT>(insert_debug_marker->NonOwningData.size()));
 		break;
+	}
 	default:
 		LOG_ERROR_BREAK(D3D12_COMMAND_LOGGER, "Can not execute command of type {}, this should be caught by CommonSupportsCommandType.", ID);
 

@@ -72,10 +72,7 @@ namespace Earendil::Graphics
 		// TODO : add a utility wrapper class that returns the correct values for the specified IGraphicsDevice
 
 
-		[[nodiscard]] static inline constexpr const std::string_view GetServiceUniqueName()
-		{
-			return "GRAPHICS_DRIVER_SERVICE";
-		}
+		static inline constexpr const char *ServiceUniqueName{ "GRAPHICS_DRIVER_SERVICE" };
 
 	protected:
 		[[nodiscard]] virtual bool IsContextCompatible_Internal(const ContextCompatibilityType& Context) const = 0;
