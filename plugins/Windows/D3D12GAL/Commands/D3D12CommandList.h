@@ -57,7 +57,7 @@ namespace Earendil::D3D12GAL
 
 		Earendil::Graphics::ICommandEncoder* GetCurrentCommandEncoder() override;
 		bool SupportsCommandType(const Earendil::Graphics::CommandID& ID) const override;
-		void ExecuteCommandPacket(const Earendil::Graphics::CommandID& ID, const void *PacketData) override;
+		void ExecuteCommandPacket(const Earendil::Graphics::CommandID& ID, std::span<const std::byte> PacketData) override;
 		void OnBegin(Earendil::Graphics::ICommandEncoder& BackingAllocator) override;
 		void OnClose() override;
 		void ExecuteBundledCommandList(Earendil::Graphics::IBundledCommandList *TargetCommandList) override;
@@ -70,7 +70,7 @@ namespace Earendil::D3D12GAL
 
 		Earendil::Graphics::ICommandEncoder* GetCurrentCommandEncoder() override;
 		bool SupportsCommandType(const Earendil::Graphics::CommandID& ID) const override;
-		void ExecuteCommandPacket(const Earendil::Graphics::CommandID& ID, const void *PacketData) override;
+		void ExecuteCommandPacket(const Earendil::Graphics::CommandID& ID, std::span<const std::byte> PacketData) override;
 		void OnBegin(Earendil::Graphics::ICommandEncoder& BackingAllocator) override;
 		void OnClose() override;
 	};

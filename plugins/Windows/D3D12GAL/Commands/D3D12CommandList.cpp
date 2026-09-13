@@ -120,7 +120,7 @@ bool Earendil::D3D12GAL::D3D12DirectCommandList::SupportsCommandType(const Earen
 	return CommonSupportsCommandType(ID, GetCompatibleLane(), GetCommandListType());
 }
 
-void D3D12DirectCommandList::ExecuteCommandPacket(const Earendil::Graphics::CommandID& ID, const void *PacketData)
+void D3D12DirectCommandList::ExecuteCommandPacket(const Earendil::Graphics::CommandID& ID, std::span<const std::byte> PacketData)
 {
 }
 
@@ -154,7 +154,7 @@ bool D3D12BundledCommandList::SupportsCommandType(const Earendil::Graphics::Comm
 	return CommonSupportsCommandType(ID, GetCompatibleLane(), GetCommandListType());
 }
 
-void D3D12BundledCommandList::ExecuteCommandPacket(const Earendil::Graphics::CommandID& ID, const void *PacketData)
+void D3D12BundledCommandList::ExecuteCommandPacket(const Earendil::Graphics::CommandID& ID, std::span<const std::byte> PacketData)
 {
 }
 

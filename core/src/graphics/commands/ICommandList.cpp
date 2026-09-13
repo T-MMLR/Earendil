@@ -35,10 +35,6 @@ void ICommandList::Close()
 		
 		// If not immediately executed (in which case all commands are already executed), translates all commands
 		TranslateDeferredCommands();
-
-		DeferredCommandBufferSize = 0;
-		CommandCount = 0;
-		DeferredCommandBuffer.clear();
 	}
 
 	ASSERT_EQUAL(DeferredCommandBufferSize, 0);
@@ -80,37 +76,35 @@ CommandExecutionLaneType ICommandList::GetCompatibleLane() const
 	return MaxCompatibleLane;
 }
 
+void ICommandList::HelperSerializeString(std::span<std::byte> RawBuffer, std::string_view String)
+{
+	ASSERT(!String.empty());
+	ASSERT(RawBuffer.size() >= sizeof(DebugNameLengthType) + String.size());
+
+	std::ignore = new (RawBuffer.data()) DebugNameLengthType(String.size());
+	for (std::size_t i{ 0 }; i < String.size(); ++i)
+	{
+		*(reinterpret_cast<char*>(RawBuffer.data()) + sizeof(DebugNameLengthType) + i) = String[i];
+	}
+}
+
 void ICommandList::TranslateDeferredCommands()
 {
-	ASSERT(!IsImmediateExecution);
+	ASSERT(!IsImmediate());
 	ASSERT(IsRecording());
 
-	const std::byte *const start_ptr{ DeferredCommandBuffer.data() };
-	const std::byte *const end_ptr{ start_ptr + DeferredCommandBufferSize };
-	const std::byte *ptr{ start_ptr };
-
-	std::size_t command_index{ 0 };
-
-	// Avoids integer underflow :
-	// - end_ptr is always >= ptr (no underflow during subtraction)
-	while ((end_ptr - ptr) >= static_cast<std::ptrdiff_t>(sizeof(CommandHeader)))
-	{
-		ASSERT(command_index < CommandCount);
-		const CommandHeader *const header{ reinterpret_cast<const CommandHeader *>(ptr) };
-
-		// Full packet : header + data
-		const std::size_t total_chunk_size{ sizeof(CommandHeader) + header->PacketSize };
-		ASSERT(static_cast<std::size_t>(end_ptr - ptr) >= total_chunk_size);
-
-		ptr += sizeof(CommandHeader);
-
-		ASSERT_DEBUG(SupportsCommandType(header->TypeID));
-		ExecuteCommandPacket(header->TypeID, ptr);
+	auto func = [](CommandID TypeID, std::span<std::byte> Packet, std::string_view OptionalDebugName, void *UserData) static {
+		ICommandList *self{ static_cast<ICommandList*>(UserData) };
+		ASSERT_DEBUG(self->SupportsCommandType(TypeID));
+		self->ExecuteCommandPacket(TypeID, Packet);
 		// Call destructor manually
-		const ICommandPacket *base{ reinterpret_cast<const ICommandPacket*>(ptr) };
+		ICommandPacket *base{ reinterpret_cast<ICommandPacket*>(Packet.data()) };
 		base->~ICommandPacket();
+	};
 
-		ptr += header->PacketSize;
-		++command_index;
-	}
+	ForEachCommand(func, this);
+
+	DeferredCommandBufferSize = 0;
+	CommandCount = 0;
+	DeferredCommandBuffer.clear();
 }

@@ -78,6 +78,22 @@ constexpr bool HasFlag(std::underlying_type_t<T> Value, T SingleFlag)
 	return Value & std::to_underlying(SingleFlag);
 }
 
+template<Earendil::BitFlag T>
+constexpr std::underlying_type_t<T> EnableFlag(std::underlying_type_t<T> Value, T SingleFlag)
+{
+	ASSERT(IsSingleFlagSet(SingleFlag));
+
+	return Value | SingleFlag;
+}
+
+template<Earendil::BitFlag T>
+constexpr std::underlying_type_t<T> DisableFlag(std::underlying_type_t<T> Value, T SingleFlag)
+{
+	ASSERT(IsSingleFlagSet(SingleFlag));
+
+	return Value & ~SingleFlag;
+}
+
 // Place in global namespace
 #define ENUM_BITFLAG_OPERATORS(enum_type) \
 	static_assert(std::is_enum_v<enum_type>); \
