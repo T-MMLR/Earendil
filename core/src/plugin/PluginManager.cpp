@@ -225,18 +225,6 @@ namespace Earendil
 		return &it->second;
 	}
 
-	EmptyResult<std::string> PluginManager::LoadPlugin(const std::string& PluginName)
-	{
-		PluginDescriptor* plugin_descriptor{ GetRegisteredPluginByName(PluginName) };
-		if (!plugin_descriptor)
-		{
-			// TODO : this code path is incorrect, handle the result if error and call GetRegisteredPluginByName again
-			return RegisterPluginByName(PluginName);
-		}
-
-		return LoadPlugin(*plugin_descriptor);
-	}
-
 	EmptyResult<std::string> PluginManager::LoadPlugin(PluginDescriptor& Descriptor)
 	{
 		if (Descriptor.PluginInstance)
@@ -265,7 +253,7 @@ namespace Earendil
 
 	void PluginManager::UnloadAllPlugins()
 	{
-		LOG_INFO(PLUGIN_MANAGER_LOGGER, "Unloading {} plugin(s).", Plugins.size());
+		LOG_INFO(PLUGIN_MANAGER_LOGGER, "Unloading {} candidate plugin(s).", Plugins.size());
 		for (auto& [plugin_unique_name, plugin_descriptor] : Plugins)
 		{
 			if (plugin_descriptor.PluginInstance && plugin_descriptor.GetPluginState() == PluginState::LOADED)

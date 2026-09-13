@@ -47,15 +47,15 @@ namespace Earendil::Plugin
 	public:
 		EARENDIL_API PluginDescriptor(std::filesystem::path PluginFilePath, const PluginManifest *Manifest, LibraryHandle PluginPlatformHandle, PluginInstanceFactoryFunction PluginCreateFunction, PluginInstanceDestroyFunction PluginDestroyFunction);
 
-		[[nodiscard]] const std::string& GetPluginName() const;
-		[[nodiscard]] const Earendil::Guid& GetPluginID() const;
-		[[nodiscard]] const std::filesystem::path& GetPluginFilePath() const;
+		[[nodiscard]] EARENDIL_API const std::string& GetPluginName() const;
+		[[nodiscard]] EARENDIL_API const Earendil::Guid& GetPluginID() const;
+		[[nodiscard]] EARENDIL_API const std::filesystem::path& GetPluginFilePath() const;
 		// This corresponds to the plugin instance being created and OnLoad having being called
-		[[nodiscard]] bool IsLoaded() const;
-		[[nodiscard]] PluginState GetPluginState() const;
-		[[nodiscard]] bool IsVersionCompatible(Earendil::EarendilVersion ComparisonVersion = Earendil::EARENDIL_VERSION) const;
+		[[nodiscard]] EARENDIL_API bool IsLoaded() const;
+		[[nodiscard]] EARENDIL_API PluginState GetPluginState() const;
+		[[nodiscard]] EARENDIL_API bool IsVersionCompatible(Earendil::EarendilVersion ComparisonVersion = Earendil::EARENDIL_VERSION) const;
 		// In the future, we might want to avoid exposing that implementation detail
-		[[nodiscard]] const PluginManifest& GetManifest() const;
+		[[nodiscard]] EARENDIL_API const PluginManifest& GetManifest() const;
 
 	private:
 		/**
