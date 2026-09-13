@@ -7,7 +7,8 @@
 #include <common/Hash.h>
 
 #include <array> // std::array
-#include <cstdint> // std::uint32_t, std::uint8_t, std::byte, std::size_t
+#include <cstdint> // std::uint32_t, std::uint8_t
+#include <cstddef> // std::byte, std::size_t
 #include <bit> // std::bit_cast
 #include <span> // std::span
 #include <string_view> // std::string_view

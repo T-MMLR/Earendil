@@ -124,6 +124,7 @@ add_library(Earendil SHARED
     "include/graphics/commands/ICommand.h"
     "include/graphics/commands/ICommandEncoder.h"
     "include/graphics/commands/CommandExecutionLane.h"
+    "include/graphics/commands/types/CommandInsertDebugMarker.h"
     "include/common/Hash.h"
     "include/common/memory/Alignment.h"
     "include/graphics/resources/ResourceTypeRegistry.h"

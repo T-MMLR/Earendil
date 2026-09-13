@@ -1,7 +1,7 @@
 #pragma once
 
-#ifndef EARENDIL_CORE_GRAPHICS_COMMAND_COMMAND_H
-#define EARENDIL_CORE_GRAPHICS_COMMAND_COMMAND_H
+#ifndef EARENDIL_CORE_GRAPHICS_COMMANDS_COMMAND_H
+#define EARENDIL_CORE_GRAPHICS_COMMANDS_COMMAND_H
 
 #include <common/Hash.h>
 #include <graphics/commands/CommandExecutionLane.h> // CommandExecutionLaneType
@@ -56,4 +56,4 @@ namespace Earendil::Graphics
 	};
 }
 
-#endif // EARENDIL_CORE_GRAPHICS_COMMAND_COMMAND_H
+#endif // EARENDIL_CORE_GRAPHICS_COMMANDS_COMMAND_H
