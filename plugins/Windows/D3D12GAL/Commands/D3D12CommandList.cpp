@@ -122,6 +122,7 @@ bool Earendil::D3D12GAL::D3D12DirectCommandList::SupportsCommandType(const Earen
 
 void D3D12DirectCommandList::ExecuteCommandPacket(const Earendil::Graphics::CommandID& ID, std::span<const std::byte> PacketData)
 {
+	ASSERT(PacketData.size() > 0);
 }
 
 void D3D12DirectCommandList::OnBegin(ICommandEncoder& BackingAllocator)
@@ -156,6 +157,7 @@ bool D3D12BundledCommandList::SupportsCommandType(const Earendil::Graphics::Comm
 
 void D3D12BundledCommandList::ExecuteCommandPacket(const Earendil::Graphics::CommandID& ID, std::span<const std::byte> PacketData)
 {
+	ASSERT(PacketData.size() > 0);
 }
 
 void D3D12BundledCommandList::OnBegin(ICommandEncoder& BackingAllocator)

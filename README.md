@@ -10,6 +10,7 @@ Currently supporting :
 - NVIDIA NVAPI & Aftermath
 - Intel IGCL
 - Windows Pix integration
+- Deferred command lists for multithreaded recording (commands are first encoded as platform agnostic small payload POD in a buffer, then merged and translated)
 
 Work in progress :
 - Full Linux application support

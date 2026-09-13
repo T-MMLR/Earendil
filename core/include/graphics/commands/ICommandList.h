@@ -205,12 +205,24 @@ namespace Earendil::Graphics
 		template<CommandPacket T>
 		[[nodiscard]] bool SupportsCommandType() const;
 
+		/**
+		 * @brief 
+		 * @tparam SelfT 
+		 * @tparam Func A functor object. Parameters : CommandID command type ID, std::span<std::byte> raw packet data, std::string_view optional debug name, UserData void ptr
+		 * @param Self Deducing this/explicit object parameter.
+		 * @param Functor A functor object type. Parameters : CommandID command type ID, std::span<std::byte> raw packet data, std::string_view optional debug name, UserData void ptr
+		 * @param UserData Arbitraty user data, usually the caller method's this pointer.
+		 */
 		template<typename SelfT, typename Func>
 		void ForEachCommand(this SelfT&& Self, Func&& Functor, void *UserData);
 
 		EARENDIL_API bool IsImmediate() const;
 		EARENDIL_API bool IsRecording() const;
 		EARENDIL_API std::size_t GetCommandCount() const;
+		/**
+		 * @brief Gets the total size, in bytes, of the deferred command buffer.
+		 * @return The size, in bytes, of the stored command buffer (before translation). 0 if immediate execution.
+		 */
 		EARENDIL_API std::size_t GetSizeInBytes() const;
 		EARENDIL_API CommandExecutionLaneType GetCompatibleLane() const;
 
