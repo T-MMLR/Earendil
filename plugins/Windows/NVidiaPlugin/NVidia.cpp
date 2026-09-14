@@ -29,7 +29,7 @@ static void __cdecl HandleOutputModeChange(NV_DISPLAY_OUTPUT_MODE_CHANGE_EVENT_D
 	LOG_INFO(::NVidia::NVIDIA_LOGGER, "Output mode change event : display ID {}, mode {}.", Data->displayId, Data->outputMode);
 
 	NVidia* plugin{ static_cast<NVidia*>(Params) };
-	std::shared_ptr<Earendil::Graphics::NVidiaDisplayManagementService> service{ plugin->GetDisplayManagementService() };
+	Earendil::Graphics::NVidiaDisplayManagementService *const service{ plugin->GetDisplayManagementService() };
 	if (!service)
 	{
 		return;
@@ -44,7 +44,7 @@ static void __cdecl HandleColorimetryChange(NV_DISPLAY_COLORIMETRY_CHANGE_EVENT_
 	LOG_INFO(::NVidia::NVIDIA_LOGGER, "Colorimetry mode change event : display ID {}.", Data->displayId);
 
 	NVidia* plugin{ static_cast<NVidia*>(Params) };
-	std::shared_ptr<Earendil::Graphics::NVidiaDisplayManagementService> service{ plugin->GetDisplayManagementService() };
+	Earendil::Graphics::NVidiaDisplayManagementService *const service{ plugin->GetDisplayManagementService() };
 	if (!service)
 	{
 		return;

@@ -4,11 +4,12 @@
 #define EARENDIL_CORE_GRAPHICS_IGRAPHICS_DEVICE_H
 
 #include <common/EarendilExport.h> // EARENDIL_API
-#include <graphics/IGraphicsOutputDevice.h> // IGraphicsOutputDevice
-#include <memory> // std::shared_ptr
+#include <graphics/IGraphicsOutputDevice.h> // IGraphicsOutputDevice, MonitorHandle
+#include <memory> // std::shared_ptr, std::weak_ptr
 #include <string> // std::string
 #include <cstddef> // std::size_t
 #include <cstdint> // std::uint64_t
+#include <vector> // std::vector
 
 namespace Earendil::Graphics
 {
@@ -22,8 +23,16 @@ namespace Earendil::Graphics
 	enum class GraphicsDeviceType
 	{
 		UNKNOWN,
+		/**
+		 * @brief Ex : WARP
+		 */
 		SOFTWARE,
-		HARDWARE
+		HARDWARE_ANY,
+		HARDWARE_DEDICATED,
+		/**
+		 * @brief Integrated GPU (iGPU) or APU (unified architecture).
+		 */
+		HARDWARE_INTEGRATED,
 	};
 
 	/**
@@ -45,9 +54,17 @@ namespace Earendil::Graphics
 		APPLE
 	};
 
-	struct ProcessGraphicsDeviceMemory
+	/**
+	 * @brief
+	 * 
+	 * D3D : DXGI_QUERY_VIDEO_MEMORY_INFO
+	 */
+	struct ProcessGraphicsMemoryUsage
 	{
 	public:
+		/**
+		 * D3D : DXGI_QUERY_VIDEO_MEMORY_INFO::Budget
+		 */
 		std::size_t ProcessMaxMemory{ 0 };
 		std::size_t ProcessUsedMemory{ 0 };
 		std::size_t ProcessMaxMemoryForReservation{ 0 };
@@ -57,6 +74,8 @@ namespace Earendil::Graphics
 	/**
 	 * D3D : DXGI_QUERY_VIDEO_MEMORY_INFO
 	 * Vulkan : VkPhysicalDeviceMemoryProperties
+	 * 
+	 * See : https://learn.microsoft.com/en-us/windows-hardware/drivers/display/calculating-graphics-memory
 	 */
 	struct GraphicsDeviceMemory
 	{
@@ -75,13 +94,14 @@ namespace Earendil::Graphics
 		/**
 		 * The amount of dedicated main system memory (CPU RAM) exclusively for graphics, like a VRAM extension, in bytes. Doesn't take into account whether that memory is free or not.
 		 * This is a legacy, on most system it is always 0 (discrete GPU or UMA). This is slow memory.
+		 * It can not be used by the CPU for any other task than graphics.
 		 * 
 		 * D3D : DXGI_ADAPTER_DESC::DedicatedSystemMemory
 		 */
 		std::size_t ReservedSystemMemory{ 0 };
 
 		/**
-		 * The amount of dedicated main system memory (CPU RAM) shared dynamically between CPU and graphics, in bytes. Doesn't take into account whether that memory is free or not.
+		 * The amount of main system memory (CPU RAM) shared dynamically between CPU and graphics, in bytes. Doesn't take into account whether that memory is free or not.
 		 * Slower than dedicated device memory (VRAM).
 		 * 
 		 * D3D : DXGI_ADAPTER_DESC::SharedSystemMemory
@@ -93,13 +113,23 @@ namespace Earendil::Graphics
 		 */
 		bool IsUMA{ false };
 
-		std::optional<ProcessGraphicsDeviceMemory> DeviceLocalMemorySegmentInfo;
-		std::optional<ProcessGraphicsDeviceMemory> SystemSharedMemorySegmentInfo;
+		std::optional<ProcessGraphicsMemoryUsage> DeviceLocalMemorySegment;
+		std::optional<ProcessGraphicsMemoryUsage> SystemSharedMemorySegment;
 	};
 
 	using DeviceLUID = std::uint64_t;
 
 	constexpr inline DeviceLUID INVALID_LUID{ static_cast<DeviceLUID>(0) };
+
+	struct GraphicsDeviceInfo
+	{
+	public:
+		GraphicsDeviceType DeviceType;
+		std::string Name;
+		GraphicsDeviceMemory DeviceMemory;
+		GraphicsDeviceVendor Vendor;
+		DeviceLUID LUID;
+	};
 
 	/**
 	 * @brief Represents a device : a physical hardware video card/GPU or a virtual device capable of rendering and outputting images.
@@ -109,11 +139,15 @@ namespace Earendil::Graphics
 	class EARENDIL_API IGraphicsDevice
 	{
 	public:
-		IGraphicsDevice() = default;
 		virtual ~IGraphicsDevice() = default;
 		[[nodiscard]] virtual std::shared_ptr<IGraphicsOutputDevice> GetGraphicsOutputDeviceByIndex(std::size_t Index) const = 0;
 		[[nodiscard]] virtual std::size_t GetGraphicsOutputDevicesCount() const = 0;
-		// TODO : add a GetGraphicsOutputDeviceByMonitorHandle
+
+		// TODO : replace individual getters by this and fill once at initialization
+		// [[nodiscard]] const GraphicsDeviceInfo& GetDeviceInfo() const;
+
+		// Or : have each of these getter methods be non-virtual, first call a service implementation for the value otherwise fallback to protected virtual method
+		
 		[[nodiscard]] virtual GraphicsDeviceType GetDeviceType() const = 0;
 		/**
 		 * @brief This is the name of the graphics device.
@@ -129,7 +163,11 @@ namespace Earendil::Graphics
 		[[nodiscard]] virtual GraphicsDeviceVendor GetKnownVendor() const = 0;
 		[[nodiscard]] virtual DeviceLUID GetLUID() const = 0;
 
-		[[nodiscard]] IGraphicsDriverService *GetGraphicsDriverService() const;
+		[[nodiscard]] IGraphicsDriverService* GetGraphicsDriverService() const;
+		[[nodiscard]] std::vector<std::weak_ptr<IGraphicsOutputDevice>> GetGraphicsOutputDevicesConnectedToMonitor(Earendil::Graphics::MonitorHandle Monitor);
+
+	protected:
+		GraphicsDeviceInfo Info;
 	};
 }
 

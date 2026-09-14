@@ -40,7 +40,7 @@ DXGIGraphicsDevice::DXGIGraphicsDevice(Microsoft::WRL::ComPtr<IDXGIAdapter1> Ada
 			}
 			else
 			{
-				DeviceType = GraphicsDeviceType::HARDWARE;
+				DeviceType = GraphicsDeviceType::HARDWARE_ANY;
 			}
 		}
 		else
@@ -89,8 +89,8 @@ GraphicsDeviceMemory DXGIGraphicsDevice::GetCurrentMemoryInfo() const
 	// UMA support has to be retrieved from GraphicsDeviceFeatures
 	memory_info.IsUMA = GetDeviceFeatures().IsUMA.GetValue().value_or(false);
 
-	memory_info.DeviceLocalMemorySegmentInfo.reset();
-	memory_info.SystemSharedMemorySegmentInfo.reset();
+	memory_info.DeviceLocalMemorySegment.reset();
+	memory_info.SystemSharedMemorySegment.reset();
 	
 #if DXGI_MAX_VERSION >= 4
 	Microsoft::WRL::ComPtr<IDXGIAdapter3> adapter_3{ nullptr };
@@ -103,7 +103,7 @@ GraphicsDeviceMemory DXGIGraphicsDevice::GetCurrentMemoryInfo() const
 		}
 		else
 		{
-			memory_info.DeviceLocalMemorySegmentInfo = ProcessGraphicsDeviceMemory{
+			memory_info.DeviceLocalMemorySegment = ProcessGraphicsMemoryUsage{
 				.ProcessMaxMemory = info.Budget,
 				.ProcessUsedMemory = info.CurrentUsage,
 				.ProcessMaxMemoryForReservation = info.AvailableForReservation,
@@ -117,7 +117,7 @@ GraphicsDeviceMemory DXGIGraphicsDevice::GetCurrentMemoryInfo() const
 		}
 		else
 		{
-			memory_info.SystemSharedMemorySegmentInfo = ProcessGraphicsDeviceMemory{
+			memory_info.SystemSharedMemorySegment = ProcessGraphicsMemoryUsage{
 				.ProcessMaxMemory = info.Budget,
 				.ProcessUsedMemory = info.CurrentUsage,
 				.ProcessMaxMemoryForReservation = info.AvailableForReservation,

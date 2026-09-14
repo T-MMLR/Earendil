@@ -21,5 +21,5 @@ bool IDisplayManagementService::CanAccessMonitor(const IGraphicsOutputDevice& Mo
     {
         return false;
     }
-    return CanAccessMonitor(Monitor.GetConnectedMonitor());
+    return CanAccessMonitor(Monitor.GetConnectedMonitorHandle());
 }

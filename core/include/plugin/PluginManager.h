@@ -41,14 +41,7 @@ namespace Earendil::Plugin
 		[[nodiscard]] EARENDIL_API const PluginDescriptor* GetRegisteredPluginByName(const std::string& PluginName) const;
 		[[nodiscard]] EARENDIL_API PluginDescriptor* GetRegisteredPluginByName(const std::string& PluginName);
 		[[nodiscard]] EARENDIL_API PluginDescriptor* GetPluginByInstance(const IPlugin& PluginInstance);
-		/**
-		 * @brief Creates the plugin instance and calls OnLoad
-		 * @param Descriptor 
-		 * @return 
-		 */
-		[[nodiscard]] EARENDIL_API Earendil::EmptyResult<std::string> LoadPlugin(PluginDescriptor& Descriptor);
-		// [[nodiscard]] EARENDIL_API Earendil::EmptyResult<std::string> UnloadPlugin(PluginDescriptor& Descriptor);
-		// [[nodiscard]] EARENDIL_API Earendil::EmptyResult<std::string> FreePlugin(PluginDescriptor& Descriptor);
+		
 		EARENDIL_API void UnloadAllPlugins();
 		EARENDIL_API void FreeAllPlugins();
 		// TODO : add a UnloadPlugin method, and use it in UnloadAllPlugins
@@ -60,6 +53,12 @@ namespace Earendil::Plugin
 		[[nodiscard]] std::set<PluginDescriptor*> GetPluginsByPredicate(PluginPredicate Predicate, void *UserData = nullptr);
 
 	private:
+		/**
+		 * @brief Creates the plugin instance and calls OnLoad
+		 * @param Descriptor
+		 * @return
+		 */
+		[[nodiscard]] EARENDIL_API Earendil::EmptyResult<std::string> LoadPlugin(PluginDescriptor& Descriptor);
 		[[nodiscard]] bool IsCandidatePluginFile(const std::filesystem::path& CandidatePath) const;
 		[[nodiscard]] std::vector<std::filesystem::path> GetPluginCandidateFiles(const std::filesystem::path& Root);
 		[[nodiscard]] std::filesystem::path& GetPluginsDefaultDirectory() const;

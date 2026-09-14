@@ -15,23 +15,18 @@
 #include <string_view> // std::string_view
 #include <type_traits> // std::is_same_v
 #include <new> // std::nothrow
-#include <initializer_list> // std::initializer_list
 
 namespace Earendil::Plugin
 {
 	class IPlugin;
-
-	// In the future, this would allow auto discovery of plugins of specific known types
-	enum class PluginUsageFlags : std::int32_t
-	{
-		// GraphicsService
-	};
-
 	
 
 	struct PluginDependency
 	{
 	public:
+		/**
+		 * Name of the other plugin. 
+		 */
 		const char *DependencyName;
 		enum class PluginRequirementType {
 			MANDATORY,
@@ -40,7 +35,7 @@ namespace Earendil::Plugin
 
 	public:
 		// We can't make it "explicit" as string literals are const char[N], which requires an implicit conversion to const char*
-		inline PluginDependency(const char *DependencyName, PluginRequirementType Mandatory=PluginRequirementType::MANDATORY) noexcept : DependencyName{ DependencyName }, Requirement{ PluginRequirementType::MANDATORY }
+		constexpr PluginDependency(const char *DependencyName, PluginRequirementType Mandatory=PluginRequirementType::MANDATORY) noexcept : DependencyName{ DependencyName }, Requirement{ PluginRequirementType::MANDATORY }
 		{
 		}
 	};

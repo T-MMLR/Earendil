@@ -225,32 +225,6 @@ namespace Earendil
 		return &it->second;
 	}
 
-	EmptyResult<std::string> PluginManager::LoadPlugin(PluginDescriptor& Descriptor)
-	{
-		if (Descriptor.PluginInstance)
-		{
-			return Error("Plugin already loaded."s);
-		}
-
-		ASSERT_EQUAL(Descriptor.GetPluginState(), PluginState::REGISTERED);
-
-		if (!Descriptor.IsVersionCompatible())
-		{
-			return Error(std::format("Plugin compiled version {} not compatible with current version {}.", Descriptor.GetManifest().PluginCompatibleVersion.ToString(), EARENDIL_VERSION.ToString()));
-		}
-
-		IPlugin *const plugin_instance{ Descriptor.PluginCreateFunction() };
-		if (!plugin_instance)
-		{
-			return Error("Could not create plugin instance using factory function."s);
-		}
-
-		Descriptor.PluginInstance = plugin_instance;
-		Descriptor.PluginInstance->OnLoad();
-		Descriptor.CurrentState = PluginState::LOADED;
-		return {};
-	}
-
 	void PluginManager::UnloadAllPlugins()
 	{
 		LOG_INFO(PLUGIN_MANAGER_LOGGER, "Unloading {} candidate plugin(s).", Plugins.size());
@@ -349,6 +323,32 @@ namespace Earendil
 		}
 
 		return result;
+	}
+
+	EmptyResult<std::string> PluginManager::LoadPlugin(PluginDescriptor& Descriptor)
+	{
+		if (Descriptor.PluginInstance)
+		{
+			return Error("Plugin already loaded."s);
+		}
+
+		ASSERT_EQUAL(Descriptor.GetPluginState(), PluginState::REGISTERED);
+
+		if (!Descriptor.IsVersionCompatible())
+		{
+			return Error(std::format("Plugin compiled version {} not compatible with current version {}.", Descriptor.GetManifest().PluginCompatibleVersion.ToString(), EARENDIL_VERSION.ToString()));
+		}
+
+		IPlugin *const plugin_instance{ Descriptor.PluginCreateFunction() };
+		if (!plugin_instance)
+		{
+			return Error("Could not create plugin instance using factory function."s);
+		}
+
+		Descriptor.PluginInstance = plugin_instance;
+		Descriptor.PluginInstance->OnLoad();
+		Descriptor.CurrentState = PluginState::LOADED;
+		return {};
 	}
 
 	bool PluginManager::IsCandidatePluginFile(const std::filesystem::path& CandidatePath) const

@@ -64,7 +64,7 @@ namespace Earendil::Graphics
 		 */
 		[[nodiscard]] virtual bool CanAccessMonitor(Earendil::Graphics::MonitorHandle Monitor) const = 0;
 		/**
-		 * @brief Default implementation : calls CanAccessMonitor(Monitor.GetConnectedMonitor()) if Monitor.IsCurrentlyActive() is true, false otherwise.
+		 * @brief Default implementation : calls CanAccessMonitor(Monitor.GetConnectedMonitorHandle()) if Monitor.IsCurrentlyActive() is true, false otherwise.
 		 * @param Monitor 
 		 * @return 
 		 */

@@ -38,7 +38,7 @@ namespace Earendil::D3D12GAL
 		// Inherited via IGraphicsOutputDevice
 		[[nodiscard]] std::string GetName() const override;
 		[[nodiscard]] std::string GetUniqueId() const override;
-		[[nodiscard]] Earendil::Graphics::MonitorHandle GetConnectedMonitor() const override;
+		[[nodiscard]] Earendil::Graphics::MonitorHandle GetConnectedMonitorHandle() const override;
 		[[nodiscard]] Earendil::Graphics::MonitorRotation GetMonitorRotation() const override;
 		void WaitForVBlank() const override;
 		[[nodiscard]] bool SupportsHardwareMultiplaneOverlayComposition(std::optional<Earendil::Graphics::ResourceFormat> QueryFormat) const override;

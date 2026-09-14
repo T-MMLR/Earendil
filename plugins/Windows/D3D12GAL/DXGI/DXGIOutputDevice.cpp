@@ -211,7 +211,7 @@ bool Earendil::D3D12GAL::DXGIOutputDevice::IsHDRDisplaySupported(HDRStandard HDR
 		LOG_DEBUG(DXGIConstants::DXGI_LOGGER, "No compatible IDisplayManagementService implementation found for graphics device '{}' on output '{}'.", GraphicsDevice.GetDeviceName(), GetName());
 	}
 
-	const MonitorHandle monitor_handle{ GetConnectedMonitor() };
+	const MonitorHandle monitor_handle{ GetConnectedMonitorHandle() };
 	if (monitor_handle)
 	{
 		for (IDisplayManagementService *const service : display_management)
@@ -291,7 +291,7 @@ std::vector<HDRStandard> Earendil::D3D12GAL::DXGIOutputDevice::GetSupportedHDRSt
 		LOG_DEBUG(DXGIConstants::DXGI_LOGGER, "No compatible IDisplayManagementService implementation found for graphics device '{}' on output '{}'.", GraphicsDevice.GetDeviceName(), GetName());
 	}
 
-	const MonitorHandle monitor_handle{ GetConnectedMonitor() };
+	const MonitorHandle monitor_handle{ GetConnectedMonitorHandle() };
 	if (monitor_handle)
 	{
 		for (IDisplayManagementService *const service : display_management)
@@ -355,7 +355,7 @@ std::vector<DisplayMode> DXGIOutputDevice::GetAllSupportedDisplayModes(ResourceF
 	ASSERT(Format.IsValid());
 
 	// Before calling GetDisplayModeList, ensure that monitor is valid and AttachedToDesktop (= Active) is true
-	// Equivalent : if (GetConnectedMonitor() == nullptr || !IsCurrentlyActive())
+	// Equivalent : if (GetConnectedMonitorHandle() == nullptr || !IsCurrentlyActive())
 	if (!CanDisplay())
 	{
 		LOG_WARN(DXGIConstants::DXGI_LOGGER, "Tried to get supported display modes list on output '{}' that is not connected to an active monitor.", GetName());
@@ -553,7 +553,7 @@ Earendil::Result<DisplayColorProperties, std::string> DXGIOutputDevice::GetDispl
 		LOG_DEBUG(DXGIConstants::DXGI_LOGGER, "No compatible IDisplayManagementService implementation found for graphics device '{}' on output '{}'.", GraphicsDevice.GetDeviceName(), GetName());
 	}
 
-	const MonitorHandle monitor_handle{ GetConnectedMonitor() };
+	const MonitorHandle monitor_handle{ GetConnectedMonitorHandle() };
 	if (monitor_handle)
 	{
 		for (IDisplayManagementService *const service : display_management)
@@ -748,7 +748,7 @@ std::string DXGIOutputDevice::GetUniqueId() const
 	return OutputUniqueID;
 }
 
-MonitorHandle DXGIOutputDevice::GetConnectedMonitor() const
+MonitorHandle DXGIOutputDevice::GetConnectedMonitorHandle() const
 {
 	// Can be nullptr if no monitor is connected to the GPU (headless rendering), disabled from the OS settings, or when using WARP or reference software rasterizer (the virtual output has no HMONITOR valid value)
 	return OutputMonitor;

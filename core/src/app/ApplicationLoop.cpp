@@ -85,9 +85,9 @@ void ApplicationLoop::OnApplicationLoopInitialize()
 			LOG_INFO(EARENDIL_LOGGER, "\t\t\tReserved System Memory for Device : {}b", memory_info.ReservedSystemMemory);
 			LOG_INFO(EARENDIL_LOGGER, "\t\t\tShared (RAM CPU/GPU) Memory : {}b", memory_info.SharedSystemMemory);
 			LOG_INFO(EARENDIL_LOGGER, "\t\t\tUMA : {}", memory_info.IsUMA);
-			if (memory_info.DeviceLocalMemorySegmentInfo.has_value())
+			if (memory_info.DeviceLocalMemorySegment.has_value())
 			{
-				const ProcessGraphicsDeviceMemory local_memory{ memory_info.DeviceLocalMemorySegmentInfo.value() };
+				const ProcessGraphicsMemoryUsage local_memory{ memory_info.DeviceLocalMemorySegment.value() };
 				LOG_INFO(EARENDIL_LOGGER, "\t\t\tProcess memory : {}/{}b", local_memory.ProcessUsedMemory, local_memory.ProcessMaxMemory);
 				LOG_INFO(EARENDIL_LOGGER, "\t\t\tProcess reservation memory : {}/{}b", local_memory.ProcessUsedMemoryForReservation, local_memory.ProcessMaxMemoryForReservation);
 			}
@@ -96,9 +96,9 @@ void ApplicationLoop::OnApplicationLoopInitialize()
 				LOG_INFO(EARENDIL_LOGGER, "\t\t\tNo local memory segment.");
 			}
 
-			if (memory_info.SystemSharedMemorySegmentInfo.has_value())
+			if (memory_info.SystemSharedMemorySegment.has_value())
 			{
-				const ProcessGraphicsDeviceMemory shared_memory{ memory_info.SystemSharedMemorySegmentInfo.value() };
+				const ProcessGraphicsMemoryUsage shared_memory{ memory_info.SystemSharedMemorySegment.value() };
 				LOG_INFO(EARENDIL_LOGGER, "\t\t\tProcess memory : {}/{}b", shared_memory.ProcessUsedMemory, shared_memory.ProcessMaxMemory);
 				LOG_INFO(EARENDIL_LOGGER, "\t\t\tProcess reservation memory : {}/{}b", shared_memory.ProcessUsedMemoryForReservation, shared_memory.ProcessMaxMemoryForReservation);
 			}
@@ -163,7 +163,7 @@ void ApplicationLoop::OnApplicationLoopInitialize()
 				std::vector<IDisplayManagementService*> display_management{ ServiceRegistry::GetInstance().GetCompatibleImplementations<IDisplayManagementService>(context) };
 				
 
-				const MonitorHandle monitor_handle{ output_device->GetConnectedMonitor() };
+				const MonitorHandle monitor_handle{ output_device->GetConnectedMonitorHandle() };
 				if (monitor_handle)
 				{
 					for (IDisplayManagementService *const service : display_management)

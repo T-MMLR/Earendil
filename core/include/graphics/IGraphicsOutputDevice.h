@@ -41,8 +41,8 @@ namespace Earendil::Graphics
 		 * @return true if the output device is currently connected and active.
 		 */
 		[[nodiscard]] virtual bool IsCurrentlyActive() const = 0;
-		[[nodiscard]] virtual MonitorHandle GetConnectedMonitor() const = 0;
-		[[nodiscard]] bool CanDisplay() const noexcept { return GetConnectedMonitor() != nullptr && IsCurrentlyActive(); }
+		[[nodiscard]] virtual MonitorHandle GetConnectedMonitorHandle() const = 0;
+		[[nodiscard]] bool CanDisplay() const noexcept { return GetConnectedMonitorHandle() != nullptr && IsCurrentlyActive(); }
 		[[nodiscard]] virtual MonitorRotation GetMonitorRotation() const = 0;
 		virtual void WaitForVBlank() const = 0;
 		/**
