@@ -83,7 +83,7 @@ constexpr std::underlying_type_t<T> EnableFlag(std::underlying_type_t<T> Value, 
 {
 	ASSERT(IsSingleFlagSet(SingleFlag));
 
-	return Value | SingleFlag;
+	return Value | std::to_underlying(SingleFlag);
 }
 
 template<Earendil::BitFlag T>
@@ -91,7 +91,7 @@ constexpr std::underlying_type_t<T> DisableFlag(std::underlying_type_t<T> Value,
 {
 	ASSERT(IsSingleFlagSet(SingleFlag));
 
-	return Value & ~SingleFlag;
+	return Value & ~std::to_underlying(SingleFlag);
 }
 
 // Place in global namespace

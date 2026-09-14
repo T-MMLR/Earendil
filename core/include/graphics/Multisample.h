@@ -42,7 +42,7 @@ namespace Earendil::Graphics
 		std::uint32_t Quality;
 
 	public:
-		inline bool IsValid() const
+		constexpr bool IsValid() const
 		{
 			// Power of two samples count (and > 0)
 			return std::has_single_bit(Samples) && Quality > 0;
