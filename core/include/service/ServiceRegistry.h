@@ -4,7 +4,7 @@
 #define EARENDIL_CORE_SERVICE_SERVICE_MANAGER_H
 
 #include <common/EarendilExport.h> // EARENDIL_API
-#include <service/Service.h> // Service
+#include <service/Service.h> // IServiceData, ServiceData, ServiceInterface, ServiceInterfaceParameterlessCompatibility, ServiceInterfaceContextCompatibility
 #include <common/Asserts.h> // ASSERT_N_EQUAL
 #include <common/Logger.h> // LOG_INFO, LOG_ERROR_BREAK
 #include <plugin/CommonPlugin.h> // IPlugin
@@ -18,10 +18,13 @@
 #include <functional> // std::function
 #include <algorithm> // std::find
 #include <optional> // std::optional, std::nullopt
-#include <ranges> // std::ranges
+#include <ranges> // std::ranges, std::views::empty, std::views::filter
 #include <algorithm> // std::ranges::copy_if
 #include <iterator> // std::back_inserter
 #include <mutex> // std::once_flag, std::call_once
+#include <type_traits> // std::invoke_result_t
+#include <functional> // std::invoke
+#include <utility> // std::forward
 
 
 namespace Earendil::Service
@@ -53,10 +56,14 @@ namespace Earendil::Service
 		 * @return The singleton instance.
 		 */
 		[[nodiscard]] EARENDIL_API static ServiceRegistry& GetInstance();
+		/**
+		 * @brief Call this before the ServiceRegistry destructor gets called.
+		 * During application exit for example.
+		 * You can't rely of static variable destruction.
+		 * 
+		 * Clears all the services and their data, checking if there are any remaining implementations.
+		 */
 		[[nodiscard]] EARENDIL_API static void Shutdown();
-
-		template<ServiceInterface T>
-		[[nodiscard]] std::shared_ptr<ServiceData<T>> GetOrCreateService();
 
 		/**
 		 * @return nullptr if the service is not found. 
@@ -67,9 +74,9 @@ namespace Earendil::Service
 		/**
 		 * @brief This template function unregisters a specific service and all its associated implementations.
 		 * Ideally, you want to use the service's interface class as the template type parameter "ServiceInterface".
-		 * You could also pass in any implementation class.
+		 * You could also pass in any derived implementation class.
 		 * 
-		 * @tparam ServiceInterface The service's interface class. It needs to define a static GetServiceUniqueName method.
+		 * @tparam ServiceInterface The service's interface class. It needs to define a static ServiceUniqueName variable.
 		 * @return true if the service was correctly unregistered, false if it wasn't found.
 		 */
 		template<ServiceInterface T>
@@ -94,14 +101,28 @@ namespace Earendil::Service
 		[[nodiscard]] std::vector<T*> GetCompatibleImplementations(const T::ContextCompatibilityType& Context) const;
 		template<ServiceInterface T>
 		[[nodiscard]] std::vector<T*> GetCompatibleImplementations() const;
+		// These variants return a non-owning view. Use the result immediately as it can get invalidated.
+		template<ServiceInterface T> requires ServiceInterfaceParameterlessCompatibility<T>
+		[[nodiscard]] auto GetCompatibleImplementationsView() const;
+		template<ServiceInterface T> requires ServiceInterfaceContextCompatibility<T>
+		[[nodiscard]] auto GetCompatibleImplementationsView(const T::ContextCompatibilityType& Context) const;
+
+		// In C++26, use std::function_ref for self-documenting callable type
+		template<typename SelfT, ServiceInterface T, typename Func> requires ServiceInterfaceParameterlessCompatibility<T>
+		void ExecuteOnCompatibleImplementations(this SelfT&& Self, Func&& Callable);
+		template<typename SelfT, ServiceInterface T, typename Func> requires ServiceInterfaceContextCompatibility<T>
+		void ExecuteOnCompatibleImplementations(this SelfT&& Self, const T::ContextCompatibilityType& Context, Func&& Callable);
 
 		template<ServiceInterface T>
-		[[nodiscard]] T *GetFirstCompatibleImplementation(const T::ContextCompatibilityType& Context) const;
+		[[nodiscard]] T* GetFirstCompatibleImplementation(const T::ContextCompatibilityType& Context) const;
 		template<ServiceInterface T>
-		[[nodiscard]] T *GetFirstCompatibleImplementation() const;
+		[[nodiscard]] T* GetFirstCompatibleImplementation() const;
 
-		template<ServiceInterface T>
-		[[nodiscard]] bool HasService() const;
+		template<typename SelfT, ServiceInterface T, typename Func> requires ServiceInterfaceParameterlessCompatibility<T>
+		[[nodiscard]] auto ExecuteOnFirstCompatibleImplementation(this SelfT&& Self, Func&& Callable) -> std::optional<std::invoke_result_t<Func, T&>>;
+
+		template<typename SelfT, ServiceInterface T, typename Func> requires ServiceInterfaceContextCompatibility<T>
+		[[nodiscard]] auto ExecuteOnFirstCompatibleImplementation(this SelfT &&Self, const T::ContextCompatibilityType &Context, Func &&Callable) -> std::optional<std::invoke_result_t<Func, const typename T::ContextCompatibilityType &, T &>>;
 
 		template<ServiceInterface T>
 		bool ForEachImplementation(std::function<void(T*)> UnaryFunc);
@@ -112,6 +133,10 @@ namespace Earendil::Service
 		 * As ServiceRegistry is a singleton type, access the unique instance through ServiceRegistry::GetInstance.
 		 */
 		ServiceRegistry() = default;
+
+
+		template<ServiceInterface T>
+		[[nodiscard]] std::shared_ptr<ServiceData<T>> GetOrCreateServiceData();
 
 	public:
 		/**
@@ -134,25 +159,6 @@ namespace Earendil::Service
 		 */
 		std::unordered_map<std::string, std::shared_ptr<IServiceData>> Services;
 	};
-
-	template<ServiceInterface T>
-	inline std::shared_ptr<ServiceData<T>> ServiceRegistry::GetOrCreateService()
-	{
-		const std::string service_name{ T::ServiceUniqueName };
-
-		std::shared_ptr<ServiceData<T>> found_service{ GetService<T>() };
-		if (found_service)
-		{
-			return found_service;
-		}
-
-		// Create the service
-		auto [service_it, emplaced] = Services.emplace(service_name, std::make_shared<ServiceData<T>>());
-		ASSERT(emplaced);
-		LOG_DEBUG(SERVICE_LOGGER, "Service of type '{}' has been created.", service_name);
-		// service_it->second is a std::shared_ptr<IService>
-		return std::static_pointer_cast<ServiceData<T>>(service_it->second);
-	}
 
 	template<ServiceInterface T>
 	inline std::shared_ptr<ServiceData<T>> ServiceRegistry::GetService() const
@@ -194,7 +200,7 @@ namespace Earendil::Service
 		static_assert(std::derived_from<ServiceInterfaceImpl, T>, "The provided implementation type doesn't derive from the type of service interface.");
 		ASSERT_N_EQUAL(NewImplementation, nullptr);
 		// If the service data doesn't exist yet, it will be created
-		const std::shared_ptr<ServiceData<T>>& service{ GetOrCreateService<T>() };
+		const std::shared_ptr<ServiceData<T>>& service{ GetOrCreateServiceData<T>() };
 		ASSERT_N_EQUAL(service, nullptr);
 		Earendil::EmptyResult<std::string> res{ service->RegisterImplementation(NewImplementation, Owner) };
 		if (res.IsError())
@@ -300,9 +306,9 @@ namespace Earendil::Service
 	inline std::vector<T*> ServiceRegistry::GetCompatibleImplementations() const
 	{
 		const std::shared_ptr<ServiceData<T>> service{ GetService<T>() };
-		if (service && service->Implementations.size() > 0)
+		if (service && !service->Implementations.empty())
 		{
-			std::vector<T*> out;
+			std::vector<T*> out{};
 			std::ranges::copy_if(service->Implementations, std::back_inserter(out), [](T* impl) -> bool
 				{
 					return impl->IsContextCompatible();
@@ -316,11 +322,59 @@ namespace Earendil::Service
 		}
 	}
 
+	template<ServiceInterface T> requires ServiceInterfaceParameterlessCompatibility<T>
+	inline auto ServiceRegistry::GetCompatibleImplementationsView() const
+	{
+		const std::shared_ptr<ServiceData<T>> service{ GetService<T>() };
+		if (service && !service->Implementations.empty())
+		{
+			return service->Implementations | std::views::filter([](T* impl) static -> bool {
+				return impl->IsContextCompatible();
+			});
+		}
+		return std::views::empty<T*>;
+	}
+
+	template<ServiceInterface T> requires ServiceInterfaceContextCompatibility<T>
+	inline auto ServiceRegistry::GetCompatibleImplementationsView(const T::ContextCompatibilityType& Context) const
+	{
+		const std::shared_ptr<ServiceData<T>> service{ GetService<T>() };
+		if (service && !service->Implementations.empty())
+		{
+			return service->Implementations | std::views::filter([&Context](T *impl) static -> bool {
+				return impl->IsContextCompatible(Context);
+			});
+		}
+		return std::views::empty<T *>;
+	}
+
+	template<typename SelfT, ServiceInterface T, typename Func> requires ServiceInterfaceParameterlessCompatibility<T>
+	inline void ServiceRegistry::ExecuteOnCompatibleImplementations(this SelfT&& Self, Func&& Callable)
+	{
+		for (T *implementation : Self.GetCompatibleImplementationsView())
+		{
+			ASSERT_N_EQUAL(implementation, nullptr);
+
+			std::invoke(std::forward<Func>(Callable), *implementation);
+		}
+	}
+
+	template<typename SelfT, ServiceInterface T, typename Func> requires ServiceInterfaceContextCompatibility<T>
+	inline void ServiceRegistry::ExecuteOnCompatibleImplementations(this SelfT&& Self, const T::ContextCompatibilityType& Context, Func&& Callable)
+	{
+		for (T *implementation : Self.GetCompatibleImplementationsView(Context))
+		{
+			ASSERT_N_EQUAL(implementation, nullptr);
+
+			std::invoke(std::forward<Func>(Callable), Context, *implementation);
+		}
+	}
+
 	template<ServiceInterface T>
 	inline T* ServiceRegistry::GetFirstCompatibleImplementation(const T::ContextCompatibilityType& Context) const
 	{
 		const std::shared_ptr<ServiceData<T>> service{ GetService<T>() };
-		if (service && service->Implementations.size() > 0)
+		if (service && !service->Implementations.empty())
 		{
 			for (T *implementation : service->Implementations)
 			{
@@ -360,12 +414,26 @@ namespace Earendil::Service
 		}
 	}
 
-	template<ServiceInterface T>
-	[[nodiscard]]
-	inline bool ServiceRegistry::HasService() const
+	template<typename SelfT, ServiceInterface T, typename Func> requires ServiceInterfaceParameterlessCompatibility<T>
+	inline auto ServiceRegistry::ExecuteOnFirstCompatibleImplementation(this SelfT&& Self, Func&& Callable) -> std::optional<std::invoke_result_t<Func, T&>>
 	{
-		// This tries to find a service without creating it if it doesn't exist
-		return GetService<T>() != nullptr;
+		T *const implementation{ Self.GetFirstCompatibleImplementation() };
+		if (!implementation)
+		{
+			return std::nullopt;
+		}
+		return std::invoke(std::forward<Func>(Callable), *implementation);
+	}
+
+	template<typename SelfT, ServiceInterface T, typename Func> requires ServiceInterfaceContextCompatibility<T>
+	inline auto ServiceRegistry::ExecuteOnFirstCompatibleImplementation(this SelfT&& Self, const T::ContextCompatibilityType& Context, Func&& Callable) -> std::optional<std::invoke_result_t<Func, const typename T::ContextCompatibilityType&, T&>>
+	{
+		T *const implementation{ Self.GetFirstCompatibleImplementation(Context) };
+		if (!implementation)
+		{
+			return std::nullopt;
+		}
+		return std::invoke(std::forward<Func>(Callable), Context, *implementation);
 	}
 
 	template<ServiceInterface T>
@@ -376,7 +444,7 @@ namespace Earendil::Service
 		{
 			for (T *Impl : service->Implementations)
 			{
-				UnaryFunc(Impl);
+				std::invoke(UnaryFunc, Impl);
 			}
 
 			return true;
@@ -386,6 +454,25 @@ namespace Earendil::Service
 			return false;
 		}
 
+	}
+
+	template<ServiceInterface T>
+	inline std::shared_ptr<ServiceData<T>> ServiceRegistry::GetOrCreateServiceData()
+	{
+		const std::string service_name{ T::ServiceUniqueName };
+
+		std::shared_ptr<ServiceData<T>> found_service{ GetService<T>() };
+		if (found_service)
+		{
+			return found_service;
+		}
+
+		// Create the service
+		auto [service_it, emplaced] = Services.emplace(service_name, std::make_shared<ServiceData<T>>());
+		ASSERT(emplaced);
+		LOG_DEBUG(SERVICE_LOGGER, "Service of type '{}' has been created.", service_name);
+		// service_it->second is a std::shared_ptr<IService>
+		return std::static_pointer_cast<ServiceData<T>>(service_it->second);
 	}
 
 }

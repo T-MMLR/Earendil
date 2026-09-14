@@ -18,6 +18,19 @@
 
 namespace Earendil::Service
 {
+	template<typename T>
+	concept ServiceInterfaceParameterlessCompatibility = requires(T t)
+	{
+		{ t.IsContextCompatible() } -> std::same_as<bool>;
+	};
+
+	template<typename T>
+	concept ServiceInterfaceContextCompatibility = requires(T t, typename T::ContextCompatibilityType ctx) {
+		typename T::ContextCompatibilityType;
+		{ t.IsContextCompatible(ctx) } -> std::same_as<bool>;
+		std::same_as<typename T::ContextCompatibilityType, std::remove_cvref_t<typename T::ContextCompatibilityType>>;
+	};
+
 	/**
 	 * @brief The concept that every service base class must adhere to :
 	 * - Being an abstract type
@@ -37,16 +50,10 @@ namespace Earendil::Service
 		// Member methods requirements : compatibility check (0 or 1 context argument) member variable
 		requires 
 			// Case 1: has a ContextCompatibilityType type and a matching IsContextCompatible with that parameter type
-			requires(T t, typename T::ContextCompatibilityType ctx) {
-				typename T::ContextCompatibilityType;
-				{ t.IsContextCompatible(ctx) } -> std::same_as<bool>;
-				std::same_as<typename T::ContextCompatibilityType, std::remove_cvref_t<typename T::ContextCompatibilityType>>;
-			}
+			ServiceInterfaceContextCompatibility<T>
 		||
 			// Case 2: parameterless IsContextCompatible
-			requires(T t) {
-				{ t.IsContextCompatible() } -> std::same_as<bool>;
-			};
+			ServiceInterfaceParameterlessCompatibility<T>;
 
 		// OLD : takes a single parameter but not zero
 		// { t.IsContextCompatible(c) } -> std::same_as<bool>;
