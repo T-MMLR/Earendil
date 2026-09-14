@@ -8,6 +8,15 @@
 
 namespace Earendil::Service
 {
+	/**
+	 * @brief This is a utility base class for handling automatic registering and unregistering of a service implementation.
+	 * This ties the calls to RegisterImplementation and UnregisterImplementation to the actual lifetime of the instance, RAII-style.
+	 * It uses the CRTP :
+	 * 
+	 * class MyServiceImplementation : public SelfRegisteringService<MyService>
+	 * 
+	 * @tparam T The service interface.
+	 */
 	template<ServiceInterface T>
 	class SelfRegisteringService : public T
 	{
@@ -25,6 +34,7 @@ namespace Earendil::Service
 	template<ServiceInterface T>
 	inline SelfRegisteringService<T>::~SelfRegisteringService()
 	{
+		// At this point, "this" is in a weird state, the outer derived object has executed its destructor, we have to be careful with how data is accessed
 		ServiceRegistry::GetInstance().UnregisterImplementation<T>(this);
 	}
 }

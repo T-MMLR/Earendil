@@ -19,9 +19,10 @@
 namespace Earendil::Service
 {
 	/**
-	 * @brief The concept that every service base class must respect :
+	 * @brief The concept that every service base class must adhere to :
 	 * - Being an abstract type
 	 * - Having a static GetServiceUniqueName function (returning a const std::string&)
+	 * - Optionally, a context type (without cv-ref qualifiers)
 	 * 
 	 * Inside the "requires" parameters, types are not looked up until une constraints are evaluated.
 	 * 
@@ -39,6 +40,7 @@ namespace Earendil::Service
 			requires(T t, typename T::ContextCompatibilityType ctx) {
 				typename T::ContextCompatibilityType;
 				{ t.IsContextCompatible(ctx) } -> std::same_as<bool>;
+				std::same_as<typename T::ContextCompatibilityType, std::remove_cvref_t<typename T::ContextCompatibilityType>>;
 			}
 		||
 			// Case 2: parameterless IsContextCompatible
@@ -89,7 +91,6 @@ namespace Earendil::Service
 
 		[[nodiscard]] Earendil::EmptyResult<std::string> RegisterImplementation(T *NewImplementation, Earendil::Plugin::IPlugin *Owner = nullptr);
 		[[nodiscard]] Earendil::EmptyResult<std::string> UnregisterImplementation(T *Implementation);
-		// [[nodiscard]] Earendil::EmptyResult<std::string> UnregisterAllImplementations(Earendil::Plugin::IPlugin* Owner);
 
 		// Set the preferred implementation explicitely by index, sets UserCachedPreferredImplementation
 		void SetPreferredImplementation(std::size_t Index);
@@ -246,40 +247,6 @@ namespace Earendil::Service
 	{
 		return UserCachedPreferredImplementation ? UserCachedPreferredImplementation : DefaultCachedPreferredImplementation;
 	}
-	
-	/*template<ServiceInterface T>
-	inline Earendil::EmptyResult<std::string> ServiceData<T>::UnregisterAllImplementations(Earendil::Plugin::IPlugin* Owner)
-	{
-		ASSERT_N_EQUAL(Owner, nullptr);
-
-		std::vector<T*> implementations_to_remove{};
-
-		auto range{ ImplementationsPerPlugin.equal_range(Owner) };
-		for (auto& [_, value] : std::ranges::subrange(range.first, range.second)) {
-			if (value)
-			{
-				if (!Implementations.contains(value))
-				{
-					return Earendil::Error<std::string>(std::format("Found implementation owned by plugin '{}' that is no longer registered.", Owner->GetPluginName()));
-				}
-				implementations_to_remove.push_back(value);
-			}
-		}
-		
-		Implementations.erase(implementations_to_remove.cbegin(), implementations_to_remove.cend());
-		// std::multimap
-		ImplementationsPerPlugin.erase(Owner);
-		for (T* impl : implementations_to_remove)
-		{
-			if (OnImplementationUnregistered)
-			{
-				OnImplementationUnregistered(*impl);
-			}
-			delete impl;
-		}
-	}*/
-
-
 }
 
 #endif // EARENDIL_CORE_SERVICE_SERVICE_H

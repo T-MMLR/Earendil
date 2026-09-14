@@ -91,12 +91,12 @@ namespace Earendil::Service
 		[[nodiscard]] T* GetPreferredImplementation() const;
 
 		template<ServiceInterface T>
-		[[nodiscard]] std::vector<T*> GetCompatibleImplementations(T::ContextCompatibilityType Context) const;
+		[[nodiscard]] std::vector<T*> GetCompatibleImplementations(const T::ContextCompatibilityType& Context) const;
 		template<ServiceInterface T>
 		[[nodiscard]] std::vector<T*> GetCompatibleImplementations() const;
 
 		template<ServiceInterface T>
-		[[nodiscard]] T *GetFirstCompatibleImplementation(T::ContextCompatibilityType Context) const;
+		[[nodiscard]] T *GetFirstCompatibleImplementation(const T::ContextCompatibilityType& Context) const;
 		template<ServiceInterface T>
 		[[nodiscard]] T *GetFirstCompatibleImplementation() const;
 
@@ -270,7 +270,7 @@ namespace Earendil::Service
 	}
 
 	template<ServiceInterface T>
-	inline std::vector<T*> ServiceRegistry::GetCompatibleImplementations(T::ContextCompatibilityType Context) const
+	inline std::vector<T*> ServiceRegistry::GetCompatibleImplementations(const T::ContextCompatibilityType& Context) const
 	{
 		const std::shared_ptr<ServiceData<T>> service{ GetService<T>() };
 		if (service && service->Implementations.size() > 0)
@@ -317,7 +317,7 @@ namespace Earendil::Service
 	}
 
 	template<ServiceInterface T>
-	inline T* ServiceRegistry::GetFirstCompatibleImplementation(T::ContextCompatibilityType Context) const
+	inline T* ServiceRegistry::GetFirstCompatibleImplementation(const T::ContextCompatibilityType& Context) const
 	{
 		const std::shared_ptr<ServiceData<T>> service{ GetService<T>() };
 		if (service && service->Implementations.size() > 0)
