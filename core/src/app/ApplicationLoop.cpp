@@ -19,7 +19,7 @@ using namespace Earendil::Graphics;
 
 static std::size_t tick{ 0 };
 
-ApplicationLoop::ApplicationLoop(IPlatformApplication& OwningApplication) : PlatformApp{OwningApplication}, GraphicsService{ nullptr }
+ApplicationLoop::ApplicationLoop(IPlatformApplication& OwningApplication) : PlatformApp{OwningApplication}
 {
 }
 
@@ -29,8 +29,6 @@ void ApplicationLoop::OnApplicationLoopInitialize()
 	ASSERT_CALLED_ONCE();
 
 	// TODO : find project
-
-	ASSERT_EQUAL(GraphicsService, nullptr);
 
 	LOG_INFO(EARENDIL_LOGGER, "Application loop initialization.");
 
@@ -47,10 +45,6 @@ void ApplicationLoop::OnApplicationLoopInitialize()
 
 	LOG_INFO(EARENDIL_LOGGER, "OS description : {}.", PlatformGetOSDescription());
 	
-
-	GraphicsService = ServiceRegistry::GetInstance().GetOrCreateService<IGraphicsService>();
-
-	ASSERT_N_EQUAL(GraphicsService, nullptr);
 
 	PlatformApp.GetPluginManager().Initialize();
 
@@ -273,8 +267,6 @@ void ApplicationLoop::OnApplicationLoopInitialize()
 
 void ApplicationLoop::OnBeforeRenderFrame()
 {
-	ASSERT_N_EQUAL(GraphicsService, nullptr);
-
 	IGraphicsService *GAL{ ServiceRegistry::GetInstance().GetPreferredImplementation<IGraphicsService>() };
 
 	if (GAL)
@@ -307,8 +299,6 @@ void ApplicationLoop::OnRenderFrame()
 
 void ApplicationLoop::OnApplicationLoopDeinitialize()
 {
-	ASSERT_N_EQUAL(GraphicsService, nullptr);
-
 	if (SwapChain)
 	{
 		LOG_INFO(EARENDIL_LOGGER, "Starting swapchain deinitialization. Waiting for last present to finish.")

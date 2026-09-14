@@ -73,7 +73,6 @@ namespace Earendil::App
 	private:
 		// std::unique_ptr<IProject> Project{ nullptr };
 		IPlatformApplication& PlatformApp;
-		std::shared_ptr<Earendil::Service::ServiceData<Earendil::Graphics::IGraphicsService>> GraphicsService{ nullptr };
 		std::shared_ptr<Earendil::Graphics::ISwapChain> SwapChain{ nullptr };
 	};
 }
