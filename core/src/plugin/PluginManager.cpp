@@ -23,8 +23,8 @@ namespace Earendil
 	{
 		if (!Plugins.empty())
 		{
-			LOG_ERROR_BREAK(PLUGIN_MANAGER_LOGGER, "Some plugins remain at PluginManagent destruction : please call UnloadAllPlugins and FreeAllPlugins first.");
-			UnloadAllPlugins();
+			LOG_ERROR_BREAK(PLUGIN_MANAGER_LOGGER, "Some plugins remain at PluginManagent destruction : please call UnloadAndDestroyAllPlugins and FreeAllPlugins first.");
+			UnloadAndDestroyAllPlugins();
 			FreeAllPlugins();
 		}
 	}
@@ -225,16 +225,33 @@ namespace Earendil
 		return &it->second;
 	}
 
-	void PluginManager::UnloadAllPlugins()
+	void PluginManager::UnloadAndDestroyAllPlugins()
 	{
 		LOG_INFO(PLUGIN_MANAGER_LOGGER, "Unloading {} candidate plugin(s).", Plugins.size());
 		for (auto& [plugin_unique_name, plugin_descriptor] : Plugins)
 		{
-			if (plugin_descriptor.PluginInstance && plugin_descriptor.GetPluginState() == PluginState::LOADED)
+			// The plugin can just be REGISTERED but not loaded. If it is loaded, unload it
+			if (plugin_descriptor.GetPluginState() == PluginState::LOADED)
 			{
-				plugin_descriptor.PluginInstance->OnUnload();
-				plugin_descriptor.CurrentState = PluginState::UNLOADED;
+				EmptyResult<std::string> result{ UnloadPlugin(plugin_descriptor) };
+				if (result.IsError())
+				{
+					LOG_ERROR_BREAK(PLUGIN_MANAGER_LOGGER, "{}", result.ErrorValue());
+				}
 			}
+			ASSERT(plugin_descriptor.GetPluginState() == PluginState::UNLOADED || plugin_descriptor.GetPluginState() == PluginState::REGISTERED);
+			if (plugin_descriptor.GetPluginState() == PluginState::UNLOADED)
+			{
+				ASSERT_N_EQUAL(plugin_descriptor.PluginInstance, nullptr);
+				EmptyResult<std::string> result{ DestroyPluginInstance(plugin_descriptor) };
+				if (result.IsError())
+				{
+					LOG_ERROR_BREAK(PLUGIN_MANAGER_LOGGER, "{}", result.ErrorValue());
+				}
+				// Should still be UNLOADED
+				ASSERT_EQUAL(plugin_descriptor.GetPluginState(), PluginState::UNLOADED);
+			}
+			ASSERT_EQUAL(plugin_descriptor.PluginInstance, nullptr);
 		}
 	}
 
@@ -245,47 +262,19 @@ namespace Earendil
 		{
 			if (plugin_descriptor.PluginInstance)
 			{
-				if (plugin_descriptor.GetPluginState() == PluginState::LOADED)
-				{
-					// TODO : call UnloadPlugin
-					
-				}
-				else if (plugin_descriptor.GetPluginState() == PluginState::FREED)
+				if (plugin_descriptor.GetPluginState() == PluginState::FREED)
 				{
 					continue;
 				}
-				else
-				{
-					ASSERT_EQUAL(plugin_descriptor.GetPluginState(), PluginState::UNLOADED);
-				}
+				ASSERT(plugin_descriptor.GetPluginState() == PluginState::UNLOADED || plugin_descriptor.GetPluginState() == PluginState::REGISTERED);
+				ASSERT_EQUAL(plugin_descriptor.PluginInstance, nullptr);
 
-				// TODO : this just checks for PluginInstance not being nullptr, we need more granularity in the current state
-				// ASSERT(!plugin_descriptor.IsLoaded());
-				// Manually set the unique_ptr to nullptr so that the allocated memory is freed.
-				// After PlatformFreeLibrary has been called, the plugin's library has been unloaded from the memory space,
-				// which means that when calling Plugins.clear(), we need to make sure that IPlugin's overloaded destructor won't
-				// be called afterwards.
-
-				// Cross-DLL boundary deletion risk : don't let DLL create instance with new and delete here in main executable
-				// See Microsoft documentation : https://learn.microsoft.com/en-us/cpp/c-runtime-library/potential-errors-passing-crt-objects-across-dll-boundaries?view=msvc-170
-				if (plugin_descriptor.PluginDestroyFunction)
-				{
-					plugin_descriptor.PluginDestroyFunction(plugin_descriptor.PluginInstance);
-				}
-				else
-				{
-					LOG_WARN(PLUGIN_MANAGER_LOGGER, "Plugin '{}' doesn't have a destroy function. Deleting plugin instance with main executable's delete operator, which may cause issues if the plugin was allocated with a different allocator.", plugin_unique_name);
-					delete plugin_descriptor.PluginInstance;
-				}
-				plugin_descriptor.PluginInstance = nullptr;
-
-				ASSERT_N_EQUAL(plugin_descriptor.PluginPlatformHandle, nullptr);
-				EmptyResult<std::string> result{ PlatformFreeLibrary(plugin_descriptor.PluginPlatformHandle) };
+				EmptyResult<std::string> result{ FreePluginLibrary(plugin_descriptor) };
 				if (result.IsError())
 				{
-					LOG_ERROR_BREAK(PLUGIN_MANAGER_LOGGER, "Plugin '{}''s library file could not be freed : '{}'.", plugin_unique_name, result.ErrorValue());
+					LOG_ERROR_BREAK(PLUGIN_MANAGER_LOGGER, "{}", result.ErrorValue());
 				}
-				plugin_descriptor.CurrentState = PluginState::FREED;
+				ASSERT_EQUAL(plugin_descriptor.GetPluginState(), PluginState::FREED);
 			}
 		}
 		// Clear plugin map, calling the destructor on each PluginDescriptor object. Because they all have their PluginInstance
@@ -327,28 +316,104 @@ namespace Earendil
 
 	EmptyResult<std::string> PluginManager::LoadPlugin(PluginDescriptor& Descriptor)
 	{
-		if (Descriptor.PluginInstance)
-		{
-			return Error("Plugin already loaded."s);
-		}
 
-		ASSERT_EQUAL(Descriptor.GetPluginState(), PluginState::REGISTERED);
+		if (Descriptor.GetPluginState() != PluginState::REGISTERED && Descriptor.GetPluginState() != PluginState::UNLOADED)
+		{
+			return Error("Plugin not in REGISTERED or UNLOADED state."s);
+		}
 
 		if (!Descriptor.IsVersionCompatible())
 		{
 			return Error(std::format("Plugin compiled version {} not compatible with current version {}.", Descriptor.GetManifest().PluginCompatibleVersion.ToString(), EARENDIL_VERSION.ToString()));
 		}
 
-		IPlugin *const plugin_instance{ Descriptor.PluginCreateFunction() };
-		if (!plugin_instance)
+		if (!Descriptor.PluginInstance)
 		{
-			return Error("Could not create plugin instance using factory function."s);
+			IPlugin *const plugin_instance{ Descriptor.PluginCreateFunction() };
+			if (!plugin_instance)
+			{
+				return Error("Could not create plugin instance using factory function."s);
+			}
+
+			Descriptor.PluginInstance = plugin_instance;
 		}
 
-		Descriptor.PluginInstance = plugin_instance;
 		Descriptor.PluginInstance->OnLoad();
 		Descriptor.CurrentState = PluginState::LOADED;
 		return {};
+	}
+
+	EmptyResult<std::string> PluginManager::UnloadPlugin(PluginDescriptor& Descriptor)
+	{
+		if (!Descriptor.PluginInstance)
+		{
+			return Error("Plugin instance invalid."s);
+		}
+
+		if (Descriptor.GetPluginState() != PluginState::LOADED)
+		{
+			return Error("Plugin not in LOADED state."s);
+		}
+
+		Descriptor.PluginInstance->OnUnload();
+		Descriptor.CurrentState = PluginState::UNLOADED;
+		return {};
+	}
+
+	EmptyResult<std::string> PluginManager::DestroyPluginInstance(PluginDescriptor& Descriptor)
+	{
+		if (!Descriptor.PluginInstance)
+		{
+			return Error("Plugin instance invalid."s);
+		}
+
+		if (Descriptor.GetPluginState() != PluginState::UNLOADED)
+		{
+			return Error("Plugin not in UNLOADED state."s);
+		}
+
+		// Manually set the unique_ptr to nullptr so that the allocated memory is freed.
+		// After PlatformFreeLibrary has been called, the plugin's library has been unloaded from the memory space,
+		// which means that when calling Plugins.clear(), we need to make sure that IPlugin's overloaded destructor won't
+		// be called afterwards.
+
+		// Cross-DLL boundary deletion risk : don't let DLL create instance with new and delete here in main executable
+		// See Microsoft documentation : https://learn.microsoft.com/en-us/cpp/c-runtime-library/potential-errors-passing-crt-objects-across-dll-boundaries?view=msvc-170
+		if (Descriptor.PluginDestroyFunction)
+		{
+			Descriptor.PluginDestroyFunction(Descriptor.PluginInstance);
+		}
+		else
+		{
+			LOG_WARN(PLUGIN_MANAGER_LOGGER, "Plugin '{}' doesn't have a destroy function. Deleting plugin instance with main executable's delete operator, which may cause issues if the plugin was allocated with a different allocator.", Descriptor.GetPluginName());
+			delete Descriptor.PluginInstance;
+		}
+		Descriptor.PluginInstance = nullptr;
+
+		return Earendil::EmptyResult<std::string>();
+	}
+	
+	EmptyResult<std::string> PluginManager::FreePluginLibrary(PluginDescriptor& Descriptor)
+	{
+		if (Descriptor.PluginInstance)
+		{
+			return Error("Plugin instance is valid, please call DestroyPluginInstance first."s);
+		}
+
+		if (Descriptor.GetPluginState() != PluginState::UNLOADED && Descriptor.GetPluginState() != PluginState::REGISTERED)
+		{
+			return Error("Plugin not in UNLOADED or REGISTERED state."s);
+		}
+
+		ASSERT_N_EQUAL(Descriptor.PluginPlatformHandle, nullptr);
+		EmptyResult<std::string> result{ PlatformFreeLibrary(Descriptor.PluginPlatformHandle) };
+		if (result.IsError())
+		{
+			LOG_ERROR_BREAK(PLUGIN_MANAGER_LOGGER, "Plugin '{}''s library file could not be freed : '{}'.", Descriptor.GetPluginName(), result.ErrorValue());
+		}
+		Descriptor.CurrentState = PluginState::FREED;
+
+		return Earendil::EmptyResult<std::string>();
 	}
 
 	bool PluginManager::IsCandidatePluginFile(const std::filesystem::path& CandidatePath) const
@@ -458,8 +523,9 @@ namespace Earendil
 		if (!Plugins.empty())
 		{
 			ASSERT(GetRegisteredPluginsCount() > 0);
-			LOG_WARN(PLUGIN_MANAGER_LOGGER, "Called DiscoverAllPlugins when {} plugins are already loaded. Calling UnloadAllPlugins first.", GetRegisteredPluginsCount());
-			UnloadAllPlugins();
+			LOG_WARN(PLUGIN_MANAGER_LOGGER, "Called DiscoverAllPlugins when {} plugins are already loaded. Unregistering all first.", GetRegisteredPluginsCount());
+			UnloadAndDestroyAllPlugins();
+			FreeAllPlugins();
 		}
 		ASSERT(Plugins.empty());
 
@@ -561,7 +627,7 @@ namespace Earendil
 		for (PluginDescriptor *plugin : visited)
 		{
 			LOG_INFO(PLUGIN_MANAGER_LOGGER, "[{}] Plugin {} (InitializeOnRegister = {})", index, plugin->GetPluginName(), plugin->GetManifest().InitializeOnRegister);
-			ASSERT(!plugin->IsLoaded());
+			ASSERT_N_EQUAL(plugin->GetPluginState(), PluginState::LOADED);
 			EmptyResult<std::string> result{ LoadPlugin(*plugin) };
 			if (result.IsError())
 			{

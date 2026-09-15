@@ -15,6 +15,8 @@ namespace Earendil::Service
 	 * 
 	 * class MyServiceImplementation : public SelfRegisteringService<MyService>
 	 * 
+	 * This is commonly used in plugins. It is recommended to create the instance in OnLoad and to destroy in in OnUnload to support hot reload in the future.
+	 * 
 	 * @tparam T The service interface.
 	 */
 	template<ServiceInterface T>

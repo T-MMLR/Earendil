@@ -115,7 +115,7 @@ void NVidia::OnUnload() noexcept
 	LOG_INFO(::NVidia::NVIDIA_LOGGER, "OnUnload called. Unregistering NVidia display management service.");
 
 	ASSERT_N_EQUAL(ServiceInstance, nullptr);
-	ServiceInstance = nullptr;
+	// ServiceInstance = nullptr;
 
 	if (EventOutputModeChangeHandle)
 	{

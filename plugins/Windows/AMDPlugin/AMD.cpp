@@ -4,6 +4,8 @@
 #include <common/Asserts.h> // ASSERT_EQUAL, ASSERT_N_EQUAL
 #include <common/Logger.h> // LOG_INFO, LOG_ERROR_BREAK, LOG_WARN
 
+#include "AMDUtils.h" // AMD_LOGGER
+
 
 #if !defined(EARENDIL_PLATFORM_WINDOWS)
 #error "AMD AGS is only compatible with Windows platforms. This plugin shouldn't be compiled on a non Windows platform."
@@ -25,30 +27,30 @@ void AMD::OnLoad() noexcept
 	::AGSReturnCode status{ ::agsInitialize(AGS_CURRENT_VERSION, nullptr, &AGSContext, /* out */ &GPUInfo)};
 	if (status == ::AGS_NO_AMD_DRIVER_INSTALLED)
 	{
-		LOG_INFO(::AMD::AMD_LOGGER, "No AMD GPU or driver found. AMD plugin won't register any feature.");
+		LOG_INFO(Earendil::AMD::AMD_LOGGER, "No AMD GPU or driver found. AMD plugin won't register any feature.");
 		return;
 	}
 	else if (status == ::AGS_LEGACY_DRIVER)
 	{
-		LOG_WARN(::AMD::AMD_LOGGER, "No compatible AMD GPU driver found, please update the driver. AMD plugin won't register any feature.");
+		LOG_WARN(Earendil::AMD::AMD_LOGGER, "No compatible AMD GPU driver found, please update the driver. AMD plugin won't register any feature.");
 		return;
 	}
 	else if (status != ::AGS_SUCCESS)
 	{
-		LOG_ERROR_BREAK(::AMD::AMD_LOGGER, "agsInitialize failed with error code : {}.", static_cast<int>(status));
+		LOG_ERROR_BREAK(Earendil::AMD::AMD_LOGGER, "agsInitialize failed with error code : {}.", static_cast<int>(status));
 		return;
 	}
 	else
 	{
 		ASSERT_N_EQUAL(AGSContext, nullptr);
-		LOG_INFO(::AMD::AMD_LOGGER, "AMD AGS initialization succeeded. AMD driver version : {}, Radeon Software version : {}, Number of AMD GPUs in system : {}.", GPUInfo.driverVersion, GPUInfo.radeonSoftwareVersion, GPUInfo.numDevices);
+		LOG_INFO(Earendil::AMD::AMD_LOGGER, "AMD AGS initialization succeeded. AMD driver version : {}, Radeon Software version : {}, Number of AMD GPUs in system : {}.", GPUInfo.driverVersion, GPUInfo.radeonSoftwareVersion, GPUInfo.numDevices);
 	}
 
-	LOG_INFO(::AMD::AMD_LOGGER, "AMD AGS library version : {} (compiled against : {}).", agsGetVersionNumber(), AGS_CURRENT_VERSION);
+	LOG_INFO(Earendil::AMD::AMD_LOGGER, "AMD AGS library version : {} (compiled against : {}).", agsGetVersionNumber(), AGS_CURRENT_VERSION);
 	for (int i{ 0 }; i < GPUInfo.numDevices; ++i)
 	{
 		ASSERT_N_EQUAL(GPUInfo.devices, nullptr);
-		LOG_INFO(::AMD::AMD_LOGGER, "AMD device {} : {}", i, GPUInfo.devices[i].adapterString);
+		LOG_INFO(Earendil::AMD::AMD_LOGGER, "AMD device {} : {}", i, GPUInfo.devices[i].adapterString);
 	}
 }
 
@@ -58,7 +60,7 @@ void AMD::OnUnload() noexcept
 	{
 		if (::AGSReturnCode status{ ::agsDeInitialize(AGSContext) }; status != ::AGS_SUCCESS)
 		{
-			LOG_ERROR_BREAK(::AMD::AMD_LOGGER, "agsDeInitialize failed with error code : {}.", static_cast<int>(status));
+			LOG_ERROR_BREAK(Earendil::AMD::AMD_LOGGER, "agsDeInitialize failed with error code : {}.", static_cast<int>(status));
 			return;
 		}
 	}

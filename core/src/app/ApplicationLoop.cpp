@@ -49,7 +49,7 @@ void ApplicationLoop::OnApplicationLoopInitialize()
 	PlatformApp.GetPluginManager().Initialize();
 
 	PlatformApp.GetPluginManager().ForEachRegisteredPlugin([](const Earendil::Plugin::PluginDescriptor& Plugin, void*) {
-		LOG_INFO(EARENDIL_LOGGER, "Registered plugin '{}' : Path ({}), Loaded {}, Version {}.", Plugin.GetPluginName(), Plugin.GetPluginFilePath().string(), Plugin.IsLoaded(), Plugin.GetManifest().PluginCompatibleVersion.ToString());
+		LOG_INFO(EARENDIL_LOGGER, "Registered plugin '{}' : Path ({}), Loaded {}, Version {}.", Plugin.GetPluginName(), Plugin.GetPluginFilePath().string(), Plugin.GetPluginState() == Earendil::Plugin::PluginState::LOADED, Plugin.GetManifest().PluginCompatibleVersion.ToString());
 	}, nullptr);
 
 	if (ServiceRegistry::GetInstance().GetImplementationsCount<IGraphicsService>() == 0)
@@ -313,11 +313,10 @@ void ApplicationLoop::OnApplicationLoopDeinitialize()
 	if (GAL)
 	{
 		GAL->Deinitialize();
-		// Release reference
 		GAL = nullptr;
 	}
 
-	PlatformApp.GetPluginManager().UnloadAllPlugins();
+	PlatformApp.GetPluginManager().UnloadAndDestroyAllPlugins();
 	// Each plugin should unregister its services and implementations
 	ServiceRegistry::Shutdown();
 	PlatformApp.GetPluginManager().FreeAllPlugins();

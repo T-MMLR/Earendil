@@ -14,6 +14,7 @@ namespace Earendil::D3D12GAL
 	class D3D12GALService;
 }
 
+
 class D3D12GAL final : public Earendil::Plugin::IPlugin
 {
 public:

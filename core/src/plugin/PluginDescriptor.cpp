@@ -23,11 +23,6 @@ const std::filesystem::path& PluginDescriptor::GetPluginFilePath() const
 	return PluginFilePath;
 }
 
-bool PluginDescriptor::IsLoaded() const
-{
-	return CurrentState == PluginState::LOADED;
-}
-
 PluginState PluginDescriptor::GetPluginState() const
 {
 	ASSERT_N_EQUAL(CurrentState, PluginState::NOT_FOUND);

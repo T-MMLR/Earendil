@@ -31,7 +31,7 @@ namespace Earendil::Plugin
 		*/
 		LOADED,
 		/**
-		 * @brief The plugin is found, registered and has been loaded. OnUnload has been called on the plugin instance, which still exists
+		 * @brief The plugin is found, registered and has been loaded and then OnUnload has been called on the plugin instance, which may still exists.
 		*/
 		UNLOADED,
 		/**
@@ -50,8 +50,6 @@ namespace Earendil::Plugin
 		[[nodiscard]] EARENDIL_API const std::string& GetPluginName() const;
 		[[nodiscard]] EARENDIL_API const Earendil::Guid& GetPluginID() const;
 		[[nodiscard]] EARENDIL_API const std::filesystem::path& GetPluginFilePath() const;
-		// This corresponds to the plugin instance being created and OnLoad having being called
-		[[nodiscard]] EARENDIL_API bool IsLoaded() const;
 		[[nodiscard]] EARENDIL_API PluginState GetPluginState() const;
 		[[nodiscard]] EARENDIL_API bool IsVersionCompatible(Earendil::EarendilVersion ComparisonVersion = Earendil::EARENDIL_VERSION) const;
 		// In the future, we might want to avoid exposing that implementation detail

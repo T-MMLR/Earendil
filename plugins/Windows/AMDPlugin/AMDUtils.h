@@ -13,6 +13,8 @@
 
 namespace Earendil::AMD
 {
+	constexpr const char *const AMD_LOGGER{ "LogAMD" };
+
 	constexpr Earendil::Graphics::GraphicsDriverCompatibility AGSToGraphicsDriverCompatibility(::AGSDriverVersionResult DriverVersion)
 	{
 		using Earendil::Graphics::GraphicsDriverCompatibility;

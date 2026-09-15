@@ -6,6 +6,8 @@ add_library(AMDPlugin SHARED
     "AMDGraphicsDriverService.h"
     "AMDGraphicsDriverService.cpp"
     "AMDUtils.h"
+    "AMDGraphicsProfilingService.h"
+    "AMDGraphicsProfilingService.cpp"
     )
 
 # ------------------ AMD AGS ------------------

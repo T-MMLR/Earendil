@@ -42,7 +42,10 @@ namespace Earendil::Plugin
 		[[nodiscard]] EARENDIL_API PluginDescriptor* GetRegisteredPluginByName(const std::string& PluginName);
 		[[nodiscard]] EARENDIL_API PluginDescriptor* GetPluginByInstance(const IPlugin& PluginInstance);
 		
-		EARENDIL_API void UnloadAllPlugins();
+		/**
+		 * @brief Calls Unload on all plugin instances and sets their state to UNLOADED.
+		 */
+		EARENDIL_API void UnloadAndDestroyAllPlugins();
 		EARENDIL_API void FreeAllPlugins();
 		// TODO : add a UnloadPlugin method, and use it in UnloadAllPlugins
 
@@ -59,6 +62,9 @@ namespace Earendil::Plugin
 		 * @return
 		 */
 		[[nodiscard]] EARENDIL_API Earendil::EmptyResult<std::string> LoadPlugin(PluginDescriptor& Descriptor);
+		[[nodiscard]] EARENDIL_API Earendil::EmptyResult<std::string> UnloadPlugin(PluginDescriptor& Descriptor);
+		[[nodiscard]] EARENDIL_API Earendil::EmptyResult<std::string> DestroyPluginInstance(PluginDescriptor& Descriptor);
+		[[nodiscard]] EARENDIL_API Earendil::EmptyResult<std::string> FreePluginLibrary(PluginDescriptor& Descriptor);
 		[[nodiscard]] bool IsCandidatePluginFile(const std::filesystem::path& CandidatePath) const;
 		[[nodiscard]] std::vector<std::filesystem::path> GetPluginCandidateFiles(const std::filesystem::path& Root);
 		[[nodiscard]] std::filesystem::path& GetPluginsDefaultDirectory() const;

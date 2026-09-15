@@ -11,6 +11,7 @@
 
 EARENDIL_PLUGIN_IMPLEMENTATION(D3D12GAL)
 
+
 void D3D12GAL::OnLoad() noexcept
 {
 	LOG_INFO(::D3D12GAL::D3D12GAL_LOGGER, "OnLoad called. Registering GAL service. Compiled DXGI version : 1.{}.", DXGI_MAX_VERSION);
@@ -27,7 +28,6 @@ void D3D12GAL::OnLoad() noexcept
 void D3D12GAL::OnUnload() noexcept
 {
 	LOG_INFO(::D3D12GAL::D3D12GAL_LOGGER, "OnUnload called. Unregistering GAL service.");
-	Earendil::Service::ServiceRegistry& Registry{ Earendil::Service::ServiceRegistry::GetInstance() };
 	
 	ASSERT_N_EQUAL(ServiceInstance, nullptr);
 	ServiceInstance.reset();
