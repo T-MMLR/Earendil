@@ -15,6 +15,9 @@
 
 namespace Earendil::Graphics
 {
+	/**
+	 * @brief See : https://developer.nvidia.com/blog/best-practices-gpu-performance-events/
+	 */
 	class EARENDIL_API GraphicsProfiler final
 	{
 	public:
@@ -25,16 +28,15 @@ namespace Earendil::Graphics
 
 		static void BeginCPUEvent(const std::string& EventName);
 		static void EndCPUEvent(const std::string& EventName);
-		static void BeginGPUEvent(const std::string& EventName);
-		static void EndGPUEvent(const std::string& EventName);
+		static void BeginGPUEvent(void *Context, const std::string& EventName);
+		static void EndGPUEvent(void *Context, const std::string& EventName);
 
 		/**
 		 *
 		 * Windows Pix : PIXSetMarker
 		 */
 		static void SetCPUMarker(const std::string& MarkerName);
-		// TODO : add command list
-		static void SetGPUMarker(const std::string& MarkerName);
+		static void SetGPUMarker(void *Context, const std::string& MarkerName);
 
 		/**
 		 *
@@ -69,11 +71,12 @@ namespace Earendil::Graphics
 	class EARENDIL_API ScopedGraphicsGPUEvent final
 	{
 	public:
-		explicit ScopedGraphicsGPUEvent(const std::string& ScopedEventName);
+		explicit ScopedGraphicsGPUEvent(void *Context, const std::string& ScopedEventName);
 		~ScopedGraphicsGPUEvent();
 
 	private:
 		std::string EventName;
+		void *GPUContext;
 	};
 
 #if defined(EARENDIL_DEBUG)

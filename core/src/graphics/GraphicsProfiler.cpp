@@ -62,25 +62,25 @@ void GraphicsProfiler::EndCPUEvent(const std::string& EventName)
 	});
 }
 
-void GraphicsProfiler::BeginGPUEvent(const std::string& EventName)
+void GraphicsProfiler::BeginGPUEvent(void *Context, const std::string& EventName)
 {
 	if (!Enabled)
 	{
 		return;
 	}
-	ExecuteOnAllProfilingServiceImplementations([&EventName](IGraphicsProfilingService* Impl) {
-		Impl->BeginGPUEvent(EventName);
+	ExecuteOnAllProfilingServiceImplementations([&EventName, Context](IGraphicsProfilingService* Impl) {
+		Impl->BeginGPUEvent(Context, EventName);
 		});
 }
 
-void GraphicsProfiler::EndGPUEvent(const std::string& EventName)
+void GraphicsProfiler::EndGPUEvent(void *Context, const std::string& EventName)
 {
 	if (!Enabled)
 	{
 		return;
 	}
-	ExecuteOnAllProfilingServiceImplementations([&EventName](IGraphicsProfilingService* Impl) {
-		Impl->EndGPUEvent(EventName);
+	ExecuteOnAllProfilingServiceImplementations([&EventName, Context](IGraphicsProfilingService* Impl) {
+		Impl->EndGPUEvent(Context, EventName);
 		});
 }
 
@@ -95,14 +95,14 @@ void GraphicsProfiler::SetCPUMarker(const std::string& MarkerName)
 	});
 }
 
-void GraphicsProfiler::SetGPUMarker(const std::string& MarkerName)
+void GraphicsProfiler::SetGPUMarker(void *Context, const std::string& MarkerName)
 {
 	if (!Enabled)
 	{
 		return;
 	}
-	ExecuteOnAllProfilingServiceImplementations([&MarkerName](IGraphicsProfilingService* Impl) {
-		Impl->SetGPUMarker(MarkerName);
+	ExecuteOnAllProfilingServiceImplementations([&MarkerName, Context](IGraphicsProfilingService* Impl) {
+		Impl->SetGPUMarker(Context, MarkerName);
 		});
 }
 
@@ -138,12 +138,12 @@ ScopedGraphicsCPUEvent::~ScopedGraphicsCPUEvent()
 	GraphicsProfiler::EndCPUEvent(EventName);
 }
 
-ScopedGraphicsGPUEvent::ScopedGraphicsGPUEvent(const std::string& ScopedEventName) : EventName{ ScopedEventName }
+ScopedGraphicsGPUEvent::ScopedGraphicsGPUEvent(void *Context, const std::string& ScopedEventName) : EventName{ ScopedEventName }, GPUContext{ Context }
 {
-	GraphicsProfiler::BeginGPUEvent(EventName);
+	GraphicsProfiler::BeginGPUEvent(GPUContext, EventName);
 }
 
 ScopedGraphicsGPUEvent::~ScopedGraphicsGPUEvent()
 {
-	GraphicsProfiler::EndGPUEvent(EventName);
+	GraphicsProfiler::EndGPUEvent(GPUContext, EventName);
 }

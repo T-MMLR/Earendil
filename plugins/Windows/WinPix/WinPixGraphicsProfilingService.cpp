@@ -29,17 +29,17 @@ void WinPixGraphicsProfilingService::Deinitialize()
 {
 }
 
-void WinPixGraphicsProfilingService::BeginCPUEvent(const std::string& EventName)
+void WinPixGraphicsProfilingService::BeginCPUEvent(void *Context, const std::string& EventName)
 {
 	::PIXBeginEvent(0, "%s", EventName.c_str());
 }
 
-void WinPixGraphicsProfilingService::EndCPUEvent(const std::string& EventName)
+void WinPixGraphicsProfilingService::EndCPUEvent(void *Context, const std::string& EventName)
 {
 	::PIXEndEvent();
 }
 
-void WinPixGraphicsProfilingService::BeginGPUEvent(const std::string& EventName)
+void WinPixGraphicsProfilingService::BeginGPUEvent(void *Context, const std::string& EventName)
 {
 	// https://devblogs.microsoft.com/pix/changes-to-pix-events-with-a-d3d-context-parameter/
 #if defined(EARENDIL_DEBUG)
@@ -48,11 +48,11 @@ void WinPixGraphicsProfilingService::BeginGPUEvent(const std::string& EventName)
 #endif
 }
 
-void WinPixGraphicsProfilingService::EndGPUEvent(const std::string& EventName)
+void WinPixGraphicsProfilingService::EndGPUEvent(void *Context, const std::string& EventName)
 {
 }
 
-void WinPixGraphicsProfilingService::SetCPUMarker(const std::string& MarkerName)
+void WinPixGraphicsProfilingService::SetCPUMarker(void *Context, const std::string& MarkerName)
 {
 	// Documentation : https://microsoft.github.io/DirectX-Specs/d3d/D3D12PIXMarkers.html
 	// Also see : https://gpuopen.com/manuals/rgp_manual/user_debug_markers/
@@ -60,7 +60,7 @@ void WinPixGraphicsProfilingService::SetCPUMarker(const std::string& MarkerName)
 	PIXSetMarker(PIX_COLOR_INDEX(0u), L"%s", MarkerName.c_str());
 }
 
-void WinPixGraphicsProfilingService::SetGPUMarker(const std::string& MarkerName)
+void WinPixGraphicsProfilingService::SetGPUMarker(void *Context, const std::string& MarkerName)
 {
 #if defined(EARENDIL_DEBUG)
 	PIXSetMarker(PIX_COLOR_INDEX(0u), L"%s", MarkerName.c_str());
