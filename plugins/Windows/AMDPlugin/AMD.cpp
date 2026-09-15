@@ -5,6 +5,8 @@
 #include <common/Logger.h> // LOG_INFO, LOG_ERROR_BREAK, LOG_WARN
 
 #include "AMDUtils.h" // AMD_LOGGER
+#include "AMDGraphicsDriverService.h" // AMDGraphicsDriverService
+#include "AMDGraphicsProfilingService.h" // AMDGraphicsProfilingService
 
 
 #if !defined(EARENDIL_PLATFORM_WINDOWS)
@@ -12,6 +14,8 @@
 #endif
 
 EARENDIL_PLUGIN_IMPLEMENTATION(AMD)
+
+using namespace Earendil::Graphics;
 
 void AMD::OnLoad() noexcept
 {
@@ -52,10 +56,25 @@ void AMD::OnLoad() noexcept
 		ASSERT_N_EQUAL(GPUInfo.devices, nullptr);
 		LOG_INFO(Earendil::AMD::AMD_LOGGER, "AMD device {} : {}", i, GPUInfo.devices[i].adapterString);
 	}
+
+	ASSERT_EQUAL(DriverService, nullptr);
+	ASSERT_EQUAL(ProfilingService, nullptr);
+
+	DriverService = std::make_unique<AMDGraphicsDriverService>(&GPUInfo);
+	ProfilingService = std::make_unique<AMDGraphicsProfilingService>(AGSContext);
 }
 
 void AMD::OnUnload() noexcept
 {
+	if (DriverService)
+	{
+		DriverService.reset();
+	}
+	if (ProfilingService)
+	{
+		ProfilingService.reset();
+	}
+
 	if (AGSContext)
 	{
 		if (::AGSReturnCode status{ ::agsDeInitialize(AGSContext) }; status != ::AGS_SUCCESS)
