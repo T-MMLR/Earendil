@@ -20,10 +20,9 @@ void AMD::OnLoad() noexcept
 	// agsInitialize can fail if no AMD GPU is present in the system or if no driver is installed
 	// agsInitialize can fail if AMD driver version is pre 12.20
 
-	// This will be filled by the call to agsInitialize
-	::AGSGPUInfo gpu_info{};
+
 	// The second parameter is a pointer to a const AGSConfiguration. It allows to override default memory allocation functions, instead of malloc and free.
-	::AGSReturnCode status{ ::agsInitialize(AGS_CURRENT_VERSION, nullptr, &AGSContext, /* out */ &gpu_info)};
+	::AGSReturnCode status{ ::agsInitialize(AGS_CURRENT_VERSION, nullptr, &AGSContext, /* out */ &GPUInfo)};
 	if (status == ::AGS_NO_AMD_DRIVER_INSTALLED)
 	{
 		LOG_INFO(::AMD::AMD_LOGGER, "No AMD GPU or driver found. AMD plugin won't register any feature.");
@@ -42,18 +41,15 @@ void AMD::OnLoad() noexcept
 	else
 	{
 		ASSERT_N_EQUAL(AGSContext, nullptr);
-		LOG_INFO(::AMD::AMD_LOGGER, "AMD AGS initialization succeeded. AMD driver version : {}, Radeon Software version : {}, Number of AMD GPUs in system : {}.", gpu_info.driverVersion, gpu_info.radeonSoftwareVersion, gpu_info.numDevices);
+		LOG_INFO(::AMD::AMD_LOGGER, "AMD AGS initialization succeeded. AMD driver version : {}, Radeon Software version : {}, Number of AMD GPUs in system : {}.", GPUInfo.driverVersion, GPUInfo.radeonSoftwareVersion, GPUInfo.numDevices);
 	}
 
 	LOG_INFO(::AMD::AMD_LOGGER, "AMD AGS library version : {} (compiled against : {}).", agsGetVersionNumber(), AGS_CURRENT_VERSION);
-	LOG_INFO(::AMD::AMD_LOGGER, "AMD driver version : {}.", gpu_info.driverVersion);
-	LOG_INFO(::AMD::AMD_LOGGER, "AMD radeon software version : {}.", gpu_info.radeonSoftwareVersion);
-	for (int i{ 0 }; i < gpu_info.numDevices; ++i)
+	for (int i{ 0 }; i < GPUInfo.numDevices; ++i)
 	{
-		ASSERT_N_EQUAL(gpu_info.devices, nullptr);
-		LOG_INFO(::AMD::AMD_LOGGER, "AMD device {} : {}", i, gpu_info.devices[i].adapterString);
+		ASSERT_N_EQUAL(GPUInfo.devices, nullptr);
+		LOG_INFO(::AMD::AMD_LOGGER, "AMD device {} : {}", i, GPUInfo.devices[i].adapterString);
 	}
-	
 }
 
 void AMD::OnUnload() noexcept

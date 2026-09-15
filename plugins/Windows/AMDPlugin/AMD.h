@@ -5,18 +5,11 @@
 
 #include <plugin/IPlugin.h>
 
-// Windows-specific headers and defines
-#ifndef WIN32_LEAN_AND_MEAN
-#define WIN32_LEAN_AND_MEAN
-#endif // WIN32_LEAN_AND_MEAN
-
-#ifndef NOMINMAX
-#define NOMINMAX
-#endif // NOMINMAX
+#include <common/IncludeBeforeWindowsHeaders.h>
 
 #include <windows.h> // For amd_ags.h
 
-#include <amd_ags.h> // AGSContext
+#include <amd_ags.h> // AGSContext, AGSGPUInfo
 
 
 class AMD final : public Earendil::Plugin::IPlugin
@@ -30,6 +23,7 @@ public:
 
 private:
 	::AGSContext *AGSContext{ nullptr };
+	::AGSGPUInfo GPUInfo{};
 
 public:
 	static constexpr inline const char *const AMD_LOGGER{ "LogAMD" };

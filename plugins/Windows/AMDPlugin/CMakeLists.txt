@@ -3,6 +3,9 @@ include(FetchContent)
 add_library(AMDPlugin SHARED 
     "AMD.h"
     "AMD.cpp"
+    "AMDGraphicsDriverService.h"
+    "AMDGraphicsDriverService.cpp"
+    "AMDUtils.h"
     )
 
 # ------------------ AMD AGS ------------------
