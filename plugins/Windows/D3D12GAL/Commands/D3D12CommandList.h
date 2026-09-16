@@ -30,7 +30,7 @@ namespace Earendil::D3D12GAL
 
 		const Earendil::Graphics::ICommandEncoder *GetCurrentCommandEncoder() const;
 		bool CommonSupportsCommandType(const Earendil::Graphics::CommandID& ID, Earendil::Graphics::CommandExecutionLaneType Lane, Earendil::Graphics::CommandListType Type) const;
-		void ExecuteCommandPacket(const Earendil::Graphics::CommandID& ID, const void *PacketData);
+		void ExecuteCommandPacketImpl(const Earendil::Graphics::CommandID& ID, const void *PacketData);
 		void CommonOnBegin(D3D12CommandBufferAllocator& Allocator);
 		void CommonOnClose();
 
@@ -53,11 +53,11 @@ namespace Earendil::D3D12GAL
 	class D3D12DirectCommandList : public D3D12CommandListCommon, public Earendil::Graphics::IDirectCommandList
 	{
 	public:
-		explicit D3D12DirectCommandList(ID3D12Device& Device, D3D12CommandBufferAllocator& InitialAllocator, bool ImmediateExecution, Earendil::Graphics::CommandExecutionLaneType Lane) noexcept;
+		explicit D3D12DirectCommandList(ID3D12Device& Device, D3D12CommandBufferAllocator& InitialAllocator, bool ImmediateExecution, Earendil::Graphics::CommandExecutionLaneType Lane, bool ProfilingMarkers) noexcept;
 
 		Earendil::Graphics::ICommandEncoder* GetCurrentCommandEncoder() override;
-		bool SupportsCommandType(const Earendil::Graphics::CommandID& ID) const override;
-		void ExecuteCommandPacket(const Earendil::Graphics::CommandID& ID, std::span<const std::byte> PacketData) override;
+		bool SupportsCommandTypeImpl(const Earendil::Graphics::CommandID& ID) const override;
+		void ExecuteCommandPacketImpl(const Earendil::Graphics::CommandID& ID, std::span<const std::byte> PacketData) override;
 		void OnBegin(Earendil::Graphics::ICommandEncoder& BackingAllocator) override;
 		void OnClose() override;
 		void ExecuteBundledCommandList(Earendil::Graphics::IBundledCommandList *TargetCommandList) override;
@@ -66,11 +66,11 @@ namespace Earendil::D3D12GAL
 	class D3D12BundledCommandList : public D3D12CommandListCommon, public Earendil::Graphics::IBundledCommandList
 	{
 	public:
-		explicit D3D12BundledCommandList(ID3D12Device& Device, D3D12CommandBufferAllocator& InitialAllocator, bool ImmediateExecution, Earendil::Graphics::CommandExecutionLaneType Lane) noexcept;
+		explicit D3D12BundledCommandList(ID3D12Device& Device, D3D12CommandBufferAllocator& InitialAllocator, bool ImmediateExecution, Earendil::Graphics::CommandExecutionLaneType Lane, bool ProfilingMarkers) noexcept;
 
 		Earendil::Graphics::ICommandEncoder* GetCurrentCommandEncoder() override;
-		bool SupportsCommandType(const Earendil::Graphics::CommandID& ID) const override;
-		void ExecuteCommandPacket(const Earendil::Graphics::CommandID& ID, std::span<const std::byte> PacketData) override;
+		bool SupportsCommandTypeImpl(const Earendil::Graphics::CommandID& ID) const override;
+		void ExecuteCommandPacketImpl(const Earendil::Graphics::CommandID& ID, std::span<const std::byte> PacketData) override;
 		void OnBegin(Earendil::Graphics::ICommandEncoder& BackingAllocator) override;
 		void OnClose() override;
 	};

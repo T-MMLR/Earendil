@@ -286,10 +286,10 @@ void ApplicationLoop::OnBeforeRenderFrame()
 
 void ApplicationLoop::OnRenderFrame()
 {
-	SCOPED_GRAPHICS_GPU_EVENT("RenderFrame");
+	// SCOPED_GRAPHICS_GPU_EVENT("RenderFrame");
 	SCOPED_GRAPHICS_CPU_EVENT("RenderFrame");
 	GraphicsProfiler::SetCPUMarker("RenderFrameMarker");
-	GraphicsProfiler::SetGPUMarker("RenderFrameMarker");
+	// GraphicsProfiler::SetGPUMarker("RenderFrameMarker");
 	SwapChain->WaitBlockingOnLastPresentFinished();
 	const std::size_t present_count{ SwapChain->GetPresentCount() };
 	LOG_DEBUG(EARENDIL_LOGGER, "Presenting frame {} (current present count : {}).", tick, present_count);

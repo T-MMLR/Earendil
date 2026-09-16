@@ -13,6 +13,7 @@ namespace Earendil::Graphics
 	 * COPY : CPU <-> GPU data transfer
 	 * COMPUTE : COPY and compute capabilities
 	 * GRAPHICS : COPY, COMPUTE and rendering, also called DIRECT in some APIs
+	 * ALL : corresponds to GRAPHICS, just an explicit value
 	 * 
 	 * They are ordered in increasing capability order. This is important as some code will use the numerical
 	 * values of the constant for comparisons.
@@ -21,7 +22,8 @@ namespace Earendil::Graphics
 	{
 		COPY,
 		COMPUTE,
-		GRAPHICS
+		GRAPHICS,
+		ALL = GRAPHICS
 	};
 
 	constexpr bool IsExecutionLaneTypeCompatible(CommandExecutionLaneType Workload, CommandExecutionLaneType LaneCapability)

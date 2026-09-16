@@ -2,6 +2,7 @@
 
 #include <service/ServiceRegistry.h> // ServiceRegistry
 #include <graphics/IGraphicsProfilingService.h> // IGraphicsProfilingService
+#include <graphics/commands/ICommandList.h> // ICommandList
 #include <common/Asserts.h> // ASSERT_N_EQUAL, ASSERT_CALLED_ONCE
 
 #include <functional> // std::function
@@ -27,6 +28,7 @@ namespace
 void GraphicsProfiler::Initialize()
 {
 	ASSERT_CALLED_ONCE();
+	// TODO : use ServiceRegistry new methods for invoking callable
 	ExecuteOnAllProfilingServiceImplementations([](IGraphicsProfilingService* Impl) {
 		Impl->Initialize();
 	});
@@ -62,25 +64,25 @@ void GraphicsProfiler::EndCPUEvent(const std::string& EventName)
 	});
 }
 
-void GraphicsProfiler::BeginGPUEvent(void *Context, const std::string& EventName)
+void GraphicsProfiler::BeginGPUEvent(ICommandList& CommandList, const std::string& EventName)
 {
 	if (!Enabled)
 	{
 		return;
 	}
-	ExecuteOnAllProfilingServiceImplementations([&EventName, Context](IGraphicsProfilingService* Impl) {
-		Impl->BeginGPUEvent(Context, EventName);
+	ExecuteOnAllProfilingServiceImplementations([&EventName, &CommandList](IGraphicsProfilingService* Impl) {
+		Impl->BeginGPUEvent(CommandList, EventName);
 		});
 }
 
-void GraphicsProfiler::EndGPUEvent(void *Context, const std::string& EventName)
+void GraphicsProfiler::EndGPUEvent(ICommandList& CommandList, const std::string& EventName)
 {
 	if (!Enabled)
 	{
 		return;
 	}
-	ExecuteOnAllProfilingServiceImplementations([&EventName, Context](IGraphicsProfilingService* Impl) {
-		Impl->EndGPUEvent(Context, EventName);
+	ExecuteOnAllProfilingServiceImplementations([&EventName, &CommandList](IGraphicsProfilingService* Impl) {
+		Impl->EndGPUEvent(CommandList, EventName);
 		});
 }
 
@@ -95,14 +97,14 @@ void GraphicsProfiler::SetCPUMarker(const std::string& MarkerName)
 	});
 }
 
-void GraphicsProfiler::SetGPUMarker(void *Context, const std::string& MarkerName)
+void GraphicsProfiler::SetGPUMarker(ICommandList& CommandList, const std::string& MarkerName)
 {
 	if (!Enabled)
 	{
 		return;
 	}
-	ExecuteOnAllProfilingServiceImplementations([&MarkerName, Context](IGraphicsProfilingService* Impl) {
-		Impl->SetGPUMarker(Context, MarkerName);
+	ExecuteOnAllProfilingServiceImplementations([&MarkerName, &CommandList](IGraphicsProfilingService* Impl) {
+		Impl->SetGPUMarker(CommandList, MarkerName);
 		});
 }
 
@@ -138,12 +140,13 @@ ScopedGraphicsCPUEvent::~ScopedGraphicsCPUEvent()
 	GraphicsProfiler::EndCPUEvent(EventName);
 }
 
-ScopedGraphicsGPUEvent::ScopedGraphicsGPUEvent(void *Context, const std::string& ScopedEventName) : EventName{ ScopedEventName }, GPUContext{ Context }
+ScopedGraphicsGPUEvent::ScopedGraphicsGPUEvent(ICommandList& CommandList, const std::string& ScopedEventName) : EventName{ ScopedEventName }, CommandListContext{ &CommandList }
 {
-	GraphicsProfiler::BeginGPUEvent(GPUContext, EventName);
+	CommandList.BeginGPUEvent(ScopedEventName);
 }
 
 ScopedGraphicsGPUEvent::~ScopedGraphicsGPUEvent()
 {
-	GraphicsProfiler::EndGPUEvent(GPUContext, EventName);
+	ASSERT_N_EQUAL(CommandListContext, nullptr);
+	CommandListContext->EndGPUEvent(EventName);
 }

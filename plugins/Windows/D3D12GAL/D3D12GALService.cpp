@@ -822,7 +822,7 @@ void D3D12GALService::InitializeD3D12Device()
 		LOG_WARN(::D3D12GAL::D3D12GAL_LOGGER, "Can't initialize D3D12 device using Agility SDK : Device Factory is nullptr. Using the global D3D12CreateDevice global function.");
 		if (SUCCEEDED(D3D12CreateDevice(dxgi_graphics_device->GetDXGIAdapter().Get(), dxgi_graphics_device->GetHighestSupportedD3DFeatureLevel().value_or(DEFAULT_D3D12_FEATURE_LEVEL), IID_PPV_ARGS(d3d12_device.GetAddressOf()))))
 		{
-			D3D12Device = std::make_shared<D3D12GraphicsLogicalDevice>(d3d12_device, *dxgi_graphics_device);
+			
 			LOG_INFO(::D3D12GAL::D3D12GAL_LOGGER, "Created D3D12 device on adapter '{}' using D3D12CreateDevice global function.", dxgi_graphics_device->GetDeviceName());
 		}
 		else
@@ -830,12 +830,13 @@ void D3D12GALService::InitializeD3D12Device()
 			LOG_ERROR_BREAK(::D3D12GAL::D3D12GAL_LOGGER, "Could not initialize D3D12 device (D3D12CreateDevice global function failed) : '{}'.", Earendil::Windows::GetLastErrorCodeString());
 		}
 	}
-	else
+	
+	// Else if no Agility SDK DeviceFactory or D3D12 device creation failed
+	if (!d3d12_device)
 	{
 
 		if (SUCCEEDED(DeviceFactory->CreateDevice(dxgi_graphics_device->GetDXGIAdapter().Get(), dxgi_graphics_device->GetHighestSupportedD3DFeatureLevel().value_or(DEFAULT_D3D12_FEATURE_LEVEL), IID_PPV_ARGS(d3d12_device.GetAddressOf()))))
 		{
-			D3D12Device = std::make_shared<D3D12GraphicsLogicalDevice>(d3d12_device, *dxgi_graphics_device);
 			LOG_INFO(::D3D12GAL::D3D12GAL_LOGGER, "Created D3D12 device on adapter '{}' using Agility SDK.", dxgi_graphics_device->GetDeviceName());
 		}
 		else
@@ -844,8 +845,28 @@ void D3D12GALService::InitializeD3D12Device()
 		}
 	}
 
+	if (d3d12_device)
+	{
+		if (DebugEnabled)
+		{
+			// Agility SDK version 721
+			/*D3D12_FEATURE_DATA_USER_DEFINED_ANNOTATION driver_annotations{};
+			HRESULT hr{d3d12_device->CheckFeatureSupport(D3D12_FEATURE_USER_DEFINED_ANNOTATION, &driver_annotations, sizeof(driver_annotations))};
+			if (FAILED(hr) || !driver_annotations.Supported)
+			{
+				
+			}
+			Use ID3D12DeviceTools2::SetUserDefinedAnnotationMode
+			*/
+
+		}
+
+		D3D12Device = std::make_shared<D3D12GraphicsLogicalDevice>(d3d12_device, *dxgi_graphics_device);
+	}
+
 	if (d3d12_device && SupportsDRED)
 	{
+		// If SupportsDRED is true, then debugging has to be enabled
 		ASSERT(DebugEnabled);
 		D3D12_FEATURE_DATA_EXISTING_HEAPS existing_heaps{};
 		if (FAILED(d3d12_device->CheckFeatureSupport(D3D12_FEATURE_EXISTING_HEAPS, &existing_heaps, sizeof(existing_heaps))))

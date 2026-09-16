@@ -10,6 +10,7 @@
 #include <common/Result.h> // EmptyResult
 #include <graphics/commands/ICommand.h> // CommandPacket
 #include <graphics/commands/CommandExecutionLane.h> // CommandExecutionLaneType
+#include <graphics/commands/types/CommandProfilingEventMarker.h> // CommandProfilingEventMarker
 
 
 #include <vector> // std::vector
@@ -20,7 +21,7 @@
 #include <utility> // std::forward
 #include <string> // std::string
 #include <string_view> // std::string_view
-#include <span> // std::span
+#include <span> // std::span, std::as_writable_bytes
 
 
 namespace Earendil::Graphics
@@ -51,7 +52,7 @@ namespace Earendil::Graphics
 	enum class CommandPacketFlags : std::uint32_t
 	{
 		NONE = 0,
-		// I am not a fan of stripping whole symbols with #if defined, constants or functions. This is defined in all build targets but shouldn't have any effect
+		// I am not a fan of stripping whole symbols, constants or functions with #if defined. This is defined in all build targets but shouldn't have any effect
 		HAS_DEBUG_NAME = 1 << 0
 	};
 }
@@ -74,7 +75,7 @@ namespace Earendil::Graphics
 	 * D3D : ID3D12GraphicsCommandList4 (DXR, Render Passes)
 	 * D3D : ID3D12GraphicsCommandList5 (VRS)
 	 * D3D : ID3D12GraphicsCommandList6
-	 * D3D : ID3D12GraphicsCommandList7 Requires DirectX 12 Agilility SDK 1.7 or newer
+	 * D3D : ID3D12GraphicsCommandList7 Requires DirectX 12 Agility SDK 1.7 or newer
 	 * Vulkan : CommandBuffer
 	 * NVidia NRI : https://github.com/NVIDIA-RTX/NRI/blob/main/Source/D3D12/CommandBufferD3D12.h
 	 * 
@@ -171,9 +172,14 @@ namespace Earendil::Graphics
 		using DebugNameLengthType = std::size_t;
 
 	public:
-		EARENDIL_API explicit ICommandList(bool ImmediateExecution, CommandExecutionLaneType MaxCompatibility) noexcept;
 		/**
-		 * @brief Begin recordinhg commands. The command list must be in non-recording state.
+		 * @param ImmediateExecution 
+		 * @param MaxCompatibility 
+		 * @param AllowProfilingMarkers Disables profiling markers, which won't even be recorded and just be no-op.
+		 */
+		EARENDIL_API explicit ICommandList(bool ImmediateExecution, CommandExecutionLaneType MaxCompatibility, bool AllowProfilingMarkers) noexcept;
+		/**
+		 * @brief Begin recording commands. The command list must be in non-recording state.
 		 * In this library, newly created command lists are expected to be in non-recording state, an initial call to Begin must always precede any command recording.
 		 * @param BackingAllocator The encoder/allocator that will be used by the underlying graphics API to hold the commands. This could have been passed only in Close (when translating),
 		 * but it needs to support immediate execution, hence the need to have it in Begin.
@@ -188,7 +194,7 @@ namespace Earendil::Graphics
 		virtual CommandListType GetCommandListType() const = 0;
 
 		/**
-		 * @brief Gets the current command encoder used by the grapgics API, when recording command.
+		 * @brief Gets the current command encoder used by the graphics API, when recording command.
 		 * It is only valid to call when recording commands (see IsRecording) and should return the command encoded passed to the last call to Begin.
 		 * @return The current command encoder or nullptr if not recording.
 		 */
@@ -211,10 +217,14 @@ namespace Earendil::Graphics
 		 * @tparam Func A functor object. Parameters : CommandID command type ID, std::span<std::byte> raw packet data, std::string_view optional debug name, UserData void ptr
 		 * @param Self Deducing this/explicit object parameter.
 		 * @param Functor A functor object type. Parameters : CommandID command type ID, std::span<std::byte> raw packet data, std::string_view optional debug name, UserData void ptr
-		 * @param UserData Arbitraty user data, usually the caller method's this pointer.
+		 * @param UserData Arbitrary user data, usually the caller method's this pointer.
 		 */
 		template<typename SelfT, typename Func>
 		void ForEachCommand(this SelfT&& Self, Func&& Functor, void *UserData);
+
+		EARENDIL_API EmptyResult<std::string> BeginGPUEvent(const std::string& EventName);
+		EARENDIL_API EmptyResult<std::string> EndGPUEvent(const std::string& EventName);
+		EARENDIL_API EmptyResult<std::string> AddEventMarker(const std::string& MarkerName);
 
 		EARENDIL_API bool IsImmediate() const;
 		EARENDIL_API bool IsRecording() const;
@@ -225,15 +235,17 @@ namespace Earendil::Graphics
 		 */
 		EARENDIL_API std::size_t GetSizeInBytes() const;
 		EARENDIL_API CommandExecutionLaneType GetCompatibleLane() const;
+		EARENDIL_API bool AllowsProfilingMarkers() const;
 
 	protected:
-		[[nodiscard]] virtual bool SupportsCommandType(const Earendil::Graphics::CommandID& ID) const = 0;
+		[[nodiscard]] virtual bool SupportsCommandTypeImpl(const Earendil::Graphics::CommandID& ID) const = 0;
+
 		/**
 		 * @brief Performs actual execution/translation of the command packet.
 		 * @param ID Command (opcode) ID.
 		 * @param PacketData The packet (type matches concept CommandPacket).
 		 */
-		virtual void ExecuteCommandPacket(const Earendil::Graphics::CommandID& ID, std::span<const std::byte> PacketData) = 0;
+		virtual void ExecuteCommandPacketImpl(const Earendil::Graphics::CommandID& ID, std::span<const std::byte> PacketData) = 0;
 		/**
 		 * @brief Called by Begin, allows each implementation to add its own checks and initialization
 		 * @param BackingAllocator The new command encoder.
@@ -247,6 +259,13 @@ namespace Earendil::Graphics
 	private:
 		template<CommandPacket T, typename... ArgsType>
 		EmptyResult<std::string> EmplaceCommandInternal(std::string_view OptionalDebugName, decltype(CommandHeader::PacketFlags) Flags, ArgsType&&... Args);
+
+		/**
+		 * @brief Performs actual execution/translation of the command packet.
+		 * @param ID Command (opcode) ID.
+		 * @param PacketData The packet (type matches concept CommandPacket).
+		 */
+		void ExecuteCommandPacket(const Earendil::Graphics::CommandID& ID, std::span<const std::byte> PacketData);
 
 		template<CommandPacket T>
 		std::size_t GetCommandBlockSizeForSerialization(std::string_view OptionalDebugName, decltype(CommandHeader::PacketFlags) Flags);
@@ -272,6 +291,7 @@ namespace Earendil::Graphics
 		std::size_t CommandCount{ 0 };
 		bool IsImmediateExecution{ false };
 		bool IsRecordingCommands{ false };
+		bool ProfilingMarkers{ true };
 	};
 
 	class IBundledCommandList : public ICommandList
@@ -293,7 +313,7 @@ namespace Earendil::Graphics
 	template<CommandPacket T, typename ...ArgsType>
 	inline EmptyResult<std::string> ICommandList::EmplaceCommand(ArgsType&& ...Args)
 	{
-		return EmplaceCommandInternal({}, CommandPacketFlags::HAS_DEBUG_NAME, std::forward(Args)...);
+		return EmplaceCommandInternal({}, CommandPacketFlags::NONE, std::forward(Args)...);
 	}
 
 	template<CommandPacket T, typename ...ArgsType>
@@ -315,7 +335,11 @@ namespace Earendil::Graphics
 		{
 			return false;
 		}
-		return SupportsCommandType(T::TypeID);
+		if constexpr (T::TypeID == Earendil::Graphics::Commands::CommandProfilingEventMarker::TypeID)
+		{
+			return true;
+		}
+		return SupportsCommandTypeImpl(T::TypeID);
 	}
 
 	template<typename SelfT, typename Func>
@@ -364,15 +388,18 @@ namespace Earendil::Graphics
 			++command_index;
 		}
 	}
+
 	template<CommandPacket T, typename ...ArgsType>
 	inline EmptyResult<std::string> ICommandList::EmplaceCommandInternal([[maybe_unused]] std::string_view OptionalDebugName, decltype(CommandHeader::PacketFlags) Flags, ArgsType && ...Args)
 	{
+		using namespace std::string_literals;
+
 #if defined(EARENDIL_DEBUG)
 		if (HasFlag(Flags, CommandPacketFlags::HAS_DEBUG_NAME))
 		{
 			if (OptionalDebugName.empty())
 			{
-				return Earendil::Error("Command debug name must not be empty.");
+				return Earendil::Error("Command debug name must not be empty."s);
 			}
 		}
 		// If HAS_DEBUG_NAME flag is disabled, check non empty debug name
@@ -391,20 +418,20 @@ namespace Earendil::Graphics
 
 		if (!IsRecording())
 		{
-			return Error("Command list not opened for recording. Please call Begin first (execute the command list beforehand if it was closed).");
+			return Error("Command list not opened for recording. Please call Begin first (execute the command list beforehand if it was closed)."s);
 		}
 
 		// We are not using the parameterless version here as it also checks for IsExecutionLaneTypeCompatible directly, and we want detailed error message
 		// That's why the two checks are done separately
-		if (!SupportsCommandType(T::TypeID))
+		if (!SupportsCommandTypeImpl(T::TypeID))
 		{
-			return Error("Command type not supported.");
+			return Error("Command type not supported."s);
 		}
 
 		if (!IsExecutionLaneTypeCompatible(T::QueueCompatibility, GetCompatibleLane()))
 		{
 			// We should be logging an error here
-			return Error("Command list lane not compatible with that command.");
+			return Error("Command list lane not compatible with that command."s);
 		}
 
 		if (IsImmediate())
@@ -412,12 +439,12 @@ namespace Earendil::Graphics
 			// Construct command argument
 			T immediate_command(std::forward<ArgsType>(Args)...);
 			// Execute command and don't store in buffer, don't increase DeferredCommandBufferSize, but increase CommandCount
-			ExecuteCommandPacket(T::TypeID, std::span<std::byte>{&immediate_command, sizeof(T)});
+			ExecuteCommandPacket(T::TypeID, std::as_writable_bytes(std::span{ &immediate_command, sizeof(T) }));
 			++CommandCount;
 			return {};
 		}
 
-		const std::size_t command_block_size_bytes{ GetCommandBlockSizeForSerialization(OptionalDebugName, Flags) };
+		const std::size_t command_block_size_bytes{ GetCommandBlockSizeForSerialization<T>(OptionalDebugName, Flags) };
 
 		// If the required memory for storing the new command is above the capacity of the storage, resize
 		if ((DeferredCommandBufferSize + command_block_size_bytes) > DeferredCommandBuffer.capacity())
@@ -435,7 +462,7 @@ namespace Earendil::Graphics
 		// Placement new the header and initialize
 		CommandHeader *const header{ new (ptr) CommandHeader() };
 		header->TypeID = T::TypeID;
-		header->PacketFlags = CommandPacketFlags::NONE;
+		header->PacketFlags = std::to_underlying(CommandPacketFlags::NONE);
 		header->PacketSize = sizeof(T);
 
 		constexpr std::size_t header_size{ sizeof(*header) };
@@ -460,7 +487,7 @@ namespace Earendil::Graphics
 	inline std::size_t ICommandList::GetCommandBlockSizeForSerialization(std::string_view OptionalDebugName, decltype(CommandHeader::PacketFlags) Flags)
 	{
 		// They should both have the same alignment, so we can safely assume that no padding is needed
-		std::size_t block_size_bytes{ sizeof(CommandPacket) + sizeof(T) };
+		std::size_t block_size_bytes{ sizeof(CommandHeader) + sizeof(T) };
 #if defined(EARENDIL_DEBUG)
 		if (HasFlag(Flags, CommandPacketFlags::HAS_DEBUG_NAME))
 		{

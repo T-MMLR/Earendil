@@ -1,13 +1,7 @@
 #include "WinPixGraphicsProfilingService.h"
 
-// Windows-specific headers and defines
-#ifndef WIN32_LEAN_AND_MEAN
-#define WIN32_LEAN_AND_MEAN
-#endif // WIN32_LEAN_AND_MEAN
-
-#ifndef NOMINMAX
-#define NOMINMAX
-#endif // NOMINMAX
+#include <common/IncludeBeforeWindowsHeaders.h>
+#include <graphics/commands/ICommandList.h> // ICommandList
 
 #include <windows.h> // HINSTANCE, WPARAM, LPARAM, LRESULT, HWND, LPCSTR
 
@@ -29,17 +23,17 @@ void WinPixGraphicsProfilingService::Deinitialize()
 {
 }
 
-void WinPixGraphicsProfilingService::BeginCPUEvent(void *Context, const std::string& EventName)
+void WinPixGraphicsProfilingService::BeginCPUEvent(const std::string& EventName)
 {
 	::PIXBeginEvent(0, "%s", EventName.c_str());
 }
 
-void WinPixGraphicsProfilingService::EndCPUEvent(void *Context, const std::string& EventName)
+void WinPixGraphicsProfilingService::EndCPUEvent(const std::string& EventName)
 {
 	::PIXEndEvent();
 }
 
-void WinPixGraphicsProfilingService::BeginGPUEvent(void *Context, const std::string& EventName)
+void WinPixGraphicsProfilingService::BeginGPUEvent(ICommandList& CommandList, const std::string& EventName)
 {
 	// https://devblogs.microsoft.com/pix/changes-to-pix-events-with-a-d3d-context-parameter/
 #if defined(EARENDIL_DEBUG)
@@ -48,11 +42,11 @@ void WinPixGraphicsProfilingService::BeginGPUEvent(void *Context, const std::str
 #endif
 }
 
-void WinPixGraphicsProfilingService::EndGPUEvent(void *Context, const std::string& EventName)
+void WinPixGraphicsProfilingService::EndGPUEvent(ICommandList& CommandList, const std::string& EventName)
 {
 }
 
-void WinPixGraphicsProfilingService::SetCPUMarker(void *Context, const std::string& MarkerName)
+void WinPixGraphicsProfilingService::SetCPUMarker(const std::string& MarkerName)
 {
 	// Documentation : https://microsoft.github.io/DirectX-Specs/d3d/D3D12PIXMarkers.html
 	// Also see : https://gpuopen.com/manuals/rgp_manual/user_debug_markers/
@@ -60,7 +54,7 @@ void WinPixGraphicsProfilingService::SetCPUMarker(void *Context, const std::stri
 	PIXSetMarker(PIX_COLOR_INDEX(0u), L"%s", MarkerName.c_str());
 }
 
-void WinPixGraphicsProfilingService::SetGPUMarker(void *Context, const std::string& MarkerName)
+void WinPixGraphicsProfilingService::SetGPUMarker(ICommandList& CommandList, const std::string& MarkerName)
 {
 #if defined(EARENDIL_DEBUG)
 	PIXSetMarker(PIX_COLOR_INDEX(0u), L"%s", MarkerName.c_str());

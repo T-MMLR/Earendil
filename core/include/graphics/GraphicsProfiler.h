@@ -15,6 +15,8 @@
 
 namespace Earendil::Graphics
 {
+	class ICommandList;
+
 	/**
 	 * @brief See : https://developer.nvidia.com/blog/best-practices-gpu-performance-events/
 	 */
@@ -28,15 +30,15 @@ namespace Earendil::Graphics
 
 		static void BeginCPUEvent(const std::string& EventName);
 		static void EndCPUEvent(const std::string& EventName);
-		static void BeginGPUEvent(void *Context, const std::string& EventName);
-		static void EndGPUEvent(void *Context, const std::string& EventName);
+		static void BeginGPUEvent(ICommandList& CommandList, const std::string& EventName);
+		static void EndGPUEvent(ICommandList& CommandList, const std::string& EventName);
 
 		/**
 		 *
 		 * Windows Pix : PIXSetMarker
 		 */
 		static void SetCPUMarker(const std::string& MarkerName);
-		static void SetGPUMarker(void *Context, const std::string& MarkerName);
+		static void SetGPUMarker(ICommandList& CommandList, const std::string& MarkerName);
 
 		/**
 		 *
@@ -46,7 +48,7 @@ namespace Earendil::Graphics
 
 
 		static void SetEnabled(bool NewEnabled);
-		[[nodiscard]] static bool IsEnabled() { return Enabled; } // Implicitely inline because class member and in header
+		[[nodiscard]] static bool IsEnabled() { return Enabled; } // Implicitly inline because class member and in header
 		[[nodiscard]] static bool IsAnyProfilerAvailable();
 	private:
 		static bool Enabled;
@@ -68,21 +70,23 @@ namespace Earendil::Graphics
 #define SCOPED_GRAPHICS_CPU_EVENT(Name) Earendil::Graphics::ScopedGraphicsCPUEvent CONCAT(GENERATED_ScopedGraphicsCPUEvent, __LINE__){ Name }
 #endif
 
+	// TODO : move to command list
+
 	class EARENDIL_API ScopedGraphicsGPUEvent final
 	{
 	public:
-		explicit ScopedGraphicsGPUEvent(void *Context, const std::string& ScopedEventName);
+		explicit ScopedGraphicsGPUEvent(ICommandList& CommandList, const std::string& ScopedEventName);
 		~ScopedGraphicsGPUEvent();
 
 	private:
 		std::string EventName;
-		void *GPUContext;
+		ICommandList *CommandListContext;
 	};
 
 #if defined(EARENDIL_DEBUG)
-#define SCOPED_GRAPHICS_GPU_EVENT(Name) Earendil::Graphics::ScopedGraphicsGPUEvent CONCAT(GENERATED_ScopedGraphicsGPUEvent, __LINE__){ std::format("[{}] {}", __FUNCTION__, Name) }
+#define SCOPED_GRAPHICS_GPU_EVENT(CommandList, Name) Earendil::Graphics::ScopedGraphicsGPUEvent CONCAT(GENERATED_ScopedGraphicsGPUEvent, __LINE__){ CommandList, std::format("[{}] {}", __FUNCTION__, Name) }
 #else
-#define SCOPED_GRAPHICS_GPU_EVENT(Name) Earendil::Graphics::ScopedGraphicsGPUEvent CONCAT(GENERATED_ScopedGraphicsGPUEvent, __LINE__){ Name }
+#define SCOPED_GRAPHICS_GPU_EVENT(CommandList, Name) Earendil::Graphics::ScopedGraphicsGPUEvent CONCAT(GENERATED_ScopedGraphicsGPUEvent, __LINE__){ CommandList, Name }
 #endif
 }
 
