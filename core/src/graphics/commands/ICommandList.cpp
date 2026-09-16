@@ -7,9 +7,8 @@
 
 using namespace Earendil::Graphics;
 
-ICommandList::ICommandList(bool ImmediateExecution, CommandExecutionLaneType MaxCompatibility, bool AllowProfilingMarkers) noexcept : IsImmediateExecution{ ImmediateExecution }, MaxCompatibleLane{ MaxCompatibility }, ProfilingMarkers{ AllowProfilingMarkers }
+ICommandList::ICommandList(bool ImmediateExecution, CommandExecutionLaneType MaxCompatibility, bool AllowProfilingMarkers) noexcept : MaxCompatibleLane{ MaxCompatibility }, DeferredCommandBuffer{}, DeferredCommandBufferSize{ 0 }, CommandCount{ 0 }, IsImmediateExecution{ ImmediateExecution }, IsRecordingCommands{ false }, ProfilingMarkers { AllowProfilingMarkers }
 {
-	// TODO : fix constructor missing initializations
 }
 
 void ICommandList::Begin(ICommandEncoder& BackingAllocator)
