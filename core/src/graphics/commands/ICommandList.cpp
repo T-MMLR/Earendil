@@ -119,41 +119,45 @@ bool ICommandList::AllowsProfilingMarkers() const
 }
 
 
+void ICommandList::ExecuteCommandProfilingEventMarker(const Commands::CommandProfilingEventMarker& Command)
+{
+	if (!GraphicsProfiler::IsEnabled() || GraphicsProfiler::IsAnyProfilerAvailable())
+	{
+		return;
+	}
+
+	switch (Command.Type)
+	{
+	case Commands::ProfilingEventType::BEGIN_EVENT:
+		GraphicsProfiler::BeginGPUEvent(*this, Command.EventName);
+		break;
+	case Commands::ProfilingEventType::END_EVENT:
+		GraphicsProfiler::EndGPUEvent(*this, Command.EventName);
+		break;
+	case Commands::ProfilingEventType::MARKER:
+		GraphicsProfiler::SetGPUMarker(*this, Command.EventName);
+		break;
+	default:
+		UNREACHEABLE();
+		LOG_ERROR_BREAK(COMMAND_LIST_LOGGER, "Unsupported CommandProfilingEventMarker event type.");
+		return;
+	}
+}
+
 void ICommandList::ExecuteCommandPacket(const Earendil::Graphics::CommandID& ID, std::span<const std::byte> PacketData)
 {
 	// Normally this has already been checked
 	ASSERT_DEBUG(SupportsCommandTypeImpl(ID));
 	if (ID == Commands::CommandProfilingEventMarker::TypeID)
 	{
-		if (!GraphicsProfiler::IsEnabled() || GraphicsProfiler::IsAnyProfilerAvailable())
-		{
-			return;
-		}
-
 		if (PacketData.size() < sizeof(Commands::CommandProfilingEventMarker))
 		{
-			LOG_WARN(COMMAND_LIST_LOGGER, "Found packet data with size {}b (instead of {}b) while executing command packet of type {}.", PacketData.size(), sizeof(Commands::CommandProfilingEventMarker), ID);
+			LOG_ERROR_BREAK(COMMAND_LIST_LOGGER, "Found packet data with size {}b (instead of {}b) while executing command packet of type {}.", PacketData.size(), sizeof(Commands::CommandProfilingEventMarker), ID);
 			return;
 		}
 
 		const Commands::CommandProfilingEventMarker* const command{ reinterpret_cast<const Commands::CommandProfilingEventMarker*>(PacketData.data()) };
-		switch (command->Type)
-		{
-		case Commands::ProfilingEventType::BEGIN_EVENT:
-			GraphicsProfiler::BeginGPUEvent(*this, command->EventName);
-			break;
-		case Commands::ProfilingEventType::END_EVENT:
-			GraphicsProfiler::EndGPUEvent(*this, command->EventName);
-			break;
-		case Commands::ProfilingEventType::MARKER:
-			GraphicsProfiler::SetGPUMarker(*this, command->EventName);
-			break;
-		default:
-			UNREACHEABLE();
-			LOG_ERROR_BREAK(COMMAND_LIST_LOGGER, "Unsupported CommandProfilingEventMarker event type.");
-			return;
-		}
-		
+		ExecuteCommandProfilingEventMarker(*command);
 		return;
 	}
 	ExecuteCommandPacketImpl(ID, PacketData);
