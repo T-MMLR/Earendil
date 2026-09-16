@@ -41,7 +41,7 @@ namespace Earendil::D3D12GAL
 		Earendil::Graphics::ICommandEncoder *GetCommandEncoder();
 
 	public:
-		static constexpr inline const char *const D3D12_COMMAND_LOGGER{ "LogD3D12Commands" };
+		static constexpr const char *const D3D12_COMMAND_LOGGER{ "LogD3D12Commands" };
 
 	private:
 		Earendil::Graphics::CommandListType Type;

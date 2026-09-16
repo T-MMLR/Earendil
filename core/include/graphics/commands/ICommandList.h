@@ -5,6 +5,7 @@
 
 #include <common/EarendilExport.h> // EARENDIL_API
 #include <common/GeneratedPlatformDefines.h> // EARENDIL_DEBUG
+#include <common/DebugName.h> // DebugName
 #include <common/Bitflag.h> // ENUM_BITFLAG_OPERATORS
 #include <common/Asserts.h> // ASSERT_N_EQUAL, ASSERT_EQUAL, ASSERT
 #include <common/Result.h> // EmptyResult
@@ -143,7 +144,7 @@ namespace Earendil::Graphics
 	 * 
 	 * 
 	 */
-	class ICommandList
+	class ICommandList : public DebugName
 	{
 	private:
 		/**
@@ -272,6 +273,9 @@ namespace Earendil::Graphics
 
 		void HelperSerializeString(std::span<std::byte> RawBuffer, std::string_view String);
 		void TranslateDeferredCommands();
+
+	public:
+		static constexpr const char *const COMMAND_LIST_LOGGER{ "LogCommandList" };
 
 	private:
 		CommandExecutionLaneType MaxCompatibleLane;

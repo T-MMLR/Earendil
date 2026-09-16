@@ -1,5 +1,6 @@
 #include <graphics/commands/ICommandList.h>
 
+#include <common/Logger.h> // LOG_WARN, LOG_ERROR_BREAK
 #include <graphics/commands/ICommandEncoder.h> // ICommandEncoder
 #include <graphics/commands/types/CommandProfilingEventMarker.h> // CommandProfilingEventMarker
 #include <graphics/GraphicsProfiler.h> // GraphicsProfiler
@@ -32,11 +33,13 @@ void ICommandList::Close()
 		// Calling Close while the non immediate command list has no commands is valid but should be logged as a warning
 		if (GetCommandCount() == 0)
 		{
-			// TODO : log warning
+			LOG_WARN(COMMAND_LIST_LOGGER, "Closed empty command list {}.", GetDebugName());
 		}
-		
-		// If not immediately executed (in which case all commands are already executed), translates all commands
-		TranslateDeferredCommands();
+		else
+		{
+			// If not immediately executed (in which case all commands are already executed), translates all commands
+			TranslateDeferredCommands();
+		}
 	}
 
 	ASSERT_EQUAL(DeferredCommandBufferSize, 0);
@@ -130,7 +133,7 @@ void ICommandList::ExecuteCommandPacket(const Earendil::Graphics::CommandID& ID,
 
 		if (PacketData.size() < sizeof(Commands::CommandProfilingEventMarker))
 		{
-			// TODO : log warning
+			LOG_WARN(COMMAND_LIST_LOGGER, "Found packet data with size {}b (instead of {}b) while executing command packet of type {}.", PacketData.size(), sizeof(Commands::CommandProfilingEventMarker), ID);
 			return;
 		}
 
@@ -147,7 +150,8 @@ void ICommandList::ExecuteCommandPacket(const Earendil::Graphics::CommandID& ID,
 			GraphicsProfiler::SetGPUMarker(*this, command->EventName);
 			break;
 		default:
-			// TODO : log error
+			UNREACHEABLE();
+			LOG_ERROR_BREAK(COMMAND_LIST_LOGGER, "Unsupported CommandProfilingEventMarker event type.");
 			return;
 		}
 		
