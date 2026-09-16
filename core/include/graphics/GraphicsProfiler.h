@@ -19,6 +19,8 @@ namespace Earendil::Graphics
 
 	/**
 	 * @brief See : https://developer.nvidia.com/blog/best-practices-gpu-performance-events/
+	 * 
+	 * Avoid calling these methods directly, rely on the macros below
 	 */
 	class EARENDIL_API GraphicsProfiler final
 	{
@@ -69,8 +71,6 @@ namespace Earendil::Graphics
 #else
 #define SCOPED_GRAPHICS_CPU_EVENT(Name) Earendil::Graphics::ScopedGraphicsCPUEvent CONCAT(GENERATED_ScopedGraphicsCPUEvent, __LINE__){ Name }
 #endif
-
-	// TODO : move to command list
 
 	class EARENDIL_API ScopedGraphicsGPUEvent final
 	{
