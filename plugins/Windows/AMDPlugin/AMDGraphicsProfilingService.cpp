@@ -23,15 +23,15 @@ void AMDGraphicsProfilingService::Deinitialize()
 {
 }
 
-void AMDGraphicsProfilingService::BeginCPUEvent(const std::string &EventName)
+void AMDGraphicsProfilingService::BeginCPUEvent(const std::string& EventName)
 {
 }
 
-void AMDGraphicsProfilingService::EndCPUEvent(const std::string &EventName)
+void AMDGraphicsProfilingService::EndCPUEvent(const std::string& EventName)
 {
 }
 
-void AMDGraphicsProfilingService::BeginGPUEvent(const std::string& EventName)
+void AMDGraphicsProfilingService::BeginGPUEvent(ICommandList& CommandList, const std::string& EventName)
 {
 #if !defined (AGS_EXCLUDE_DIRECTX_12)
 	if (::agsDriverExtensionsDX12_PushMarker(Context, static_cast<ID3D12GraphicsCommandList*>(nullptr), EventName.c_str()) != ::AGSReturnCode::AGS_SUCCESS)
@@ -41,7 +41,7 @@ void AMDGraphicsProfilingService::BeginGPUEvent(const std::string& EventName)
 #endif
 }
 
-void AMDGraphicsProfilingService::EndGPUEvent([[maybe_unused]]const std::string& EventName)
+void AMDGraphicsProfilingService::EndGPUEvent(ICommandList& CommandList, [[maybe_unused]] const std::string& EventName)
 {
 #if !defined (AGS_EXCLUDE_DIRECTX_12)
 	if (::agsDriverExtensionsDX12_PopMarker(Context, static_cast<ID3D12GraphicsCommandList*>(nullptr)) != ::AGSReturnCode::AGS_SUCCESS)
@@ -55,7 +55,7 @@ void AMDGraphicsProfilingService::SetCPUMarker(const std::string& MarkerName)
 {
 }
 
-void AMDGraphicsProfilingService::SetGPUMarker(const std::string& MarkerName)
+void AMDGraphicsProfilingService::SetGPUMarker(ICommandList& CommandList, const std::string& MarkerName)
 {
 	ASSERT_N_EQUAL(Context, nullptr);
 #if !defined (AGS_EXCLUDE_DIRECTX_12)

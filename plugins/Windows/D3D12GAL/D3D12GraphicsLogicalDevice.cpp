@@ -85,11 +85,11 @@ std::unique_ptr<ICommandList> D3D12GraphicsLogicalDevice::CreateCommandList(Comm
 	D3D12CommandBufferAllocator& d3d12_encoder{ dynamic_cast<D3D12CommandBufferAllocator&>(Allocator) };
 	if (Type == CommandListType::DIRECT)
 	{
-		return std::make_unique<D3D12DirectCommandList>(*D3D12Device.Get(), d3d12_encoder, false, Lane);
+		return std::make_unique<D3D12DirectCommandList>(*D3D12Device.Get(), d3d12_encoder, false, Lane, true);
 	}
 	else
 	{
-		return std::make_unique<D3D12BundledCommandList>(*D3D12Device.Get(), d3d12_encoder, false, Lane);
+		return std::make_unique<D3D12BundledCommandList>(*D3D12Device.Get(), d3d12_encoder, false, Lane, true);
 	}
 }
 

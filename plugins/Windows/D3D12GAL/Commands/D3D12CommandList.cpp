@@ -93,7 +93,7 @@ void D3D12CommandListCommon::CommonOnClose()
 	}
 }
 
-void D3D12CommandListCommon::ExecuteCommandPacket(const Earendil::Graphics::CommandID& ID, const void *PacketData)
+void D3D12CommandListCommon::ExecuteCommandPacketImpl(const Earendil::Graphics::CommandID& ID, const void *PacketData)
 {
 	ASSERT_N_EQUAL(PacketData, nullptr);
 	// A switch statement is compiled down to a jump table, making the execution very fast and avoiding the slowness of virtual functions
@@ -131,7 +131,7 @@ ICommandEncoder *D3D12CommandListCommon::GetCommandEncoder()
 	return CurrentCommandBufferAllocator;
 }
 
-D3D12DirectCommandList::D3D12DirectCommandList(ID3D12Device& Device, D3D12CommandBufferAllocator& InitialAllocator, bool ImmediateExecution, Earendil::Graphics::CommandExecutionLaneType Lane) noexcept : IDirectCommandList(ImmediateExecution, Lane), D3D12CommandListCommon(Device, InitialAllocator, GetCommandListType(), Lane)
+D3D12DirectCommandList::D3D12DirectCommandList(ID3D12Device& Device, D3D12CommandBufferAllocator& InitialAllocator, bool ImmediateExecution, Earendil::Graphics::CommandExecutionLaneType Lane, bool ProfilingMarkers) noexcept : IDirectCommandList(ImmediateExecution, Lane, ProfilingMarkers), D3D12CommandListCommon(Device, InitialAllocator, GetCommandListType(), Lane)
 {
 }
 
@@ -140,12 +140,12 @@ ICommandEncoder *D3D12DirectCommandList::GetCurrentCommandEncoder()
 	return GetCommandEncoder();
 }
 
-bool D3D12DirectCommandList::SupportsCommandType(const Earendil::Graphics::CommandID& ID) const
+bool D3D12DirectCommandList::SupportsCommandTypeImpl(const Earendil::Graphics::CommandID& ID) const
 {
 	return CommonSupportsCommandType(ID, GetCompatibleLane(), GetCommandListType());
 }
 
-void D3D12DirectCommandList::ExecuteCommandPacket(const Earendil::Graphics::CommandID& ID, std::span<const std::byte> PacketData)
+void D3D12DirectCommandList::ExecuteCommandPacketImpl(const Earendil::Graphics::CommandID& ID, std::span<const std::byte> PacketData)
 {
 	ASSERT(PacketData.size() > 0);
 }
@@ -166,7 +166,7 @@ void D3D12DirectCommandList::ExecuteBundledCommandList(IBundledCommandList *Targ
 	ASSERT_N_EQUAL(TargetCommandList, nullptr);
 }
 
-D3D12BundledCommandList::D3D12BundledCommandList(ID3D12Device& Device, D3D12CommandBufferAllocator& InitialAllocator, bool ImmediateExecution, Earendil::Graphics::CommandExecutionLaneType Lane) noexcept : IBundledCommandList(ImmediateExecution, Lane), D3D12CommandListCommon(Device, InitialAllocator, GetCommandListType(), Lane)
+D3D12BundledCommandList::D3D12BundledCommandList(ID3D12Device& Device, D3D12CommandBufferAllocator& InitialAllocator, bool ImmediateExecution, Earendil::Graphics::CommandExecutionLaneType Lane, bool ProfilingMarkers) noexcept : IBundledCommandList(ImmediateExecution, Lane, ProfilingMarkers), D3D12CommandListCommon(Device, InitialAllocator, GetCommandListType(), Lane)
 {
 }
 
@@ -175,12 +175,12 @@ ICommandEncoder *D3D12BundledCommandList::GetCurrentCommandEncoder()
 	return GetCommandEncoder();
 }
 
-bool D3D12BundledCommandList::SupportsCommandType(const Earendil::Graphics::CommandID& ID) const
+bool D3D12BundledCommandList::SupportsCommandTypeImpl(const Earendil::Graphics::CommandID& ID) const
 {
 	return CommonSupportsCommandType(ID, GetCompatibleLane(), GetCommandListType());
 }
 
-void D3D12BundledCommandList::ExecuteCommandPacket(const Earendil::Graphics::CommandID& ID, std::span<const std::byte> PacketData)
+void D3D12BundledCommandList::ExecuteCommandPacketImpl(const Earendil::Graphics::CommandID& ID, std::span<const std::byte> PacketData)
 {
 	ASSERT(PacketData.size() > 0);
 }

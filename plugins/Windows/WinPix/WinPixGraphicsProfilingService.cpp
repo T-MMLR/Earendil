@@ -1,13 +1,7 @@
 #include "WinPixGraphicsProfilingService.h"
 
-// Windows-specific headers and defines
-#ifndef WIN32_LEAN_AND_MEAN
-#define WIN32_LEAN_AND_MEAN
-#endif // WIN32_LEAN_AND_MEAN
-
-#ifndef NOMINMAX
-#define NOMINMAX
-#endif // NOMINMAX
+#include <common/IncludeBeforeWindowsHeaders.h>
+#include <graphics/commands/ICommandList.h> // ICommandList
 
 #include <windows.h> // HINSTANCE, WPARAM, LPARAM, LRESULT, HWND, LPCSTR
 
@@ -39,7 +33,7 @@ void WinPixGraphicsProfilingService::EndCPUEvent(const std::string& EventName)
 	::PIXEndEvent();
 }
 
-void WinPixGraphicsProfilingService::BeginGPUEvent(const std::string& EventName)
+void WinPixGraphicsProfilingService::BeginGPUEvent(ICommandList& CommandList, const std::string& EventName)
 {
 	// https://devblogs.microsoft.com/pix/changes-to-pix-events-with-a-d3d-context-parameter/
 #if defined(EARENDIL_DEBUG)
@@ -48,7 +42,7 @@ void WinPixGraphicsProfilingService::BeginGPUEvent(const std::string& EventName)
 #endif
 }
 
-void WinPixGraphicsProfilingService::EndGPUEvent(const std::string& EventName)
+void WinPixGraphicsProfilingService::EndGPUEvent(ICommandList& CommandList, const std::string& EventName)
 {
 }
 
@@ -60,7 +54,7 @@ void WinPixGraphicsProfilingService::SetCPUMarker(const std::string& MarkerName)
 	PIXSetMarker(PIX_COLOR_INDEX(0u), L"%s", MarkerName.c_str());
 }
 
-void WinPixGraphicsProfilingService::SetGPUMarker(const std::string& MarkerName)
+void WinPixGraphicsProfilingService::SetGPUMarker(ICommandList& CommandList, const std::string& MarkerName)
 {
 #if defined(EARENDIL_DEBUG)
 	PIXSetMarker(PIX_COLOR_INDEX(0u), L"%s", MarkerName.c_str());

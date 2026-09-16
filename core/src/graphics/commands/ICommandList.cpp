@@ -1,12 +1,14 @@
 #include <graphics/commands/ICommandList.h>
 
+#include <common/Logger.h> // LOG_WARN, LOG_ERROR_BREAK
 #include <graphics/commands/ICommandEncoder.h> // ICommandEncoder
+#include <graphics/commands/types/CommandProfilingEventMarker.h> // CommandProfilingEventMarker
+#include <graphics/GraphicsProfiler.h> // GraphicsProfiler
 
 using namespace Earendil::Graphics;
 
-ICommandList::ICommandList(bool ImmediateExecution, CommandExecutionLaneType MaxCompatibility) noexcept : IsImmediateExecution{ ImmediateExecution }, MaxCompatibleLane{ MaxCompatibility }
+ICommandList::ICommandList(bool ImmediateExecution, CommandExecutionLaneType MaxCompatibility, bool AllowProfilingMarkers) noexcept : MaxCompatibleLane{ MaxCompatibility }, DeferredCommandBuffer{}, DeferredCommandBufferSize{ 0 }, CommandCount{ 0 }, IsImmediateExecution{ ImmediateExecution }, IsRecordingCommands{ false }, ProfilingMarkers { AllowProfilingMarkers }
 {
-	// TODO : fix constructor missing initializations
 }
 
 void ICommandList::Begin(ICommandEncoder& BackingAllocator)
@@ -30,11 +32,13 @@ void ICommandList::Close()
 		// Calling Close while the non immediate command list has no commands is valid but should be logged as a warning
 		if (GetCommandCount() == 0)
 		{
-			// TODO : log warning
+			LOG_WARN(COMMAND_LIST_LOGGER, "Closed empty command list {}.", GetDebugName());
 		}
-		
-		// If not immediately executed (in which case all commands are already executed), translates all commands
-		TranslateDeferredCommands();
+		else
+		{
+			// If not immediately executed (in which case all commands are already executed), translates all commands
+			TranslateDeferredCommands();
+		}
 	}
 
 	ASSERT_EQUAL(DeferredCommandBufferSize, 0);
@@ -43,6 +47,39 @@ void ICommandList::Close()
 
 	IsRecordingCommands = false;
 	OnClose();
+}
+
+Earendil::EmptyResult<std::string> ICommandList::BeginGPUEvent(const std::string& EventName)
+{
+	if (!AllowsProfilingMarkers())
+	{
+		return {};
+	}
+
+	// Doesn't add a debug name to the command, saves on memory
+	return EmplaceCommandInternal<Commands::CommandProfilingEventMarker>({}, std::to_underlying(CommandPacketFlags::NONE), EventName, Commands::ProfilingEventType::BEGIN_EVENT);
+}
+
+Earendil::EmptyResult<std::string> ICommandList::EndGPUEvent(const std::string& EventName)
+{
+	if (!AllowsProfilingMarkers())
+	{
+		return {};
+	}
+
+	// Doesn't add a debug name to the command, saves on memory
+	return EmplaceCommandInternal<Commands::CommandProfilingEventMarker>({}, std::to_underlying(CommandPacketFlags::NONE), EventName, Commands::ProfilingEventType::END_EVENT);
+}
+
+Earendil::EmptyResult<std::string> ICommandList::AddEventMarker(const std::string& EventName)
+{
+	if (!AllowsProfilingMarkers())
+	{
+		return {};
+	}
+
+	// Doesn't add a debug name to the command, saves on memory
+	return EmplaceCommandInternal<Commands::CommandProfilingEventMarker>({}, std::to_underlying(CommandPacketFlags::NONE), EventName, Commands::ProfilingEventType::MARKER);
 }
 
 bool ICommandList::IsImmediate() const
@@ -76,6 +113,52 @@ CommandExecutionLaneType ICommandList::GetCompatibleLane() const
 	return MaxCompatibleLane;
 }
 
+bool ICommandList::AllowsProfilingMarkers() const
+{
+	return ProfilingMarkers;
+}
+
+
+void ICommandList::ExecuteCommandPacket(const Earendil::Graphics::CommandID& ID, std::span<const std::byte> PacketData)
+{
+	// Normally this has already been checked
+	ASSERT_DEBUG(SupportsCommandTypeImpl(ID));
+	if (ID == Commands::CommandProfilingEventMarker::TypeID)
+	{
+		if (!GraphicsProfiler::IsEnabled() || GraphicsProfiler::IsAnyProfilerAvailable())
+		{
+			return;
+		}
+
+		if (PacketData.size() < sizeof(Commands::CommandProfilingEventMarker))
+		{
+			LOG_WARN(COMMAND_LIST_LOGGER, "Found packet data with size {}b (instead of {}b) while executing command packet of type {}.", PacketData.size(), sizeof(Commands::CommandProfilingEventMarker), ID);
+			return;
+		}
+
+		const Commands::CommandProfilingEventMarker* const command{ reinterpret_cast<const Commands::CommandProfilingEventMarker*>(PacketData.data()) };
+		switch (command->Type)
+		{
+		case Commands::ProfilingEventType::BEGIN_EVENT:
+			GraphicsProfiler::BeginGPUEvent(*this, command->EventName);
+			break;
+		case Commands::ProfilingEventType::END_EVENT:
+			GraphicsProfiler::EndGPUEvent(*this, command->EventName);
+			break;
+		case Commands::ProfilingEventType::MARKER:
+			GraphicsProfiler::SetGPUMarker(*this, command->EventName);
+			break;
+		default:
+			UNREACHEABLE();
+			LOG_ERROR_BREAK(COMMAND_LIST_LOGGER, "Unsupported CommandProfilingEventMarker event type.");
+			return;
+		}
+		
+		return;
+	}
+	ExecuteCommandPacketImpl(ID, PacketData);
+}
+
 void ICommandList::HelperSerializeString(std::span<std::byte> RawBuffer, std::string_view String)
 {
 	ASSERT(!String.empty());
@@ -95,7 +178,12 @@ void ICommandList::TranslateDeferredCommands()
 
 	auto func = [](CommandID TypeID, std::span<std::byte> Packet, std::string_view OptionalDebugName, void *UserData) static {
 		ICommandList *self{ static_cast<ICommandList*>(UserData) };
-		ASSERT_DEBUG(self->SupportsCommandType(TypeID));
+		if (TypeID != Earendil::Graphics::Commands::CommandProfilingEventMarker::TypeID)
+		{
+			ASSERT_DEBUG(self->SupportsCommandTypeImpl(TypeID));
+		}
+		// CommandProfilingEventMarker is always supported
+
 		self->ExecuteCommandPacket(TypeID, Packet);
 		// Call destructor manually
 		ICommandPacket *base{ reinterpret_cast<ICommandPacket*>(Packet.data()) };

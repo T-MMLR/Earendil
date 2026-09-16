@@ -142,7 +142,7 @@ add_library(Earendil SHARED
     "src/graphics/resources/ResourceCreationDesc.cpp"
     "include/common/DebugName.h"
     "include/math/ScalarRange.h"
-    "src/graphics/driver/IGraphicsDriverService.cpp")
+    "src/graphics/driver/IGraphicsDriverService.cpp" "include/graphics/commands/types/CommandProfilingEventMarker.h")
 
 generate_export_header(Earendil EXPORT_MACRO_NAME "EARENDIL_API" EXPORT_FILE_NAME "${CMAKE_CURRENT_SOURCE_DIR}/include/common/EarendilExport.h")
 

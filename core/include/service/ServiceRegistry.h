@@ -108,10 +108,10 @@ namespace Earendil::Service
 		[[nodiscard]] auto GetCompatibleImplementationsView(const T::ContextCompatibilityType& Context) const;
 
 		// In C++26, use std::function_ref for self-documenting callable type
-		template<typename SelfT, ServiceInterface T, typename Func> requires ServiceInterfaceParameterlessCompatibility<T>
+		template<ServiceInterface T, typename SelfT, typename Func> requires ServiceInterfaceParameterlessCompatibility<T>
 		void ExecuteOnCompatibleImplementations(this SelfT&& Self, Func&& Callable);
-		template<typename SelfT, ServiceInterface T, typename Func> requires ServiceInterfaceContextCompatibility<T>
-		void ExecuteOnCompatibleImplementations(this SelfT&& Self, const T::ContextCompatibilityType& Context, Func&& Callable);
+		template<ServiceInterface T, typename SelfT, typename Func> requires ServiceInterfaceContextCompatibility<T>
+		void ExecuteOnCompatibleImplementations(this SelfT&& Self, Func&& Callable, const T::ContextCompatibilityType& Context);
 
 		template<ServiceInterface T>
 		[[nodiscard]] T* GetFirstCompatibleImplementation(const T::ContextCompatibilityType& Context) const;
@@ -325,33 +325,45 @@ namespace Earendil::Service
 	template<ServiceInterface T> requires ServiceInterfaceParameterlessCompatibility<T>
 	inline auto ServiceRegistry::GetCompatibleImplementationsView() const
 	{
+		static decltype(ServiceData<T>::Implementations) EMPTY{};
+		auto filter_compatible{
+			[](T *impl) static -> bool {
+				return impl->IsContextCompatible();
+			}
+		};
 		const std::shared_ptr<ServiceData<T>> service{ GetService<T>() };
 		if (service && !service->Implementations.empty())
 		{
-			return service->Implementations | std::views::filter([](T* impl) static -> bool {
-				return impl->IsContextCompatible();
-			});
+			return service->Implementations | std::views::filter(filter_compatible);
 		}
-		return std::views::empty<T*>;
+		// Can't use std::views::empty<T*> as it is another type and won't work with return type deduction (auto)
+
+		return EMPTY | std::views::filter(filter_compatible);
 	}
 
 	template<ServiceInterface T> requires ServiceInterfaceContextCompatibility<T>
 	inline auto ServiceRegistry::GetCompatibleImplementationsView(const T::ContextCompatibilityType& Context) const
 	{
+		static decltype(ServiceData<T>::Implementations) EMPTY{};
+		auto filter_compatible{
+			[&Context](T *impl) -> bool {
+				return impl->IsContextCompatible(Context);
+			}
+		};
 		const std::shared_ptr<ServiceData<T>> service{ GetService<T>() };
 		if (service && !service->Implementations.empty())
 		{
-			return service->Implementations | std::views::filter([&Context](T *impl) static -> bool {
-				return impl->IsContextCompatible(Context);
-			});
+			return service->Implementations | std::views::filter(filter_compatible);
 		}
-		return std::views::empty<T *>;
+		// Can't use std::views::empty<T*> as it is another type and won't work with return type deduction (auto)
+
+		return EMPTY | std::views::filter(filter_compatible);
 	}
 
-	template<typename SelfT, ServiceInterface T, typename Func> requires ServiceInterfaceParameterlessCompatibility<T>
+	template<ServiceInterface T, typename SelfT, typename Func> requires ServiceInterfaceParameterlessCompatibility<T>
 	inline void ServiceRegistry::ExecuteOnCompatibleImplementations(this SelfT&& Self, Func&& Callable)
 	{
-		for (T *implementation : Self.GetCompatibleImplementationsView())
+		for (T *implementation : Self.GetCompatibleImplementationsView<T>())
 		{
 			ASSERT_N_EQUAL(implementation, nullptr);
 
@@ -359,10 +371,10 @@ namespace Earendil::Service
 		}
 	}
 
-	template<typename SelfT, ServiceInterface T, typename Func> requires ServiceInterfaceContextCompatibility<T>
-	inline void ServiceRegistry::ExecuteOnCompatibleImplementations(this SelfT&& Self, const T::ContextCompatibilityType& Context, Func&& Callable)
+	template<ServiceInterface T, typename SelfT, typename Func> requires ServiceInterfaceContextCompatibility<T>
+	inline void ServiceRegistry::ExecuteOnCompatibleImplementations(this SelfT&& Self, Func&& Callable, const T::ContextCompatibilityType& Context)
 	{
-		for (T *implementation : Self.GetCompatibleImplementationsView(Context))
+		for (T *implementation : Self.GetCompatibleImplementationsView<T>(Context))
 		{
 			ASSERT_N_EQUAL(implementation, nullptr);
 
@@ -373,45 +385,29 @@ namespace Earendil::Service
 	template<ServiceInterface T>
 	inline T* ServiceRegistry::GetFirstCompatibleImplementation(const T::ContextCompatibilityType& Context) const
 	{
-		const std::shared_ptr<ServiceData<T>> service{ GetService<T>() };
-		if (service && !service->Implementations.empty())
+		for (T *implementation : GetCompatibleImplementationsView<T>(Context))
 		{
-			for (T *implementation : service->Implementations)
+			ASSERT_N_EQUAL(implementation, nullptr);
+			if (implementation->IsContextCompatible(Context))
 			{
-				if (implementation->IsContextCompatible(Context))
-				{
-					return implementation;
-				}
+				return implementation;
 			}
-			return nullptr;
 		}
-		else
-		{
-			// If service doesn't exist or there are no implementations available
-			return nullptr;
-		}
+		return nullptr;
 	}
 
 	template<ServiceInterface T>
 	inline T* ServiceRegistry::GetFirstCompatibleImplementation() const
 	{
-		const std::shared_ptr<ServiceData<T>> service{ GetService<T>() };
-		if (service && service->Implementations.size() > 0)
+		for (T *implementation : GetCompatibleImplementationsView<T>())
 		{
-			for (T *implementation : service->Implementations)
+			ASSERT_N_EQUAL(implementation, nullptr);
+			if (implementation->IsContextCompatible())
 			{
-				if (implementation->IsContextCompatible())
-				{
-					return implementation;
-				}
+				return implementation;
 			}
-			return nullptr;
 		}
-		else
-		{
-			// If service doesn't exist or there are no implementations available
-			return nullptr;
-		}
+		return nullptr;
 	}
 
 	template<typename SelfT, ServiceInterface T, typename Func> requires ServiceInterfaceParameterlessCompatibility<T>

@@ -15,6 +15,11 @@
 
 namespace Earendil::Graphics
 {
+	class ICommandList;
+
+	/**
+	 * @brief See : https://developer.nvidia.com/blog/best-practices-gpu-performance-events/
+	 */
 	class EARENDIL_API GraphicsProfiler final
 	{
 	public:
@@ -25,16 +30,30 @@ namespace Earendil::Graphics
 
 		static void BeginCPUEvent(const std::string& EventName);
 		static void EndCPUEvent(const std::string& EventName);
-		static void BeginGPUEvent(const std::string& EventName);
-		static void EndGPUEvent(const std::string& EventName);
+		/**
+		 * @brief Don't call directly, use ICommandList::BeginGPUEvent or SCOPED_GRAPHICS_GPU_EVENT
+		 * @param CommandList
+		 * @param MarkerName
+		 */
+		static void BeginGPUEvent(ICommandList& CommandList, const std::string& EventName);
+		/**
+		 * @brief Don't call directly, use ICommandList::EndGPUEvent or SCOPED_GRAPHICS_GPU_EVENT
+		 * @param CommandList
+		 * @param MarkerName
+		 */
+		static void EndGPUEvent(ICommandList& CommandList, const std::string& EventName);
 
 		/**
 		 *
 		 * Windows Pix : PIXSetMarker
 		 */
 		static void SetCPUMarker(const std::string& MarkerName);
-		// TODO : add command list
-		static void SetGPUMarker(const std::string& MarkerName);
+		/**
+		 * @brief Don't call directly, use ICommandList::AddEventMarker
+		 * @param CommandList 
+		 * @param MarkerName 
+		 */
+		static void SetGPUMarker(ICommandList& CommandList, const std::string& MarkerName);
 
 		/**
 		 *
@@ -44,7 +63,7 @@ namespace Earendil::Graphics
 
 
 		static void SetEnabled(bool NewEnabled);
-		[[nodiscard]] static bool IsEnabled() { return Enabled; } // Implicitely inline because class member and in header
+		[[nodiscard]] static bool IsEnabled() { return Enabled; } // Implicitly inline because class member and in header
 		[[nodiscard]] static bool IsAnyProfilerAvailable();
 	private:
 		static bool Enabled;
@@ -69,17 +88,18 @@ namespace Earendil::Graphics
 	class EARENDIL_API ScopedGraphicsGPUEvent final
 	{
 	public:
-		explicit ScopedGraphicsGPUEvent(const std::string& ScopedEventName);
+		explicit ScopedGraphicsGPUEvent(ICommandList& CommandList, const std::string& ScopedEventName);
 		~ScopedGraphicsGPUEvent();
 
 	private:
 		std::string EventName;
+		ICommandList *CommandListContext;
 	};
 
 #if defined(EARENDIL_DEBUG)
-#define SCOPED_GRAPHICS_GPU_EVENT(Name) Earendil::Graphics::ScopedGraphicsGPUEvent CONCAT(GENERATED_ScopedGraphicsGPUEvent, __LINE__){ std::format("[{}] {}", __FUNCTION__, Name) }
+#define SCOPED_GRAPHICS_GPU_EVENT(CommandList, Name) Earendil::Graphics::ScopedGraphicsGPUEvent CONCAT(GENERATED_ScopedGraphicsGPUEvent, __LINE__){ CommandList, std::format("[{}] {}", __FUNCTION__, Name) }
 #else
-#define SCOPED_GRAPHICS_GPU_EVENT(Name) Earendil::Graphics::ScopedGraphicsGPUEvent CONCAT(GENERATED_ScopedGraphicsGPUEvent, __LINE__){ Name }
+#define SCOPED_GRAPHICS_GPU_EVENT(CommandList, Name) Earendil::Graphics::ScopedGraphicsGPUEvent CONCAT(GENERATED_ScopedGraphicsGPUEvent, __LINE__){ CommandList, Name }
 #endif
 }
 

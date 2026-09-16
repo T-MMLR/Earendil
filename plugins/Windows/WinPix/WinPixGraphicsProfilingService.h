@@ -17,10 +17,10 @@ namespace Earendil::Graphics
 		void Deinitialize() override;
 		void BeginCPUEvent(const std::string& EventName) override;
 		void EndCPUEvent(const std::string& EventName) override;
-		void BeginGPUEvent(const std::string& EventName) override;
-		void EndGPUEvent(const std::string& EventName) override;
+		void BeginGPUEvent(ICommandList& CommandList, const std::string& EventName) override;
+		void EndGPUEvent(ICommandList& CommandList, const std::string& EventName) override;
 		void SetCPUMarker(const std::string& MarkerName) override;
-		void SetGPUMarker(const std::string& MarkerName) override;
+		void SetGPUMarker(ICommandList& CommandList, const std::string& MarkerName) override;
 		const std::string& GetToolName() const override;
 		// It is recommended that values be in [0 ; 100]
 		void SetStatValue(const std::string& StatName, float Value) override;

@@ -25,7 +25,7 @@ public:
 	virtual void OnUnload() noexcept override;
 
 public:
-	static constexpr inline const char *const D3D12GAL_LOGGER{ "LogD3D12" };
+	static constexpr const char *const D3D12GAL_LOGGER{ "LogD3D12" };
 
 private:
 	std::unique_ptr<Earendil::D3D12GAL::D3D12GALService> ServiceInstance{};

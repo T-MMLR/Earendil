@@ -125,7 +125,7 @@ namespace Earendil::D3D12GAL
 		 * @brief The name of the underlying API implemented.
 		 * Used in D3D12GALService::GetAPIName.
 		 */
-		static constexpr inline const char *const API_NAME{ "D3D12" };
+		static constexpr const char *const API_NAME{ "D3D12" };
 
 	private:
 		// In case we ever need to dynamically load D3D12 library, for now we statically link against it
