@@ -261,6 +261,7 @@ namespace Earendil::Graphics
 		template<CommandPacket T, typename... ArgsType>
 		EmptyResult<std::string> EmplaceCommandInternal(std::string_view OptionalDebugName, decltype(CommandHeader::PacketFlags) Flags, ArgsType&&... Args);
 
+		void ExecuteCommandProfilingEventMarker(const Commands::CommandProfilingEventMarker& Command);
 		/**
 		 * @brief Performs actual execution/translation of the command packet.
 		 * @param ID Command (opcode) ID.
