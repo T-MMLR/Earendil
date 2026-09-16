@@ -313,12 +313,26 @@ namespace Earendil::Graphics
 	template<CommandPacket T, typename ...ArgsType>
 	inline EmptyResult<std::string> ICommandList::EmplaceCommand(ArgsType&& ...Args)
 	{
+#if defined(EARENDIL_DEBUG)
+		if (T::TypeID == Commands::CommandProfilingEventMarker::TypeID)
+		{
+			using namespace std::string_literals;
+			return Error("For CommandProfilingEventMarker, please use one of the specialized functions."s);
+		}
+#endif
 		return EmplaceCommandInternal({}, CommandPacketFlags::NONE, std::forward(Args)...);
 	}
 
 	template<CommandPacket T, typename ...ArgsType>
 	inline EmptyResult<std::string> ICommandList::EmplaceCommandWithDebugName([[maybe_unused]] std::string_view DebugName, ArgsType&& ...Args)
 	{
+#if defined(EARENDIL_DEBUG)
+		if (T::TypeID == Commands::CommandProfilingEventMarker::TypeID)
+		{
+			using namespace std::string_literals;
+			return Error("For CommandProfilingEventMarker, please use one of the specialized functions."s);
+		}
+#endif
 		// In non debug builds ignore DebugName
 #if defined(EARENDIL_DEBUG)
 		return EmplaceCommandInternal(DebugName, CommandPacketFlags::HAS_DEBUG_NAME, std::forward(Args)...);
