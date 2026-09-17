@@ -13,7 +13,7 @@
 #include <unordered_map> // std::unordered_map
 #include <vector> // std::vector
 #include <string> // std::string
-#include <concepts> // std::derived_from
+#include <concepts> // std::derived_from, std::predicate
 #include <any> // std::any
 #include <functional> // std::function
 #include <algorithm> // std::find
@@ -112,6 +112,12 @@ namespace Earendil::Service
 		void ExecuteOnCompatibleImplementations(this SelfT&& Self, Func&& Callable);
 		template<ServiceInterface T, typename SelfT, typename Func> requires ServiceInterfaceContextCompatibility<T>
 		void ExecuteOnCompatibleImplementations(this SelfT&& Self, Func&& Callable, const T::ContextCompatibilityType& Context);
+
+		template<ServiceInterface T, typename Func> requires ServiceInterfaceContextCompatibility<T> && std::predicate<Func, T*, const typename T::ContextCompatibilityType&>
+		[[nodiscard]] T* GetFirstCompatibleImplementationWithPredicate(const T::ContextCompatibilityType& Context, Func&& Callable) const;
+
+		template<ServiceInterface T, typename Func> requires ServiceInterfaceParameterlessCompatibility<T> && std::predicate<Func, T*>
+		[[nodiscard]] T* GetFirstCompatibleImplementationWithPredicate(Func&& Callable) const;
 
 		template<ServiceInterface T>
 		[[nodiscard]] T* GetFirstCompatibleImplementation(const T::ContextCompatibilityType& Context) const;
@@ -382,13 +388,27 @@ namespace Earendil::Service
 		}
 	}
 
-	template<ServiceInterface T>
-	inline T* ServiceRegistry::GetFirstCompatibleImplementation(const T::ContextCompatibilityType& Context) const
+	template<ServiceInterface T, typename Func> requires ServiceInterfaceContextCompatibility<T>&& std::predicate<Func, T*, const typename T::ContextCompatibilityType&>
+	inline T* ServiceRegistry::GetFirstCompatibleImplementationWithPredicate(const T::ContextCompatibilityType& Context, Func&& Callable) const
 	{
-		for (T *implementation : GetCompatibleImplementationsView<T>(Context))
+		for (T* implementation : GetCompatibleImplementationsView<T>(Context))
 		{
 			ASSERT_N_EQUAL(implementation, nullptr);
-			if (implementation->IsContextCompatible(Context))
+			if (implementation->IsContextCompatible(Context) && Callable(implementation, Context))
+			{
+				return implementation;
+			}
+		}
+		return nullptr;
+	}
+
+	template<ServiceInterface T, typename Func> requires ServiceInterfaceParameterlessCompatibility<T> && std::predicate<Func, T*>
+	inline T* ServiceRegistry::GetFirstCompatibleImplementationWithPredicate(Func&& Callable) const
+	{
+		for (T* implementation : GetCompatibleImplementationsView<T>())
+		{
+			ASSERT_N_EQUAL(implementation, nullptr);
+			if (implementation->IsContextCompatible() && Callable(implementation))
 			{
 				return implementation;
 			}
@@ -397,16 +417,20 @@ namespace Earendil::Service
 	}
 
 	template<ServiceInterface T>
+	inline T* ServiceRegistry::GetFirstCompatibleImplementation(const T::ContextCompatibilityType& Context) const
+	{
+		return GetFirstCompatibleImplementationWithPredicate<T>(Context, [](T*, const T::ContextCompatibilityType&) static -> bool {
+			return true;
+		});
+		return nullptr;
+	}
+
+	template<ServiceInterface T>
 	inline T* ServiceRegistry::GetFirstCompatibleImplementation() const
 	{
-		for (T *implementation : GetCompatibleImplementationsView<T>())
-		{
-			ASSERT_N_EQUAL(implementation, nullptr);
-			if (implementation->IsContextCompatible())
-			{
-				return implementation;
-			}
-		}
+		return GetFirstCompatibleImplementationWithPredicate<T>([](T*) static -> bool {
+			return true;
+		});
 		return nullptr;
 	}
 
