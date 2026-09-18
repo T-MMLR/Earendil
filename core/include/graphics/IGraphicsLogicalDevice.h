@@ -29,6 +29,7 @@ namespace Earendil::Graphics
 	 * @brief Represents a logical device : an object that provides low-level graphics API features.
 	 * DXGI : ID3D12DeviceX
 	 * Vulkan : vk::Device
+	 * Metal : MTLDevice
 	 */
 	class IGraphicsLogicalDevice
 	{

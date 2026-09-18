@@ -831,7 +831,7 @@ void D3D12GALService::InitializeD3D12Device()
 		}
 	}
 	
-	// Else if no Agility SDK DeviceFactory or D3D12 device creation failed
+	// Else if Agility SDK DeviceFactory or D3D12 device creation failed
 	if (!d3d12_device)
 	{
 

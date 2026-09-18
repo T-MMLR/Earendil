@@ -6,11 +6,13 @@
 #include <common/EarendilExport.h> // EARENDIL_API
 #include <common/Result.h> // Result, EmptyResult
 #include <service/Service.h>
+#include <graphics/IGraphicsDevice.h> // IGraphicsDevice, GraphicsDeviceType
 
 #include <memory> // std::unique_ptr
 #include <string> // std::string
+#include <optional> // std::optional
 
-namespace Earendil::Graphis
+namespace Earendil::Graphics
 {
 	class IGraphicsDevice;
 	class IGraphicsLogicalDevice;
@@ -22,13 +24,24 @@ namespace Earendil::Graphis
 
 		// Device creation
 
-		virtual bool HasCustomLogicalDeviceCreation() const = 0;
-		virtual Earendil::Result<std::unique_ptr<IGraphicsLogicalDevice>, std::string> CreateLogicalDevice(IGraphicsDevice& Device, bool DebugEnabled) const = 0;
+		virtual bool HasLogicalDeviceCreationOverride() const = 0;
+		virtual Earendil::Result<std::unique_ptr<IGraphicsLogicalDevice>, std::string> CreateNativeLogicalDevice(IGraphicsDevice& Device, bool DebugEnabled) const = 0;
 		virtual Earendil::EmptyResult<std::string> DestroyLogicalDevice(IGraphicsLogicalDevice& LogicalDevice) const = 0;
-		// TODO : check that HasCustomLogicalDeviceCreation
-		virtual bool IsLogicalDeviceCreatedByThis(IGraphicsLogicalDevice& LogicalDevice) const = 0;
 
-		// TODO : add device info query
+		EARENDIL_API bool IsLogicalDeviceCreatedByThis(IGraphicsLogicalDevice& LogicalDevice) const
+		{
+			if (!HasLogicalDeviceCreationOverride())
+			{
+				return false;
+			}
+
+			return IsLogicalDeviceCreatedByThis(LogicalDevice);
+		}
+
+		inline virtual std::optional<GraphicsDeviceType> GetGraphicsDeviceType(IGraphicsDevice& Device) const { return std::nullopt; };
+
+	private:
+		inline virtual bool IsLogicalDeviceCreatedByThis(IGraphicsLogicalDevice& LogicalDevic) const { return false; }
 
 	public:
 		static inline constexpr const char* ServiceUniqueName{ "GRAPHICS_DEVICE_SERVICE" };

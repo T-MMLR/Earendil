@@ -8,6 +8,11 @@
 
 namespace Earendil::Graphics
 {
+	// D3D12 virtualizes command lanes/queues. You can create as many as you want of each type, the OS and graphics driver will handle scheduling and sending commands to
+	// the actual GPU hardware engines.
+	// Vulkan doesn't virtualize its queues, you must query the supported queues using the queue family API
+	// That's why we don't provide an API or wrapper type for queues, to avoid forcing a specifi philosphy.
+
 	/**
 	 * @brief Enum representing the type of command execution lanes that can be created.
 	 * COPY : CPU <-> GPU data transfer

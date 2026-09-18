@@ -30,6 +30,8 @@ namespace Earendil::D3D12GAL
 
 	// See : https://github.com/FlaxEngine/FlaxEngine/blob/f42a9a760adee861860a73a443b8013ba660ff41/Source/Engine/GraphicsDevice/DirectX/DX12/CommandQueueDX12.h#L27
 	// See this for Vulkan : https://themaister.net/blog/2019/08/14/yet-another-blog-explaining-vulkan-synchronization/
+	// See this for Vulkan : https://docs.vulkan.org/spec/latest/chapters/synchronization.html
+	// See synchronization presentation : https://gpuopen.com/download/gdc-2019-agtd5-breaking-down-barriers.pdf
 	class D3D12Fence final
 	{
 		D3D12Fence(ID3D12Device& Device, std::optional<std::string> OptionalDebugName = std::nullopt);

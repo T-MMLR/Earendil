@@ -121,6 +121,28 @@ namespace Earendil::Graphics
 
 	constexpr inline DeviceLUID INVALID_LUID{ static_cast<DeviceLUID>(0) };
 
+	/*
+	 * NVIDIA architecture (GB202, Blackwell 2.0) :
+	 * - 12 GPC (Graphics Processing Clusters)
+	 *   Each GPU has a dedicated Raster Engine and two ROP partition (each with 8 ROP units and 8 Texture Processing Cluster)
+	 * - 96 TPC total (Texture Processing Clusters)
+	 *   Each TPC contains 8 PolyMorph Engines (tessellation) and 2 SM
+	 * - 192 SM (Streaming Multiprocessor). Each SM contains cores (CUDA, Tensor, RT), warp scheduling
+	 * - 2 FP64 cores (ALU ?) per SM
+	 *   FP64 core is 1/64th TFLOP rate of FP32
+	 * - FP64 tensor cores (The small number of 64 FP cores/tensor cores is for 64 bits operation correctness compatibility)
+	 * - 128 CUDA cores per SM
+	 * - 1 RT core gen 4 (Blackwell), 4 tensor core gen 5 (Blackwell) per SM
+	 * - 4 TU (Texture Unit) per SM
+	 * - 256 KB register file per SM (16384 32-bits registers)
+	 * - 128 KB of memory, used for L1 and shared memory (configured for each usage based on the workload)
+	 * - 24576 CUDA cores total (TODO : what is is ?)
+	 * - 512 bit memory bus
+	 * - 16 32-bits memory controller (TODO : what does 32 bits mean in this context, what do the memory controller do)
+	 * - 128 MB pool of L2 cache (96MB for RTX 5090)
+	 * 
+	 */
+
 	struct GraphicsDeviceInfo
 	{
 	public:
