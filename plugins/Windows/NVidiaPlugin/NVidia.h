@@ -32,9 +32,6 @@ private:
 	std::unique_ptr<Earendil::Graphics::NVidiaDisplayManagementService> ServiceInstance{ nullptr };
 	::NvEventHandle EventOutputModeChangeHandle{ NVAPI_DEFAULT_HANDLE };
 	::NvEventHandle EventColorimetryChangeHandle{ NVAPI_DEFAULT_HANDLE };
-
-public:
-	static constexpr inline const char* const NVIDIA_LOGGER{ "LogNVidia" };
 };
 
 #endif // EARENDIL_PLUGINS_NVIDIA_H

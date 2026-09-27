@@ -1,6 +1,7 @@
 #include "NVAPIUtils.h"
 
 #include <common/Asserts.h> // ASSERT_N_EQUAL
+#include <common/Logger.h> // LOG_ERROR_BREAK
 
 #include <common/IncludeBeforeWindowsHeaders.h>
 
@@ -135,9 +136,10 @@ bool Earendil::NVidia::IsRunningOnNonMUXLaptop() noexcept
 	// The point (0, 0) is the top left corner of the primary monitor. If not found, it will default to returning the primary monitor handle
 	const ::HMONITOR primary_monitor{ ::MonitorFromPoint({0, 0}, MONITOR_DEFAULTTOPRIMARY) };
 
+	// This should not return nullptr as it should default to primary. The only possible case if is there is no primary monitor
 	if (!primary_monitor)
 	{
-		// TODO : log error
+		LOG_ERROR_BREAK(NVIDIA_LOGGER, "No primary monitor to default to.");
 		return false;
 	}
 

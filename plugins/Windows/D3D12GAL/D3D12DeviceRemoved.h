@@ -9,6 +9,9 @@
 // Expose a debug method for removing the device
 // Expose a method for logging DRED
 // Expose a method for checking the return type of a D3D12 function
+// Expose a method IsDeviceRemoved()
+// Expose a method for registering a callback in case of device removed
+
 
 namespace Earendil::D3D12GAL
 {
