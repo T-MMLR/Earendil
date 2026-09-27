@@ -13,6 +13,7 @@
 
 namespace Earendil
 {
+	// TODO : this is redundant with LifetimeToken, find a way to merge the two
 	template<bool ThreadSafe=false>
 	class ScopedExitExecutor final
 	{
