@@ -3,8 +3,9 @@
 #ifndef EARENDIL_CORE_MATH_SCALAR_RANGE_H
 #define EARENDIL_CORE_MATH_SCALAR_RANGE_H
 
-#include <type_traits> // std::decay, std::conditional, std::is_arithmetic_v
+#include <type_traits> // std::decay, std::conditional, std::is_arithmetic_v, std::is_floating_point_v
 #include <cstdint> // std::uint8_t
+#include <cmath> // std::isnan
 #include <functional> // std::greater_equal, std::greater, std::less_equal, std::less
 
 namespace Earendil::Math
@@ -14,6 +15,16 @@ namespace Earendil::Math
 		INCLUSIVE,
 		EXCLUSIVE
 	};
+
+	template<typename T> requires std::is_arithmetic_v<T>
+	constexpr bool IsNaN(T Value)
+	{
+#if defined(__cpp_lib_constexpr_math) && __cpp_lib_constexpr_math >= 202306L
+		return std::isnan(Value);
+#else
+		return Value != Value;
+#endif
+	}
 
 	/**
 	 * @brief Represents a scalar interval/range.
@@ -25,7 +36,7 @@ namespace Earendil::Math
 	 */
 	template <typename T, std::decay_t<T> MinValue, RangeEndPoint MinValueEndPoint, std::decay_t<T> MaxValue, RangeEndPoint MaxValueEndPoint>
 	requires std::is_arithmetic_v<T>
-	struct alignas(T) ScalarRange
+	struct ScalarRange
 	{
 	public:
 		using Type = std::decay_t<T>;
@@ -40,7 +51,7 @@ namespace Earendil::Math
 		Type Value;
 
 	public:
-		constexpr ScalarRange(T&& Input) : Value{ Input }
+		constexpr ScalarRange(const T& Input) : Value{ Input }
 		{
 		}
 
@@ -50,18 +61,19 @@ namespace Earendil::Math
 		}
 
 		static_assert(LowBound < HighBound, "The interval must be valid.");
+		static_assert(!std::is_floating_point_v<Type> || (!IsNaN(LowBound) && !IsNaN(HighBound)), "When using floating point numbers, please ensure all bounds are valid numbers.");
 	};
 	
 	// Closed interval
 	template <typename T, std::decay_t<T> MinValue, std::decay_t<T> MaxValue>
-	struct alignas(T) ScalarRangeInclusive : public ScalarRange<T, MinValue, RangeEndPoint::INCLUSIVE, MaxValue, RangeEndPoint::INCLUSIVE>
+	struct ScalarRangeInclusive : public ScalarRange<T, MinValue, RangeEndPoint::INCLUSIVE, MaxValue, RangeEndPoint::INCLUSIVE>
 	{
 
 	};
 
 	// Open interval
 	template <typename T, std::decay_t<T> MinValue, std::decay_t<T> MaxValue>
-	struct alignas(T) ScalarRangeExclusive : public ScalarRange<T, MinValue, RangeEndPoint::EXCLUSIVE, MaxValue, RangeEndPoint::EXCLUSIVE>
+	struct ScalarRangeExclusive : public ScalarRange<T, MinValue, RangeEndPoint::EXCLUSIVE, MaxValue, RangeEndPoint::EXCLUSIVE>
 	{
 
 	};
