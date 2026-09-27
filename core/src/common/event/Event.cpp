@@ -1,6 +1,7 @@
 #include <common/event/Event.h>
 
 #include <limits> // std::numeric_limits
+#include <tuple> // std::ignore
 
 using namespace Earendil;
 

@@ -15,6 +15,7 @@
 #include <memory> // std::shared_ptr, std::weak_ptr, std::enable_shared_from_this
 #include <string> // std::string
 #include <algorithm> // std::remove_if
+#include <mutex> // std::mutex, std::scope_lock
 #include <cstddef> // std::size_t
 
 namespace Earendil
@@ -31,6 +32,10 @@ namespace Earendil
 		{ 
 			ASSERT_N_EQUAL(AssociatedEventPointer, nullptr);
 		}
+
+		// TODO : move constructor and move assignment operator
+		CallbackToken(CallbackToken&&) noexcept = default;
+		CallbackToken &operator=(CallbackToken&&) noexcept = default;
 
 		bool IsValid() const;
 		[[nodiscard]] Earendil::EmptyResult<std::string> RemoveCallback();
@@ -72,6 +77,7 @@ namespace Earendil
 
 		std::size_t NextCallbackUniqueID{ 0 };
 		std::vector<CallbackData> Callbacks{};
+		std::mutex CallbacksMutex;
 	};
 
 
@@ -85,26 +91,33 @@ namespace Earendil
 			return Error("CallbackToken is already invalid, can not remove associated callback."s);
 		}
 
-		std::size_t num_removed{ std::erase_if(Callbacks, [UniqueID = Token.CallbackUniqueID](const CallbackData &c) -> bool {
-			return c.CallbackUniqueID == UniqueID;
-		}) };
+		std::scoped_lock callbacks_lock{ CallbacksMutex };
+		{
 
-		if (num_removed == 0)
-		{
-			return Error("Could not remove callback because CallbackToken unique ID was not found."s);
+			std::size_t num_removed{ std::erase_if(Callbacks, [UniqueID = Token.CallbackUniqueID](const CallbackData &c) -> bool {
+				return c.CallbackUniqueID == UniqueID;
+			}) };
+
+			if (num_removed == 0)
+			{
+				return Error("Could not remove callback because CallbackToken unique ID was not found."s);
+			}
+			else if (num_removed > 1)
+			{
+				return Error("Several callbacks were found with the same ID as the CallbackToken."s);
+			}
+			return {};
+
 		}
-		else if (num_removed > 1)
-		{
-			return Error("Several callbacks were found with the same ID as the CallbackToken."s);
-		}
-		return {};
 	}
 
 	template<typename... ArgsT>
 	inline CallbackToken Event<ArgsT...>::AddCallback(CallbackType Callback)
 	{
+		std::scoped_lock callbacks_lock{ CallbacksMutex };
+
 		std::size_t callback_id{ NextCallbackUniqueID++ };
-		Callbacks.emplace(Callback, callback_id);
+		Callbacks.emplace_back(Callback, callback_id);
 		return CallbackToken(callback_id, this->shared_from_this());
 	}
 
@@ -112,7 +125,12 @@ namespace Earendil
 	inline void Event<ArgsT...>::Broadcast(ArgsT&&... Args)
 	{
 		// Copy the vector in case a callback modifies bindings during broadcast
-		std::vector<CallbackType> callbacks_copy{ Callbacks };
+		std::vector<CallbackData> callbacks_copy{};
+		{
+			std::scoped_lock callbacks_lock{ CallbacksMutex };
+			callbacks_copy = Callbacks;
+		}
+
 		for (const CallbackData& callback : callbacks_copy) {
 			callback(std::forward<ArgsT>(Args)...);
 		}
@@ -121,7 +139,8 @@ namespace Earendil
 	template<typename... ArgsT>
 	inline bool Event<ArgsT...>::HasAnyCallback() const
 	{
-		return Callbacks.empty();
+		std::scoped_lock callbacks_lock{ CallbacksMutex };
+		return !Callbacks.empty();
 	}
 
 }
