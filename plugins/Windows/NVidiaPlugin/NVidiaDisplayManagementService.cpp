@@ -155,7 +155,7 @@ HDRStandardMonitorSupport NVidiaDisplayManagementService::GetHDRMonitorSupport(M
 	Earendil::Result<Earendil::Graphics::HDRStandardMonitorSupport, std::string> result_windows{ Earendil::Windows::GetAnyHDRSupportOnWindows(Monitor) };
 	if (result_windows.IsError())
 	{
-		LOG_ERROR_BREAK(::NVidia::NVIDIA_LOGGER, "{}", result_windows.ErrorValue());
+		LOG_ERROR_BREAK(NVIDIA_LOGGER, "{}", result_windows.ErrorValue());
 		return HDRStandardMonitorSupport::UNSUPPORTED_MONITOR;
 	}
 	else if (result_windows.ValidValue() != HDRStandardMonitorSupport::SUPPORTED)
@@ -167,7 +167,7 @@ HDRStandardMonitorSupport NVidiaDisplayManagementService::GetHDRMonitorSupport(M
 	Earendil::Result<::NvU32, std::string> result{ GetNVAPIDisplayIDFromMonitorHandle(Monitor) };
 	if (result.IsError())
 	{
-		LOG_ERROR_BREAK(::NVidia::NVIDIA_LOGGER, "{}", result.ErrorValue());
+		LOG_ERROR_BREAK(NVIDIA_LOGGER, "{}", result.ErrorValue());
 		return HDRStandardMonitorSupport::UNSUPPORTED_MONITOR;
 	}
 
@@ -189,7 +189,7 @@ HDRStandardMonitorSupport NVidiaDisplayManagementService::GetHDRMonitorSupport(M
 	{
 		::NvAPI_ShortString error_message{};
 		std::ignore = ::NvAPI_GetErrorMessage(status, error_message);
-		LOG_ERROR(::NVidia::NVIDIA_LOGGER, "Failed to call NvAPI_Disp_GetHdrCapabilities. Error : '{}'.", error_message);
+		LOG_ERROR(NVIDIA_LOGGER, "Failed to call NvAPI_Disp_GetHdrCapabilities. Error : '{}'.", error_message);
 		return HDRStandardMonitorSupport::UNSUPPORTED_MONITOR;
 	}
 	
@@ -288,7 +288,7 @@ Earendil::Result<HDRStandard, std::string> Earendil::Graphics::NVidiaDisplayMana
 		}
 
 		const ::NV_HDR_MODE nv_hdr_mode{ HDRStandardToNVAPI(hdr_mode) };
-		LOG_INFO(::NVidia::NVIDIA_LOGGER, "Setting HDR mode to : {} (corresponding NVAPI mode {}).", fmt::underlying(hdr_mode), fmt::underlying(nv_hdr_mode));
+		LOG_INFO(NVIDIA_LOGGER, "Setting HDR mode to : {} (corresponding NVAPI mode {}).", fmt::underlying(hdr_mode), fmt::underlying(nv_hdr_mode));
 
 		new_hdr_settings.hdrMode = nv_hdr_mode;
 	}
@@ -432,11 +432,11 @@ Earendil::Result<HDRStandard, std::string> Earendil::Graphics::NVidiaDisplayMana
 		Earendil::Result<HDRStandard, std::string> current_hdr_result{ GetCurrentHDRDisplayMode(Monitor) };
 		if (current_hdr_result.IsError())
 		{
-			LOG_ERROR(::NVidia::NVIDIA_LOGGER, "Could not query HDR mode with GetCurrentHDRMode : '{}'.", current_hdr_result.ErrorValue());
+			LOG_ERROR(NVIDIA_LOGGER, "Could not query HDR mode with GetCurrentHDRMode : '{}'.", current_hdr_result.ErrorValue());
 		}
 		if (current_hdr_result.ValidValue() == HDRMode)
 		{
-			LOG_WARN(::NVidia::NVIDIA_LOGGER, "Requested new HDR mode that is the same as current : '{}'.", fmt::underlying(HDRMode));
+			LOG_WARN(NVIDIA_LOGGER, "Requested new HDR mode that is the same as current : '{}'.", fmt::underlying(HDRMode));
 		}
 	}
 #endif
@@ -572,7 +572,7 @@ Earendil::Result<DisplayColorProperties, std::string> NVidiaDisplayManagementSer
 			const HDRStandard new_hdr_mode{ NewColorProperties.HDRMode.value() };
 			const ::NV_HDR_MODE nv_hdr_mode{ HDRStandardToNVAPI(new_hdr_mode) };
 			new_hdr_off_settings.hdrMode = nv_hdr_mode;
-			LOG_INFO(::NVidia::NVIDIA_LOGGER, "Setting explicit HDR mode to SDR : {} (corresponding NVAPI mode {}).", fmt::underlying(new_hdr_mode), fmt::underlying(nv_hdr_mode));
+			LOG_INFO(NVIDIA_LOGGER, "Setting explicit HDR mode to SDR : {} (corresponding NVAPI mode {}).", fmt::underlying(new_hdr_mode), fmt::underlying(nv_hdr_mode));
 		}
 		else
 		{
@@ -729,7 +729,7 @@ Earendil::Result<HDRStandard, std::string> NVidiaDisplayManagementService::SetDi
 
 	const ::NV_HDR_MODE nv_hdr_mode{ HDRStandardToNVAPI(new_hdr_mode) };
 	new_hdr_settings.hdrMode = nv_hdr_mode;
-	LOG_INFO(::NVidia::NVIDIA_LOGGER, "Setting HDR mode to : {} (corresponding NVAPI mode {}).", fmt::underlying(new_hdr_mode), fmt::underlying(nv_hdr_mode));
+	LOG_INFO(NVIDIA_LOGGER, "Setting HDR mode to : {} (corresponding NVAPI mode {}).", fmt::underlying(new_hdr_mode), fmt::underlying(nv_hdr_mode));
 
 	// By default fallback to a BPC value corresponding to the default for this HDR mode
 	new_hdr_settings.hdrBpc = BitsPerChannelToNVAPI(NewColorProperties.BitsPerChannel.value_or(NV_BPCForHDRStandard(new_hdr_mode)));
@@ -793,7 +793,7 @@ Earendil::Result<HDRStandard, std::string> NVidiaDisplayManagementService::SetDi
 		{
 			// Setting the source (application output content) color space should only be useful when doing display-side tonemapping, so that the display (or GPU) knows what color space the application is using
 			// IDXGISwapChain3::SetColorSpace1 seems better for most cases
-			LOG_WARN(::NVidia::NVIDIA_LOGGER, "You are using automatic tonemapping on the GPU. This doesn't follow HGIG recommendations, but NvAPI_Disp_SetSourceColorSpace was called to best inform the GPU driver and display about the application's content color space.")
+			LOG_WARN(NVIDIA_LOGGER, "You are using automatic tonemapping on the GPU. This doesn't follow HGIG recommendations, but NvAPI_Disp_SetSourceColorSpace was called to best inform the GPU driver and display about the application's content color space.")
 		}
 	}
 

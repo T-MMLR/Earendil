@@ -82,6 +82,11 @@ void D3D12Fence::EnqueueWaitForValueOnGPU(D3D12Queue& CommandQueue, std::size_t 
 void D3D12Fence::SetFenceValue(std::size_t Value)
 {
 	ASSERT_N_EQUAL(Fence, nullptr);
+
+	if (Value < FenceValue)
+	{
+		LOG_ERROR_BREAK(::D3D12GAL::D3D12GAL_LOGGER, "Tried to set fence {} value to {} which is lower than current value {}.", GetDisplayName(), Value, FenceValue);
+	}
 }
 
 const std::string& D3D12Fence::GetDisplayName() const

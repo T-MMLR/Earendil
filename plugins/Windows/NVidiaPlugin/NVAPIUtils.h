@@ -17,6 +17,9 @@
 
 namespace Earendil::NVidia
 {
+
+	constexpr inline const char *const NVIDIA_LOGGER{ "LogNVidia" };
+
 	/**
 	 * @brief The scaling factor for HDR10 metadata gamut values (inside the ::NV_HDR_COLOR_DATA::mastering_display_data struct).
 	 * RGB primaries and white point are expressed in CIE xy color space, encoded in uint16 values, scaled by this factor (50000).

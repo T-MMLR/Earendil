@@ -80,7 +80,6 @@ namespace Earendil
 
 	EmptyResult<std::string> PluginManager::RegisterPluginByPath(const std::filesystem::path& PluginPath)
 	{
-		// TODO : ensure that plugin isn't already loaded
 		std::string plugin_path_str{ PluginPath.string() };
 		const Result<LibraryHandle, std::string> plugin_result{ PlatformLoadLibrary(plugin_path_str, true)};
 		if (plugin_result.IsError())
