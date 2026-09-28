@@ -19,7 +19,7 @@ namespace Earendil
      * @brief 
      * 
      * std::type_identity is needed here for the second parameter to make it not participate in context deduction.
-     * Since the function takes two parameters, this forces/fixes the second one, to be based on the first parameter's deduction.
+     * Since the function takes two parameters, this forces/fixes the second one to be the same, and to be based on the first parameter's deduction.
      * @tparam T 
      * @param SizeOrPtr 
      * @param Alignment 
@@ -90,7 +90,7 @@ namespace Earendil
         constexpr std::size_t MAX_SPACE{ std::numeric_limits<std::size_t>::max() };
 
         // If it succeeds, the return value should be the exact same as the modified raw_ptr : the aligned memory address
-        // If it fails, it retuns nullptr
+        // If it fails, it returns nullptr
         return static_cast<T*>(std::align(Alignment, sizeof(T), /* ref out */ raw_ptr, MAX_SPACE));
     }
 }

@@ -409,7 +409,7 @@ namespace Earendil::Graphics
 	}
 
 	template<CommandPacket T, typename ...ArgsType>
-	inline EmptyResult<std::string> ICommandList::EmplaceCommandInternal([[maybe_unused]] std::string_view OptionalDebugName, decltype(CommandHeader::PacketFlags) Flags, ArgsType && ...Args)
+	inline EmptyResult<std::string> ICommandList::EmplaceCommandInternal([[maybe_unused]] std::string_view OptionalDebugName, decltype(CommandHeader::PacketFlags) Flags, ArgsType&& ...Args)
 	{
 		using namespace std::string_literals;
 
@@ -512,7 +512,12 @@ namespace Earendil::Graphics
 #if defined(EARENDIL_DEBUG)
 		if (HasFlag(Flags, CommandPacketFlags::HAS_DEBUG_NAME))
 		{
+			// If a debug name is needed, add the size of the string length and the size of the string
 			block_size_bytes += sizeof(DebugNameLengthType) + OptionalDebugName.size();
+			// TODO : align to boundaries
+
+			const std::size_t padding_bytes{ block_size_bytes % COMMAND_ALIGNMENT };
+			block_size_bytes += padding_bytes;
 		}
 #endif
 		return block_size_bytes;
