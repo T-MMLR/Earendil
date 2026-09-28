@@ -5,6 +5,7 @@
 
 #include <common/EarendilExport.h> // EARENDIL_API
 #include <common/Result.h> // EmptyResult
+#include <common/event/Event.h> // Event
 #include <plugin/CommonPlugin.h>
 #include <plugin/PluginDescriptor.h> // PluginDescriptor, PluginState
 
@@ -51,6 +52,7 @@ namespace Earendil::Plugin
 
 		[[nodiscard]] EARENDIL_API std::size_t GetRegisteredPluginsCount() const;
 		EARENDIL_API void ForEachRegisteredPlugin(PluginVisitor Visitor, void *UserData) const;
+		EARENDIL_API Event<>& GetPluginsDiscoveredEvent();
 
 		// Not exposed through DLL
 		[[nodiscard]] std::set<PluginDescriptor*> GetPluginsByPredicate(PluginPredicate Predicate, void *UserData = nullptr);
@@ -87,6 +89,7 @@ namespace Earendil::Plugin
 		*/
 		std::unordered_map<std::string, PluginDescriptor> Plugins;
 		std::set<std::filesystem::path> PluginSearchPaths{ GetPluginsDefaultDirectory() };
+		Event<> PluginsDiscoveredEvent;
 
 		static constexpr const char *const PLUGINS_DEFAULT_DIRECTORY{ "./plugins/" };
 

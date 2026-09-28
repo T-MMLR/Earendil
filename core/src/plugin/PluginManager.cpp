@@ -296,6 +296,11 @@ namespace Earendil
 		}
 	}
 
+	Event<>& Plugin::PluginManager::GetPluginsDiscoveredEvent()
+	{
+		return PluginsDiscoveredEvent;
+	}
+
 	std::set<PluginDescriptor*> PluginManager::GetPluginsByPredicate(PluginPredicate Predicate, void *UserData /*=nullptr*/)
 	{
 		ASSERT_N_EQUAL(Predicate, nullptr);
@@ -548,7 +553,8 @@ namespace Earendil
 				}
 			}
 		}
-		// TODO : add an event after all plugins automatically discovered (and those that load automatically are loaded)
+
+		PluginsDiscoveredEvent.Broadcast();
 	}
 
 	void PluginManager::InitializePluginAndDependencies(std::set<PluginDescriptor*>& RootPlugins)

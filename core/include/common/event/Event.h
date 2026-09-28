@@ -12,7 +12,7 @@
 #include <functional> // std::function
 #include <vector> // std::vector
 #include <utility> // std:forward
-#include <memory> // std::shared_ptr, std::weak_ptr, std::enable_shared_from_this
+#include <memory> // std::shared_ptr, std::weak_ptr, std::make_shared
 #include <string> // std::string
 #include <algorithm> // std::remove_if
 #include <mutex> // std::mutex, std::scope_lock
@@ -28,9 +28,8 @@ namespace Earendil
 	public:
 		// Automatically unregisters callback by calling RemoveCallback
 		~CallbackToken();
-		explicit CallbackToken(std::size_t CallbackID, std::shared_ptr<EventBase> AssociatedEventPointer) : CallbackUniqueID{ CallbackID }, AssociatedEvent{ AssociatedEventPointer }
-		{ 
-			ASSERT_N_EQUAL(AssociatedEventPointer, nullptr);
+		explicit CallbackToken(std::size_t CallbackID, EventBase& AssociatedEventRef, std::shared_ptr<bool> Validity) : CallbackUniqueID{ CallbackID }, AssociatedEvent{ &AssociatedEventRef }, ValiditySharedFlag{ Validity }
+		{
 		}
 
 		// TODO : move constructor and move assignment operator
@@ -39,10 +38,12 @@ namespace Earendil
 
 		bool IsValid() const;
 		[[nodiscard]] Earendil::EmptyResult<std::string> RemoveCallback();
+		std::size_t GetCallbackUniqueID() const;
 
 	private:
 		std::size_t CallbackUniqueID;
-		std::weak_ptr<EventBase> AssociatedEvent;
+		EventBase *AssociatedEvent;
+		std::weak_ptr<bool> ValiditySharedFlag;
 	};
 
 	class EARENDIL_API EventBase
@@ -53,11 +54,13 @@ namespace Earendil
 	};
 		
 	template<typename... ArgsT>
-	class Event final : public EventBase, std::enable_shared_from_this<Event<ArgsT...>>
+	class Event final : public EventBase
 	{
 	public:
 		// In C++26, use std::function_ref
 		using CallbackType = std::function<void(ArgsT...)>;
+
+		virtual ~Event() override;
 
 		[[nodiscard]] virtual Earendil::EmptyResult<std::string> RemoveCallback(CallbackToken& Token) override;
 
@@ -77,9 +80,18 @@ namespace Earendil
 
 		std::size_t NextCallbackUniqueID{ 0 };
 		std::vector<CallbackData> Callbacks{};
-		std::mutex CallbacksMutex;
+		// The mutex has to be mutable so that it can be locked from const methods, such as HasAnyCallback
+		mutable std::mutex CallbacksMutex;
+		std::shared_ptr<bool> ValiditySharedFlag;
 	};
 
+
+	template<typename... ArgsT>
+	inline Event<ArgsT...>::~Event()
+	{
+		ASSERT_N_EQUAL(ValiditySharedFlag, nullptr);
+		*ValiditySharedFlag.get() = false;
+	}
 
 	template<typename... ArgsT>
 	inline Earendil::EmptyResult<std::string> Event<ArgsT...>::RemoveCallback(CallbackToken& Token)
@@ -94,7 +106,7 @@ namespace Earendil
 		std::scoped_lock callbacks_lock{ CallbacksMutex };
 		{
 
-			std::size_t num_removed{ std::erase_if(Callbacks, [UniqueID = Token.CallbackUniqueID](const CallbackData &c) -> bool {
+			std::size_t num_removed{ std::erase_if(Callbacks, [UniqueID = Token.GetCallbackUniqueID()](const CallbackData &c) -> bool {
 				return c.CallbackUniqueID == UniqueID;
 			}) };
 
@@ -116,14 +128,25 @@ namespace Earendil
 	{
 		std::scoped_lock callbacks_lock{ CallbacksMutex };
 
+		// Lazily create the shared flag
+		if (ValiditySharedFlag == nullptr)
+		{
+			ValiditySharedFlag = std::make_shared<bool>(true);
+		}
+
 		std::size_t callback_id{ NextCallbackUniqueID++ };
 		Callbacks.emplace_back(Callback, callback_id);
-		return CallbackToken(callback_id, this->shared_from_this());
+		return CallbackToken(callback_id, *this, ValiditySharedFlag);
 	}
 
 	template<typename... ArgsT>
 	inline void Event<ArgsT...>::Broadcast(ArgsT&&... Args)
 	{
+		if (!HasAnyCallback())
+		{
+			return;
+		}
+
 		// Copy the vector in case a callback modifies bindings during broadcast
 		std::vector<CallbackData> callbacks_copy{};
 		{
@@ -132,7 +155,7 @@ namespace Earendil
 		}
 
 		for (const CallbackData& callback : callbacks_copy) {
-			callback(std::forward<ArgsT>(Args)...);
+			callback.Callback(std::forward<ArgsT>(Args)...);
 		}
 	}
 

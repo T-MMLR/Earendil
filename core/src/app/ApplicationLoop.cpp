@@ -46,6 +46,10 @@ void ApplicationLoop::OnApplicationLoopInitialize()
 	LOG_INFO(EARENDIL_LOGGER, "OS description : {}.", PlatformGetOSDescription());
 	
 
+	CallbackToken token{ PlatformApp.GetPluginManager().GetPluginsDiscoveredEvent().AddCallback([]() -> void
+	{
+		LOG_INFO(EARENDIL_LOGGER, "Finished discovering all plugins.");
+	}) };
 	PlatformApp.GetPluginManager().Initialize();
 
 	PlatformApp.GetPluginManager().ForEachRegisteredPlugin([](const Earendil::Plugin::PluginDescriptor& Plugin, void*) {

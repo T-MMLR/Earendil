@@ -19,7 +19,7 @@ CallbackToken::~CallbackToken()
 bool CallbackToken::IsValid() const
 {
 	// We don't actually check if the callback ID corresponds to an existing callback
-	return !AssociatedEvent.expired();
+	return AssociatedEvent != nullptr && !ValiditySharedFlag.expired();
 }
 
 EmptyResult<std::string> CallbackToken::RemoveCallback()
@@ -35,13 +35,14 @@ EmptyResult<std::string> CallbackToken::RemoveCallback()
 		return Error("Can not remove callback : token is invalid."s);
 	}
 
-	if (std::shared_ptr<EventBase> event{ AssociatedEvent.lock() })
+	if (std::shared_ptr<bool> event{ ValiditySharedFlag.lock() })
 	{
-		EmptyResult<std::string> result{ event->RemoveCallback(*this) };
+		EmptyResult<std::string> result{ AssociatedEvent->RemoveCallback(*this) };
 		if (result.IsValid())
 		{
-			AssociatedEvent.reset();
+			AssociatedEvent = nullptr;
 			CallbackUniqueID = INVALID_REMOVED_CALLBACK_ID;
+			ValiditySharedFlag.reset();
 		}
 		return result;
 	}
@@ -49,4 +50,9 @@ EmptyResult<std::string> CallbackToken::RemoveCallback()
 	{
 		return Error("Can not remove callback : Event is no longer valid or nullptr."s);
 	}
+}
+
+std::size_t CallbackToken::GetCallbackUniqueID() const
+{
+	return CallbackUniqueID;
 }
