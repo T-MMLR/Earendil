@@ -1,6 +1,100 @@
 # D3D12
 
+In previous versions of the D3D API, the graphics driver did most of the heavy lifting and housekeeping when it came to resource states and syncrhonization.
+This had a huge CPU overhead, and in D3D12 it is now the developer's responsibility to explicitely insert resource barriers.
+
+## Resource Barrier (legacy API)
+
+The type `D3D12_RESOURCE_BARRIER` represents all resource barriers/transitions :
+```c++
+typedef struct D3D12_RESOURCE_BARRIER {
+  D3D12_RESOURCE_BARRIER_TYPE  Type;
+  D3D12_RESOURCE_BARRIER_FLAGS Flags;
+  union {
+    D3D12_RESOURCE_TRANSITION_BARRIER Transition;
+    D3D12_RESOURCE_ALIASING_BARRIER   Aliasing;
+    D3D12_RESOURCE_UAV_BARRIER        UAV;
+  };
+} D3D12_RESOURCE_BARRIER;
+```
+
+There is 3 types of resource barriers :
+- TRANSITION (different usages, specify before and after)
+- ALIASING (different aliased resources, mapped to the same tile pool)
+- UAV (all UAV accesses before the barrier on that resource must complete before future accesses)
+
+Flags :
+- NONE
+- BEGIN_ONLY (split barrier : start a resource transition, the resource is in no-access mode after that)
+- END_ONLY (split barrier : ends a resource transition, the resource is available after that)
+
+Using one of the union fields, you can fill your barrier parameters.
+
+**[A]** `D3D12_RESOURCE_TRANSITION_BARRIER` :
+- Transitions a resource (identified by a `ID3D12Resource*`) between two usages
+- Subresource index (`UINT`), default `D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES` (`0xFFFFFFFF` = all subresources)
+- State before : combination of flags (`D3D12_RESOURCE_STATES`)
+- State after : combination of flags (`D3D12_RESOURCE_STATES`)
+- This ensures that all operations related to the "before" state finish before the "after" state accesses, flushing cache to memory if necessary
+- Each device and implementation can interpret these as needed (some GPUs store data compressed but need to decompress it for read access)
+
+The special `D3D12_RESOURCE_STATE_COMMON` is used for accessing a resource across different queues types (DIRECT / COMPUTE / COPY).
+This is the state that a resource must be transitioned to when doing any work between DIRECT/COMPUTE and COPY queues.
+**You don't need this state for accessing the resource between DIRECT and COMPUTE, just with COPY.**
+
+When discarding (`ID3D12GraphicsCommandList::DiscardResource`) a render target or depth/stencil attachment, they must be in RENDER_TARGET and DEPTH_WRITE states respectively.
+Textures that need CPU access/readback must be in COMMON state.
+When presenting a backbuffer it needs to be in COMMON states (otherwise a debug layer warning is emitted).
+Some states are read-only, read-write or write-only : only one write state bit can be set at a time. In that case, no read bit is allowed.
+
+All operations on a COPY queue can support the resource being in COMMON state all the time (after the initial barrier), no need for further barriers : implicit state transitions can be used.
+
+
+
+**[B]** `D3D12_RESOURCE_ALIASING_BARRIER` :
+- Two resources aliasing transition
+- `ID3D12Resource*` for before and after
+- They are allowed to be `nullptr` at any time, **in which case `nullptr` means "any resource"**
+- Even both of them can be `nullptr` at any time, telling the driver that **any placed or reserved/tiled resource** might be aliased (it makes no sense for committed resources)
+
+
+**[C]** `D3D12_RESOURCE_UAV_BARRIER` :
+- `ID3D12Resource*` for the resource, no other member !
+- It is allowed to pass `nullptr`, to tell the driver about all UAV needing synchronization, although suboptimal
+- All UAV accesses (read and writes) must be complete before any other UAV access on that same resource after the barrier
+
+
+Insert any number of resource barriers using `ID3D12GraphicsCommandList::ResourceBarrier`. It is recommended to batch resource barriers insertion using this command by specifying an array of barriers instead of submitting them one at a time.
+
+
+Implicit decay and promotion
+
+To reduce unnecessary resource transition barriers, D3D12 does implicit transitions automatically :
+- Decay (some states -> COMMON)
+- Promotion (COMMON -> other state)
+- But the rules are very specific, full of edge case, and complexify the understanding of barriers
+
+See : [this](https://learn.microsoft.com/en-us/windows/win32/direct3d12/using-resource-barriers-to-synchronize-resource-states-in-direct3d-12#implicit-state-transitions) for more information on state promotion and decay.
+
+Split barriers
+
+Source : https://learn.microsoft.com/en-us/windows/win32/api/d3d12/nf-d3d12-id3d12graphicscommandlist-resourcebarrier
+Source : https://learn.microsoft.com/en-us/windows/win32/api/d3d12/ns-d3d12-d3d12_resource_barrier
+Source : https://learn.microsoft.com/en-us/windows/win32/direct3d12/using-resource-barriers-to-synchronize-resource-states-in-direct3d-12
+
+## Enhanced Barrier
+
+Since Windows 11, version 22H2, the Enhanced Barrier API is available.
+
+## Fences
+
+Equivalent to Vulkan semaphores or Metal4 Events/Shared Events.
+
 # Vulkan
+
+## Synchronization 2
+
+This new API is part of the core since Vulkan 1.3
 
 # Metal 4
 
@@ -9,6 +103,7 @@ Resource synchronization is the developer's responsibility when commands have an
 These errors can result in :
 - Non deterministic (and hard to reproduce) behavior
 - Crashes
+
 
 `MTL4Resource::hazardTrackingMode` :
 - Legacy system, that enables resource hazard tracking which is an automatic memory dependency system
@@ -40,25 +135,118 @@ Several memory operations have synchronization that the system guarantees :
 - Fragment shader load operation on ROP is guaranteed to be in primitive order
 - Tile shader load/store operation are executed in the same order as tiles were dispatched
 
-## Intrapass barriers
+## Intrapass barriers (the most precise, within a single pass)
 
-Applied to ordering and memory synchronization of commands **within the same pass** (render or compute).
+Applied to ordering and memory synchronization of commands **within the same pass** (render or compute). It shouldn't have any effect on other passes. It allows to resolve access conflicts between :
+- Commands of the same pass
+- Stages of the same pass
+
+Stages in metal (`MTLStages`) :
+- Each command is associated with a stage based on its type
+- Vertex, Fragment, Tile, Object and Mesh stages are all handled by a MTL4RenderCommandEncoder
+- Dispatch, Blit and AccelerationStructure stages are handled by a MTL4ComputeCommandEncoder
+- MachineLearning stage is handled by MTL4MachineLearningCommandEncoder
+
+Add an intrapass barrier with the method `barrier` (on any command encoder) :
+```swift
+func barrier(
+    afterEncoderStages: MTLStages,
+    beforeEncoderStages: MTLStages,
+    visibilityOptions: MTL4VisibilityOptions = [ .device ]
+)
+```
+
+Any command in this encoder corresponding to `beforeEncoderStages` doesn't begin after all `afterEncoderStages` have completed. It explicitely informs the GPU scheduler about the dependency.
+
+The last parameter (`MTL4VisibilityOptions`) controls cache flush (default = GPU memory flush).
 
 See : https://developer.apple.com/documentation/metal/synchronizing-stages-within-a-pass
 
-## Fence
+## Fence (synchronize commands of different passes on the same queue, at precise points/commands)
 
 Applied to memory synchronization of commands across different passes (ex : render pass needs to wait for compute pass result) in the same queue.
+The commands can be from different command buffers (command lists), but must be on the same queue.
 
-## Intraqueue barrier
+If you need to syncrhonize commands within the same pass, use an intrapass barrier.
 
-Synchronizes resources memory operations across differnt passes in the same queue, but coarser than a fence :
-- Consumer queue barrier 
+*Note : on Metal3, a fence could be used across multiple queues on the same device. In Metal4, events and shared events are meant to be used instead.*
+
+To synchronize specific passes with a fence :
+- Create a fence with `makeFence` on the device
+- Update (= signal in D3D12 terminology) a fence in the producer pass
+- Wait for that fence in the consumer pass
+- Fences don't store a numeric value like in D3D12 value
+
+```swift
+func updateFence(
+    _ fence: any MTLFence,
+    afterEncoderStages: MTLStages
+)
+```
+
+```swift
+func waitForFence(
+    _ fence: any MTLFence,
+    beforeEncoderStages: MTLStages
+)
+```
+
+Note : the fence methods (update and wait) take effect at the point where they are recorded in the encoder (command list), allowing for fine-grained dependency synchronization.
+The "after" and "before" stages parameters just allow to specify which stages to consider for synchronization.
+
+Ex :
+- [Pass 1] blit
+- [Pass 1] updateFence(fence, afterEncoderStages: .blit)
+- [Pass 2] dummy command
+- [Pass 2] waitForFence(fence, beforeEncoderStages: .blit)
+- [Pass 2] use resource
+
+-> Waits for blit stage to finish executing before updating the fence, no matter if "dummy command" has finished executing
+
+To reuse the fence, the first wait must be encoded before the new update.
+
+## Intraqueue barrier (synchronizes passes on the same queue)
+
+Synchronizes resources memory operations across different passes in the same queue, but coarser than a fence :
+- Consumer queue barrier
 - Producer queue barrier
+
+The commands can be from different command buffers (command lists), but must be on the same queue.
+
+They are coarser than fences :
+- For a consumer queue barrier
+
+### Consumer barriers
+
+Usually needed when several passes modify a resource and it needs to be consumed afterwards by another pass.
+
+You specify in the `beforeStages` the stages of the **current pass** (and future) to block until the barrier has finished.
+In the `afterQueueStages` you set the stages of **earlier/previous passes** on the same queue that need to finish executing.
+
+-> "Wait for all these earlier stages (`afterQueueStages`) to finish on all previous passes before executing these stages (`beforeStages`) of the current and upcoming pass".
+
+So, the moment at which you insert the consumer barrier in the command buffer (command list) matters, as it will block all `beforeStages` stages of upcoming passes while the barrier is locked.
+
+Consumer barriers are inserted in the commmand encoder by the consumer : it allows you to look backwards on already encoded commands, and specify a dependency on the commands you're about to encode.
+
+## Producer barriers
+
+The way to express the dependency is reversed : it is up to the producer to insert the barrier, not knowing which passes and commands will depend on it.
+Synchronizes passes that modify a resource that need to be consumed afterwards by another pass.
+
+**Instead of having each consumer encode its own consumer barrier, the producer can safely encode one producer barrier instead.**
+
+You specify in `afterStages` the stages wait for execution to finish in the current pass and the previous ones. In `beforeQueueStages`, you
+list the stages to block the execution of in the upcoming passes.
+
+
+**Only available on Metal4 command encoders**
 
 ## Event
 
 Synchronizes resources memory operations across all command queues.
+
+Checks that the newly signaled numeric value is greater than the current one, which is not the case for D3D12 and Vulkan.
 
 ## Shared Event
 
@@ -69,3 +257,19 @@ Synchronizes resources memory operations across all command queues.
 Usually, you should select the synchronization primitive with the smallest scope (ex : Intrapass barrier over Shared event).
 
 Source : https://developer.apple.com/documentation/metal/resource-synchronization
+
+
+How to chose :
+- Need to synchronize across queues or CPU/GPU : Events / Shared Events
+- Need to synchronize on the same queue within the same pass (highest granularity) : intrapass barrier
+- Need to synchronize on the same queue different passes : fence / consumer barrier / producer barrier
+
+
+Producer / consumer barrier doesn't always imply write / read (respectively), just the order and the philosophy of synchronization.
+
+The term "fence" in Metal4 context is a bit of a misnomer, because in D3D12 and Vulkan, fences refer to CPU/GPU synchronization primitives
+
+# Feature set
+- Synchronization
+- Memory access
+- Resource layout
