@@ -46,6 +46,7 @@ namespace Earendil::Graphics
 		[[nodiscard]] Earendil::Result<Earendil::Graphics::DisplayColorProperties, std::string> GetDisplayColorimetrySDR(::NvU32 DisplayID) const;
 		// Sets SDR colorimetry and SDR mode
 		[[nodiscard]] Earendil::Result<Earendil::Graphics::DisplayColorProperties, std::string> SetDisplayColorimetrySDR(::NvU32 DisplayID, const Earendil::Graphics::DisplayColorProperties& NewColorProperties) const;
+		
 		[[nodiscard]] Earendil::Result<Earendil::Graphics::DisplayColorProperties, std::string> GetDisplayColorimetryHDR(::NvU32 DisplayID) const;
 		// Sets HDR colorimetry and HDR mode
 		[[nodiscard]] Earendil::Result<Earendil::Graphics::HDRStandard, std::string> SetDisplayColorimetryHDR(::NvU32 DisplayID, const Earendil::Graphics::DisplayColorProperties& NewColorProperties) const;

@@ -96,6 +96,80 @@ Equivalent to Vulkan semaphores or Metal4 Events/Shared Events.
 
 This new API is part of the core since Vulkan 1.3
 
+Many synchronization primitives of Vulkan 1.0 are now unified in `vk::DependencyInfo`.
+
+It also introduces "Timeline Semaphores", which are similar to D3D12 Fences, with a counter, treating the CPU/GPU execution as a timeline.
+
+Vulkan defines 3 memory types :
+- Device Local ("fastest" memory segment/pool, like VRAM for a dGPU, shared RAM for UMA/iGPU)
+- Host Visible (the memory can be accessed by the CPU, RAM accessible to the GPU through DMA or VRAM mapped through DMA or ReBAR)
+- Host Coherent (same as "Host Visible" but guarantees that the caches are kept coherent and CPU/GPU see the same data without the need to flush caches)
+
+Remember : "device" = the GPU, "host" = the system / CPU / main RAM
+**Obviously the memory types have different performance impacts, generally "Device Local" is the fastest but requires careful memory synchronization while "Host Coherent" is simpler but can be less performant.**
+
+The notion of memory dependency is not only useful for CPU <-> GPU communication.
+A command "B" depending on the result of another one "A" :
+- Needs execution synchronization and wait for "A" to finish executing
+- Needs to access the resource produced by "A", and make sure it has been made "available" (= it isn't sitting in a cache, and has been written back to main memory pool)
+
+Vulkan defines memory visibilities :
+- "Availability" : an operation has flushed its caches and made the data written to a more accessible area (ex : L1 -> L2 or L2 -> VRAM or L1 -> VRAM)
+- "Visibility" : also marks the local caches of the consumer as invalid, to force fetching up-to-date data from the accessible memory area
+
+Use `vk::PipelineStageFlagBits2` and `vk::AccessFlagBits2` to respectively describe execution and memory synchronization.
+
+In the initial Vulkan 1.0 synchronization API, the stages and access flags were common to all barriers submitted at the same time, forcing the developer to be too conservative, which created bottlenecks.
+
+Now in Synchronization 2, each barrier has its own independent set of stage and access flags. Multiple barriers can be added to `vk::DependencyInfo`. We get more control and granularity and it avoids "pipeline bubbles" which were more common due to forcing the GPU to wait for all commands to finish executing at a certain point.
+
+Now, with the correct combination of the stage and access flags, the GPU can correctly make the execution of commands synchronized and memory available and visible as needed.
+
+The specific flag values "eNone" allows to disable the effect of the barrier on a stage or access explicitely.
+
+Call `pipelineBarrier2` on the command buffer to add the `vk::DependencyInfo` to the command buffer. Avoid calling too often, prefer batching several barriers in the same `vk::DependencyInfo`.
+
+## Synchronization2 barrier types
+
+There are 3 specific barrier types, that can be inserted in a `vk::DependencyInfo` :
+- `vk::MemoryBarrier2` (coarser memory and execution barrier, affects **ALL** memory accesses of the specified type)
+- `vk::BufferMemoryBarrier2` (more specific, allows to specify a memory subrange within that buffer)
+- `vk::ImageMemoryBarrier2` (adds layout transitions, see `VkImageLayout`)
+
+Image layout transitions are needed because each GPU may store images using specific schemes that are unknown in advance, and may not allow certain access types.
+
+For example, an image attachment (render target) may be using DCC (Delta Color Compression) within tiles, which needs to be decompressed before accessing in a shader stage.
+You can set the old (previous) layout member as "eUndefined", to indicate that the old data can be discared, such as before a clear operation, allowing significant performance gains, by not decompressing the resource as it would have usually been the case.
+
+## Timeline semaphores
+
+There are two types of semaphores (`vk::SemaphoreType`) :
+- Binary (only two states : signaled or unsignaled)
+- Timeline (64 bits increasing counter, like `ID3D12Fence`)
+
+`vk::SemaphoreWaitInfo` allows the **CPU** to wait for a specific semaphore value being reached/signaled by the **GPU** :
+- You can actually specify several semaphores and their target values and wait for all of them in a single call
+- Before, it required a fence (CPU <-> GPU sync)
+
+`vk::SubmitInfo2` and `vk::SemaphoreSubmitInfo` allows the **GPU** to wait for a specific semaphore value being reached/signaled by the **GPU** :
+- You can actually specify several semaphores and their target values and wait for all of them in a single call
+- Before, it required a binary semaphore (GPU <-> GPU sync)
+- Enqueue on the command buffer using `submit2`
+
+The timeline semaphore now supersedes the fence and binry semaphore, providing a single, unified, execution synchronization primitive.
+
+Which value to put in the semaphore ?
+- It must increase !!
+- Usually frame numer/index
+- If you have several passes and want to provide granularity for waiting for them, use increments for each pass : `FrameIndex * FixedPassCount + PassIndex`
+- You can query the value from the CPU using `VkDevice::getSemaphoreCounterValue`
+
+When using multithreaded command submission :
+- You can submit your command buffers independently, in any order you want
+- If fences signal/wait are correctly inserted, the GPU will be able to execute the commands in order
+
+Source : https://docs.vulkan.org/tutorial/latest/Synchronization/introduction.html
+
 # Metal 4
 
 Resource synchronization is the developer's responsibility when commands have an access conflict on the same resource.
@@ -270,6 +344,11 @@ Producer / consumer barrier doesn't always imply write / read (respectively), ju
 The term "fence" in Metal4 context is a bit of a misnomer, because in D3D12 and Vulkan, fences refer to CPU/GPU synchronization primitives
 
 # Feature set
-- Synchronization
-- Memory access
-- Resource layout
+- [A] Synchronization between workloads (indicate a dependency between commands or stages)
+- [B] Memory access
+- [C] Resource layout
+
+[A] is needed to solve execution dependencies. Usually, the GPU guarantees the start of each command to be in the same order as the command list but doesn't enforce anything for the end of the executions.
+
+Source : https://developer.nvidia.com/blog/advanced-api-performance-synchronization/
+Source : https://devblogs.microsoft.com/directx/hardware-accelerated-gpu-scheduling/
