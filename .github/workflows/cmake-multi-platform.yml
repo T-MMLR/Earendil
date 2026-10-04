@@ -71,16 +71,16 @@ jobs:
       shell: bash
       run: |
         echo "build-output-dir=${{ github.workspace }}/build" >> "$GITHUB_OUTPUT"
-    - name: Instal Ubuntu GLFW3 Dependencies
-      run: |
-        sudo apt update
-        sudo apt install libxinerama-dev libxcursor-dev xorg-dev libglu1-mesa-dev pkg-config
-      if: contains(matrix.os, 'ubuntu')
-    # - name: Install Windows SDK
-    #   uses: GuillaumeFalourd/setup-windows10-sdk-action@v2.4
-    #   with:
-    #     sdk-version: 20348
-    #   if: contains(matrix.os, 'windows')
+    # - name: Instal Ubuntu GLFW3 Dependencies
+    #   run: |
+    #     sudo apt update
+    #     sudo apt install libxinerama-dev libxcursor-dev xorg-dev libglu1-mesa-dev pkg-config
+    #   if: contains(matrix.os, 'ubuntu')
+    - name: Install Windows SDK
+      uses: GuillaumeFalourd/setup-windows10-sdk-action@v2.4
+      with:
+        sdk-version: 20348
+      if: contains(matrix.os, 'windows')
     - name: Configure CMake
       # Configure CMake in a 'build' subdirectory. `CMAKE_BUILD_TYPE` is only required if you are using a single-configuration generator such as make.
       # See https://cmake.org/cmake/help/latest/variable/CMAKE_BUILD_TYPE.html?highlight=cmake_build_type
