@@ -435,7 +435,7 @@ namespace Earendil::Graphics
 		if (HasFlag(Flags, CommandPacketFlags::HAS_DEBUG_NAME))
 		{
 			// Maybe we could log a warning
-			Flags = DisableFlag(CommandPacketFlags::HAS_DEBUG_NAME);
+			Flags = DisableFlag(Flags, CommandPacketFlags::HAS_DEBUG_NAME);
 		}
 #endif
 
