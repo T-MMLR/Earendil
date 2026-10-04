@@ -22,6 +22,7 @@ namespace Earendil::Graphics
 	 * 
 	 * They are ordered in increasing capability order. This is important as some code will use the numerical
 	 * values of the constant for comparisons.
+	 * A.k.a. : queue family in Vulkan, GPU engine in hardware terms, queue type in D3D12
 	 */
 	enum class CommandExecutionLaneType : std::uint8_t
 	{

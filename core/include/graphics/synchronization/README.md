@@ -3,9 +3,11 @@
 In previous versions of the D3D API, the graphics driver did most of the heavy lifting and housekeeping when it came to resource states and syncrhonization.
 This had a huge CPU overhead, and in D3D12 it is now the developer's responsibility to explicitely insert resource barriers.
 
+The GPU is allowed to reorder commands and execute them concurrently if there is no synchronization.
+
 ## Resource Barrier (legacy API)
 
-The type `D3D12_RESOURCE_BARRIER` represents all resource barriers/transitions :
+The type `D3D12_RESOURCE_BARRIER` represents all resource barriers/transitions types :
 ```c++
 typedef struct D3D12_RESOURCE_BARRIER {
   D3D12_RESOURCE_BARRIER_TYPE  Type;
@@ -19,8 +21,8 @@ typedef struct D3D12_RESOURCE_BARRIER {
 ```
 
 There is 3 types of resource barriers :
-- TRANSITION (different usages, specify before and after)
-- ALIASING (different aliased resources, mapped to the same tile pool)
+- TRANSITION (different usages, specify before and after states)
+- ALIASING (different aliased resources, mapped to the same tile pool, only one can be "active" at a time)
 - UAV (all UAV accesses before the barrier on that resource must complete before future accesses)
 
 Flags :
@@ -38,6 +40,8 @@ Using one of the union fields, you can fill your barrier parameters.
 - This ensures that all operations related to the "before" state finish before the "after" state accesses, flushing cache to memory if necessary
 - Each device and implementation can interpret these as needed (some GPUs store data compressed but need to decompress it for read access)
 
+**Resource "state" : encompasses both the layout of a subresource and the ways to access a subresource (UAV write, SRV read only, RenderTarget attachment...).**
+
 The special `D3D12_RESOURCE_STATE_COMMON` is used for accessing a resource across different queues types (DIRECT / COMPUTE / COPY).
 This is the state that a resource must be transitioned to when doing any work between DIRECT/COMPUTE and COPY queues.
 **You don't need this state for accessing the resource between DIRECT and COMPUTE, just with COPY.**
@@ -49,7 +53,10 @@ Some states are read-only, read-write or write-only : only one write state bit c
 
 All operations on a COPY queue can support the resource being in COMMON state all the time (after the initial barrier), no need for further barriers : implicit state transitions can be used.
 
-
+When doing a resource transition, all of the following can happen :
+- GPU execution synchronization (any ongoing command/work accessing the subresource in the "before" state must be completed before any of the "after" state accesses)
+- Resource layout change
+- Memory cache flush (makes memory "visible")
 
 **[B]** `D3D12_RESOURCE_ALIASING_BARRIER` :
 - Two resources aliasing transition
@@ -84,11 +91,129 @@ Source : https://learn.microsoft.com/en-us/windows/win32/direct3d12/using-resour
 
 ## Enhanced Barrier
 
-Since Windows 11, version 22H2, the Enhanced Barrier API is available.
+Since Windows 11, version 22H2, the Enhanced Barrier API is available. The legacy API is complex, full of edge cases and unique rules (such as stages promotions and decays). It also behaves differently between the COPY and other queues.
+The GPU and graphics driver often have to make the worst-case assumptions, leading to unnecessary GPU work flushes (lower occupancy and performance).
+Also, when several command lists batches are submitted (with `ID3D12CommandQueue::ExecuteCommandLists`), the driver has to assume that all command lists are dependent on each other, and requires a full finish of the previous command list before starting the next one.
+Barriers have a subresource mask : either all subresources (`D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES`) or a specific single subresource index. It is not possible to specify a subset of subresources.
 
+
+Regular aliasing barriers are inefficient : they just provide the transition between two resources, without allowing to specify the state of the new resource, requiring the developer to manually insert another barrier afterwards !
+Regular aliasing barriers only allow to specify one before and one after resource, but what if your after resource overlaps several before resources ? You would have to use multiple aliasing barriers (asynmetric aliasing problem).
+
+-> AMD Raderon RGP tool is excellent to visualie GPU work, pipeline stalls, GPU flushes and wasteful barrier usages
+
+The Enhanced Barrier API aims at solving these shortcomings. It defines 3 types of barriers (`D3D12_BARRIER_TYPE`) :
+- Texture barriers (cache flush/visibility, memory layout, execution dependency synchronization features). As the name implies, only for textures. Can be applied to all subresources or just a subset.
+- Buffer barriers (cache flush/visibility, execution dependency synchronization features). Only for buffers. No notion of subresources for buffers !
+- Global barriers (cache flush/visibility, execution dependency synchronization features). For all resources. Equivalent of legacy NULL UAV barriers or NULL/NULL transition barriers. Do not use on transitions that would require a texture layout change as it is unsupported.
+
+
+The new enhanced barrier API is even more specific about which workload to synchronize, allowing to specify the exact stages and access types :
+- `D3D12_BARRIER_SYNC` enum (ex : DRAW, VERTEX_SHADING, RAYTRACING...)
+- Used in `SyncBefore` and `SyncAfter`
+- Specific values encompass several stages : `D3D12_BARRIER_SYNC_DRAW` contains `3D12_BARRIER_SYNC_INDEX_INPUT, D3D12_BARRIER_SYNC_VERTEX_SHADING, D3D12_BARRIER_SYNC_PIXEL_SHADING, D3D12_BARRIER_SYNC_DEPTH_STENCIL, and D3D12_BARRIER_SYNC_RENDER_TARGET`
+- `D3D12_BARRIER_SYNC_ALL_SHADING` contains `D3D12_BARRIER_SYNC_VERTEX_SHADING`, `D3D12_BARRIER_SYNC_PIXEL_SHADING` and `D3D12_BARRIER_SYNC_COMPUTE_SHADING`
+- `D3D12_BARRIER_SYNC_NON_PIXEL_SHADING` contains `D3D12_BARRIER_SYNC_VERTEX_SHADING` and `D3D12_BARRIER_SYNC_COMPUTE_SHADING`
+- `D3D12_BARRIER_SYNC_ALL`
+- `D3D12_BARRIER_ACCESS` enum (ex : VERTEX_BUFFER, RENDER_TARGET, DEPTH_STENCIL_READ, UNORDERED_ACCESS...)
+- Used in `AccessBefore` and `AccessAfter`
+- `D3D12_BARRIER_LAYOUT` enum for texture layouts only (ex : RENDER_TARGET, UNORDERED_ACCESS, SHADER_RESOURCE...)
+- Used in `LayoutBefore` and `LayoutAfter
+
+`D3D12_BARRIER_SYNC_NONE` specifies that no synchronization is needed (if used in `SyncBefore`, it means that the subresource wasn't accessed in the current `ExecuteCommandLists` scope, and the same for `SyncAfter`). Usually paired with `D3D12_BARRIER_ACCESS_NO_ACCESS` for `AccessBefore` and `AccessAfter`.
+`D3D12_BARRIER_ACCESS_COMMON` a `AccessBefore` is discouraged because costly (it allows any access type with compatible layout). Use a more precise/granular access type.
+
+Some texture layout contain the queue type name :
+- `D3D12_BARRIER_LAYOUT_UNORDERED_ACCESS` VS `D3D12_BARRIER_LAYOUT_DIRECT_QUEUE_UNORDERED_ACCESS` VS `D3D12_BARRIER_LAYOUT_COMPUTE_QUEUE_UNORDERED_ACCESS`
+- If you know that your resource accesses will only happen on a specific queue type, using these more specific layouts will allow to skip unneccessary decompression
+- It is recommended to use the most specific layout possible, to avoid unnecessary GPU work
+- Only a queue of a certain type can transition from/to a layout of that queue type (ex : a DIRECT queue can transition from/to `D3D12_BARRIER_LAYOUT_DIRECT_QUEUE_UNORDERED_ACCESS` but not `D3D12_BARRIER_LAYOUT_COMPUTE_QUEUE_UNORDERED_ACCESS`)
+- See [this](https://microsoft.github.io/DirectX-Specs/d3d/D3D12EnhancedBarriers.html#command-queue-layout-compatibility) for the documentation on layout compatibilities with queue types
+- See [this](https://microsoft.github.io/DirectX-Specs/d3d/D3D12EnhancedBarriers.html#command-queue-access-compatibility) for the documentation on access compatibilities with queue types
+
+Specify the subresource(s) with `D3D12_BARRIER_SUBRESOURCE_RANGE` :
+- Mip range (start index and count)
+- Array slice range (start index and count)
+- Plane slice range (start index and count)
+
+For placed, aliased and tile mapping updated, textures, they needed to be initialized with a `Clear`, `Copy` or `Discard` operation before being used as a RenderTarget or Depth/Stencil attachment. It was necessary for the metadata to be valid.
+Enhanced barrier API allows to specify a `D3D12_TEXTURE_BARRIER_FLAG_DISCARD` flag, which does a discard as part of the barrier.
+
+When transitioning from `D3D12_BARRIER_LAYOUT_UNDEFINED` to any of the RenderTarget or Depth/Stencil layouts, the compression metadata must be initialized, using this flag is a good way !
+
+
+All legacy API `ResourceBarrier` calls are internally converted and translated to enhanced barrier.
+
+There is no equivalent of aliasing barriers :
+- Wait for all accesses on the "before" resources to finish, flush writes if needed
+- Transition to `D3D12_BARRIER_ACCESS_NO_ACCESS`
+- Transition all "after" resources from `D3D12_BARRIER_LAYOUT_UNDEFINED` (to avoid memory flush) to the specified layout, and set `AccessBefore` to `D3D12_BARRIER_ACCESS_NO_ACCESS` and `AccessAfter` to your wanted state
+- `D3D12_BARRIER_ACCESS_NO_ACCESS` is therefore the new access type for making the resource inaccessible/inactive
+
+Split barriers :
+- Use the specific `D3D12_BARRIER_SYNC_SPLIT` for `SyncAfter`
+- And later for `SyncBefore` for the end of the split barrier
+- Split barriers across multiple `ExecuteCommandLists` are allowed
+
+Submit using `ID3D12GraphicsCommandList7::Barrier`.
+`ID3D12Device10::CreateCommittedResource3`/`ID3D12Device10::CreatePlacedResource2`/`ID3D12Device10::CreateReservedResource2` allows to set the initial layout instead of initial state of the legacy API.
+
+As always, use the D3DX12 helper types and functions : `CD3DX12_TEXTURE_BARRIER`, `CD3DX12_BUFFER_BARRIER`, `CD3DX12_TEXTURE_BARRIER`, `CD3DX12_BARRIER_SUBRESOURCE_RANGE`...
+
+Test enhanced barrier support :
+
+```c++
+D3D12_FEATURE_DATA_D3D12_OPTIONS12 options12 = {};
+bool EnhancedBarriersSupported = false;
+if (SUCCEEDED(pDevice->CheckFeatureSupport(D3D12_FEATURE_D3D12_OPTIONS12, &options12, sizeof(options12))))
+{
+    EnhancedBarriersSupported = options12.EnhancedBarriersSupported;
+}
+```
 ## Fences
 
-Equivalent to Vulkan semaphores or Metal4 Events/Shared Events.
+Equivalent to Vulkan semaphores or Metal4 Events/Shared Events. CPU <-> GPU synchronization primitive.
+
+Fences in D3D12 hold a 64 bit counter (the actual type is `UINT64`), which is incremented when the fence is signaled :
+- `ID3D12Fence::Signal` to signal the fence from the CPU side
+- `ID3D12CommandQueue::Signal` to signal the fence from the GPU side, after all submitted work has finished executing
+
+The current value on the CPU can be accessed with `ID3D12Fence::GetCompletedValue`. When a D3D12 device is removed, all fences are signaled with value `UINT64_MAX`.
+Creating a fence with a value of 0 and waiting for it to reach `UINT64_MAX` is therefore a clever way to detect if the D3D12 device is removed.
+
+The counter is non monotonic, you can signal **any** value, but it is recommended to always increase the value.
+This is a different behavior than Vulkan and Metal4.
+
+Use `ID3D12Fence::SetEventOnCompletion` to set up a win32 event to wait for the fence to reach a specific value.
+
+The ID3D12Fence1 interface adds the `GetCreationFlags` method to query the fence creation flags.
+
+Create a fence with `ID3D12Device::CreateFence` :
+- Initial `UINT64` value (usually 0)
+- A combination of `D3D12_FENCE_FLAGS`, usually `D3D12_FENCE_FLAG_NONE`
+- `D3D12_FENCE_FLAG_SHARED` allows sharing the fence across different processes or ID3D12Device instances, **on the same GPU/adapter**
+- `D3D12_FENCE_FLAG_SHARED_CROSS_ADAPTER` is needed for multi-GPU synchronization, usually requires resource heaps to be created with `D3D12_HEAP_FLAG_SHARED_CROSS_ADAPTER` (see : https://learn.microsoft.com/en-us/windows/win32/direct3d12/shared-heaps)
+- `D3D12_FENCE_FLAG_NON_MONITORED` will disallow kernel-level tracking of the fence (and thus `SetEventOnCompletion`). Should only be used on outdated adapters that don't support monitored fences.
+
+
+The enhanced barrier extension adds the following flags :
+- `D3D12_FENCE_FLAG_ALLOW_COMMAND_LIST_BARRIERS` enabled the fence to be used for tracking command-list barriers, which is a new feature of this API
+- `D3D12_FENCE_FLAG_ALLOW_QUEUE_AND_CPU_SYNC` specifies that the fence will be used for multi-queue and CPU synchronization, allowing specific optimizations and validation
+- Both require `D3D12_FENCE_BARRIERS_TIER_1`
+- Fence barriers allow a fence to be signaled or waited for at a specific point in a command list while providing a regular barrier
+- These have less overhad than split barriers
+- `D3D12EnableExperimentalFeatures(1, &D3D12FenceBarriersExperiment, nullptr, 0))`
+- Use the interface `ID3D12CommandListFenceBarriers`
+- This is still experimental
+
+In a complex application with multiple ID3D12Device instances :
+- Create a fence on a ID3D12Device (the "creator" device), use a combination of `D3D12_FENCE_FLAG_SHARED` and `D3D12_FENCE_FLAG_SHARED_CROSS_ADAPTER` flags to allow sharing the fence across devices and adapters
+- From the "creator" device, after creating the fence call `ID3D12Device::CreateSharedHandle`, passing that fence. You get a HANDLE to share with other devices. This method can also be used to share resources and heaps.
+- On the "consumer" ID3D12Device, call `ID3D12Device::OpenSharedHandle` (or `OpenSharedHandleByName`) to get a pointer to the fence object 
+- To create several actual independent ID3D12Device instances on an adapter, use AgilitySDK `ID3D12DeviceFactory` instead of the old `D3D12CreateDevice` which can return the same ID3D12Device instance/singleton for the same adapter
+
+Source : https://learn.microsoft.com/en-us/windows/win32/direct3d12/fence-based-resource-management
+Source : https://microsoft.github.io/DirectX-Specs/d3d/D3D12EnhancedBarriers.html
 
 # Vulkan
 
