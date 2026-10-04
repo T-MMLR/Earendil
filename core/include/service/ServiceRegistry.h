@@ -370,7 +370,7 @@ namespace Earendil::Service
 	template<ServiceInterface T, typename SelfT, typename Func> requires ServiceInterfaceParameterlessCompatibility<T>
 	inline void ServiceRegistry::ExecuteOnCompatibleImplementations(this SelfT&& Self, Func&& Callable)
 	{
-		for (T *implementation : Self.GetCompatibleImplementationsView<T>())
+		for (T *implementation : Self.template GetCompatibleImplementationsView<T>())
 		{
 			ASSERT_N_EQUAL(implementation, nullptr);
 
@@ -381,7 +381,7 @@ namespace Earendil::Service
 	template<ServiceInterface T, typename SelfT, typename Func> requires ServiceInterfaceContextCompatibility<T>
 	inline void ServiceRegistry::ExecuteOnCompatibleImplementations(this SelfT&& Self, Func&& Callable, const T::ContextCompatibilityType& Context)
 	{
-		for (T *implementation : Self.GetCompatibleImplementationsView<T>(Context))
+		for (T *implementation : Self.template GetCompatibleImplementationsView<T>(Context))
 		{
 			ASSERT_N_EQUAL(implementation, nullptr);
 
