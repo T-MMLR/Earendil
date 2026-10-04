@@ -9,10 +9,10 @@ on:
     paths:
       - "**.cpp"
       - "**.h"
-      - "CMakeLists.txt"
+      - "**/CMakeLists.txt"
       - "vcpkg.json"
       - "vcpkg-configuration.json"
-      - "cmake-multi-platform.yml"
+      - ".github/workflows/cmake-multi-platform.yml"
   pull_request:
     branches: [ "master" ]
 # Cancel any running action when a new commit is pushed
