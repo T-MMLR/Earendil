@@ -63,7 +63,7 @@ namespace Earendil::Service
 		 * 
 		 * Clears all the services and their data, checking if there are any remaining implementations.
 		 */
-		[[nodiscard]] EARENDIL_API static void Shutdown();
+		EARENDIL_API static void Shutdown();
 
 		/**
 		 * @return nullptr if the service is not found. 

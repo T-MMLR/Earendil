@@ -28,7 +28,7 @@ namespace Earendil::Service
 	concept ServiceInterfaceContextCompatibility = requires(T t, typename T::ContextCompatibilityType ctx) {
 		typename T::ContextCompatibilityType;
 		{ t.IsContextCompatible(ctx) } -> std::same_as<bool>;
-		std::same_as<typename T::ContextCompatibilityType, std::remove_cvref_t<typename T::ContextCompatibilityType>>;
+		requires std::same_as<typename T::ContextCompatibilityType, std::remove_cvref_t<typename T::ContextCompatibilityType>>;
 	};
 
 	/**

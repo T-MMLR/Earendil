@@ -64,11 +64,11 @@ namespace Earendil::Graphics
 		 */
 		[[nodiscard]] virtual Earendil::Result<Earendil::Graphics::GraphicsDriverVersion, std::string> GetDriverVersion() const = 0;
 		// Implement feature such as : agsCheckDriverVersion which should return if graphics driver is compatible, compatible but outdated or incompatible with current GAL
-		[[nodiscard]] virtual Earendil::Result<Earendil::Graphics::GraphicsDriverCompatibility, std::string> GetCurrentDriverVersionCompatibility() const = 0;
+		virtual Earendil::Result<Earendil::Graphics::GraphicsDriverCompatibility, std::string> GetCurrentDriverVersionCompatibility() const = 0;
 		// Implement feature such as : agsGetVersionNumber (as string, for display) or NvAPI_SYS_GetDriverAndBranchVersion
 		[[nodiscard]] virtual std::string GetDriverVersionDescription() const = 0;
 		// Implement a clear shader cache like Unreal Engine -clearPSODriverCache
-		[[nodiscard]] virtual void ClearShaderCache() const = 0;
+		virtual void ClearShaderCache() const = 0;
 		// TODO : add a utility wrapper class that returns the correct values for the specified IGraphicsDevice
 
 
