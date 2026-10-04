@@ -76,6 +76,12 @@ jobs:
     #     sudo apt update
     #     sudo apt install libxinerama-dev libxcursor-dev xorg-dev libglu1-mesa-dev pkg-config
     #   if: contains(matrix.os, 'ubuntu')
+    - name: Set up GCC
+      uses: egor-tensin/setup-gcc@v2
+      with:
+        version: latest
+        platform: x64
+      if: contains(matrix.cpp_compiler, 'g++')
     - name: Install Windows SDK
       uses: GuillaumeFalourd/setup-windows10-sdk-action@v2.4
       with:

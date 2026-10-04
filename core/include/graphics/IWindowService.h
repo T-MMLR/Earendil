@@ -55,4 +55,4 @@ namespace Earendil::Graphics
 	static_assert(Earendil::Service::ServiceInterface<IWindowService>);
 }
 
-#endif EARENDIL_CORE_GRAPHICS_WINDOW_SERVICE_H
+#endif // EARENDIL_CORE_GRAPHICS_WINDOW_SERVICE_H
