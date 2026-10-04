@@ -1316,13 +1316,12 @@ void DXGISwapChain::DeinitializeBackBufferResources()
 		Earendil::Handle& handle{ BackBuffersResourceHandles[index] };
 		ASSERT(handle.IsValid());
 		ASSERT(resource_manager.HasResource(handle, Texture2DCreationDesc::ResourceTypeID));
-		// Earendil::EmptyResult<std::string> result{ resource_manager.ReleaseResource(Texture2DCreationDesc::ResourceTypeID, handle, ExternalAllocationRelease::NO_RELEASE_EXTERNAL_RESOURCE) };
-		resource_manager.ReleaseResource(Texture2DCreationDesc::ResourceTypeID, handle, ExternalAllocationRelease::NO_RELEASE_EXTERNAL_RESOURCE);
-		/*if (result.IsError())
+		Earendil::EmptyResult<std::string> result{ resource_manager.ReleaseResource(Texture2DCreationDesc::ResourceTypeID, handle, ExternalAllocationRelease::NO_RELEASE_EXTERNAL_RESOURCE) };
+		if (result.IsError())
 		{
 			LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "Could not release backbuffer resource : '{}'.", result.ErrorValue());
 			return;
-		}*/
+		}
 		ASSERT_DEBUG(!resource_manager.HasResource(handle, Texture2DCreationDesc::ResourceTypeID));
 
 #if defined(EARENDIL_DEBUG)

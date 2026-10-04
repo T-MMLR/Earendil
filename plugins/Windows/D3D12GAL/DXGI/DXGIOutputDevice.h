@@ -87,6 +87,8 @@ namespace Earendil::D3D12GAL
 
 	private:
 		Microsoft::WRL::ComPtr<IDXGIOutput> Output{ nullptr };
+		// We can guarantee that this will outlive the current instance
+		// Ideally, we could still store as a std::weak_ptr
 		const Earendil::Graphics::IGraphicsDevice& GraphicsDevice;
 
 		/**

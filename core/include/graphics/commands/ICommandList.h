@@ -23,6 +23,7 @@
 #include <string> // std::string
 #include <string_view> // std::string_view
 #include <span> // std::span, std::as_writable_bytes
+#include <algorithm> // std::max
 
 
 namespace Earendil::Graphics
@@ -277,6 +278,7 @@ namespace Earendil::Graphics
 
 	public:
 		static constexpr const char *const COMMAND_LIST_LOGGER{ "LogCommandList" };
+		static constexpr float RESIZE_GROWTH_FACTOR{ 1.5f };
 
 	private:
 		CommandExecutionLaneType MaxCompatibleLane;
@@ -465,18 +467,26 @@ namespace Earendil::Graphics
 			return {};
 		}
 
-		const std::size_t command_block_size_bytes{ GetCommandBlockSizeForSerialization<T>(OptionalDebugName, Flags) };
+		const std::size_t new_command_block_size_bytes{ GetCommandBlockSizeForSerialization<T>(OptionalDebugName, Flags) };
+		const std::size_t needed_bytes{ DeferredCommandBufferSize + new_command_block_size_bytes };
 
-		// If the required memory for storing the new command is above the capacity of the storage, resize
-		if ((DeferredCommandBufferSize + command_block_size_bytes) > DeferredCommandBuffer.capacity())
+		// If the required memory for storing the new command in the buffer is above the size of the storage, resize
+		if (needed_bytes > DeferredCommandBuffer.size())
 		{
-			// Basic incremental grow, in the future, adopt a smarter strategy, such as growing the required number of bytes + a percentage of headroom
+			std::size_t new_capacity{
+				std::max(static_cast<std::size_t>(DeferredCommandBuffer.capacity() * RESIZE_GROWTH_FACTOR),
+					needed_bytes)
+			};
+
 			// Since we are calling resize, which can result in a reallocation, we mustn't hold any pointer to the old memory
 			// Can't use reserve, even though we are manually tracking actual size, because writing past size() is UB
-			DeferredCommandBuffer.resize(DeferredCommandBufferSize + command_block_size_bytes);
+			DeferredCommandBuffer.resize(new_capacity);
+
+			// Assert that new capacity can fit needed memory
+			ASSERT(needed_bytes <= DeferredCommandBuffer.size());
 		}
 
-		// Beware that after a reserve, the backing memory of the std::vector may have been reallocated, we need to query the end pointer afterwards
+		// Beware that after a reserve, the backing memory of the std::vector may have been reallocated, we need to query the end pointer afterwards and not reuse the old pointers.
 
 		std::byte *const ptr{ DeferredCommandBuffer.data() + DeferredCommandBufferSize };
 
@@ -488,7 +498,7 @@ namespace Earendil::Graphics
 
 		constexpr std::size_t header_size{ sizeof(*header) };
 
-		DeferredCommandBufferSize += command_block_size_bytes;
+		DeferredCommandBufferSize += new_command_block_size_bytes;
 		++CommandCount;
 		ASSERT(DeferredCommandBufferSize <= DeferredCommandBuffer.capacity());
 
@@ -498,7 +508,7 @@ namespace Earendil::Graphics
 		if (HasFlag(Flags, CommandPacketFlags::HAS_DEBUG_NAME))
 		{
 			// Write debug name string
-			HelperSerializeString(std::span<std::byte>{ptr + header_size + sizeof(T), command_block_size_bytes}, OptionalDebugName);
+			HelperSerializeString(std::span<std::byte>{ptr + header_size + sizeof(T), new_command_block_size_bytes}, OptionalDebugName);
 		}
 #endif
 		return {};

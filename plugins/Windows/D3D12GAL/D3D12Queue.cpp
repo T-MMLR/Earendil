@@ -42,7 +42,7 @@ Earendil::Graphics::CommandExecutionLaneType Earendil::D3D12GAL::D3D12Queue::Get
 	return QueueType;
 }
 
-Microsoft::WRL::ComPtr<ID3D12CommandQueue> Earendil::D3D12GAL::D3D12Queue::GetD3D12CommandQueue() const
+const Microsoft::WRL::ComPtr<ID3D12CommandQueue>& Earendil::D3D12GAL::D3D12Queue::GetD3D12CommandQueue() const
 {
 	return Queue;
 }

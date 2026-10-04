@@ -51,7 +51,7 @@ namespace Earendil::D3D12GAL
 
 		[[nodiscard]] Earendil::Graphics::CommandExecutionLaneType GetQueueType() const;
 
-		[[nodiscard]] Microsoft::WRL::ComPtr<ID3D12CommandQueue> GetD3D12CommandQueue() const;
+		[[nodiscard]] const Microsoft::WRL::ComPtr<ID3D12CommandQueue>& GetD3D12CommandQueue() const;
 
 		// Add a WaitBlockingForComplete()
 

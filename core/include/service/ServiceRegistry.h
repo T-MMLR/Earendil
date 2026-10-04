@@ -244,6 +244,7 @@ namespace Earendil::Service
 		if (Index >= implementations_count)
 		{
 			LOG_ERROR_BREAK(SERVICE_LOGGER, "Tried to access implementation at index {} for service '{}' (implementations count : {}).", Index, T::GetServiceUniqueName(), implementations_count);
+			return {};
 		}
 
 		T *const implementation{ service->Implementations[Index] };
@@ -254,7 +255,7 @@ namespace Earendil::Service
 		else
 		{
 			LOG_ERROR_BREAK(SERVICE_LOGGER, "Implementation at index {} for service '{}' wasn't valid (nullptr).", Index, T::GetServiceUniqueName());
-			return *implementation;
+			return {};
 		}
 	}
 
@@ -422,7 +423,6 @@ namespace Earendil::Service
 		return GetFirstCompatibleImplementationWithPredicate<T>(Context, [](T*, const T::ContextCompatibilityType&) static -> bool {
 			return true;
 		});
-		return nullptr;
 	}
 
 	template<ServiceInterface T>
@@ -431,7 +431,6 @@ namespace Earendil::Service
 		return GetFirstCompatibleImplementationWithPredicate<T>([](T*) static -> bool {
 			return true;
 		});
-		return nullptr;
 	}
 
 	template<typename SelfT, ServiceInterface T, typename Func> requires ServiceInterfaceParameterlessCompatibility<T>

@@ -90,7 +90,10 @@ namespace Earendil
 	inline Event<ArgsT...>::~Event()
 	{
 		ASSERT_N_EQUAL(ValiditySharedFlag, nullptr);
-		*ValiditySharedFlag.get() = false;
+		if (ValiditySharedFlag)
+		{
+			*ValiditySharedFlag.get() = false;
+		}
 	}
 
 	template<typename... ArgsT>

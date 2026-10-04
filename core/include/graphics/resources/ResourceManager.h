@@ -49,7 +49,7 @@ namespace Earendil::Graphics::Resources
 		[[nodiscard]] EARENDIL_API Earendil::EmptyResult<std::string> ValidateCreationDesc(Earendil::Guid ResourceTypeID, const void *CreationDesc);
 		[[nodiscard]] EARENDIL_API Earendil::Result<Earendil::Handle, std::string> CreateResource(Earendil::Guid ResourceTypeID, const void* CreationDesc);
 		[[nodiscard]] EARENDIL_API Earendil::Result<Earendil::Handle, std::string> AddExternalResource(Earendil::Guid ResourceTypeID, const void *CreationDesc, void *NativeResource);
-		[[nodiscard]] EARENDIL_API /*Earendil::EmptyResult<std::string>*/ void ReleaseResource(Earendil::Guid ResourceTypeID, Earendil::Handle ResourceHandle, ExternalAllocationRelease ExternalResourceReleasePolicy = ExternalAllocationRelease::NO_RELEASE_EXTERNAL_RESOURCE);
+		[[nodiscard]] EARENDIL_API Earendil::EmptyResult<std::string> ReleaseResource(Earendil::Guid ResourceTypeID, Earendil::Handle ResourceHandle, ExternalAllocationRelease ExternalResourceReleasePolicy = ExternalAllocationRelease::NO_RELEASE_EXTERNAL_RESOURCE);
 		/**
 		 * Releases all resources, even external resources (equivalent of ExternalAllocationRelease::RELEASE_EXTERNAL)
 		 */

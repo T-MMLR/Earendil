@@ -94,7 +94,7 @@ namespace Earendil
 		{
 			if (IsValid())
 			{
-				std::invoke(Func, std::get<Error<ValidT>>(Variant).Value);
+				std::invoke(Func, std::get<Valid<ValidT>>(Variant).Value);
 			}
 			return *this;
 		}
