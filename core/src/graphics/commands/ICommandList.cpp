@@ -7,7 +7,7 @@
 
 using namespace Earendil::Graphics;
 
-ICommandList::ICommandList(bool ImmediateExecution, CommandExecutionLaneType MaxCompatibility, bool AllowProfilingMarkers) noexcept : MaxCompatibleLane{ MaxCompatibility }, DeferredCommandBuffer{}, DeferredCommandBufferSize{ 0 }, CommandCount{ 0 }, IsImmediateExecution{ ImmediateExecution }, IsRecordingCommands{ false }, ProfilingMarkers { AllowProfilingMarkers }
+ICommandList::ICommandList(bool ImmediateExecution, CommandExecutionLaneType MaxCompatibility, CommandListExecutionHint ExecutionHint, bool AllowProfilingMarkers) noexcept : MaxCompatibleLane{ MaxCompatibility }, Execution{ ExecutionHint }, DeferredCommandBuffer{}, DeferredCommandBufferSize{0}, CommandCount{0}, IsImmediateExecution{ImmediateExecution}, IsRecordingCommands{false}, ProfilingMarkers{AllowProfilingMarkers}
 {
 }
 
@@ -111,6 +111,11 @@ std::size_t ICommandList::GetSizeInBytes() const
 CommandExecutionLaneType ICommandList::GetCompatibleLane() const
 {
 	return MaxCompatibleLane;
+}
+
+CommandListExecutionHint ICommandList::GetExecutionHint() const
+{
+	return Execution;
 }
 
 bool ICommandList::AllowsProfilingMarkers() const

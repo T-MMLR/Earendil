@@ -45,7 +45,7 @@ namespace Earendil::Graphics
 
 		// Implementations can pool those
 		[[nodiscard]] virtual std::shared_ptr<ICommandEncoder> CreateCommandAllocator(CommandExecutionLaneType Lane, CommandListType Type) const = 0;
-		[[nodiscard]] virtual std::unique_ptr<ICommandList> CreateCommandList(CommandExecutionLaneType Lane, CommandListType Type, ICommandEncoder& InitialEncoder) = 0;
+		[[nodiscard]] virtual std::unique_ptr<ICommandList> CreateCommandList(CommandExecutionLaneType Lane, CommandListType Type, CommandListExecutionHint Execution, ICommandEncoder& InitialEncoder) = 0;
 		// Submits to the correct execution queue based on flags
 		virtual void SubmitCommandList(IDirectCommandList& CommandList) = 0;
 		/**

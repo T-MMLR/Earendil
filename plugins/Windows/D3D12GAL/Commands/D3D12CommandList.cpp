@@ -13,7 +13,7 @@ using namespace Earendil::D3D12GAL;
 using namespace Earendil::Graphics;
 using namespace Earendil::Graphics::Commands;
 
-D3D12CommandListCommon::D3D12CommandListCommon(ID3D12Device& Device, D3D12CommandBufferAllocator& InitialAllocator, CommandListType Type, CommandExecutionLaneType Lane) noexcept : Type{ Type }, CurrentCommandBufferAllocator{ &InitialAllocator }, OwnerDevice{ &Device }
+D3D12CommandListCommon::D3D12CommandListCommon(ID3D12Device& Device, D3D12CommandBufferAllocator& InitialAllocator, CommandListType Type, CommandExecutionLaneType Lane, CommandListExecutionHint Execution) noexcept : Type{ Type }, CurrentCommandBufferAllocator{ &InitialAllocator }, OwnerDevice{ &Device }, Execution{ Execution }
 {
 	// CreateCommandList creates a command list from an ID3D12CommandAllocator, in an initial recording state (it needs a ID3D12CommandAllocator and optionally an initial PSO=
 	// CreateCommandList1 creates a command list in a closed state, very minimal overhead. You then manually call Reset (passing in the ID3D12CommandAllocator).
@@ -131,7 +131,7 @@ ICommandEncoder *D3D12CommandListCommon::GetCommandEncoder()
 	return CurrentCommandBufferAllocator;
 }
 
-D3D12DirectCommandList::D3D12DirectCommandList(ID3D12Device& Device, D3D12CommandBufferAllocator& InitialAllocator, bool ImmediateExecution, Earendil::Graphics::CommandExecutionLaneType Lane, bool ProfilingMarkers) noexcept : IDirectCommandList(ImmediateExecution, Lane, ProfilingMarkers), D3D12CommandListCommon(Device, InitialAllocator, GetCommandListType(), Lane)
+D3D12DirectCommandList::D3D12DirectCommandList(ID3D12Device& Device, D3D12CommandBufferAllocator& InitialAllocator, bool ImmediateExecution, Earendil::Graphics::CommandExecutionLaneType Lane, Earendil::Graphics::CommandListExecutionHint Execution, bool ProfilingMarkers) noexcept : IDirectCommandList(ImmediateExecution, Lane, Execution, ProfilingMarkers), D3D12CommandListCommon(Device, InitialAllocator, GetCommandListType(), Lane, Execution)
 {
 }
 
@@ -166,7 +166,7 @@ void D3D12DirectCommandList::ExecuteBundledCommandList(IBundledCommandList *Targ
 	ASSERT_N_EQUAL(TargetCommandList, nullptr);
 }
 
-D3D12BundledCommandList::D3D12BundledCommandList(ID3D12Device& Device, D3D12CommandBufferAllocator& InitialAllocator, bool ImmediateExecution, Earendil::Graphics::CommandExecutionLaneType Lane, bool ProfilingMarkers) noexcept : IBundledCommandList(ImmediateExecution, Lane, ProfilingMarkers), D3D12CommandListCommon(Device, InitialAllocator, GetCommandListType(), Lane)
+D3D12BundledCommandList::D3D12BundledCommandList(ID3D12Device& Device, D3D12CommandBufferAllocator& InitialAllocator, bool ImmediateExecution, Earendil::Graphics::CommandExecutionLaneType Lane, Earendil::Graphics::CommandListExecutionHint Execution, bool ProfilingMarkers) noexcept : IBundledCommandList(ImmediateExecution, Lane, Execution, ProfilingMarkers), D3D12CommandListCommon(Device, InitialAllocator, GetCommandListType(), Lane, Execution)
 {
 }
 
