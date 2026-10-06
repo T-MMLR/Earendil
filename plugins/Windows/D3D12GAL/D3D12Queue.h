@@ -93,7 +93,7 @@ namespace Earendil::D3D12GAL
 				return D3D12_COMMAND_LIST_TYPE_DIRECT;
 			case CommandExecutionLaneType::COMPUTE:
 				return D3D12_COMMAND_LIST_TYPE_COMPUTE;
-			case CommandExecutionLaneType::COPY:
+			case CommandExecutionLaneType::TRANSFER:
 				return D3D12_COMMAND_LIST_TYPE_COPY;
 			default:
 				// Unknown enum value
@@ -113,7 +113,7 @@ namespace Earendil::D3D12GAL
 				return "Direct (Graphics)"sv;
 			case CommandExecutionLaneType::COMPUTE:
 				return "Compute"sv;
-			case CommandExecutionLaneType::COPY:
+			case CommandExecutionLaneType::TRANSFER:
 				return "Copy"sv;
 			default:
 				// Unknown enum value

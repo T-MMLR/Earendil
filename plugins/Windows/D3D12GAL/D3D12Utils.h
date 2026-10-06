@@ -30,7 +30,7 @@ namespace Earendil::D3D12GAL
 
 		switch (Lane)
 		{
-		case CommandExecutionLaneType::COPY:
+		case CommandExecutionLaneType::TRANSFER:
 			return ::D3D12_COMMAND_LIST_TYPE_COPY;
 		case CommandExecutionLaneType::COMPUTE:
 			return ::D3D12_COMMAND_LIST_TYPE_COMPUTE;

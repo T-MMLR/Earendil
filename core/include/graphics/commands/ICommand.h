@@ -35,7 +35,7 @@ namespace Earendil::Graphics
 	class CommandTypeName
 	{
 	public:
-		// Everything must be public because CommandTypeName will be used as a non type template parameter, it must be structural
+		// Everything must be public because CommandTypeName will be used as a non type template parameter (NTTP), it must be structural (all base classes and non-static data members are public and non-mutable)
 		// It must be initialized
 		char Data[N]{};
 
@@ -64,7 +64,7 @@ namespace Earendil::Graphics
 	concept CommandPacket = requires
 	{
 		requires std::same_as<std::remove_cvref_t<decltype(T::QueueCompatibility)>, CommandExecutionLaneType>;
-		requires std::same_as<std::remove_cvref_t<decltype(T::CommandName)>, const char *>;
+		requires std::same_as<std::remove_cvref_t<decltype(T::CommandName)>, const char*>;
 		requires std::same_as<std::remove_cvref_t<decltype(T::TypeID)>, CommandID>;
 		requires std::alignment_of_v<T> == COMMAND_ALIGNMENT;
 		requires std::derived_from<T, ICommandPacket>;

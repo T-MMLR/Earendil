@@ -6,6 +6,29 @@
 
 ## Textures layout transitions
 
+Textures can be compressed on disk using any algorithm : it is your responsibility to decompress them on the CPU when before making them available for the GPU.
+
+Some compression algorithms are supported on the GPU natively : the DXTn/BCn family, ETC or ASTC. They are a lossy family of compression formats, packing data in blocks. This is handled at the hardware level, in the texture mapping/processing units.
+Compressed textures can sit in VRAM and be decompressed on the fly, by the TMU/TPU using fixed function decoders. Any data stored in a cache is therefore also compressed !
+The sampled values in a shader (pixel, vertex or compute) is decompressed.
+
+But even ignoring these particular compression scenario, texels aren't necessarily stored as-is, linearly, row by row (or column by column) in memory.
+The texture layout refers to how the texture data is stored in memory, it is sometimes also called "swizzle".
+
+D3D12 :
+- `D3D12_TEXTURE_LAYOUT_UNKNOWN` : GPU hardware implementation dependent, the most likely to be the fastest
+- `D3D12_TEXTURE_LAYOUT_ROW_MAJOR` : row major enforced (row by row, pitch linear). Usually for sharing (`D3D12_HEAP_FLAG_SHARED_CROSS_ADAPTER`) and upload/readback, 2D texture, single mip, no array, 64KB alignment, no MSAA.
+- `D3D12_TEXTURE_LAYOUT_64KB_UNDEFINED_SWIZZLE` : arranged in 64KB tiles, in row major order. The layout within each tile is undefined and implementation dependent
+- `D3D12_TEXTURE_LAYOUT_64KB_STANDARD_SWIZZLE` : the same 64KB tile arrangement, but the swizzle within each tile is defined.
+
+See [this](https://learn.microsoft.com/en-us/windows/win32/api/d3d12/ne-d3d12-d3d12_texture_layout#remarks) for standard swizzle (Z-order curve) documentation.
+
+Buffers in D3D12 are created in `D3D12_TEXTURE_LAYOUT_ROW_MAJOR`.
+
+
+Source : https://themaister.net/blog/2020/08/12/compressed-gpu-texture-formats-a-review-and-compute-shader-decoders-part-1/
+Source : https://alaingalvan.gitbook.io/a-trip-through-the-graphics-pipeline/chapter4-texture-samplers
+
 # D3D12
 
 In previous versions of the D3D API, the graphics driver did most of the heavy lifting and housekeeping when it came to resource states and synchronization.
@@ -84,7 +107,7 @@ When doing a resource transition, all of the following can happen :
 Insert any number of resource barriers using `ID3D12GraphicsCommandList::ResourceBarrier`. It is recommended to batch resource barriers insertion using this command by specifying an array of barriers instead of submitting them one at a time.
 
 
-Implicit decay and promotion
+TODO : Implicit decay and promotion
 
 To reduce unnecessary resource transition barriers, D3D12 does implicit transitions automatically :
 - Decay (some states -> COMMON)

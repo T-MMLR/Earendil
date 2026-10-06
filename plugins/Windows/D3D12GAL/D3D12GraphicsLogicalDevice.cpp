@@ -38,7 +38,7 @@ D3D12GraphicsLogicalDevice::D3D12GraphicsLogicalDevice(ComPtr<ID3D12Device> D3D1
 	}
 #endif
 
-	this->CopyQueue = std::make_unique<D3D12Queue>(CommandExecutionLaneType::COPY, *this);
+	this->CopyQueue = std::make_unique<D3D12Queue>(CommandExecutionLaneType::TRANSFER, *this);
 	this->ComputeQueue = std::make_unique<D3D12Queue>(CommandExecutionLaneType::COMPUTE, *this);
 	this->DirectQueue = std::make_unique<D3D12Queue>(CommandExecutionLaneType::GRAPHICS, *this);
 
@@ -126,7 +126,7 @@ D3D12Queue& D3D12GraphicsLogicalDevice::GetQueue(CommandExecutionLaneType Type) 
 {
 	switch (Type)
 	{
-	case CommandExecutionLaneType::COPY:
+	case CommandExecutionLaneType::TRANSFER:
 		return GetCopyQueue();
 	case CommandExecutionLaneType::COMPUTE:
 		return GetComputeQueue();
