@@ -190,7 +190,7 @@ namespace Earendil::Graphics
 		EARENDIL_API void Close();
 
 		/**
-		 * @brief Overridden in IDirectCommandLista and IBundledCommandList.
+		 * @brief Overridden in IDirectCommandList and IBundledCommandList.
 		 * @return The command list type, either DIRECT or BUNDLE.
 		 */
 		virtual CommandListType GetCommandListType() const = 0;

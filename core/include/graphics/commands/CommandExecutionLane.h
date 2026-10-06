@@ -10,16 +10,18 @@ namespace Earendil::Graphics
 {
 	// D3D12 virtualizes command lanes/queues. You can create as many logical queues as you want of each type, the OS and graphics driver will handle scheduling and sending commands to
 	// the actual GPU hardware engines.
-	// Vulkan doesn't virtualize its queues, you must query the supported queues and maximum count using the queue family API (VkQueueFamilyProperties::queueCount).
+	// Vulkan doesn't virtualize its queues, you must query the actual supported queues and maximum count using the queue family API (VkQueueFamilyProperties::queueCount).
+	// Each queue family has a set of capability bits (GRAPHICS, COMPUTE, TRANSFER, SPARSE BINDING) set. The TRANSFER only (maybe with sparse binding enabled) is usually the DMA engine, and the fastest for CPU <-> GPU data transfers.
 	// You can then create these logical queues (VkQueue), respecting the limit and giving each a priority weight ([0 ; 1]).
 	// That's why we don't provide an API or wrapper type for queues, to avoid forcing a specific philosophy.
 	// A modern GPU usually has :
-	// - graphics engine (rasterizer, ROP, Input Assember, geometry processing, fixed function tesselator)
+	// - graphics engine (rasterizer, ROP, Input Assembler, geometry processing, fixed function tessellator)
 	// - compute engine (shader execution, graphics or compute)
 	// - copy/transfer/blit engines : MMU/DMA over PCIe
 	// - video encoding/decoding
 	// - neural/AI engines
 	// Several of these queues/engines may or may not be available on the GPU.
+	// See : https://vulkan.gpuinfo.org/ for vulkan stats, compare and see Queue Families tab
 
 	/**
 	 * @brief Enum representing the type of command execution lanes/queues that can be created.
@@ -64,24 +66,31 @@ namespace Earendil::Graphics
 		 * @brief 
 		 * 
 		 * D3D12 : D3D12_COMMAND_LIST_TYPE_DIRECT
-		 * Vulkan : VK_QUEUE_GRAPHICS_BIT
+		 * Vulkan : VK_QUEUE_GRAPHICS_BIT | VK_QUEUE_COMPUTE_BIT | VK_QUEUE_TRANSFER_BIT | VK_QUEUE_SPARSE_BINDING_BIT
 		 */
 		GRAPHICS,
 		ALL = GRAPHICS
 	};
 
+	// This doesn't work on Vulkan
 	constexpr bool IsExecutionLaneTypeCompatible(CommandExecutionLaneType Workload, CommandExecutionLaneType LaneCapability)
 	{
 		return std::to_underlying(Workload) <= std::to_underlying(LaneCapability);
 	}
 
-	enum class CommandExecutionScope
+	// Maybe rename to capability/domain
+	// ERDGPassFlags
+	enum class CommandWorkloadType
 	{
 		TRANSFER,
 		COMPUTE,
-		GRAPHICS,
-		PRESENT,
+		ASYNC_COMPUTE,
+		GRAPHICS_DRAW,
+		RAYTRACING,
+		RAYTRACING_ACCELERATION_STRUCTURE_BUILD,
+		PRESENT, // On Vulkan, any queue supports present with vkPresentQueue
 		MACHINE_LEARNING,
+		OPTICAL_FLOW,
 	};
 
 	/**
