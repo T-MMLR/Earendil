@@ -79,17 +79,17 @@ std::shared_ptr<ICommandEncoder> D3D12GraphicsLogicalDevice::CreateCommandAlloca
 	return std::make_shared<D3D12CommandBufferAllocator>(*D3D12Device.Get(), &GetQueue(Lane));
 }
 
-std::unique_ptr<ICommandList> D3D12GraphicsLogicalDevice::CreateCommandList(CommandExecutionLaneType Lane, CommandListType Type, ICommandEncoder& Allocator)
+std::unique_ptr<ICommandList> D3D12GraphicsLogicalDevice::CreateCommandList(CommandExecutionLaneType Lane, CommandListType Type, CommandListExecutionHint Execution, ICommandEncoder& Allocator)
 {
 	ASSERT_N_EQUAL(D3D12Device, nullptr);
 	D3D12CommandBufferAllocator& d3d12_encoder{ dynamic_cast<D3D12CommandBufferAllocator&>(Allocator) };
 	if (Type == CommandListType::DIRECT)
 	{
-		return std::make_unique<D3D12DirectCommandList>(*D3D12Device.Get(), d3d12_encoder, false, Lane, true);
+		return std::make_unique<D3D12DirectCommandList>(*D3D12Device.Get(), d3d12_encoder, false, Lane, Execution, true);
 	}
 	else
 	{
-		return std::make_unique<D3D12BundledCommandList>(*D3D12Device.Get(), d3d12_encoder, false, Lane, true);
+		return std::make_unique<D3D12BundledCommandList>(*D3D12Device.Get(), d3d12_encoder, false, Lane, Execution, true);
 	}
 }
 

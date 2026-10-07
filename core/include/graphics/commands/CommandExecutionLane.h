@@ -84,13 +84,9 @@ namespace Earendil::Graphics
 	{
 		TRANSFER,
 		COMPUTE,
-		ASYNC_COMPUTE,
-		GRAPHICS_DRAW,
-		RAYTRACING,
-		RAYTRACING_ACCELERATION_STRUCTURE_BUILD,
-		PRESENT, // On Vulkan, any queue supports present with vkPresentQueue
+		GRAPHICS,
 		MACHINE_LEARNING,
-		OPTICAL_FLOW,
+		OPTICAL_FLOW
 	};
 
 	/**
@@ -131,6 +127,21 @@ namespace Earendil::Graphics
 		PREDICATION,
 		CLEAR_UAV,
 
+	};
+
+	/**
+	 * @brief Used when creating a command list, to help the implementation choose an execution engine/queue.
+	 * 
+	 * Implementations can therefore choose to execute the command list on an async compute queue or a transfer/copy/DMA dedicated queue for best performance.
+	 * Implementations are free to ignore this hint if unsupported.
+	 * Implementations are responsible for checking if the type of hint provided is compatible with other settings and registered commands of the command list
+	 * (such as returning an error if trying to execute graphics command while requesting PREFER_DEDICATED_TRANSFER_ENGINE).
+	 */
+	enum class CommandListExecutionHint
+	{
+		DEFAULT,
+		PREFER_ASYNC_COMPUTE_ENGINE,
+		PREFER_DEDICATED_TRANSFER_ENGINE
 	};
 }
 

@@ -179,7 +179,7 @@ namespace Earendil::Graphics
 		 * @param MaxCompatibility 
 		 * @param AllowProfilingMarkers Disables profiling markers, which won't even be recorded and just be no-op.
 		 */
-		EARENDIL_API explicit ICommandList(bool ImmediateExecution, CommandExecutionLaneType MaxCompatibility, bool AllowProfilingMarkers) noexcept;
+		EARENDIL_API explicit ICommandList(bool ImmediateExecution, CommandExecutionLaneType MaxCompatibility, CommandListExecutionHint ExecutionHint, bool AllowProfilingMarkers) noexcept;
 		/**
 		 * @brief Begin recording commands. The command list must be in non-recording state.
 		 * In this library, newly created command lists are expected to be in non-recording state, an initial call to Begin must always precede any command recording.
@@ -237,6 +237,7 @@ namespace Earendil::Graphics
 		 */
 		EARENDIL_API std::size_t GetSizeInBytes() const;
 		EARENDIL_API CommandExecutionLaneType GetCompatibleLane() const;
+		EARENDIL_API CommandListExecutionHint GetExecutionHint() const;
 		EARENDIL_API bool AllowsProfilingMarkers() const;
 
 	protected:
@@ -282,6 +283,7 @@ namespace Earendil::Graphics
 
 	private:
 		CommandExecutionLaneType MaxCompatibleLane;
+		CommandListExecutionHint Execution;
 		/**
 		 * @brief The backing memory for deferred commands. Should be empty when using immediate execution.
 		 * Stored as : CommandHeader followed by the command packet (derived from CommandPacketBase)
