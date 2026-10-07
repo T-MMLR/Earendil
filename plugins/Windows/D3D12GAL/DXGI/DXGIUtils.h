@@ -35,7 +35,51 @@ namespace Earendil::D3D12GAL
 	[[nodiscard]] Earendil::Graphics::DisplayMode DXGI_MODE_DESCToDisplayMode(DXGI_MODE_DESC Desc);
 	[[nodiscard]] DXGI_MODE_DESC DisplayModeToDXGI_MODE_DESC(const Earendil::Graphics::DisplayMode& Mode);
 	[[nodiscard]] constexpr DXGI_SWAP_EFFECT SwapChainPresentTypeToDXGI_SWAP_EFFECT(Earendil::Graphics::SwapChainPresentType PresentType);
-	[[nodiscard]] constexpr ::UINT SwapChainCreationFlagsToDXGI_SWAP_CHAIN_FLAG(std::underlying_type_t<Earendil::Graphics::SwapChainCreationFlags> Flags);
+	[[nodiscard]] constexpr ::UINT SwapChainCreationFlagsToDXGI_SWAP_CHAIN_FLAG(std::underlying_type_t<Earendil::Graphics::SwapChainCreationFlags> Flags)
+	{
+		using Earendil::Graphics::SwapChainCreationFlags;
+		::UINT dxgi_flags{ 0u };
+
+		if (HasFlag(Flags, SwapChainCreationFlags::ALLOW_TEARING_IF_SUPPORTED))
+		{
+			dxgi_flags |= DXGI_SWAP_CHAIN_FLAG_ALLOW_TEARING;
+		}
+
+		if (HasFlag(Flags, SwapChainCreationFlags::NO_FULLSCREEN_ROTATION))
+		{
+			dxgi_flags |= DXGI_SWAP_CHAIN_FLAG_NONPREROTATED;
+		}
+
+		if (HasFlag(Flags, SwapChainCreationFlags::ALLOW_CHANGE_FULLSCREEN_STATE))
+		{
+			dxgi_flags |= DXGI_SWAP_CHAIN_FLAG_ALLOW_MODE_SWITCH;
+		}
+
+		if (HasFlag(Flags, SwapChainCreationFlags::USE_HARDWARE_PROTECTION))
+		{
+			// DXGI_SWAP_CHAIN_FLAG_HW_PROTECTED can only be used with DXGI_SWAP_EFFECT_FLIP_SEQUENTIAL
+			// Checked in SwapChainCreationSettingsToDXGI and SwapChainCreationSettingsToDXGI1
+			dxgi_flags |= DXGI_SWAP_CHAIN_FLAG_RESTRICTED_CONTENT | DXGI_SWAP_CHAIN_FLAG_HW_PROTECTED;
+		}
+
+		if (HasFlag(Flags, SwapChainCreationFlags::DISALLOW_DUPLICATION))
+		{
+			dxgi_flags |= DXGI_SWAP_CHAIN_FLAG_DISPLAY_ONLY;
+		}
+
+		if (HasFlag(Flags, SwapChainCreationFlags::WAIT_FOR_PRESENT))
+		{
+			dxgi_flags |= DXGI_SWAP_CHAIN_FLAG_FRAME_LATENCY_WAITABLE_OBJECT;
+		}
+
+		if (HasFlag(Flags, SwapChainCreationFlags::OVERLAY))
+		{
+			dxgi_flags |= DXGI_SWAP_CHAIN_FLAG_FOREGROUND_LAYER;
+		}
+
+		return dxgi_flags;
+	}
+
 	[[nodiscard]] constexpr DXGI_MODE_ROTATION MonitorRotationToDXGI_MODE_ROTATION(Earendil::Graphics::MonitorRotation Rotation)
 	{
 		switch (Rotation)

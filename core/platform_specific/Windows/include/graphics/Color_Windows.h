@@ -8,18 +8,12 @@
 #include <graphics/ColorSpace.h> // DisplayColorProperties
 #include <graphics/DisplayMode.h> // MonitorHandle, HDRStandard
 
-// Windows-specific headers and defines
-#ifndef WIN32_LEAN_AND_MEAN
-#define WIN32_LEAN_AND_MEAN
-#endif // WIN32_LEAN_AND_MEAN
-
-#ifndef NOMINMAX
-#define NOMINMAX
-#endif // NOMINMAX
+#include <common/IncludeBeforeWindowsHeaders.h>
 
 
 #include <windows.h> // HWND, HMONITOR
 #include <wingdi.h> // DISPLAYCONFIG_PATH_INFO
+#include <unknwn.h> // Used by COM, needed for the next header
 #include <winrt/windows.graphics.display.h> // DisplayInformation, AdvancedColorInfo
 
 #include <string> // std::string

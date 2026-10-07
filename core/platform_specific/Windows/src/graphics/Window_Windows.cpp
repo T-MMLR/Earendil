@@ -312,6 +312,8 @@ void WindowWindows::AlertDrawAttention(WindowAlertAttention Alert)
 	case WindowAlertAttention::CONTINUOUS_END:
 		flags |= FLASHW_STOP;
 		break;
+	case WindowAlertAttention::ONCE:
+		break;
 	}
 
 	::FLASHWINFO flash

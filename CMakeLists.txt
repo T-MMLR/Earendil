@@ -4,6 +4,8 @@
 
 # See all CMake release notes here : https://cmake.org/cmake/help/latest/release/index.html
 cmake_minimum_required (VERSION 3.20.0)
+# MSVC runtime library flags are selected by an abstraction.
+cmake_policy(SET CMP0091 NEW)
 
 project ("EarendilV2")
 
@@ -24,22 +26,49 @@ find_package(spdlog REQUIRED)
 find_package(shader-slang CONFIG REQUIRED)
 
 # ---------- Setup Sanitizers ----------------------------------
-option(EARENDIL_ENABLE_SANITIZERS "Enable Sanitizers (ASAN, LSAN, UBSAN, MSAN) in Debug builds" ON)
-set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>DLL")
+option(EARENDIL_ENABLE_SANITIZERS "Enable Sanitizers in Debug builds" ON)
 
 if (EARENDIL_ENABLE_SANITIZERS)
-    if (MSVC)
-        # MSVC doesn't support LeakSanitizer, UBSanitizer and MemorySanitizer
-        # See : https://learn.microsoft.com/en-us/cpp/build/reference/fsanitize?view=msvc-170
-        add_compile_options($<$<CONFIG:Debug>:/fsanitize=address> /Zi)
-        add_link_options($<$<CONFIG:Debug>:/fsanitize=address> /INCREMENTAL:NO /DEBUG)
-    else()
-        # AddressSanitizer and MemorySanitizer can not be used together
-        add_compile_options($<$<CONFIG:Debug>:-fsanitize=address,leak,undefined>)
-        add_link_options($<$<CONFIG:Debug>:-fsanitize=address,leak,undefined>)
-    endif(MSVC)
-endif(EARENDIL_ENABLE_SANITIZERS)
+    # LLVM provides several compilers : clang.exe (C/C++ compiler or clang++.exe) and clang-cl.exe which takes command line arguments like MSVC, usually through the MSVC frontend
+    if(WIN32 AND CMAKE_CXX_COMPILER_ID MATCHES "Clang")
+        # Windows Clang/clang-cl ASan requires the release MSVC CRT.
+        # In particular, /MDd is not supported with ASan.
+        set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreadedDLL")
+        # clang actual compiler, through MSVC frontend
+        if (CMAKE_CXX_COMPILER_FRONTEND_VARIANT STREQUAL "MSVC")
+            # clang-cl, disable assume warnings
+            add_compile_options($<$<CONFIG:Debug>:/fsanitize=address> $<$<CONFIG:Debug>:/Zi> -Wno-assume)
+            # Can't enable $<$<CONFIG:Debug>:/fsanitize=address> because it gets interpreted as a filename to link against
+            # add_link_options($<$<CONFIG:Debug>:LINKER:/INCREMENTAL:NO> $<$<CONFIG:Debug>:LINKER:/DEBUG>  <$<CONFIG:Debug>:LINKER:/INCLUDE:__asan_seh_interceptor> "$<$<CONFIG:Debug>:LINKER:/WHOLEARCHIVE:${CLANG_RUNTIME_DIR}/clang_rt.asan_dynamic_runtime_thunk-x86_64.lib>" $<$<CONFIG:Debug>:LINKER:/INFERASANLIBS:NO>)
+            add_link_options(
+                /INCREMENTAL:NO
+                /DEBUG
+                /INCLUDE:__asan_seh_interceptor
+                "/WHOLEARCHIVE:${CLANG_RUNTIME_DIR}/clang_rt.asan_dynamic_runtime_thunk-x86_64.lib"
+                /INFERASANLIBS:NO
+               )
 
+            # CMake uses lld-link (LLVM linker) directly with clang-cl.exe, bypassing the compiler driver's automatic ASan runtime selection.
+            execute_process(COMMAND "${CMAKE_CXX_COMPILER}" --print-resource-dir OUTPUT_VARIABLE CLANG_RESOURCE_DIR OUTPUT_STRIP_TRAILING_WHITESPACE COMMAND_ERROR_IS_FATAL ANY)
+            message("Clang resource directory where ASan will be searched : ${CLANG_RESOURCE_DIR}")
+            link_libraries("$<$<CONFIG:Debug>:${CLANG_RESOURCE_DIR}/lib/windows/clang_rt.asan_dynamic-x86_64.lib>" "$<$<CONFIG:Debug>:${CLANG_RESOURCE_DIR}/lib/windows/clang_rt.asan_dynamic_runtime_thunk-x86_64.lib>")
+        else()
+            # clang++ with GNU-style frontend
+            add_compile_options($<$<CONFIG:Debug>:-fsanitize=address> $<$<CONFIG:Debug>:-fno-omit-frame-pointer>)
+            add_link_options($<$<CONFIG:Debug>:-fsanitize=address>)
+        endif()
+    # MSCV compiler and frontend
+    elseif(MSVC)
+        set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreadedDLL")
+        add_compile_options($<$<CONFIG:Debug>:/fsanitize=address> $<$<CONFIG:Debug>:/Zi>)
+        add_link_options($<$<CONFIG:Debug>:/fsanitize=address> $<$<CONFIG:Debug>:/INCREMENTAL:NO> $<$<CONFIG:Debug>:/DEBUG>)
+    elseif(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
+        add_compile_options($<$<CONFIG:Debug>:-fsanitize=address,undefined> $<$<CONFIG:Debug>:-fno-omit-frame-pointer>)
+        add_link_options($<$<CONFIG:Debug>:-fsanitize=address,undefined>)
+    endif()
+else(EARENDIL_ENABLE_SANITIZERS)
+    set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>DLL")
+endif(EARENDIL_ENABLE_SANITIZERS)
 
 # ---------- Setup output Directories -------------------------
 if(NOT DEFINED CMAKE_LIBRARY_OUTPUT_DIRECTORY)

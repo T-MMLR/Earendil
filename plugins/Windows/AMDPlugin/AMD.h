@@ -23,7 +23,8 @@ namespace Earendil::Graphics
 class AMD final : public Earendil::Plugin::IPlugin
 {
 public:
-	~AMD() override = default;
+	// Needs to be defined in .cpp where the definitions of AMDGraphicsDriverService and AMDGraphicsProfilingService is available for std::unique_ptr default deleter
+	virtual ~AMD() noexcept override;
 
 	virtual void OnLoad() noexcept override;
 

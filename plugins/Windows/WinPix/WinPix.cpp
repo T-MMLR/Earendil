@@ -13,6 +13,8 @@
 
 EARENDIL_PLUGIN_IMPLEMENTATION(WinPix)
 
+WinPix::~WinPix() noexcept = default;
+
 void WinPix::OnLoad() noexcept
 {
 	LOG_INFO(::WinPix::WIN_PIX_LOGGER, "OnLoad called. Registering WinPix graphics profiling service.");

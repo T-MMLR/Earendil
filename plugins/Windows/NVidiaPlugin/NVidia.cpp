@@ -53,6 +53,8 @@ static void __cdecl HandleColorimetryChange(NV_DISPLAY_COLORIMETRY_CHANGE_EVENT_
 	}
 }
 
+NVidia::~NVidia() noexcept = default;
+
 void NVidia::OnLoad() noexcept
 {
 	LOG_INFO(NVIDIA_LOGGER, "OnLoad called. Registering NVidia display management service.");

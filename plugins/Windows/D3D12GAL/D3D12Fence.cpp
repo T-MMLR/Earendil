@@ -32,7 +32,7 @@ D3D12Fence::D3D12Fence(ID3D12Device& Device, std::optional<std::string> Optional
 	}
 #endif
 
-	EventHandle = (nullptr, FALSE, FALSE, nullptr);
+	EventHandle = CreateEvent(nullptr, FALSE, FALSE, nullptr);
 	ASSERT_N_EQUAL(EventHandle, nullptr);
 }
 

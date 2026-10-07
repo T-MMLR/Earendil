@@ -8,6 +8,8 @@
 
 #include <graphics/resources/private/IResourcePool.h> // IResourcePool
 #include <graphics/resources/ResourceTypeRegistry.h> // ResourceDescConcept
+#include <graphics/resources/ResourceManager.h> // ResourceManager
+#include <graphics/IGraphicsLogicalDevice.h> // IGraphicsLogicalDevice
 
 #include <cstdint> // std::uint8_t
 #include <cstddef> // std::size_t
@@ -17,11 +19,6 @@
 #include <memory> // std::unique_ptr
 #include <vector> // std::vector
 #include <utility> // std::reference_wrapper, std::pair
-
-namespace Earendil::Graphics
-{
-	class IGraphicsLogicalDevice;
-}
 
 namespace Earendil::Graphics::Resources
 {

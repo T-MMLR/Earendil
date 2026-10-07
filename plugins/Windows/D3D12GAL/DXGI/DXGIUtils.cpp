@@ -253,50 +253,6 @@ namespace Earendil::D3D12GAL
 		}
 	}
 
-	constexpr ::UINT SwapChainCreationFlagsToDXGI_SWAP_CHAIN_FLAG(std::underlying_type_t<SwapChainCreationFlags> Flags)
-	{
-		::UINT dxgi_flags{ 0u };
-
-		if (HasFlag(Flags, SwapChainCreationFlags::ALLOW_TEARING_IF_SUPPORTED))
-		{
-			dxgi_flags |= DXGI_SWAP_CHAIN_FLAG_ALLOW_TEARING;
-		}
-
-		if (HasFlag(Flags, SwapChainCreationFlags::NO_FULLSCREEN_ROTATION))
-		{
-			dxgi_flags |= DXGI_SWAP_CHAIN_FLAG_NONPREROTATED;
-		}
-
-		if (HasFlag(Flags, SwapChainCreationFlags::ALLOW_CHANGE_FULLSCREEN_STATE))
-		{
-			dxgi_flags |= DXGI_SWAP_CHAIN_FLAG_ALLOW_MODE_SWITCH;
-		}
-
-		if (HasFlag(Flags, SwapChainCreationFlags::USE_HARDWARE_PROTECTION))
-		{
-			// DXGI_SWAP_CHAIN_FLAG_HW_PROTECTED can only be used with DXGI_SWAP_EFFECT_FLIP_SEQUENTIAL
-			// Checked in SwapChainCreationSettingsToDXGI and SwapChainCreationSettingsToDXGI1
-			dxgi_flags |= DXGI_SWAP_CHAIN_FLAG_RESTRICTED_CONTENT | DXGI_SWAP_CHAIN_FLAG_HW_PROTECTED;
-		}
-
-		if (HasFlag(Flags, SwapChainCreationFlags::DISALLOW_DUPLICATION))
-		{
-			dxgi_flags |= DXGI_SWAP_CHAIN_FLAG_DISPLAY_ONLY;
-		}
-
-		if (HasFlag(Flags, SwapChainCreationFlags::WAIT_FOR_PRESENT))
-		{
-			dxgi_flags |= DXGI_SWAP_CHAIN_FLAG_FRAME_LATENCY_WAITABLE_OBJECT;
-		}
-
-		if (HasFlag(Flags, SwapChainCreationFlags::OVERLAY))
-		{
-			dxgi_flags |= DXGI_SWAP_CHAIN_FLAG_FOREGROUND_LAYER;
-		}
-
-		return dxgi_flags;
-	}
-
 	Earendil::Result<DXGI_FORMAT, std::string> ResourceFormatToDXGI_FORMAT(const Earendil::Graphics::ResourceFormat& Format)
 	{
 		return ResourceFormatToDXGI_FORMAT(Format.FormatLayout, Format.ValueType);

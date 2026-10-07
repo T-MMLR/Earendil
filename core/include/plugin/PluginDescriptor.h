@@ -16,7 +16,7 @@
 
 namespace Earendil::Plugin
 {
-	enum class EARENDIL_API PluginState : std::uint8_t
+	enum class PluginState : std::uint8_t
 	{
 		/**
 		 * @brief No plugin with that name is registered in the plugin manager.

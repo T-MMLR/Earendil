@@ -20,8 +20,8 @@ namespace Earendil::Graphics
 class NVidia final : public Earendil::Plugin::IPlugin
 {
 public:
-	~NVidia() override = default;
-
+	// Needs to be defined in the .cpp where the definition of NVidiaDisplayManagementService is available for std::unique_ptr default deleter
+	virtual ~NVidia() noexcept override;
 	virtual void OnLoad() noexcept override;
 
 	virtual void OnUnload() noexcept override;

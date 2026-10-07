@@ -318,6 +318,8 @@ Earendil::Result<HDRStandard, std::string> Earendil::Graphics::NVidiaDisplayMana
 	NvAPI_Disp_HdrColorControl()*/
 
 	// NvAPI_Disp_ColorControl
+
+	return Earendil::Error<std::string>("Not implemented");
 }
 
 

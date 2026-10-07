@@ -17,6 +17,8 @@ EARENDIL_PLUGIN_IMPLEMENTATION(AMD)
 
 using namespace Earendil::Graphics;
 
+AMD::~AMD() noexcept = default;
+
 void AMD::OnLoad() noexcept
 {
 	ASSERT_EQUAL(AGSContext, nullptr);

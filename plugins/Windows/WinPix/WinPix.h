@@ -23,7 +23,8 @@ namespace Earendil::Graphics
 class WinPix final : public Earendil::Plugin::IPlugin
 {
 public:
-	~WinPix() override = default;
+	// Needs to be defined in the .cpp where the definition of WinPixGraphicsProfilingService is available for std::unique_ptr default deleter
+	virtual ~WinPix() noexcept override;
 
 	virtual void OnLoad() noexcept override;
 

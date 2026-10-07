@@ -27,11 +27,11 @@ namespace Earendil::App
 		/**
 		 * @brief Move constructor is not allowed.
 		 */
-		EARENDIL_API IPlatformApplication(IPlatformApplication&&) = delete;
+		IPlatformApplication(IPlatformApplication&&) = delete;
 		/**
 		 * @brief Copy constructor is not allowed.
 		 */
-		EARENDIL_API IPlatformApplication(IPlatformApplication&) = delete;
+		IPlatformApplication(IPlatformApplication&) = delete;
 
 		/**
 		 * @brief You can override the destructor to provide custom deinitialization code for your

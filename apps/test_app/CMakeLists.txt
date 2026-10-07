@@ -61,6 +61,16 @@ if(EARENDIL_PLATFORM_WINDOWS)
         )
     endif(TARGET WinPix)
 
+    if(EARENDIL_ENABLE_SANITIZERS AND CMAKE_CXX_COMPILER_ID MATCHES "Clang" AND CMAKE_CXX_COMPILER_FRONTEND_VARIANT STREQUAL "MSVC")
+        add_custom_command(TARGET TestApp
+            POST_BUILD
+            COMMAND ${CMAKE_COMMAND} -E copy_if_different
+            "${CLANG_RESOURCE_DIR}/lib/windows/clang_rt.asan_dynamic-x86_64.dll"
+            $<TARGET_FILE_DIR:TestApp>
+            VERBATIM
+        )
+    endif()
+
 endif(EARENDIL_PLATFORM_WINDOWS)
 
 
