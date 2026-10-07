@@ -74,7 +74,7 @@ namespace Earendil
 
 	namespace Operators
 	{
-		consteval Earendil::Guid operator"" _guid(const char *String, std::size_t Length)
+		consteval Earendil::Guid operator""_guid(const char *String, std::size_t Length)
 		{
 			return Earendil::Guid{ std::string_view(String, Length) };
 		}
