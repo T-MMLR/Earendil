@@ -31,6 +31,9 @@ namespace Earendil::Graphics
 		virtual Earendil::Result<std::size_t, std::string> GetCurrentReachedCounter() = 0;
 	};
 
+	/**
+	 * @brief Can be implemented the same way as an ICounterFence under the hood.
+	 */
 	class IBinaryFence : public Earendil::DebugName
 	{
 		virtual Earendil::Result<FenceStatus, std::string> WaitForeverUntilDeviceRemoved() = 0;

@@ -278,9 +278,9 @@ During the main application loop, `vkAcquireNextImageKHR` can also signal a fenc
 
 This new API is part of the core since Vulkan 1.3
 
-Many synchronization primitives of Vulkan 1.0 are now unified in `vk::DependencyInfo`.
+Many synchronization primitives of Vulkan 1.0 are now unified in a single `vk::DependencyInfo` structure (see : https://docs.vulkan.org/refpages/latest/refpages/source/VkDependencyInfo.html)
 
-It also introduces "Timeline Semaphores", which are similar to D3D12 Fences, with a counter, treating the CPU/GPU execution as a timeline.
+Synchronization 2 also introduces "Timeline Semaphores", which are similar to D3D12 Fences, with an increasing 64 bits counter, treating the CPU/GPU execution as a timeline.
 
 Vulkan defines 3 memory properties (`VkMemoryPropertyFlagBits`) :
 - Device Local ("fastest" memory segment/pool, like VRAM for a dGPU, shared RAM for UMA/iGPU)
@@ -323,6 +323,9 @@ Image layout transitions are needed because each GPU may store images using spec
 
 For example, an image attachment (render target) may be using DCC (Delta Color Compression) within tiles, which needs to be decompressed before accessing in a shader stage.
 You can set the old (previous) layout member as "eUndefined", to indicate that the old data can be discarded, such as before a clear operation, allowing significant performance gains, by not decompressing the resource as it would have usually been the case.
+
+Source : https://docs.vulkan.org/refpages/latest/refpages/source/VkPipelineStageFlagBits2.html
+Source : https://docs.vulkan.org/refpages/latest/refpages/source/VkAccessFlagBits2.html
 
 ## Timeline semaphores
 
@@ -543,6 +546,8 @@ The term "fence" in Metal4 context is a bit of a misnomer, because in D3D12 and 
 - [C] Resource layout
 
 [A] is needed to solve execution dependencies. Usually, the GPU guarantees the start of each command to be in the same order as the command list but doesn't enforce anything for the end of the executions.
+
+[C] Can usually be inferred from [A] and [B]. Don't expose to the user.
 
 Source : https://developer.nvidia.com/blog/advanced-api-performance-synchronization/
 Source : https://devblogs.microsoft.com/directx/hardware-accelerated-gpu-scheduling/

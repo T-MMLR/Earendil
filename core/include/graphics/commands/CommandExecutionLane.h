@@ -79,13 +79,18 @@ namespace Earendil::Graphics
 	}
 
 	// Maybe rename to capability/domain
-	// ERDGPassFlags
+	// Helps the implementation choose the actual command list supported features and queue
+	// Unreal Engine equivalent : ERDGPassFlags
 	enum class CommandWorkloadType
 	{
 		TRANSFER,
 		COMPUTE,
 		GRAPHICS,
 		MACHINE_LEARNING,
+		/**
+		 * @brief On NVIDIA GPUs, since the Turing architecture, a dedicated hardware accelerator for optical flow computation has been added.
+		 * NVIDIA Optical Flow Accelerator (OFA) : https://developer.nvidia.com/docs/drive/drive-os/archives/6.0.4/linux/sdk/common/topics/nvmedia_understand/OpticalFlowAccelerator.html
+		 */
 		OPTICAL_FLOW
 	};
 
@@ -127,6 +132,11 @@ namespace Earendil::Graphics
 		PREDICATION,
 		CLEAR_UAV,
 
+	};
+
+	enum class CommandMemoryAccessSynchronization
+	{
+		
 	};
 
 	/**

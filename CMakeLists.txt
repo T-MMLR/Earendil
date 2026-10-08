@@ -25,10 +25,15 @@ find_package(spdlog REQUIRED)
 # We need our own custom config file, which is created in the /cmake/ subdirectory
 find_package(shader-slang CONFIG REQUIRED)
 
-# ---------- Setup Sanitizers ----------------------------------
-option(EARENDIL_ENABLE_SANITIZERS "Enable Sanitizers in Debug builds" ON)
+if(CMAKE_CXX_COMPILER_ID MATCHES "Clang")
+    # A lot of the assertion codes relies on an ASSUME macro, Clang will warn about potential side effects even if some safe cases
+    add_compile_options(-Wno-assume)
+endif(CMAKE_CXX_COMPILER_ID MATCHES "Clang")
 
-if (EARENDIL_ENABLE_SANITIZERS)
+# ---------- Setup Sanitizers ----------------------------------
+option(EARENDIL_ENABLE_SANITIZERS "Enable Sanitizers in Debug builds" OFF)
+
+if(EARENDIL_ENABLE_SANITIZERS)
     # LLVM provides several compilers : clang.exe (C/C++ compiler or clang++.exe) and clang-cl.exe which takes command line arguments like MSVC, usually through the MSVC frontend
     if(WIN32 AND CMAKE_CXX_COMPILER_ID MATCHES "Clang")
         # Windows Clang/clang-cl ASan requires the release MSVC CRT.
@@ -37,7 +42,7 @@ if (EARENDIL_ENABLE_SANITIZERS)
         # clang actual compiler, through MSVC frontend
         if (CMAKE_CXX_COMPILER_FRONTEND_VARIANT STREQUAL "MSVC")
             # clang-cl, disable assume warnings
-            add_compile_options($<$<CONFIG:Debug>:/fsanitize=address> $<$<CONFIG:Debug>:/Zi> -Wno-assume)
+            add_compile_options($<$<CONFIG:Debug>:/fsanitize=address> $<$<CONFIG:Debug>:/Zi>)
             # Can't enable $<$<CONFIG:Debug>:/fsanitize=address> because it gets interpreted as a filename to link against
             # add_link_options($<$<CONFIG:Debug>:LINKER:/INCREMENTAL:NO> $<$<CONFIG:Debug>:LINKER:/DEBUG>  <$<CONFIG:Debug>:LINKER:/INCLUDE:__asan_seh_interceptor> "$<$<CONFIG:Debug>:LINKER:/WHOLEARCHIVE:${CLANG_RUNTIME_DIR}/clang_rt.asan_dynamic_runtime_thunk-x86_64.lib>" $<$<CONFIG:Debug>:LINKER:/INFERASANLIBS:NO>)
             add_link_options(

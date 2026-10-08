@@ -94,7 +94,8 @@ const std::string& D3D12Fence::GetDisplayName() const
 #if defined(EARENDIL_DEBUG)
 	return DebugName;
 #else
-	return "D3D12Fence";
+	static std::string NAME{ "D3D12Fence" };
+	return NAME;
 #endif
 }
 
