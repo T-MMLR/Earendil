@@ -45,7 +45,7 @@ namespace Earendil::Graphics
 			std::copy_n(Name, N, Data);
 		}
 
-		/* implicit */ constexpr operator const char *() const
+		/* implicit */ constexpr operator const char*() const
 		{
 			return Data;
 		}
@@ -71,7 +71,7 @@ namespace Earendil::Graphics
 	};
 
 	// Unfortunately, we can't use string literals ("MyCommandName") as non-type template parameter.
-	// We need a wrapper type, which is implicitely convertible for ease of use.
+	// We need a wrapper type (CommandTypeName), which is implicitely convertible for ease of use.
 	template<CommandExecutionLaneType MaxSupportedLane, auto Name>
 	class alignas(COMMAND_ALIGNMENT) CommandPacketBase : public ICommandPacket
 	{

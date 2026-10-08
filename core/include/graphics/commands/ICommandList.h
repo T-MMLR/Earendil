@@ -279,7 +279,10 @@ namespace Earendil::Graphics
 
 	public:
 		static constexpr const char *const COMMAND_LIST_LOGGER{ "LogCommandList" };
-		static constexpr float RESIZE_GROWTH_FACTOR{ 1.5f };
+		/**
+		 * @brief When an allocation happens, this will be the growth factor, based on the current DeferredCommandBuffer capacity.
+		 */
+		static constexpr float ALLOCATION_RESIZE_GROWTH_FACTOR{ 1.5f };
 
 	private:
 		CommandExecutionLaneType MaxCompatibleLane;
@@ -476,7 +479,7 @@ namespace Earendil::Graphics
 		if (needed_bytes > DeferredCommandBuffer.size())
 		{
 			std::size_t new_capacity{
-				std::max(static_cast<std::size_t>(DeferredCommandBuffer.capacity() * RESIZE_GROWTH_FACTOR),
+				std::max(static_cast<std::size_t>(DeferredCommandBuffer.capacity() * ALLOCATION_RESIZE_GROWTH_FACTOR),
 					needed_bytes)
 			};
 

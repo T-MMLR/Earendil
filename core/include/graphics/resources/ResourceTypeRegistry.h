@@ -120,7 +120,7 @@ namespace Earendil::Graphics::Resources
 			ResourceTypeInfo info
 			{
 #if defined(EARENDIL_DEBUG)
-				.TypeDisplayName = is_name_empty ? std::format("RESOURCE {}", ResourceDescT::ResourceTypeID.ToString()) : TypeDisplayName,
+				.TypeDisplayName = is_name_empty ? std::format("RESOURCE TYPE {}", ResourceDescT::ResourceTypeID.ToString()) : TypeDisplayName,
 #endif
 				.TypeUniqueID = ResourceDescT::ResourceTypeID,
 				.Callbacks = APICallbacks,

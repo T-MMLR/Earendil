@@ -46,6 +46,9 @@ namespace Earendil::Graphics::Resources
 
 		ALLOW_RESOURCE_ALIASING,
 
+		/**
+		 * @brief There is no GPU access flag because it is always implied !
+		 */
 		CPU_ACCESS,
 
 		/**
