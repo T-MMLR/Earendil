@@ -204,22 +204,22 @@ Map/Unmap uses write combining :
 - No need for a command buffer, and can be done even for textures in all layout/swizzle types.
 - Takes a subresource index (single subresource), a box area for the subresource region, and a source data pointer + row pitch + depth pitch
 - On UMA systems, this doesn't copy anything to an intermediate region of memory and peforms the write directly, allowing for maximum performance !! Achieve the theoretical maximum by performing several calls to `WriteToSubresource` in a loop, copying the exact cache size amount of data every time.
-- On non-UMA systems (dedicated GPU) are inefficient
+- On non-UMA systems (dedicated GPU) are inefficient : use GPU upload heaps if available (ReBAR)
 - There is a reciprocal `ID3D12Resource::ReadFromSubresource`, useful for analyzing texture memory content in non `D3D12_TEXTURE_LAYOUT_ROW_MAJOR` (linear) layout
+- Use Map in conjunction with `WriteToSubresource` followed by Unmap.
 - No equivalent on Vulkan ?
 
-Even if D3D12_FEATURE_DATA_ARCHITECTURE::UMA is true on a platform, doesn't mean that the CPU can freely access GPU accessible memory.
+Even if D3D12_FEATURE_DATA_ARCHITECTURE::UMA is true on a platform, doesn't mean that the CPU caches are available and made visible to GPU accessible memory.
 If D3D12_FEATURE_DATA_ARCHITECTURE::CacheCoherentUMA is true on the platform :
 - Don't bother with `D3D12_HEAP_TYPE_UPLOAD` and `D3D12_HEAP_TYPE_READBACK`, just keep `D3D12_HEAP_TYPE_DEFAULT`, and perform raw writes
-- Rely on zero-copy optimizations and `ID3D12Resource::WriteToSubresource`
-- Caches are unified between CPU and GPU
+- The hardware handles synchronization automatically : if CPU/GPU modifies a chunk of data in the unified memory, the other one sees it !
+- Rely on zero-copy optimizations (no longer needed to create an intermediate resource in a separate heap and perform a copy) and use Map/Unmap and `ID3D12Resource::WriteToSubresource` if needed
+- Caches are unified between CPU and GPU, using write-back !
 
 If CacheCoherentUMA is false but UMA is true :
-- Your application can still benefit from having the 3 different distinct heap types
+- Your application can still benefit from having the 3 different distinct heap types, do the usual CPU upload heap resource -> COPY -> default GPU heap
 - CPU Upload heaps are usually still write-combined, like in a non-UMA architecture
-^ TODO : maybe there is a confusion between CPU upload heaps and GPU upload heaps
 
-Use Map in conjunction with `WriteToSubresource` followed by Unmap.
 
 `ID3D12GraphicsCommandList::CopyTextureRegion` :
 - Copies between two **resources** (no raw pointer from arbitrary CPU memory like with `WriteToSubresource`), optionally within a subregion
