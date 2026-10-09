@@ -6,12 +6,14 @@
 #include <common/Asserts.h> // ASSERT_RUNTIME
 
 #include <cstddef> // std::size_t
+#include <cstdint> // std::uintptr_t
 #include <concepts> // std::integral
 #include <bit> // std::has_single_bit
 #include <type_traits> // std::make_unsigned_t, std::type_identity_t
 #include <memory> // std::align
 
 #include <limits> // std::numeric_limits
+#include <bit> // std::bit_cast
 
 namespace Earendil
 {
@@ -92,6 +94,13 @@ namespace Earendil
         // If it succeeds, the return value should be the exact same as the modified raw_ptr : the aligned memory address
         // If it fails, it returns nullptr
         return static_cast<T*>(std::align(Alignment, sizeof(T), /* ref out */ raw_ptr, MAX_SPACE));
+    }
+
+    constexpr bool IsAligned(const void *Pointer, const std::size_t Alignment)
+    {
+        ASSERT_RUNTIME(Alignment > 0);
+        // C++26 introduces std::is_sufficiently_aligned, but the alignment is a Non Type Template Parameter
+        return std::bit_cast<std::uintptr_t>(Pointer) % Alignment == 0;
     }
 }
 
