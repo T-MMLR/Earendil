@@ -81,7 +81,7 @@ namespace Earendil::Graphics
 	// Maybe rename to capability/domain
 	// Helps the implementation choose the actual command list supported features and queue. These are mutually exclusive
 	// Unreal Engine equivalent : ERDGPassFlags
-	enum class CommandWorkloadType
+	enum class ExecutionDomain
 	{
 		TRANSFER = 1 << 0,
 		COMPUTE = 1 << 1,
@@ -97,6 +97,7 @@ namespace Earendil::Graphics
 		 * NVIDIA Optical Flow Accelerator (OFA) : https://developer.nvidia.com/docs/drive/drive-os/archives/6.0.4/linux/sdk/common/topics/nvmedia_understand/OpticalFlowAccelerator.html
 		 */
 		OPTICAL_FLOW = 1 << 4
+		// Maybe add VIDEO
 	};
 
 	/**
@@ -187,10 +188,8 @@ namespace Earendil::Graphics
 		 */
 		WRITE_RENDER_TARGET = 1 << 3,
 		/**
-		 * D3D12 : RasterizerOrderedRenderTargetView 
+		 * D3D12 : no equivalent
 		 * Vulkan : VK_ACCESS_2_COLOR_ATTACHMENT_READ_NONCOHERENT_BIT_EXT (advanced blending operations for output merger : VK_EXT_blend_operation_advanced)
-		 * 
-		 * TODO : RasterizerOrderedStructuredBuffer and RasterizerOrderedTexture2D
 		 */
 		__TODO__READ_RENDER_TARGET,
 		/**
@@ -216,7 +215,7 @@ namespace Earendil::Graphics
 		 *
 		 * In Vulkan : UniformXXX = read-only and StorageXXX = read write
 		 *
-		 * D3D12 : D3D12_BARRIER_ACCESS_UNORDERED_ACCESS (Unordered Access View)
+		 * D3D12 : D3D12_BARRIER_ACCESS_UNORDERED_ACCESS (Unordered Access View), RasterizerOrderedRenderTargetView/RasterizerOrderedTexture2D/RasterizerOrderedStructuredBuffer (ROV)
 		 * Vulkan : VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT (applies to storage images, storage buffers, storage texel buffers)
 		 */
 		READ_WRITE_SHADER_UAV = 1 << 6,
@@ -234,7 +233,11 @@ namespace Earendil::Graphics
 		 * Vulkan : VK_ACCESS_2_TRANSFORM_FEEDBACK_WRITE_BIT_EXT
 		 */
 		WRITE_STREAM_OUTPUT,
-		INDIRECT_DRAW_ARGUMENT_BUFFER,
+		/**
+		 * D3D12 : D3D12_BARRIER_ACCESS_INDIRECT_ARGUMENT
+		 * Vulkan : VK_ACCESS_2_INDIRECT_COMMAND_READ_BIT
+		 */
+		READ_INDIRECT_DRAW_ARGUMENT_BUFFER,
 		/**
 		 * Indicates that the buffer resource will be read as a predication for conditional rendering.
 		 * 
@@ -294,7 +297,10 @@ namespace Earendil::Graphics
 		READ_SHADING_RATE_TEXTURE,
 		READ_OPACITY_MICROMAP,
 		WRITE_OPACITY_MICROMAP,
-
+		// HOST_READ (Vulkan VK_ACCESS_2_HOST_READ_BIT, no D3D12 equivalent) for Map/Unmap, Readback
+		// HOST_WRITE (Vulkan VK_ACCESS_2_HOST_WRITE_BIT, no D3D12 equivalent) for Map/Unmap, WriteToSubresource, ReBAR/GPU upload heap
+		// VK_ACCESS_2_COMMAND_PREPROCESS_READ_BIT_NV (VK_NV_device_generated_commands and vendor agnostic VK_EXT_device_generated_commands)
+		// VK_ACCESS_2_COMMAND_PREPROCESS_WRITE_BIT_NV (VK_NV_device_generated_commands and vendor agnostic VK_EXT_device_generated_commands)
 		/**
 		 * Vulkan : VK_ACCESS_2_MEMORY_READ_BIT
 		 */
