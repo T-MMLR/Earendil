@@ -92,8 +92,8 @@ namespace Earendil::Graphics
 		std::size_t DedicatedDeviceMemory{ 0 };
 
 		/**
-		 * The amount of dedicated main system memory (CPU RAM) exclusively for graphics, like a VRAM extension, in bytes. Doesn't take into account whether that memory is free or not.
-		 * This is a legacy, on most system it is always 0 (discrete GPU or UMA). This is slow memory.
+		 * The amount of dedicated main system memory (CPU RAM) allocated at boot time exclusively for graphics, like a VRAM extension, in bytes. Doesn't take into account whether that memory is free or not.
+		 * This is a legacy/obsolete, on most system it is always 0 (discrete GPU or UMA). This is slow memory.
 		 * It can not be used by the CPU for any other task than graphics.
 		 * 
 		 * D3D : DXGI_ADAPTER_DESC::DedicatedSystemMemory

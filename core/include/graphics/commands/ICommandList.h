@@ -429,6 +429,7 @@ namespace Earendil::Graphics
 			}
 
 			// TODO : emplace a debug marker
+			AddEventMarker(OptionalDebugName);
 		}
 		// If HAS_DEBUG_NAME flag is disabled, check non empty debug name
 		else if (OptionalDebugName.empty())

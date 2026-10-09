@@ -83,15 +83,20 @@ namespace Earendil::Graphics
 	// Unreal Engine equivalent : ERDGPassFlags
 	enum class CommandWorkloadType
 	{
-		TRANSFER,
-		COMPUTE,
-		GRAPHICS,
-		MACHINE_LEARNING,
+		TRANSFER = 1 << 0,
+		COMPUTE = 1 << 1,
+		GRAPHICS = 1 << 2,
+		/**
+		 * @brief Neural engines/AI.
+		 * 
+		 * Vulkan : VK_ARM_data_graph
+		 */
+		MACHINE_LEARNING = 1 << 3,
 		/**
 		 * @brief On NVIDIA GPUs, since the Turing architecture, a dedicated hardware accelerator for optical flow computation has been added.
 		 * NVIDIA Optical Flow Accelerator (OFA) : https://developer.nvidia.com/docs/drive/drive-os/archives/6.0.4/linux/sdk/common/topics/nvmedia_understand/OpticalFlowAccelerator.html
 		 */
-		OPTICAL_FLOW
+		OPTICAL_FLOW = 1 << 4
 	};
 
 	/**
@@ -187,7 +192,7 @@ namespace Earendil::Graphics
 		 * 
 		 * TODO : RasterizerOrderedStructuredBuffer and RasterizerOrderedTexture2D
 		 */
-		__TODO__READ_RENDER_TAREGET,
+		__TODO__READ_RENDER_TARGET,
 		/**
 		 * For depth/stencil attachments, both D3D12 and Vulkan make the distinction between read and write accesses.
 		 *

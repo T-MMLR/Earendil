@@ -38,6 +38,16 @@ namespace Earendil::Graphics::Resources
 		virtual std::size_t GetResourceCount() const = 0;
 		// There is a query method for the resource desc in the template implementation (see ResourcePool.h)
 		// TODO : add a query method for the element stride (buffer) and row pitch (texture)
+		/**
+		 * @brief For a buffer, this is expected to return the elements stride (including padding), for a texture, this is expected to return the row pitch (with padding). In bytes. 
+		 */
+		virtual std::size_t GetStrideInBytes() const = 0;
+		/**
+		 * @brief Use GetCopyableFootprints, GetRequiredIntermediateSize and GetResourceAllocationInfo/GetResourceAllocationInfo1
+		 * Provide a way to query for padding (to get memory waste).
+		 * @return 
+		 */
+		virtual std::size_t GetResourceSizeInBytes() const = 0;
 		// TODO : maybe add a query method for resource size in bytes
 		// TODO : add a query method for native resource ptr
 	};

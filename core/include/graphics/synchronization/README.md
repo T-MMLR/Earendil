@@ -4,6 +4,8 @@
 
 ## Memory visibility and cache flushes
 
+Read about cache coherency protocols here : https://en.wikipedia.org/wiki/Cache_coherence#Coherency_protocol
+
 ## Textures layout transitions
 
 Textures can be compressed on disk using any algorithm : it is your responsibility to decompress them on the CPU when before making them available for the GPU.
