@@ -312,7 +312,7 @@ Now, with the correct combination of the stage and access flags, the GPU can cor
 
 The specific flag values "eNone" allows to disable the effect of the barrier on a stage or access explicitly.
 
-Call `pipelineBarrier2` on the command buffer to add the `vk::DependencyInfo` to the command buffer. Avoid calling too often, prefer batching several barriers in the same `vk::DependencyInfo`.
+Call `vkCmdPipelineBarrier2` on the command buffer to add the `vk::DependencyInfo` to the command buffer. Avoid calling too often, prefer batching several barriers in the same `vk::DependencyInfo`.
 
 ## Synchronization2 barrier types
 
@@ -328,6 +328,20 @@ You can set the old (previous) layout member as "eUndefined", to indicate that t
 
 Source : https://docs.vulkan.org/refpages/latest/refpages/source/VkPipelineStageFlagBits2.html
 Source : https://docs.vulkan.org/refpages/latest/refpages/source/VkAccessFlagBits2.html
+
+## Events commands (equivalent of D3D12 split barriers)
+
+A barrier (even in Synchronization 2 API) can specify execution stages dependencies. Sometimes, these barriers perform heavy work (like texture layout transition involving decompression), which could add latency.
+When submitting the barrier(s) with `vkCmdPipelineBarrier2` and `VkDependencyInfo` it will execute and make sure it is finished for the "dst" synchronization scope, while it might not always be needed. You may be tempted to defer the insertion of the barrier until the latest point possible, right before you will need the resource transition, but it doesn't change the fact that it requires the GPU to perform a potentially heavy work in-between stages "in the same pass" for instances.
+With split barriers, you can indicate that the barrier starts, let the GPU and graphics driver make the best choices as to when to actually execute it, while providing when the barrier should have completed !
+
+Uses a `VkEvent` : a synchronization primitives on the GPU for commands on the same queue.
+`vkCmdSetEvent2` and `vkCmdWaitEvents2` on a `VkDependencyInfo`.
+
+These add commands to the command buffers, that starts executing the dependencies barriers (setevent) and waits for it to finish (waitevents).
+
+Any in-between work can be scheduled by the GPU to better run in parallel. Use this to hide performance intensive texture layout transition.
+But just like D3D12 split barriers, the GPU driver is most likely able to detect the best way to overlap workloads by itself, so you can just use `vkCmdPipelineBarrier2`.
 
 ## Timeline semaphores
 

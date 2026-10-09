@@ -54,7 +54,7 @@ namespace Earendil::Graphics::Resources
 
 	static_assert(ResourceDescConcept<Texture1DCreationDesc>);
 
-	using Texture1DHandle = TypedHandle<Texture1DCreationDesc>;
+	using Texture1DHandle = TypedResourceHandle<Texture1DCreationDesc>;
 
 	// Provide some shorthand utility functions for creating Texture1DCreationDesc
 }

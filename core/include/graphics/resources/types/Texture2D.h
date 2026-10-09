@@ -65,7 +65,7 @@ namespace Earendil::Graphics::Resources
 
 	static_assert(ResourceDescConcept<Texture2DCreationDesc>);
 
-	using Texture2DHandle = TypedHandle<Texture2DCreationDesc>;
+	using Texture2DHandle = TypedResourceHandle<Texture2DCreationDesc>;
 
 	/*constexpr Texture2DCreationDesc MakeTexture2D([[maybe_unused]] std::string ResourceDebugName, ResourceFormat Format, std::size_t Width, std::size_t Height);
 	constexpr Texture2DCreationDesc MakeTexture2DArray([[maybe_unused]] std::string ResourceDebugName, ResourceFormat Format, std::size_t Width, std::size_t Height, std::size_t ArraySize);

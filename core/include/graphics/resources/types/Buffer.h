@@ -4,7 +4,7 @@
 #define EARENDIL_CORE_GRAPHICS_RESOURCES_TYPES_BUFFER_H
 
 #include <common/EarendilExport.h> // EARENDIL_API
-#include <graphics/resources/ResourceCreationDesc.h> // ResourceDescConcept, BaseCreationDesc, TypedHandle
+#include <graphics/resources/ResourceCreationDesc.h> // ResourceDescConcept, BaseCreationDesc, TypedResourceHandle
 
 #include <common/Guid.h>
 
@@ -30,7 +30,7 @@ namespace Earendil::Graphics::Resources
 
 	static_assert(ResourceDescConcept<BufferCreationDesc>);
 
-	using BufferHandle = TypedHandle<BufferCreationDesc>;
+	using BufferHandle = TypedResourceHandle<BufferCreationDesc>;
 }
 
 #endif // EARENDIL_CORE_GRAPHICS_RESOURCES_TYPES_BUFFER_H

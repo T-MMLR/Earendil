@@ -88,14 +88,26 @@ namespace Earendil::Graphics::Resources
 		requires !std::is_polymorphic_v<T>;
 	};
 
+	class ResourceHandle
+	{
+	public:
+		Earendil::Handle Resource;
+		Earendil::Guid ResourceTypeID;
+	};
+
 	template<ResourceDescConcept T>
-	class TypedHandle final : public Earendil::Handle
+	class TypedResourceHandle final : public Earendil::Handle
 	{
 	public:
 		using ResourceDescType = T;
 
-		/* implicit */ TypedHandle(Earendil::Handle Handle) : Earendil::Handle(Handle)
+		/* implicit */ TypedResourceHandle(Earendil::Handle Handle) : Earendil::Handle(Handle)
 		{ }
+
+		/* implicit */ operator ResourceHandle() const noexcept
+		{
+			return ResourceHandle{ .Resource = static_cast<Earendil::Handle>(this), .ResourceTypeID = T::ResourceTypeID };
+		}
 	};
 }
 

@@ -10,7 +10,7 @@
 #include <common/Handle.h> // Handle
 #include <common/Guid.h> // Guid
 
-#include <graphics/resources/ResourceCreationDesc.h> // ResourceDescConcept, BaseCreationDesc, TypedHandle
+#include <graphics/resources/ResourceCreationDesc.h> // ResourceDescConcept, BaseCreationDesc, TypedResourceHandle
 #include <graphics/resources/private/IResourcePool.h> // IResourcePool, ResourcePool for ResourceTypeRegistry
 
 
@@ -64,19 +64,19 @@ namespace Earendil::Graphics::Resources
 		 * @return A Handle to the resource or an error message if failed.
 		 */
 		template<ResourceDescConcept ResourceDescT>
-		[[nodiscard]] Earendil::Result<TypedHandle<ResourceDescT>, std::string> CreateResource(const ResourceDescT& CreationDesc)
+		[[nodiscard]] Earendil::Result<TypedResourceHandle<ResourceDescT>, std::string> CreateResource(const ResourceDescT& CreationDesc)
 		{
 			return CreateResource(ResourceDescT::ResourceTypeID, &CreationDesc);
 		}
 
 		template<ResourceDescConcept ResourceDescT>
-		[[nodiscard]] Earendil::Result<TypedHandle<ResourceDescT>, std::string> AddExternalResource(const ResourceDescT& CreationDesc, void *NativeResource)
+		[[nodiscard]] Earendil::Result<TypedResourceHandle<ResourceDescT>, std::string> AddExternalResource(const ResourceDescT& CreationDesc, void *NativeResource)
 		{
 			return AddExternalResource(ResourceDescT::ResourceTypeID, &CreationDesc, NativeResource);
 		}
 
 		template<ResourceDescConcept ResourceDescT>
-		[[nodiscard]] bool HasResource(const TypedHandle<ResourceDescT>& ResourceHandle) const
+		[[nodiscard]] bool HasResource(const TypedResourceHandle<ResourceDescT>& ResourceHandle) const
 		{
 			return HasResource(ResourceHandle, ResourceDescT::ResourceTypeID);
 		}
