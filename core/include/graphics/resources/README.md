@@ -11,6 +11,8 @@ Which is used in `D3D12_RESOURCE_DESC` (or `CD3DX12_RESOURCE_DESC`) when creatin
 
 __Note__ : cube textures are created using dimension D3D12_RESOURCE_DIMENSION_TEXTURE2D.
 
+Most of the time, we'll only make the distinction between buffers and textures because they are fundamentally different in features. Texture1D can also be simpler to handle, due to having only one row (no notion of a row pitch during copy or initialization).
+
 Descriptors, PSOs, root signatures and command lists are not considered resources in D3D12.
 A raytracing acceleration structure (BLAS or TLAS, or any extension like CLAS) is just a UAV buffer (D3D12_RESOURCE_DIMENSION_BUFFER).
 Raytracing Opacity Micro Maps (DXR Tier 1.2) are actually "meshes" (vertex and index buffers).
@@ -28,7 +30,7 @@ See `VmaAllocationCreateInfo` :
 
 # PCI and Base Address Register
 
-*Note : in many resources online (including D3D12 documentation), the term "Frame Buffer" is used to describe all discrete GPU VRAM, not just the actual image framebuffer.*
+**Note : in many resources online (including D3D12 documentation), the term "Frame Buffer" is used to describe all discrete GPU VRAM, not just the actual image framebuffer. This is also called "VRAM Aperture".**
 
 The Peripheral Component Interconnect (PCI) family of protocols (PCI, PCI-Express) provides an automatic configuration (plug an play) feature, through the "PCI configuration space" standard.
 
@@ -54,8 +56,8 @@ Remember that a configuration space is for one device function, there can be 8 o
 
 Among these is the set of *B*ase *A*ddress *R*egisters (also abbreviated as BAR(s)).
 These must be set by the BIOS/OS/device driver (as their default value after a reset is unassigned), in order to communicate with the device (I/O or any kind of control, command operation).
-Each BAR is used to configure the mapping to a much larger region of memory, giving the CPU access to it. The MMU can map this to the virtual memory space afterwards (MMIO).
--> Data can now be memcpy'ied to the device
+Each BAR is used to configure the mapping to a much larger region of memory, giving the CPU access to it. The MMU can map this to the CPU virtual memory space afterwards (MMIO).
+-> Data can now be memcpy'ied to this MMIO region of RAM
 
 Each BAR is 32 bits wide. From the diagram above, we can see that there are only 6 BAR. This is an arbitrary choice, to allow each device to provide 6 configurable communication "slots" per device function. They can be set as inactive/unassigned (value of 0) if unused.
 For 64 bits communication, it requires using two contiguous 32 bits BAR.
@@ -94,7 +96,7 @@ By sending the device all 1s in the base address, it returns the available width
 - Always ignore the lowest 4 bits
 
 Usually, BAR regions are 256MB. GPUs sometimes expose their framebuffer using a BAR mapped region (in which case 256MB might not be enough to access the full image).
-A GPU BAR region is shared between all processes, making its use dangerous and limited : the programs need careful synchronization to avoid writing over another process's data in BAR memory.
+A GPU BAR region is common and shared between all processes, making its use dangerous and limited : the programs need careful synchronization to avoid writing over another process's data in BAR memory.
 
 Documentation on Intel PCI-Express BAR (64 bits) : https://edc.intel.com/content/www/us/en/design/publications/14th-generation-core-processors-cfg-and-mem-registers/pciexbar-base-address-register-pciexbar-0-0-0-pci-offset-60/
 
@@ -111,13 +113,13 @@ Source : https://vlsitrainers.com/pcie-base-address-registers-bars/
 
 64 bits BAR doesn't imply that the available mapped region is larger than with 32 bits BAR, only that the base address can point to higher physical addresses.
 
-Resizeable BAR (ReBAR) is a modern CPU feature to allow the BAR mapped region width to go above the usual limits. The OS can now negotiate the BAR mapped region size.
+Resizeable BAR (ReBAR) is a modern CPU feature to allow the BAR mapped region width to go above the usual limits. The OS can now negotiate the BAR mapped region size/width.
 
 This is what allows large amounts of CPU-visible VRAM for uploading resources.
 
-ReBAR is part of the PCI-Express Gen 2 specification, which is quite old now ! GPU and CPU manufacturers just never bothered to make a use of it. D3D wouldn't even allow accessing it.
+ReBAR is part of the PCI-Express Gen 2 specification, which is quite old now ! GPU and CPU manufacturers just never bothered to make a use of it and the D3D API wouldn't even allow accessing it.
 
-Starting with NVIDIA RTX 3000 series (Ampere) comes with ReBAR support, but it needs to be supported by the CPU and motherboard chipset.
+Starting with NVIDIA RTX 3000 series (Ampere), NVIDIA GPUs come with ReBAR support, but it also needs to be supported by the CPU and motherboard chipset.
 
 Chipsets needed for ReBAR with NVIDIA GPU :
 - Intel 10th generation Z490, H470, B460 and H410
@@ -126,10 +128,13 @@ Chipsets needed for ReBAR with NVIDIA GPU :
 
 Finally, it is sometimes disabled by default in the BIOS/UEFI settings.
 WDDM version 2.0 makes it available on Windows for graphics drivers and D3D12 optionally : they are called "GPU Upload Heaps" (which are not the same as the usual "Upload Heaps", on the CPU).
+WDDM 2.0 handles synchronizing acceses to ReBAR for multiple processes.
 
 For Vulkan, it corresponds to the combination of `VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT` and `VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT`.
 
-On UMA architecture, you can exploit this to only create **GPU upload heaps** instead of the combination of staging upload heap (CPU RAM) and default heaps (GPU VRAM), saving a lot of copy operations.
+
+On non-UMA architecture, you can exploit this to only create **GPU upload heaps** (new type of heap) instead of the combination of staging upload heap (in CPU RAM for non-UMA systems) and default heaps (in GPU VRAM for non-UMA systems), saving a lot of copy operations.
+On UMA architecture, memory is already shared, GPU upload heaps are nothing particular !
 
 ![Regular way of uploading resources from CPU to GPU through a staging/intermediate buffer](https://gpuopen.com/images/GPUOpen_GPU_Upload_Heaps_diagram_1.CVhbs-B9.png)
 
@@ -187,17 +192,19 @@ For texture subresources, each must be aligned to a multiple of `D3D12_TEXTURE_D
 
 `ID3D12Resource::Map` :
 - Gets a **CPU pointer** to a subresource of an existing resource, = "maps the resource to a CPU accessble virtual adress range"
-- May invalidates the CPU cache, so that any modification done by the GPU to the texture data is up to date and CPU visible after a call to Map
 - Calling Map multiple times is supported, but an internal counter is incremented, meaning Unmap has to be called the exact same number of time. Only the last call to Unmap deallocates the CPU virtual address range
 - **The pointer can sometimes be used like a regular pointer (write, memset), or, depending on the texture layout, only for use with `ID3D12Resource::WriteToSubresource` or `ID3D12Resource::ReadFromSubresource`**
 - If resource `D3D12_TEXTURE_LAYOUT_UNKNOWN` : can't use the pointer for direct C++ access, must use `ID3D12Resource::WriteToSubresource` or `ID3D12Resource::ReadFromSubresource`
 - If resource `D3D12_TEXTURE_LAYOUT_STANDARD_SWIZZLE` : can use the pointer for direct C++ access or WriteToSubresource/ReadFromSubresource. Worse performance than `D3D12_TEXTURE_LAYOUT_UNKNOWN` because the memory gets "unswizzled" during transfer
+- Do it for upload resources only (on non-UMA systems)
 
 Map/Unmap uses write combining :
 - Writes skip writing to CPU cache and are buffered/enqueued by the OS and merged ina write-combing buffer before getting sent in bulk to the GPU
 - Weak ordering !
 - https://en.wikipedia.org/wiki/Write_combining
-- Keep the Map/Unmap scope as short as possible (in duration)
+- In D3D12, we can keep the upload resource mapped as long as we want, without any incurred performance penalty.
+- No need to Unmap before destroying the resource, the mapping is destroyed along with it
+- Map/Unmap aren't generally performance intensive, the writes are (and the reads also, if using WRITE_COMBINE).
 
 `ID3D12Resource::WriteToSubresource` :
 - It first needs to be mapped with `Map` to write from CPU to resource memory.
@@ -239,21 +246,29 @@ If CacheCoherentUMA is false but UMA is true :
 - The GPU tries to treat and schedule this command to minimize latency and stalls, sometimes it is even entirely performed asynchronously
 
 Using a GPU upload heap (D3D12) or `VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT` and `VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT` (Vulkan) :
-- Usually the fastest way to upload data to the GPU
-- Makes a portion of GPU VRAM accessible for the CPU
+- Usually the fastest way to upload data to the GPU, especially for small resources, but may vary per vendor !
+- Makes a portion of memory (with fast GPU access) available for the CPU (usually dGPU VRAM or shared UMA memory, but the driver can fallback to system RAM)
 - Usable on UMA and non-UMA (dedicated GPUs) systems
 
 Always use :
-- Dedicated DMA engine hardware (TRANSFER/COPY only queue)
-- **GPU Upload heap** (BAR 256MB or ReBAR), created with `D3D12_CPU_PAGE_PROPERTY_UNKNOWN` and `D3D12_MEMORY_POOL_UNKNOWN` (and let the driver choose the most appropriate values, or query from GetCustomHeapProperties)
+- Transfer/copy queue (which may be your graphics/compyte queue too) and even dedicated DMA engine hardware (if available : TRANSFER/COPY only queue, but it may be limited and might need a costly queue family ownership transfer in Vulkan). Many applications just create a secondary graphics logical queue, that runs on the same queue family as the graphics one.
+- For small resources **GPU Upload heap** (BAR 256MB or ReBAR), created with `D3D12_CPU_PAGE_PROPERTY_UNKNOWN` and `D3D12_MEMORY_POOL_UNKNOWN` (and let the driver choose the most appropriate values, or query from GetCustomHeapProperties)
 - Set resource data in the GPU upload heap with Map/Unmap or `WriteToSubresource` for unknown layout/swizzle resources
 To get maximum PCIe performance (lowest latency and highest bandwidth).
+- See : https://docs.vulkan.org/tutorial/latest/Synchronization/Transfer_Queues_Streaming/02_non_blocking_uploads.html
+- See : https://docs.vulkan.org/tutorial/latest/Synchronization/Pipeline_Barriers_Transitions/03_queue_family_ownership.html
 
 If you can't, fallback to the usual :
-- CPU upload heap on system RAM (write combine) with Map/`WriteToSubresource`/Unmap
+- CPU upload heap on system RAM (write combine) with Map/`WriteToSubresource`/Unmap to a staging resource
 - Then COPY command to a default heap on GPU VRAM to a resource with layout `D3D12_TEXTURE_LAYOUT_UNKNOWN` (most optimized)
 - Don't do CPU reads from a CPU upload heap or any heap with memory property `D3D12_CPU_PAGE_PROPERTY_WRITE_COMBINE` because of slower access (causes a write combine flush) and weaker memory ordering
 - On UMA systems, skip and just do a `WriteToSubresource`
+
+Less optimized but simpler option :
+- CPU upload heap on system RAM (write combine) with Map/`WriteToSubresource`/Unmap to a resource
+- GPU descriptor (SRV) directly points to the resource, the shader will access it through slow, PCIe requests everytime
+
+![Accessing a resource in system RAM from the GPU shader resource view directly](https://gpuopen.com/images/GPUOpen_GPU_Upload_Heaps_diagram_2.BvIdT4fl.png)
 
 Non-UMA (dedicated GPU) :
 | Heap Type                  | CPUPageProperty | MemoryPoolPreference | Description                                                                                           |
@@ -261,7 +276,7 @@ Non-UMA (dedicated GPU) :
 | D3D12_HEAP_TYPE_UPLOAD     | WRITE_COMBINE   | L0                   | CPU upload heap, in CPU ram, write combine no don't read and write at the same time                   |
 | D3D12_HEAP_TYPE_DEFAULT    | NOT_AVAILABLE   | L1 (VRAM)            | GPU heap, in VRAM, not CPU accessible                                                                 |
 | D3D12_HEAP_TYPE_READBACK   | WRITE_BACK      | L0                   | CPU readback heap, write back = write to CPU cache                                                    |
-| D3D12_HEAP_TYPE_GPU_UPLOAD | WRITE_COMBINE   | L1 (VRAM)            | ReBAR. Test if supported before using because D3D12 can still report these infos even if unsupported. |
+| D3D12_HEAP_TYPE_GPU_UPLOAD | WRITE_COMBINE   | L1 (ReBar)           | MMIO : typically refers to VRAM, but can also be moved to system RAM under specific cicumstances (when replaying commands with Pix). Test if supported before using because D3D12 can still report these infos even if unsupported. |
 
 UMA without CPU cache coherency with GPU :
 | Heap Type                  | CPUPageProperty | MemoryPoolPreference | Description       |
@@ -291,6 +306,7 @@ Source : https://microsoft.github.io/DirectX-Specs/d3d/D3D12GPUUploadHeaps.html
 Source : https://learn.microsoft.com/en-us/windows/win32/direct3d12/default-texture-mapping
 Source : https://learn.microsoft.com/en-us/windows/win32/direct3d12/upload-and-readback-of-texture-data
 Source : https://learn.microsoft.com/en-us/windows/win32/api/d3d12/ns-d3d12-d3d12_feature_data_architecture
+Source : https://gpuopen.com/learn/using-d3d12-heap-type-gpu-upload/
 Source : https://developer.nvidia.com/blog/optimizing-dx12-resource-uploads-to-the-gpu-using-gpu-upload-heaps/
 
 # D3D12 memory residency
@@ -388,13 +404,14 @@ If you want to create your own custom heap type, set `D3D12_HEAP_PROPERTIES` :
 - Set a valid `CPUPageProperty`
 - Set a valid `MemoryPoolPreference`
 
+On non-UMA systems :
 
-| Predefined heap type             | Used page property | Memory Type         | CPU Access ?  |
-|----------------------------------|--------------------|---------------------|---------------|
-| D3D12_HEAP_TYPE_UPLOAD           | WRITE_COMBINE      | L0 (System CPU RAM) | Yes (CPU RAM) |
-| D3D12_HEAP_TYPE_DEFAULT          | NOT_AVAILABLE      | L1 (GPU VRAM)       | No            |
-| D3D12_HEAP_TYPE_READBACK         | WRITE_BACK         | L0 (System CPU RAM) | Yes (CPU RAM) |
-| D3D12_HEAP_TYPE_GPU_UPLOAD ReBAR | WRITE_COMBINE      | L1 (GPU VRAM)       | Yes           |
+| Predefined heap type             | Used page property | Memory Type                                         | CPU Access ?  |
+|----------------------------------|--------------------|-----------------------------------------------------|---------------|
+| D3D12_HEAP_TYPE_UPLOAD           | WRITE_COMBINE      | L0 (System CPU RAM)                                 | Yes (CPU RAM) |
+| D3D12_HEAP_TYPE_DEFAULT          | NOT_AVAILABLE      | L1 (GPU VRAM)                                       | No            |
+| D3D12_HEAP_TYPE_READBACK         | WRITE_BACK         | L0 (System CPU RAM)                                 | Yes (CPU RAM) |
+| D3D12_HEAP_TYPE_GPU_UPLOAD       | WRITE_COMBINE      | L1 (usually GPU VRAM through ReBAR, not guaranteed) | Yes           |
 
 Here, we can see that these predefined `D3D12_HEAP_TYPE` just set the other two properiies automatically to common meaningful values.
 `D3D12_HEAP_TYPE_DEFAULT` is the most commonly used.
@@ -408,6 +425,9 @@ To create a heap, you need to fill the `D3D12_HEAP_DESC` struct :
 - A `D3D12_HEAP_PROPERTIES` (see above)
 
 This structure can be also obtained from an existing heap using `ID3D12Heap::GetDesc`.
+
+Source : https://therealmjp.github.io/posts/gpu-memory-pool/
+Source : https://asawicki.info/news_1755_untangling_direct3d_12_memory_heap_types_and_pools
 
 # Heap and resource alignment
 
@@ -431,7 +451,7 @@ Valid alignment values are :
 
 These basic alignment requirements may waste a lot of memory space when allocating resources within the heap :
 - If you are allocating many small buffers as placed resources, they will all be allocated to increments of 64KiB, potentially wasting memory for padding
-- In these specific cases, using a committed resource generally ensures a smaller memory heap.
+- In these specific cases, we can indeed consider that using a committed resource ensures a smaller memory heap...
 
 To mitigate these issues, the D3D12 standard has evolved to support other alignements for resources :
 - First, they defined a much lower bound on alignment values for specific placed resources ("small resources")

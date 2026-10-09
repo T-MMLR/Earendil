@@ -10,67 +10,52 @@
 
 #include <string> // std::string
 #include <concepts> // std::same_as, std::derived_from
+#include <cstdint> // std::uint8_t
 #include <type_traits> // std::is_polymorphic_v, std::remove_cvref_t
 
 namespace Earendil::Graphics::Resources
 {
+	enum class ResourceFlags : std::uint8_t
+	{
+		NONE = 0,
+		/**
+		 * @brief Hints the allocator that this resource is transient/short lived. The allocator is free to ignore it.
+		 * This may be useful in a render graph architecture.
+		 */
+		HINT_TRANSIENT = 1 << 0,
+		ALLOW_RESOURCE_ALIASING = 1 << 1,
+		/**
+		 * @brief D3D12 committed resource.
+		 */
+		DEDICATED_ALLOCATION = 1 << 2,
+	};
+
 	/**
-	 * D3D12 : D3D12_HEAP_TYPE
-	 * Vulkan : VkMemoryPropertyFlagBits
-	 * Vulkan Memory Allocator library : VmaMemoryUsage, VmaAllocationCreateFlagBits
+	 * Mutually exclusive.
 	 * 
 	 * https://therealmjp.github.io/posts/gpu-memory-pool/
 	 * https://asawicki.info/news_1755_untangling_direct3d_12_memory_heap_types_and_pools
+	 * 
+	 * D3D12 : D3D12_HEAP_TYPE
+	 * Vulkan : VkMemoryPropertyFlagBits
+	 * Vulkan Memory Allocator library : VmaMemoryUsage, VmaAllocationCreateFlagBits
 	 */
-	enum class ResourceAllocationFlags
+	enum class ResourceMemoryVisibility : std::uint8_t
 	{
 		/**
-		 * @brief Let the system make the most informed decision to allocate the resource in the fastest available memory based on the requested constraints.
-		 * 
-		 * Vulkan : Usually VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT 
-		 * VMA : VmaMemoryUsage::VMA_MEMORY_USAGE_AUTO
+		 * @brief Allocation implementation chooses the best/most performant.
 		 */
-		ALLOCATE_AUTO_FASTEST_MEMORY = 0,
+		FASTEST_DEFAULT,
 		/**
-		 * @brief On UMA systems, this is equivalent to ALLOCATE_SYSTEM_MEMORY and ALLOCATE_AUTO_FASTEST_MEMORY.
-		 * 
-		 * Vulkan : VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT 
-		 * VMA : VmaMemoryUsage::VMA_MEMORY_USAGE_AUTO_PREFER_DEVICE
+		 * @brief Fastest GPU memory, not accessible to CPU
 		 */
-		ALLOCATE_DEDICATED_GPU_MEMORY = 1,
+		FASTEST_GPU_ONLY,
 		/**
-		 * @brief 
-		 * VMA : VmaMemoryUsage::VMA_MEMORY_USAGE_AUTO_PREFER_HOST
-		 */
-		ALLOCATE_SYSTEM_MEMORY = 2,
-
-		ALLOW_RESOURCE_ALIASING,
-
-		/**
-		 * @brief There is no GPU access flag because it is always implied !
-		 */
-		CPU_ACCESS,
-
-		/**
-		 * @brief Fastest GPU memory heap. No CPU access. Allows resource transitions.
-		 * D3D12 : D3D12_HEAP_TYPE_DEFAULT
-		 */
-		HINT_ALLOCATE_GPU_MEMORY_NO_CPU_ACCESS,
-		HINT_ALLOCATE_SYSTEM_MEMORY,
-		/**
-		 * @brief CPU writable GPU memory, but slow bandwidth. Usually for uploading resource data before copying to HINT_ALLOCATE_GPU_MEMORY_NO_CPU_ACCESS (CPU write once, GPU read once and copy somewhere else).
-		 * Only buffers can use this type, not textures.
-		 * D3D12 : D3D12_HEAP_TYPE_UPLOAD, can then be written to using Map()
-		 * See : https://microsoft.github.io/DirectX-Specs/d3d/D3D12GPUUploadHeaps.html
+		 * @brief Upload, staging
 		 */
 		UPLOAD_CPU_TO_GPU,
-		/**
-		 * @brief GPU to CPU readback.
-		 * Only buffers can use this type, not textures.
-		 * D3D12 : D3D12_HEAP_TYPE_READBACK
-		 */
 		READBACK_GPU_TO_CPU,
-		REBAR,
+		CPU_VISIBLE_FASTEST_GPU // ReBAR / UMA friendly / Host-visible VRAM
 	};
 
 	// TODO : create constants for common presets
@@ -85,8 +70,8 @@ namespace Earendil::Graphics::Resources
 #if defined(EARENDIL_DEBUG)
 		std::string ResourceDebugName;
 #endif
-		// Resource flags
-		// Allocation hints
+		ResourceFlags Flags;
+		ResourceMemoryVisibility MemoryVisibilityHint;
 
 	};
 

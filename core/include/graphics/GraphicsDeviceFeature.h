@@ -145,6 +145,7 @@ namespace Earendil::Graphics
 		 * Vulkan : VkPhysicalDeviceProperties::limits (framebufferColorSampleCounts, framebufferDepthSampleCounts, framebufferStencilSampleCounts, framebufferNoAttachmentsSampleCounts, sampledImageColorSampleCounts, sampledImageIntegerSampleCounts, sampledImageDepthSampleCounts, sampledImageStencilSampleCounts, storageImageSampleCounts)
 		 */
 		GraphicsFeature<bool> SupportsMultisampling{ "Device Supports Multisampling" };
+		GraphicsFeature<bool> TileBasedRenderer{ "Tile Based Renderer" };
 	};
 
 	// TODO : look at this https://d3d12infodb.boolka.dev/

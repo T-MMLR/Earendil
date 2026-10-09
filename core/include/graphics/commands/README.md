@@ -471,7 +471,7 @@ buffer->desc = *desc;
 # D3D12
 
 There are two tiers of resource heaps support :
-- In TIER 1, heaps can only support resources of the same category. The categories are BUFFER, TEXTURES and RT (color, depth, stencil). In that case, when creating the heap, use one of the exclusive flags `D3D12_HEAP_FLAG_ALLOW_ONLY_BUFFERS`, `D3D12_HEAP_FLAG_ALLOW_ONLY_NON_RT_DS_TEXTURES` and `D3D12_HEAP_FLAG_ALLOW_ONLY_RT_DS_TEXTURES`
+- In TIER 1, heaps can only support resources of the same single category. The categories are BUFFER, TEXTURES and RT (color, depth, stencil), they can't mix. In that case, when creating the heap, use one of the exclusive flags `D3D12_HEAP_FLAG_ALLOW_ONLY_BUFFERS`, `D3D12_HEAP_FLAG_ALLOW_ONLY_NON_RT_DS_TEXTURES` and `D3D12_HEAP_FLAG_ALLOW_ONLY_RT_DS_TEXTURES`
 - In TIER 2, resources of different categories can be present in the same heap. You can use the flag `D3D12_HEAP_FLAG_ALLOW_ALL_BUFFERS_AND_TEXTURES`
 - Query using `D3D12_FEATURE_DATA_D3D12_OPTIONS::ResourceHeapTier` (`D3D12_RESOURCE_HEAP_TIER` enum) or `CD3DX12FeatureSupport::ResourceHeapTier` method
 
