@@ -225,6 +225,9 @@ namespace Earendil::Graphics
 		template<typename SelfT, typename Func>
 		void ForEachCommand(this SelfT&& Self, Func&& Functor, void *UserData);
 
+		EARENDIL_API Result<Earendil::Graphics::SyncPoint, std::string> EmplaceGPUSyncPoint();
+		EARENDIL_API EmptyResult<std::string> WaitGPUSyncPoint(SyncPoint Sync);
+
 		EARENDIL_API EmptyResult<std::string> BeginGPUEvent(const std::string& EventName);
 		EARENDIL_API EmptyResult<std::string> EndGPUEvent(const std::string& EventName);
 		EARENDIL_API EmptyResult<std::string> AddEventMarker(const std::string& MarkerName);
@@ -260,7 +263,7 @@ namespace Earendil::Graphics
 		 */
 		virtual void OnClose() = 0;
 
-		virtual Earendil::Graphics::SyncPoint InsertGPUSyncPointImpl() = 0;
+		virtual Earendil::Graphics::SyncPoint GetNextGPUSyncPoint() = 0;
 	
 	private:
 		template<CommandPacket T, typename... ArgsType>
@@ -335,7 +338,7 @@ namespace Earendil::Graphics
 			return Error("For CommandProfilingEventMarker, please use one of the specialized functions."s);
 		}
 #endif
-		return EmplaceCommandInternal({}, CommandPacketFlags::NONE, std::forward(Args)...);
+		return EmplaceCommandInternal<T>({}, std::to_underlying(CommandPacketFlags::NONE), std::forward<ArgsType>(Args)...);
 	}
 
 	template<CommandPacket T, typename ...ArgsType>
@@ -350,9 +353,9 @@ namespace Earendil::Graphics
 #endif
 		// In non debug builds ignore DebugName
 #if defined(EARENDIL_DEBUG)
-		return EmplaceCommandInternal(DebugName, CommandPacketFlags::HAS_DEBUG_NAME, std::forward(Args)...);
+		return EmplaceCommandInternal<T>(DebugName, std::to_underlying(CommandPacketFlags::HAS_DEBUG_NAME), std::forward<ArgsType>(Args)...);
 #else
-		return EmplaceCommandInternal({}, CommandPacketFlags::NONE, std::forward(Args)...);
+		return EmplaceCommandInternal<T>({}, std::to_underlying(CommandPacketFlags::NONE), std::forward<ArgsType>(Args)...);
 		
 #endif
 	}

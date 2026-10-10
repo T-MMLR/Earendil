@@ -3,6 +3,7 @@
 #include <common/Logger.h> // LOG_WARN, LOG_ERROR_BREAK
 #include <graphics/commands/ICommandEncoder.h> // ICommandEncoder
 #include <graphics/commands/types/CommandProfilingEventMarker.h> // CommandProfilingEventMarker
+#include <graphics/commands/types/CommandGPUSyncPoint.h> // CommandGPUSyncPoint
 #include <graphics/GraphicsProfiler.h> // GraphicsProfiler
 
 using namespace Earendil::Graphics;
@@ -47,6 +48,35 @@ void ICommandList::Close()
 
 	IsRecordingCommands = false;
 	OnClose();
+}
+
+Earendil::Result<SyncPoint, std::string> ICommandList::EmplaceGPUSyncPoint()
+{
+	SyncPoint sync_point{ GetNextGPUSyncPoint() };
+	Earendil::EmptyResult<std::string> result{ EmplaceCommand<Commands::CommandGPUSyncPoint>(sync_point, Commands::CommandGPUSyncPoint::SyncType::SIGNAL) };
+	if (result.IsError())
+	{
+		return Earendil::Error(result.ErrorValue());
+	}
+	return Earendil::Valid(sync_point);
+}
+
+Earendil::EmptyResult<std::string> ICommandList::WaitGPUSyncPoint(SyncPoint Sync)
+{
+	using namespace std::string_literals;
+	if (Sync.Fence.expired())
+	{
+		return Earendil::Error("Fence object is no longer available."s);
+	}
+
+	// TODO : check if not already reached
+
+	Earendil::EmptyResult<std::string> result{ EmplaceCommand<Commands::CommandGPUSyncPoint>(Sync, Commands::CommandGPUSyncPoint::SyncType::WAIT) };
+	if (result.IsError())
+	{
+		return Earendil::Error(result.ErrorValue());
+	}
+	return {};
 }
 
 Earendil::EmptyResult<std::string> ICommandList::BeginGPUEvent(const std::string& EventName)

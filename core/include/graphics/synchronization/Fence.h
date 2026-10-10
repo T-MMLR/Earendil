@@ -37,6 +37,9 @@ namespace Earendil::Graphics
 	public:
 		std::weak_ptr<ICounterFence> Fence;
 		std::size_t Value;
+
+	public:
+		// Add utility methods : IsCurrentlyReached, SignalFromCPU, WaitCPU
 	};
 
 	/**
