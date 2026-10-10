@@ -5,7 +5,7 @@
 
 #include <common/EarendilExport.h> // EARENDIL_API
 #include <common/GeneratedPlatformDefines.h> // EARENDIL_DEBUG
-#include <common/Asserts.h> // ASSERT, ASSERT_DEBUG, ASSERT_N_EQUAL
+#include <common/Asserts.h> // ASSERT, ASSERT_DEBUG, ASSERT_N_EQUAL, ASSERT_EQUAL
 #include <common/Result.h> // Result
 #include <common/Handle.h> // Handle
 #include <common/Guid.h> // Guid
@@ -47,14 +47,20 @@ namespace Earendil::Graphics::Resources
 
 		EARENDIL_API bool HasAnyResourceOfType(Earendil::Guid ResourceTypeID) const;
 		[[nodiscard]] EARENDIL_API Earendil::EmptyResult<std::string> ValidateCreationDesc(Earendil::Guid ResourceTypeID, const void *CreationDesc);
-		[[nodiscard]] EARENDIL_API Earendil::Result<Earendil::Handle, std::string> CreateResource(Earendil::Guid ResourceTypeID, const void* CreationDesc);
-		[[nodiscard]] EARENDIL_API Earendil::Result<Earendil::Handle, std::string> AddExternalResource(Earendil::Guid ResourceTypeID, const void *CreationDesc, void *NativeResource);
-		[[nodiscard]] EARENDIL_API Earendil::EmptyResult<std::string> ReleaseResource(Earendil::Guid ResourceTypeID, Earendil::Handle ResourceHandle, ExternalAllocationRelease ExternalResourceReleasePolicy = ExternalAllocationRelease::NO_RELEASE_EXTERNAL_RESOURCE);
+		/**
+		 * @brief Calls ValidateCreationDesc.
+		 * @param ResourceTypeID 
+		 * @param CreationDesc 
+		 * @return 
+		 */
+		[[nodiscard]] EARENDIL_API Earendil::Result<Earendil::Graphics::Resources::ResourceHandle, std::string> CreateResource(Earendil::Guid ResourceTypeID, const void* CreationDesc);
+		[[nodiscard]] EARENDIL_API Earendil::Result<Earendil::Graphics::Resources::ResourceHandle, std::string> AddExternalResource(Earendil::Guid ResourceTypeID, const void *CreationDesc, void *NativeResource);
+		[[nodiscard]] EARENDIL_API Earendil::EmptyResult<std::string> ReleaseResource(const Earendil::Graphics::Resources::ResourceHandle& Handle, ExternalAllocationRelease ExternalResourceReleasePolicy = ExternalAllocationRelease::NO_RELEASE_EXTERNAL_RESOURCE);
 		/**
 		 * Releases all resources, even external resources (equivalent of ExternalAllocationRelease::RELEASE_EXTERNAL)
 		 */
 		EARENDIL_API void ReleaseAllResources();
-		EARENDIL_API bool HasResource(Earendil::Handle ResourceHandle, Earendil::Guid ResourceTypeID) const;
+		EARENDIL_API bool HasResource(Earendil::Graphics::Resources::ResourceHandle Handle) const;
 		[[nodiscard]] EARENDIL_API ResourceTypeRegistry& GetResourceTypeRegistry() const;
 
 		/**
@@ -66,13 +72,31 @@ namespace Earendil::Graphics::Resources
 		template<ResourceDescConcept ResourceDescT>
 		[[nodiscard]] Earendil::Result<TypedResourceHandle<ResourceDescT>, std::string> CreateResource(const ResourceDescT& CreationDesc)
 		{
-			return CreateResource(ResourceDescT::ResourceTypeID, &CreationDesc);
+			Earendil::Result<ResourceHandle, std::string> result{ CreateResource(ResourceDescT::ResourceTypeID, &CreationDesc) };
+
+			if (result.IsError())
+			{
+				return Earendil::Error<std::string>(result.ErrorValue());
+			}
+
+			ResourceHandle handle{ result.ValidValue() };
+			ASSERT_EQUAL(handle.ResourceTypeID, ResourceDescT::ResourceTypeID);
+			return Earendil::Valid(TypedResourceHandle<ResourceDescT>{handle.Resource});
 		}
 
 		template<ResourceDescConcept ResourceDescT>
 		[[nodiscard]] Earendil::Result<TypedResourceHandle<ResourceDescT>, std::string> AddExternalResource(const ResourceDescT& CreationDesc, void *NativeResource)
 		{
-			return AddExternalResource(ResourceDescT::ResourceTypeID, &CreationDesc, NativeResource);
+			Earendil::Result<ResourceHandle, std::string> result{ AddExternalResource(ResourceDescT::ResourceTypeID, &CreationDesc, NativeResource) };
+
+			if (result.IsError())
+			{
+				return Earendil::Error<std::string>(result.ErrorValue());
+			}
+
+			ResourceHandle handle{ result.ValidValue() };
+			ASSERT_EQUAL(handle.ResourceTypeID, ResourceDescT::ResourceTypeID);
+			return Earendil::Valid(TypedResourceHandle<ResourceDescT>{handle.Resource});
 		}
 
 		template<ResourceDescConcept ResourceDescT>

@@ -12,6 +12,7 @@
 #include <graphics/commands/ICommand.h> // CommandPacket
 #include <graphics/commands/CommandExecutionLane.h> // CommandExecutionLaneType
 #include <graphics/commands/types/CommandProfilingEventMarker.h> // CommandProfilingEventMarker
+#include <graphics/synchronization/Fence.h> // SyncPoint
 
 
 #include <vector> // std::vector
@@ -258,6 +259,8 @@ namespace Earendil::Graphics
 		 * @brief Called by Close, allows each implementation to add its own checks and initialization
 		 */
 		virtual void OnClose() = 0;
+
+		virtual Earendil::Graphics::SyncPoint InsertGPUSyncPointImpl() = 0;
 	
 	private:
 		template<CommandPacket T, typename... ArgsType>

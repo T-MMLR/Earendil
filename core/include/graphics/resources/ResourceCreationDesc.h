@@ -88,7 +88,7 @@ namespace Earendil::Graphics::Resources
 		requires !std::is_polymorphic_v<T>;
 	};
 
-	class ResourceHandle
+	class ResourceHandle final
 	{
 	public:
 		Earendil::Handle Resource;
@@ -106,7 +106,7 @@ namespace Earendil::Graphics::Resources
 
 		/* implicit */ operator ResourceHandle() const noexcept
 		{
-			return ResourceHandle{ .Resource = static_cast<Earendil::Handle>(this), .ResourceTypeID = T::ResourceTypeID };
+			return ResourceHandle{ .Resource = static_cast<Earendil::Handle>(*this), .ResourceTypeID = T::ResourceTypeID };
 		}
 	};
 }

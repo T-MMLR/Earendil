@@ -5,6 +5,7 @@
 
 #include <graphics/ISwapChain.h> // ISwapChain
 #include <common/Result.h> // Result
+#include <graphics/resources/ResourceCreationDesc.h> // ResourceHandle
 
 #include <vector> // std::vector
 
@@ -57,7 +58,7 @@ namespace Earendil::D3D12GAL
 		void ResizeSwapChain(const Earendil::Graphics::SwapChainBufferSettings& NewSettings) override;
 		void SetBufferCount(std::size_t NewBufferCount) override;
 		[[nodiscard]] std::size_t GetBufferCount() const override;
-		[[nodiscard]] Earendil::Handle GetBuffer(std::size_t BufferIndex) const override;
+		[[nodiscard]] Earendil::Graphics::Resources::ResourceHandle GetBuffer(std::size_t BufferIndex) const override;
 		void SetBufferFormat(Earendil::Graphics::ResourceFormat NewBufferFormat) override;
 		[[nodiscard]] Earendil::Graphics::ResourceFormat GetBufferFormat() const override;
 
@@ -102,7 +103,7 @@ namespace Earendil::D3D12GAL
 		Earendil::Graphics::SwapChainCreationSettings CurrentCreationSettings;
 		Earendil::D3D12GAL::D3D12GraphicsLogicalDevice& Owner;
 
-		std::vector<Earendil::Handle> BackBuffersResourceHandles;
+		std::vector<Earendil::Graphics::Resources::ResourceHandle> BackBuffersResourceHandles;
 		std::vector<Microsoft::WRL::ComPtr<ID3D12Resource>> BackBuffers;
 		std::size_t CurrentBackBufferIndex{ 0 };
 		std::size_t PresentCount{ 0 };

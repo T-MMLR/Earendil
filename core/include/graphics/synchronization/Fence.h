@@ -9,6 +9,7 @@
 
 #include <string> // std::string
 #include <cstddef> // std::size_t
+#include <memory> // std::weak_ptr
 
 namespace Earendil::Graphics
 {
@@ -31,6 +32,13 @@ namespace Earendil::Graphics
 		virtual Earendil::Result<std::size_t, std::string> GetCurrentReachedCounter() = 0;
 	};
 
+	class SyncPoint
+	{
+	public:
+		std::weak_ptr<ICounterFence> Fence;
+		std::size_t Value;
+	};
+
 	/**
 	 * @brief Can be implemented the same way as an ICounterFence under the hood.
 	 */
@@ -47,13 +55,7 @@ namespace Earendil::Graphics
 
 	// Synchronization operations (barriers and fence signal/wait) should be made into commands
 	// Maybe IBinaryFence shouldn't be exposed
-	// Maybe add a simplified usage on ICommandList : a InsertExecutionSyncPoint() method which returns a 
-	// struct SyncPoint
-	// {
-	// private:
-	// 	ICounterFence *Fence;
-	//	uint64_t Value;
-	// };
+	// Maybe add a simplified usage on ICommandList : a InsertExecutionSyncPoint() method which returns a SyncPoint
 	// Which can be "waited for" using another method CPUWaitForSyncPoint(DependencySyncPointID)
 	// This would just be a simplified wrapper over a ICounterFence (fence/timeline semaphore), while still exposing it
 	// Each queue would have a fence, used for that, with an incremented counter

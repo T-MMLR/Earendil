@@ -675,7 +675,7 @@ std::size_t DXGISwapChain::GetBufferCount() const
 	return CurrentCreationSettings.BufferSettings.BufferCount;
 }
 
-Earendil::Handle DXGISwapChain::GetBuffer(std::size_t BufferIndex) const
+ResourceHandle DXGISwapChain::GetBuffer(std::size_t BufferIndex) const
 {
 	ASSERT(BufferIndex < GetBufferCount());
 	ASSERT_EQUAL(BackBuffersResourceHandles.size(), GetBufferCount());
@@ -1313,10 +1313,10 @@ void DXGISwapChain::DeinitializeBackBufferResources()
 	{
 		// First release resource handle from ResourceManager (doesn't actually release ID3D12Resource)
 		ASSERT_EQUAL(BackBuffers.size(), BackBuffersResourceHandles.size());
-		Earendil::Handle& handle{ BackBuffersResourceHandles[index] };
-		ASSERT(handle.IsValid());
-		ASSERT(resource_manager.HasResource(handle, Texture2DCreationDesc::ResourceTypeID));
-		Earendil::EmptyResult<std::string> result{ resource_manager.ReleaseResource(Texture2DCreationDesc::ResourceTypeID, handle, ExternalAllocationRelease::NO_RELEASE_EXTERNAL_RESOURCE) };
+		ResourceHandle& handle{ BackBuffersResourceHandles[index] };
+		ASSERT(handle.Resource.IsValid());
+		ASSERT(resource_manager.HasResource(handle));
+		Earendil::EmptyResult<std::string> result{ resource_manager.ReleaseResource(handle, ExternalAllocationRelease::NO_RELEASE_EXTERNAL_RESOURCE) };
 		if (result.IsError())
 		{
 			LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "Could not release backbuffer resource : '{}'.", result.ErrorValue());

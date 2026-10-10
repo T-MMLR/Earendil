@@ -187,11 +187,11 @@ void ICommandList::TranslateDeferredCommands()
 
 	auto func = [](CommandID TypeID, std::span<std::byte> Packet, std::string_view OptionalDebugName, void *UserData) static {
 		ICommandList *self{ static_cast<ICommandList*>(UserData) };
+		// CommandProfilingEventMarker is always supported
 		if (TypeID != Earendil::Graphics::Commands::CommandProfilingEventMarker::TypeID)
 		{
 			ASSERT_DEBUG(self->SupportsCommandTypeImpl(TypeID));
 		}
-		// CommandProfilingEventMarker is always supported
 
 		self->ExecuteCommandPacket(TypeID, Packet);
 		// Call destructor manually

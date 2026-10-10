@@ -11,7 +11,7 @@
 
 using namespace Earendil::Graphics::Resources;
 
-ResourceManager::ResourceManager(IGraphicsLogicalDevice& Owner) noexcept : Owner{ Owner }, ResourcePools{}, ResourceTypes{}, TypeRegistry { std::make_unique<ResourceTypeRegistry>() }
+ResourceManager::ResourceManager(IGraphicsLogicalDevice& Owner) noexcept : Owner{ Owner }, ResourcePools{}, TypeRegistry { std::make_unique<ResourceTypeRegistry>() }
 {
 }
 
@@ -46,7 +46,7 @@ Earendil::EmptyResult<std::string> ResourceManager::ValidateCreationDesc(Earendi
 	return Earendil::EmptyResult<std::string>();
 }
 
-Earendil::Result<Earendil::Handle, std::string> ResourceManager::CreateResource(Earendil::Guid ResourceTypeID, const void* CreationDesc)
+Earendil::Result<Earendil::Graphics::Resources::ResourceHandle, std::string> ResourceManager::CreateResource(Earendil::Guid ResourceTypeID, const void* CreationDesc)
 {
 	ASSERT_N_EQUAL(TypeRegistry, nullptr);
 	ASSERT_N_EQUAL(CreationDesc, nullptr);
@@ -57,15 +57,12 @@ Earendil::Result<Earendil::Handle, std::string> ResourceManager::CreateResource(
 	}
 
 	IResourcePool& pool{ GetOrCreateResourcePool(ResourceTypeID) };
-	Earendil::Handle handle{ pool.CreateResource(CreationDesc, true) };
-	
-	ASSERT_DEBUG(!ResourceTypes.contains(handle));
-	ResourceTypes.emplace(handle, ResourceTypeID);
+	Earendil::Graphics::Resources::ResourceHandle handle{ .Resource = pool.CreateResource(CreationDesc, true), .ResourceTypeID = ResourceTypeID };
 
-	return Earendil::Valid<Earendil::Handle>(handle);
+	return Earendil::Valid<Earendil::Graphics::Resources::ResourceHandle>(handle);
 }
 
-Earendil::Result<Earendil::Handle, std::string> ResourceManager::AddExternalResource(Earendil::Guid ResourceTypeID, const void *CreationDesc, void *NativeResource)
+Earendil::Result<Earendil::Graphics::Resources::ResourceHandle, std::string> ResourceManager::AddExternalResource(Earendil::Guid ResourceTypeID, const void *CreationDesc, void *NativeResource)
 {
 	ASSERT_N_EQUAL(TypeRegistry, nullptr);
 	ASSERT_N_EQUAL(CreationDesc, nullptr);
@@ -77,54 +74,54 @@ Earendil::Result<Earendil::Handle, std::string> ResourceManager::AddExternalReso
 	}
 
 	IResourcePool& pool{ GetOrCreateResourcePool(ResourceTypeID) };
-	Earendil::Handle handle{ pool.AddExternalResource(CreationDesc, NativeResource) };
-	return Earendil::Valid<Earendil::Handle>(handle);
+	Earendil::Graphics::Resources::ResourceHandle handle{ .Resource = pool.AddExternalResource(CreationDesc, NativeResource), .ResourceTypeID = ResourceTypeID };
+	return Earendil::Valid<Earendil::Graphics::Resources::ResourceHandle>(handle);
 }
 
-Earendil::EmptyResult<std::string> ResourceManager::ReleaseResource(Earendil::Guid ResourceTypeID, Earendil::Handle ResourceHandle, ExternalAllocationRelease ExternalResourceReleasePolicy /*= ExternalAllocationRelease::NO_RELEASE_EXTERNAL_RESOURCE*/)
+Earendil::EmptyResult<std::string> ResourceManager::ReleaseResource(const Earendil::Graphics::Resources::ResourceHandle& Handle, ExternalAllocationRelease ExternalResourceReleasePolicy /*= ExternalAllocationRelease::NO_RELEASE_EXTERNAL_RESOURCE*/)
 {
 	using namespace std::string_literals;
 	ASSERT_N_EQUAL(TypeRegistry, nullptr);
 
-	if (!TypeRegistry.get()->IsResourceTypeRegistered(ResourceTypeID))
+	if (!TypeRegistry.get()->IsResourceTypeRegistered(Handle.ResourceTypeID))
 	{
-		return Earendil::Error<std::string>(std::format("Resource type {} not registered.", ResourceTypeID.ToString()));
+		return Earendil::Error<std::string>(std::format("Resource type {} not registered.", Handle.ResourceTypeID.ToString()));
 	}
 
-	if (TypeRegistry.get()->GetResourceTypeSupport(ResourceTypeID) != ResourceTypeSupport::SUPPORTED)
+	if (TypeRegistry.get()->GetResourceTypeSupport(Handle.ResourceTypeID) != ResourceTypeSupport::SUPPORTED)
 	{
-		return Earendil::Error<std::string>(std::format("Resource type {} not supported.", ResourceTypeID.ToString()));
+		return Earendil::Error<std::string>(std::format("Resource type {} not supported.", Handle.ResourceTypeID.ToString()));
 	}
 
-	if (!ResourceHandle.IsValid())
+	if (!Handle.Resource.IsValid())
 	{
 		return Earendil::Error<std::string>("Invalid resource handle."s);
 	}
 
-	const ResourceTypeInfo& info{ TypeRegistry.get()->GetResourceTypeInfo(ResourceTypeID) };
+	const ResourceTypeInfo& info{ TypeRegistry.get()->GetResourceTypeInfo(Handle.ResourceTypeID) };
 	ASSERT_N_EQUAL(info.CreateResourcePool, nullptr);
 
-	auto it{ ResourcePools.find(ResourceTypeID) };
+	auto it{ ResourcePools.find(Handle.ResourceTypeID) };
 	if (it == ResourcePools.end())
 	{
 		return Earendil::Error<std::string>("Resource pool not found for resource type."s);
 	}
 
-	auto resource_pool{ ResourcePools.at(ResourceTypeID).get() };
+	auto resource_pool{ ResourcePools.at(Handle.ResourceTypeID).get() };
 	ASSERT_N_EQUAL(resource_pool, nullptr);
 
-	if (!resource_pool->HasResource(ResourceHandle))
+	if (!resource_pool->HasResource(Handle.Resource))
 	{
 		return Earendil::Error<std::string>("Resource not found."s);
 	}
 
 	const bool release_external{ ExternalResourceReleasePolicy == ExternalAllocationRelease::RELEASE_EXTERNAL };
-	if (release_external && !resource_pool->IsExternal(ResourceHandle))
+	if (release_external && !resource_pool->IsExternal(Handle.Resource))
 	{
 		return Earendil::Error<std::string>("Resource is not external but 'ExternalResourceReleasePolicy' is RELEASE_EXTERNAL."s);
 	}
 
-	resource_pool->ReleaseResource(ResourceHandle, release_external);
+	resource_pool->ReleaseResource(Handle.Resource, release_external);
 	return {};
 }
 
@@ -135,25 +132,24 @@ void ResourceManager::ReleaseAllResources()
 		ASSERT_N_EQUAL(resource_pool, nullptr);
 		std::ignore = resource_pool->ReleaseAllResources();
 	}
-	ResourceTypes.clear();
 	ResourcePools.clear();
 }
 
-bool ResourceManager::HasResource(Earendil::Handle ResourceHandle, Earendil::Guid ResourceTypeID) const
+bool ResourceManager::HasResource(Earendil::Graphics::Resources::ResourceHandle Handle) const
 {
-	if (!ResourceHandle.IsValid())
+	if (!Handle.Resource.IsValid())
 	{
 		return false;
 	}
 
-	auto it{ ResourcePools.find(ResourceTypeID) };
+	auto it{ ResourcePools.find(Handle.ResourceTypeID) };
 	// No resource of that type
 	if (it == ResourcePools.cend())
 	{
 		return false;
 	}
 
-	return it->second.get()->HasResource(ResourceHandle);
+	return it->second.get()->HasResource(Handle.Resource);
 }
 
 ResourceTypeRegistry& ResourceManager::GetResourceTypeRegistry() const
