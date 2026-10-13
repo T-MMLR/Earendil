@@ -13,6 +13,7 @@
 #include <graphics/commands/CommandExecutionLane.h> // CommandExecutionLaneType
 #include <graphics/commands/types/CommandProfilingEventMarker.h> // CommandProfilingEventMarker
 #include <graphics/synchronization/Fence.h> // SyncPoint
+#include <common/memory/ArenaAllocator.h> // ArenaAllocator
 
 
 #include <vector> // std::vector
@@ -299,6 +300,7 @@ namespace Earendil::Graphics
 		 * Stored as : CommandHeader followed by the command packet (derived from CommandPacketBase)
 		 */
 		std::vector<std::byte> DeferredCommandBuffer;
+		// ArenaAllocator DeferredCommandBuffer{ 64 * 1024 };
 		/**
 		 * @brief Size, in elements/bytes of DeferredCommandBuffer. Should be zero when using immediate execution.
 		 */

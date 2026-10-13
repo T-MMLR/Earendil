@@ -68,8 +68,10 @@ namespace Earendil::Graphics
 		requires std::same_as<std::remove_cvref_t<decltype(T::TypeID)>, CommandID>;
 		requires std::alignment_of_v<T> == COMMAND_ALIGNMENT;
 		requires std::derived_from<T, ICommandPacket>;
-		// No longer needed : requires std::is_trivially_destructible_v<T>;
 	};
+
+	template<CommandPacket T>
+	constexpr bool CommandPacketNeedsDestructor{ !std::is_trivially_destructible_v<T> };
 
 	// Unfortunately, we can't use string literals ("MyCommandName") as non-type template parameter.
 	// We need a wrapper type (CommandTypeName), which is implicitely convertible for ease of use.
