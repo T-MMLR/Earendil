@@ -10,8 +10,6 @@
 
 namespace Earendil::Graphics::Commands
 {
-	;
-
 	class alignas(COMMAND_ALIGNMENT) CommandGPUSyncPoint final : public CommandPacketBase<CommandExecutionLaneType::TRANSFER, CommandTypeName("CommandGPUSyncPoint")>
 	{
 	public:
@@ -25,7 +23,7 @@ namespace Earendil::Graphics::Commands
 		SyncType Type;
 
 	public:
-		constexpr CommandGPUSyncPoint(SyncPoint Sync, SyncType Type) noexcept : Sync{ Sync }, Type{ Type }
+		CommandGPUSyncPoint(SyncPoint Sync, SyncType Type) noexcept : Sync{ Sync }, Type{ Type }
 		{}
 	};
 

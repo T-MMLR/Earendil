@@ -107,7 +107,7 @@ void D3D12CommandListCommon::ExecuteCommandPacketImpl(const Earendil::Graphics::
 	}
 	default:
 		LOG_ERROR_BREAK(D3D12_COMMAND_LOGGER, "Can not execute command of type {}, this should be caught by CommonSupportsCommandType.", ID);
-
+		return;
 	}
 }
 

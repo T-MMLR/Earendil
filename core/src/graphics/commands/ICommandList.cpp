@@ -50,7 +50,7 @@ void ICommandList::Close()
 	OnClose();
 }
 
-Earendil::Result<SyncPoint, std::string> ICommandList::EmplaceGPUSyncPoint()
+Earendil::Result<SyncPoint, std::string> ICommandList::EmplaceNewGPUSyncPoint()
 {
 	SyncPoint sync_point{ GetNextGPUSyncPoint() };
 	Earendil::EmptyResult<std::string> result{ EmplaceCommand<Commands::CommandGPUSyncPoint>(sync_point, Commands::CommandGPUSyncPoint::SyncType::SIGNAL) };
@@ -60,6 +60,24 @@ Earendil::Result<SyncPoint, std::string> ICommandList::EmplaceGPUSyncPoint()
 	}
 	return Earendil::Valid(sync_point);
 }
+
+Earendil::EmptyResult<std::string> ICommandList::EmplaceGPUSyncPoint(SyncPoint Sync)
+{
+	using namespace std::string_literals;
+	if (Sync.Fence.expired())
+	{
+		return Earendil::Error("Fence object is no longer available."s);
+	}
+
+	// TODO : check if not already reached
+	Earendil::EmptyResult<std::string> result{ EmplaceCommand<Commands::CommandGPUSyncPoint>(Sync, Commands::CommandGPUSyncPoint::SyncType::SIGNAL) };
+	if (result.IsError())
+	{
+		return Earendil::Error(result.ErrorValue());
+	}
+	return {};
+}
+
 
 Earendil::EmptyResult<std::string> ICommandList::WaitGPUSyncPoint(SyncPoint Sync)
 {

@@ -143,7 +143,7 @@ namespace Earendil::Graphics
 	 * 
 	 * r.RHICmdBypass 0/1 allows commands to be directly executed on the FRHICommandListImmediate, bypassing the platform agnostic command recording
 	 * 
-	 * 
+	 * Google Filament : https://github.com/google/filament/blob/764fe6cac9bdb4ba24d3d852344dfa04a5f70f75/filament/backend/include/private/backend/CommandStream.h#L196
 	 * 
 	 */
 	class ICommandList : public DebugName
@@ -225,7 +225,8 @@ namespace Earendil::Graphics
 		template<typename SelfT, typename Func>
 		void ForEachCommand(this SelfT&& Self, Func&& Functor, void *UserData);
 
-		EARENDIL_API Result<Earendil::Graphics::SyncPoint, std::string> EmplaceGPUSyncPoint();
+		EARENDIL_API Result<Earendil::Graphics::SyncPoint, std::string> EmplaceNewGPUSyncPoint();
+		EARENDIL_API EmptyResult<std::string> EmplaceGPUSyncPoint(SyncPoint Sync);
 		EARENDIL_API EmptyResult<std::string> WaitGPUSyncPoint(SyncPoint Sync);
 
 		EARENDIL_API EmptyResult<std::string> BeginGPUEvent(const std::string& EventName);
@@ -474,7 +475,7 @@ namespace Earendil::Graphics
 			// Construct command argument
 			T immediate_command(std::forward<ArgsType>(Args)...);
 			// Execute command and don't store in buffer, don't increase DeferredCommandBufferSize, but increase CommandCount
-			ExecuteCommandPacket(T::TypeID, std::as_writable_bytes(std::span{ &immediate_command, sizeof(T) }));
+			ExecuteCommandPacket(T::TypeID, std::as_writable_bytes(std::span<T, 1>{&immediate_command, 1} /*std::span{&immediate_command, sizeof(T)}*/));
 			++CommandCount;
 			return {};
 		}
@@ -492,6 +493,7 @@ namespace Earendil::Graphics
 
 			// Since we are calling resize, which can result in a reallocation, we mustn't hold any pointer to the old memory
 			// Can't use reserve, even though we are manually tracking actual size, because writing past size() is UB
+			// TODO : calling resize might cause a reallocation but destructors won't be called !!!
 			DeferredCommandBuffer.resize(new_capacity);
 
 			// Assert that new capacity can fit needed memory

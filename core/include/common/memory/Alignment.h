@@ -9,7 +9,7 @@
 #include <cstdint> // std::uintptr_t
 #include <concepts> // std::integral
 #include <bit> // std::has_single_bit
-#include <type_traits> // std::make_unsigned_t, std::type_identity_t
+#include <type_traits> // std::make_unsigned_t, std::type_identity_t, std::is_void_v
 #include <memory> // std::align
 
 #include <limits> // std::numeric_limits
@@ -89,8 +89,8 @@ namespace Earendil
     [[nodiscard]] constexpr T* AlignUp_Pointer(T *UnalignedPtr, std::size_t Alignment) noexcept
     {
         ASSERT_RUNTIME(Alignment > 0);
-        // Power of two
-        ASSERT_RUNTIME(std::has_single_bit(static_cast<std::make_unsigned_t<T>>(Alignment)));
+        // Power of two, needed by std::align (source cppreference : "The behavior is undefined if alignment is not a power of two.")
+        ASSERT_RUNTIME(std::has_single_bit(Alignment));
 
         // We don't use C++23 std::start_lifetime_as because we run placement new afterwards (usually)
 
@@ -101,11 +101,11 @@ namespace Earendil
         void *raw_ptr{ static_cast<void*>(UnalignedPtr) };
 
         // std::align takes in the currently available/remaining space. We pass a maximum space to align up without checks failing
-        constexpr std::size_t MAX_SPACE{ std::numeric_limits<std::size_t>::max() };
+        std::size_t MAX_SPACE{ std::numeric_limits<std::size_t>::max() };
 
         // If it succeeds, the return value should be the exact same as the modified raw_ptr : the aligned memory address
         // If it fails, it returns nullptr
-        return static_cast<T*>(std::align(Alignment, sizeof(T), /* ref out */ raw_ptr, MAX_SPACE));
+        return static_cast<T*>(std::align(Alignment, std::is_void_v<T> ? 1 : sizeof(T), /* ref out */ raw_ptr, MAX_SPACE));
     }
 
     constexpr bool IsAligned(const void *Pointer, const std::size_t Alignment)

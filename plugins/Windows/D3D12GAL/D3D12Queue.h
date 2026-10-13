@@ -133,6 +133,7 @@ namespace Earendil::D3D12GAL
 		Earendil::Graphics::CommandExecutionLaneType QueueType;
 		D3D12GraphicsLogicalDevice& Device;
 
+
 		static constexpr inline ::UINT NODE_MASK_DEFAULT{ 0 };
 	};
 }

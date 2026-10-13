@@ -56,12 +56,14 @@ namespace Earendil::Graphics
 		virtual Earendil::Result<bool, std::string> IsCurrentlyReached() = 0;
 	};
 
-	// Synchronization operations (barriers and fence signal/wait) should be made into commands
+	// Synchronization operations (barriers and fence signal/wait) should be made into commands : DONE
 	// Maybe IBinaryFence shouldn't be exposed
 	// Maybe add a simplified usage on ICommandList : a InsertExecutionSyncPoint() method which returns a SyncPoint
 	// Which can be "waited for" using another method CPUWaitForSyncPoint(DependencySyncPointID)
 	// This would just be a simplified wrapper over a ICounterFence (fence/timeline semaphore), while still exposing it
 	// Each queue would have a fence, used for that, with an incremented counter
+	// 
+	// DONE (API side)
 	// 
 	// We also need to support and anticipate for fence barriers (D3D12 preview) : a barrier, which upon execution, will signal a fence OR a barrier which will wait for a fence to be signaled with a specific value before executing a barrier
 	// We need to support split barriers, maybe through a dependency ID :
