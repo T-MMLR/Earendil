@@ -20,37 +20,38 @@
 
 namespace Earendil
 {
+	using ArenaBlockCountType = std::uint32_t;
+	using ArenaBlockSizeType = std::uint32_t;
+
+	struct ArenaElementOffset
+	{
+	public:
+		ArenaBlockCountType BlockIndex{ std::numeric_limits<ArenaBlockCountType>::max() };
+		ArenaBlockSizeType Offset{ std::numeric_limits<ArenaBlockSizeType>::max() };
+
+	public:
+		bool operator==(const ArenaElementOffset &) const = default;
+	};
+
+	static constexpr ArenaElementOffset ARENA_INVALID_OFFSET{};
+
 	class ArenaAllocator final : public Earendil::NonCopyable
 	{
 	public:
-		using BlockCountType = std::uint32_t;
-		using BlockSizeType = std::uint32_t;
-
-		struct ArenaElementOffset
-		{
-		public:
-			BlockCountType BlockIndex{ std::numeric_limits<BlockCountType>::max() };
-			BlockSizeType Offset{ std::numeric_limits<BlockSizeType>::max() };
-
-			bool operator==(const ArenaElementOffset&) const = default;
-		};
-
-		static constexpr ArenaElementOffset INVALID_OFFSET{};
-
 		/**
 		 * @brief 16KiB
 		 */
-		static constexpr BlockSizeType DEFAULT_MIN_BLOCK_SIZE_BYTES{ 16 * 1024 };
-		static constexpr BlockSizeType DEFAULT_MAX_BLOCK_SIZE_BYTES{ std::numeric_limits<BlockSizeType>::max() };
-		static constexpr BlockCountType DEFAULT_MAX_BLOCK_COUNT{ std::numeric_limits<BlockCountType>::max() };
+		static constexpr ArenaBlockSizeType DEFAULT_MIN_BLOCK_SIZE_BYTES{ 16 * 1024 };
+		static constexpr ArenaBlockSizeType DEFAULT_MAX_BLOCK_SIZE_BYTES{ std::numeric_limits<ArenaBlockSizeType>::max() };
+		static constexpr ArenaBlockCountType DEFAULT_MAX_BLOCK_COUNT{ std::numeric_limits<ArenaBlockCountType>::max() };
 
-		EARENDIL_API explicit ArenaAllocator(BlockSizeType MinBlockCapacityInBytes = DEFAULT_MIN_BLOCK_SIZE_BYTES, BlockCountType MaxBlockCount = DEFAULT_MAX_BLOCK_COUNT) noexcept;
+		EARENDIL_API explicit ArenaAllocator(ArenaBlockSizeType MinBlockCapacityInBytes = DEFAULT_MIN_BLOCK_SIZE_BYTES, ArenaBlockCountType MaxBlockCount = DEFAULT_MAX_BLOCK_COUNT) noexcept;
 
 		// Movable
 		ArenaAllocator(ArenaAllocator&&) noexcept = default;
 		ArenaAllocator& operator=(ArenaAllocator&&) noexcept = default;
 
-		[[nodiscard]] EARENDIL_API std::pair<std::span<std::byte>, ArenaElementOffset> Allocate(BlockSizeType SizeInBytes, BlockSizeType Alignment);
+		[[nodiscard]] EARENDIL_API std::pair<std::span<std::byte>, ArenaElementOffset> Allocate(ArenaBlockSizeType SizeInBytes, ArenaBlockSizeType Alignment);
 
 		EARENDIL_API void Reset(bool FreeBlocks) noexcept;
 
@@ -62,10 +63,10 @@ namespace Earendil
 		}
 
 		EARENDIL_API std::size_t GetTotalAllocatedBytes() const;
-		EARENDIL_API BlockCountType GetBlockCount() const;
-		EARENDIL_API BlockCountType GetMaximumBlockCount() const;
-		EARENDIL_API BlockSizeType GetBlockSize(BlockCountType BlockIndex) const;
-		EARENDIL_API std::span<const std::byte> GetBlockData(BlockCountType BlockIndex) const;
+		EARENDIL_API ArenaBlockCountType GetBlockCount() const;
+		EARENDIL_API ArenaBlockCountType GetMaximumBlockCount() const;
+		EARENDIL_API ArenaBlockSizeType GetBlockSize(ArenaBlockCountType BlockIndex) const;
+		EARENDIL_API std::span<const std::byte> GetBlockData(ArenaBlockCountType BlockIndex) const;
 		/**
 		 * @brief Use std::launder when reading object data after casting to the actual type.
 		 * @param Offset 
@@ -83,16 +84,16 @@ namespace Earendil
 		{
 		public:
 			std::unique_ptr<std::byte[]> Data{ nullptr };
-			BlockSizeType ActualCapacityInBytes{ 0 };
-			BlockSizeType UsedBytes{ 0 };
+			ArenaBlockSizeType ActualCapacityInBytes{ 0 };
+			ArenaBlockSizeType UsedBytes{ 0 };
 		};
 
 		bool CanAllocateNewBlock() const;
-		Block* AllocateBlock(BlockSizeType BlockSizeInBytes);
+		Block* AllocateBlock(ArenaBlockSizeType BlockSizeInBytes);
 
 	private:
-		BlockSizeType MinBlockSizeInBytes{ 0 };
-		BlockCountType MaxBlockCount{ 0 };
+		ArenaBlockSizeType MinBlockSizeInBytes{ 0 };
+		ArenaBlockCountType MaxBlockCount{ 0 };
 		std::vector<Block> Blocks{};
 		std::size_t TotalAllocatedBytes{ 0 };
 	};

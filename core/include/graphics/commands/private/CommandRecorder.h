@@ -52,7 +52,7 @@ namespace Earendil::Graphics
 		 * Instead of maintaining an extra data structure (like an std::vector of pointers to each CommandHeader), I chose
 		 * a linked list approach. Each command just stores the offset to the next one or an invalid offset for the last one.
 		 */
-		ArenaAllocator::ArenaElementOffset OffsetToNextCommand;
+		ArenaElementOffset OffsetToNextCommand;
 		// TODO : instead of storing this per command header (which will introduce duplicates as several commands of the same type will each store their own destructor, store at a command type registry level
 		std::move_only_function<void(void*)> Destructor;
 	};
@@ -121,7 +121,7 @@ namespace Earendil::Graphics
 		 * @brief Tracks how many commands were recorded
 		 */
 		std::size_t CommandCount{ 0 };
-		std::optional<ArenaAllocator::ArenaElementOffset> FirstCommand{};
+		std::optional<ArenaElementOffset> FirstCommand{};
 		CommandHeader *LastEmplacedCommand{ nullptr };
 	};
 
@@ -222,7 +222,7 @@ namespace Earendil::Graphics
 
 		if (LastEmplacedCommand)
 		{
-			ASSERT_EQUAL(LastEmplacedCommand->OffsetToNextCommand, ArenaAllocator::INVALID_OFFSET);
+			ASSERT_EQUAL(LastEmplacedCommand->OffsetToNextCommand, ARENA_INVALID_OFFSET);
 			LastEmplacedCommand->OffsetToNextCommand = offset;
 		}
 
@@ -246,10 +246,10 @@ namespace Earendil::Graphics
 		}
 
 		ASSERT(Self.FirstCommand.has_value());
-		ArenaAllocator::ArenaElementOffset current_offset{ Self.FirstCommand.value() };
-		ASSERT_N_EQUAL(current_offset, ArenaAllocator::INVALID_OFFSET);
+		ArenaElementOffset current_offset{ Self.FirstCommand.value() };
+		ASSERT_N_EQUAL(current_offset, ARENA_INVALID_OFFSET);
 		std::size_t command_index{ 0 };
-		while (current_offset != ArenaAllocator::INVALID_OFFSET)
+		while (current_offset != ARENA_INVALID_OFFSET)
 		{
 			ASSERT(command_index < Self.CommandCount);
 			std::byte *ptr{ Self.Allocator.GetPointer(current_offset) };

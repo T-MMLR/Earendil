@@ -2,18 +2,18 @@
 
 using namespace Earendil;
 
-ArenaAllocator::ArenaAllocator(std::uint32_t MinBlockCapacityInBytes/* = DEFAULT_BLOCK_SIZE_BYTES*/, BlockCountType MaxBlockCount/* = DEFAULT_MAX_BLOCK_COUNT*/) noexcept : MinBlockSizeInBytes{MinBlockCapacityInBytes}, MaxBlockCount{ MaxBlockCount }
+ArenaAllocator::ArenaAllocator(std::uint32_t MinBlockCapacityInBytes/* = DEFAULT_BLOCK_SIZE_BYTES*/, ArenaBlockCountType MaxBlockCount/* = DEFAULT_MAX_BLOCK_COUNT*/) noexcept : MinBlockSizeInBytes{MinBlockCapacityInBytes}, MaxBlockCount{ MaxBlockCount }
 {
 	ASSERT(MinBlockCapacityInBytes > 0);
 	ASSERT(MaxBlockCount > 0);
 }
 
-std::pair<std::span<std::byte>, ArenaAllocator::ArenaElementOffset> ArenaAllocator::Allocate(BlockSizeType SizeInBytes, BlockSizeType Alignment)
+std::pair<std::span<std::byte>, ArenaElementOffset> ArenaAllocator::Allocate(ArenaBlockSizeType SizeInBytes, ArenaBlockSizeType Alignment)
 {
 	ASSERT(SizeInBytes > 0);
 	ASSERT(Alignment > 0);
 
-	const BlockSizeType required_bytes{ SizeInBytes + (Alignment - 1) };
+	const ArenaBlockSizeType required_bytes{ SizeInBytes + (Alignment - 1) };
 
 	Block *current_block{ nullptr };
 	std::byte *allocated_data_ptr{ nullptr };
@@ -39,7 +39,7 @@ std::pair<std::span<std::byte>, ArenaAllocator::ArenaElementOffset> ArenaAllocat
 	if (current_block == nullptr)
 	{
 		// Max block count reached !
-		return std::make_pair(std::span<std::byte>{}, INVALID_OFFSET);
+		return std::make_pair(std::span<std::byte>{}, ARENA_INVALID_OFFSET);
 	}
 
 	if (!allocated_data_ptr)
@@ -54,10 +54,10 @@ std::pair<std::span<std::byte>, ArenaAllocator::ArenaElementOffset> ArenaAllocat
 	current_block->UsedBytes += new_allocated_size;
 	TotalAllocatedBytes += new_allocated_size;
 
-	BlockCountType block_index{ static_cast<BlockCountType>(Blocks.size() - 1) };
-	BlockSizeType block_offset{ static_cast<BlockSizeType>(allocated_data_ptr - current_block->Data.get()) };
+	ArenaBlockCountType block_index{ static_cast<ArenaBlockCountType>(Blocks.size() - 1) };
+	ArenaBlockSizeType block_offset{ static_cast<ArenaBlockSizeType>(allocated_data_ptr - current_block->Data.get()) };
 
-	return std::make_pair(std::span{ allocated_data_ptr, SizeInBytes }, ArenaAllocator::ArenaElementOffset{ block_index, block_offset });
+	return std::make_pair(std::span{ allocated_data_ptr, SizeInBytes }, ArenaElementOffset{ .BlockIndex=block_index, .Offset=block_offset });
 }
 
 void ArenaAllocator::Reset(bool FreeBlocks) noexcept
@@ -81,24 +81,24 @@ std::size_t ArenaAllocator::GetTotalAllocatedBytes() const
 	return TotalAllocatedBytes;
 }
 
-ArenaAllocator::BlockCountType ArenaAllocator::GetBlockCount() const
+ArenaBlockCountType ArenaAllocator::GetBlockCount() const
 {
 	ASSERT(Blocks.size() <= DEFAULT_MAX_BLOCK_COUNT);
-	return static_cast<BlockCountType>(Blocks.size());
+	return static_cast<ArenaBlockCountType>(Blocks.size());
 }
 
-ArenaAllocator::BlockCountType ArenaAllocator::GetMaximumBlockCount() const
+ArenaBlockCountType ArenaAllocator::GetMaximumBlockCount() const
 {
 	return MaxBlockCount;
 }
 
-ArenaAllocator::BlockSizeType ArenaAllocator::GetBlockSize(BlockCountType BlockIndex) const
+ArenaBlockSizeType ArenaAllocator::GetBlockSize(ArenaBlockCountType BlockIndex) const
 {
 	ASSERT(BlockIndex < GetBlockCount());
 	return Blocks[BlockIndex].ActualCapacityInBytes;
 }
 
-std::span<const std::byte> ArenaAllocator::GetBlockData(BlockCountType BlockIndex) const
+std::span<const std::byte> ArenaAllocator::GetBlockData(ArenaBlockCountType BlockIndex) const
 {
 	ASSERT(BlockIndex < GetBlockCount());
 	const Block &block{ Blocks[BlockIndex] };
@@ -121,7 +121,7 @@ std::span<const std::byte> ArenaAllocator::GetSpan(ArenaElementOffset Offset)
 	Block& block{ Blocks[Offset.BlockIndex] };
 	ASSERT(Offset.Offset < block.ActualCapacityInBytes);
 	ASSERT(Offset.Offset < block.UsedBytes);
-	BlockSizeType span_size{ block.UsedBytes - Offset.Offset };
+	ArenaBlockSizeType span_size{ block.UsedBytes - Offset.Offset };
 	return std::span<std::byte>{ block.Data.get() + Offset.Offset, span_size };
 }
 
@@ -131,7 +131,7 @@ bool ArenaAllocator::CanAllocateNewBlock() const
 	return Blocks.size() < DEFAULT_MAX_BLOCK_COUNT;
 }
 
-ArenaAllocator::Block* ArenaAllocator::AllocateBlock(BlockSizeType BlockSizeInBytes)
+ArenaAllocator::Block* ArenaAllocator::AllocateBlock(ArenaBlockSizeType BlockSizeInBytes)
 {
 	ASSERT(BlockSizeInBytes > 0);
 
@@ -140,7 +140,7 @@ ArenaAllocator::Block* ArenaAllocator::AllocateBlock(BlockSizeType BlockSizeInBy
 		return nullptr;
 	}
 
-	const BlockSizeType block_size{ std::max(MinBlockSizeInBytes, BlockSizeInBytes) };
+	const ArenaBlockSizeType block_size{ std::max(MinBlockSizeInBytes, BlockSizeInBytes) };
 	Blocks.push_back(Block{
 		.Data = std::make_unique<std::byte[]>(block_size),
 		.ActualCapacityInBytes = block_size,
