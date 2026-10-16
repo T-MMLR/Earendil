@@ -166,6 +166,11 @@ void D3D12DirectCommandList::ExecuteBundledCommandList(IBundledCommandList *Targ
 	ASSERT_N_EQUAL(TargetCommandList, nullptr);
 }
 
+Earendil::Graphics::SyncPoint Earendil::D3D12GAL::D3D12DirectCommandList::GetNextGPUSyncPoint()
+{
+	return Earendil::Graphics::SyncPoint();
+}
+
 D3D12BundledCommandList::D3D12BundledCommandList(ID3D12Device& Device, D3D12CommandBufferAllocator& InitialAllocator, bool ImmediateExecution, Earendil::Graphics::CommandExecutionLaneType Lane, Earendil::Graphics::CommandListExecutionHint Execution, bool ProfilingMarkers) noexcept : IBundledCommandList(ImmediateExecution, Lane, Execution, ProfilingMarkers), D3D12CommandListCommon(Device, InitialAllocator, GetCommandListType(), Lane, Execution)
 {
 }
@@ -194,4 +199,9 @@ void D3D12BundledCommandList::OnBegin(ICommandEncoder& BackingAllocator)
 void D3D12BundledCommandList::OnClose()
 {
 	CommonOnClose();
+}
+
+Earendil::Graphics::SyncPoint Earendil::D3D12GAL::D3D12BundledCommandList::GetNextGPUSyncPoint()
+{
+	return Earendil::Graphics::SyncPoint();
 }

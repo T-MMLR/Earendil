@@ -150,7 +150,9 @@ add_library(Earendil SHARED
     "include/graphics/synchronization/SynchronizationCommon.h"
     "include/graphics/commands/types/CommandGPUSyncPoint.h"
     "include/common/memory/ArenaAllocator.h"
-    "src/common/memory/ArenaAllocator.cpp")
+    "src/common/memory/ArenaAllocator.cpp"
+    "include/graphics/commands/private/CommandRecorder.h"
+    "src/graphics/commands/private/CommandRecorder.cpp")
 
 generate_export_header(Earendil EXPORT_MACRO_NAME "EARENDIL_API" EXPORT_FILE_NAME "${CMAKE_CURRENT_SOURCE_DIR}/include/common/EarendilExport.h")
 

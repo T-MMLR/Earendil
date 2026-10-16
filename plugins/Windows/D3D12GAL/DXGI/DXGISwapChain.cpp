@@ -1322,7 +1322,7 @@ void DXGISwapChain::DeinitializeBackBufferResources()
 			LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "Could not release backbuffer resource : '{}'.", result.ErrorValue());
 			return;
 		}
-		ASSERT_DEBUG(!resource_manager.HasResource(handle, Texture2DCreationDesc::ResourceTypeID));
+		ASSERT_DEBUG(!resource_manager.HasResource(handle));
 
 #if defined(EARENDIL_DEBUG)
 		// Adds +1 ref

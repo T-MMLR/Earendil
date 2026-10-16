@@ -4,6 +4,7 @@
 #define EARENDIL_CORE_GRAPHICS_COMMANDS_COMMAND_H
 
 #include <common/Hash.h>
+#include <common/Bitflag.h> // BitFlag
 #include <graphics/commands/CommandExecutionLane.h> // CommandExecutionLaneType
 
 #include <concepts> // std::same_as, std::derived_from
@@ -92,5 +93,21 @@ namespace Earendil::Graphics
 		// static_assert(CommandPacket<CommandPacketBase>);
 	};
 }
+
+namespace Earendil::Graphics
+{
+	// The bitflag support operators are defined below, in the global namespace
+	enum class CommandPacketFlags : std::uint32_t
+	{
+		NONE = 0,
+		// I am not a fan of stripping whole symbols, constants or functions with #if defined. This is defined in all build targets but shouldn't have any effect
+		HAS_DEBUG_NAME = 1 << 0
+	};
+}
+
+// Global namespace
+ENUM_BITFLAG_OPERATORS(Earendil::Graphics::CommandPacketFlags)
+
+static_assert(Earendil::BitFlag<Earendil::Graphics::CommandPacketFlags>);
 
 #endif // EARENDIL_CORE_GRAPHICS_COMMANDS_COMMAND_H

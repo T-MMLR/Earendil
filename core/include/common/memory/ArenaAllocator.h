@@ -10,29 +10,62 @@
 #include <common/memory/Alignment.h>
 
 #include <cstddef> // std::size_t, std::byte, std::ptrdiff_t
+#include <cstdint> // std::uint32_t
 #include <memory> // std::unique_ptr
 #include <vector> // std::vector
 #include <algorithm> // std::max
+#include <utility> // std::forward, std::pair
+#include <limits> // std::numeric_limits
+#include <span> // std::span, std::as_writable_bytes
 
 namespace Earendil
 {
 	class ArenaAllocator final : public Earendil::NonCopyable
 	{
 	public:
+		using BlockCountType = std::uint32_t;
+		using BlockSizeType = std::uint32_t;
+
+		struct ArenaElementOffset
+		{
+		public:
+			BlockCountType BlockIndex;
+			BlockSizeType Offset;
+		};
+
+		static constexpr ArenaElementOffset INVALID_OFFSET{ std::numeric_limits<BlockCountType>::max(), std::numeric_limits<BlockSizeType>::max() };
+
 		/**
 		 * @brief 16KiB
 		 */
-		static constexpr std::size_t DEFAULT_BLOCK_SIZE_BYTES{ 16 * 1024 };
+		static constexpr BlockSizeType DEFAULT_MIN_BLOCK_SIZE_BYTES{ 16 * 1024 };
+		static constexpr BlockSizeType DEFAULT_MAX_BLOCK_SIZE_BYTES{ std::numeric_limits<BlockSizeType>::max() };
+		static constexpr BlockCountType DEFAULT_MAX_BLOCK_COUNT{ std::numeric_limits<BlockCountType>::max() };
 
-		EARENDIL_API explicit ArenaAllocator(std::size_t BlockCapacityInBytes = DEFAULT_BLOCK_SIZE_BYTES) noexcept;
+		EARENDIL_API explicit ArenaAllocator(BlockSizeType MinBlockCapacityInBytes = DEFAULT_MIN_BLOCK_SIZE_BYTES, BlockCountType MaxBlockCount = DEFAULT_MAX_BLOCK_COUNT) noexcept;
 
 		// Movable
 		ArenaAllocator(ArenaAllocator&&) noexcept = default;
 		ArenaAllocator& operator=(ArenaAllocator&&) noexcept = default;
 
-		[[nodiscard]] EARENDIL_API std::byte* Allocate(std::size_t SizeInBytes, std::size_t Alignment);
+		[[nodiscard]] EARENDIL_API std::pair<std::span<std::byte>, ArenaElementOffset> Allocate(BlockSizeType SizeInBytes, BlockSizeType Alignment);
 
 		EARENDIL_API void Reset() noexcept;
+
+		template<typename T, typename... ArgsT>
+		T* Emplace(ArgsT&&... Args)
+		{
+			auto [ptr, integer_offset] = Allocate(sizeof(T), alignof(T));
+			return new(ptr) T(std::forward<ArgsT>(Args)...);
+		}
+
+		EARENDIL_API BlockCountType GetBlockCount() const;
+		EARENDIL_API BlockCountType GetMaximumBlockCount() const;
+		EARENDIL_API BlockSizeType GetBlockSize(BlockCountType BlockIndex) const;
+		// std::byte* GetBlockBasePointer(BlockCountType BlockIndex) const;
+		EARENDIL_API std::byte* GetPointer(ArenaElementOffset Offset);
+
+		// Use std::launder when reading data
 
 		// New features to add :
 		// - Getter for TotalAllocatedBytes
@@ -44,14 +77,16 @@ namespace Earendil
 		{
 		public:
 			std::unique_ptr<std::byte[]> Data{ nullptr };
-			std::size_t ActualCapacityInBytes{ 0 };
-			std::size_t UsedBytes{ 0 };
+			BlockSizeType ActualCapacityInBytes{ 0 };
+			BlockSizeType UsedBytes{ 0 };
 		};
 
-		Block& AllocateBlock(std::size_t NewCapacityInBytes);
+		bool CanAllocateNewBlock() const;
+		Block* AllocateBlock(BlockSizeType BlockSizeInBytes);
 
 	private:
-		std::size_t BlockCapacityInBytes{ 0 };
+		BlockSizeType MinBlockSizeInBytes{ 0 };
+		BlockCountType MaxBlockCount{ 0 };
 		std::vector<Block> Blocks{};
 		std::size_t TotalAllocatedBytes{ 0 };
 	};

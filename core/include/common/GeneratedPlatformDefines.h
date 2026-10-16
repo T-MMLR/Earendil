@@ -15,7 +15,7 @@
 /* #undef EARENDIL_PLATFORM_ANDROID */
 
 // Test with #if defined(EARENDIL_DEBUG), if debug is not enabled it will not be defined
-/* #undef EARENDIL_DEBUG */
+#define EARENDIL_DEBUG 1
 
 // MSVC specific debug : sometimes in visual studio, when switching configuration, it doesn't correctly re-generate the CMakeLists.txt that generates this file
 #if !defined(EARENDIL_DEBUG) && defined(_DEBUG)

@@ -2,24 +2,25 @@
 
 using namespace Earendil;
 
-ArenaAllocator::ArenaAllocator(std::size_t BlockCapacityInBytes/* = DEFAULT_BLOCK_SIZE_BYTES*/) noexcept : BlockCapacityInBytes{BlockCapacityInBytes}
+ArenaAllocator::ArenaAllocator(std::uint32_t MinBlockCapacityInBytes/* = DEFAULT_BLOCK_SIZE_BYTES*/, BlockCountType MaxBlockCount/* = DEFAULT_MAX_BLOCK_COUNT*/) noexcept : MinBlockSizeInBytes{MinBlockCapacityInBytes}, MaxBlockCount{ MaxBlockCount }
 {
-	ASSERT(BlockCapacityInBytes > 0);
+	ASSERT(MinBlockCapacityInBytes > 0);
+	ASSERT(MaxBlockCount > 0);
 }
 
-std::byte* ArenaAllocator::Allocate(std::size_t SizeInBytes, std::size_t Alignment)
+std::pair<std::span<std::byte>, ArenaAllocator::ArenaElementOffset> ArenaAllocator::Allocate(BlockSizeType SizeInBytes, BlockSizeType Alignment)
 {
 	ASSERT(SizeInBytes > 0);
 	ASSERT(Alignment > 0);
 
-	const std::size_t required_bytes{ SizeInBytes + (Alignment - 1) };
+	const BlockSizeType required_bytes{ SizeInBytes + (Alignment - 1) };
+
 	Block *current_block{ nullptr };
 	std::byte *allocated_data_ptr{ nullptr };
-
 	if (Blocks.empty())
 	{
 		// Allocate a block that, at least fits the wanted allocation required_bytes (worst case alignment scenario)
-		current_block = &AllocateBlock(required_bytes);
+		current_block = AllocateBlock(required_bytes);
 	}
 	else
 	{
@@ -30,18 +31,22 @@ std::byte* ArenaAllocator::Allocate(std::size_t SizeInBytes, std::size_t Alignme
 
 		if (allocated_data_ptr + SizeInBytes > current_block->Data.get() + current_block->ActualCapacityInBytes)
 		{
-			current_block = &AllocateBlock(required_bytes);
+			current_block = AllocateBlock(required_bytes);
 			allocated_data_ptr = nullptr;
 		}
 	}
 
-	ASSERT_N_EQUAL(current_block, nullptr);
+	if (current_block == nullptr)
+	{
+		// Max block count reached !
+		return std::make_pair(std::span<std::byte>{}, INVALID_OFFSET);
+	}
+
 	if (!allocated_data_ptr)
 	{
 		allocated_data_ptr = current_block->Data.get() + current_block->UsedBytes;
 		allocated_data_ptr = AlignUp_Pointer(allocated_data_ptr, Alignment);
 	}
-
 
 	// Including padding
 	std::ptrdiff_t new_allocated_size{ (allocated_data_ptr + SizeInBytes) - (current_block->Data.get() + current_block->UsedBytes) };
@@ -49,26 +54,66 @@ std::byte* ArenaAllocator::Allocate(std::size_t SizeInBytes, std::size_t Alignme
 	current_block->UsedBytes += new_allocated_size;
 	TotalAllocatedBytes += new_allocated_size;
 
-	return allocated_data_ptr;
+	BlockCountType block_index{ static_cast<BlockCountType>(Blocks.size() - 1) };
+	BlockSizeType block_offset{ static_cast<BlockSizeType>(allocated_data_ptr - current_block->Data.get()) };
+
+	return std::make_pair(std::span{ allocated_data_ptr, SizeInBytes }, ArenaAllocator::ArenaElementOffset{ block_index, block_offset });
 }
 
 void ArenaAllocator::Reset() noexcept
 {
-	for (Block &block : Blocks)
+	for (Block& block : Blocks)
 	{
 		block.UsedBytes = 0;
 	}
 	TotalAllocatedBytes = 0;
 }
 
-ArenaAllocator::Block& ArenaAllocator::AllocateBlock(std::size_t NewCapacityInBytes)
+ArenaAllocator::BlockCountType ArenaAllocator::GetBlockCount() const
 {
-	ASSERT(NewCapacityInBytes > 0);
-	const std::size_t block_size{ std::max(BlockCapacityInBytes, NewCapacityInBytes) };
+	ASSERT(Blocks.size() <= DEFAULT_MAX_BLOCK_COUNT);
+	return static_cast<BlockCountType>(Blocks.size());
+}
+
+ArenaAllocator::BlockCountType ArenaAllocator::GetMaximumBlockCount() const
+{
+	return MaxBlockCount;
+}
+
+ArenaAllocator::BlockSizeType ArenaAllocator::GetBlockSize(BlockCountType BlockIndex) const
+{
+	ASSERT(BlockIndex < GetBlockCount());
+	return Blocks[BlockIndex].ActualCapacityInBytes;
+}
+
+std::byte* ArenaAllocator::GetPointer(ArenaElementOffset Offset)
+{
+	ASSERT(Offset.BlockIndex < GetBlockCount());
+	Block& block{ Blocks[Offset.BlockIndex] };
+	ASSERT(Offset.Offset < block.ActualCapacityInBytes);
+	return block.Data.get() + Offset.Offset;
+}
+
+
+bool ArenaAllocator::CanAllocateNewBlock() const
+{
+	return Blocks.size() < DEFAULT_MAX_BLOCK_COUNT;
+}
+
+ArenaAllocator::Block* ArenaAllocator::AllocateBlock(BlockSizeType BlockSizeInBytes)
+{
+	ASSERT(BlockSizeInBytes > 0);
+
+	if (!CanAllocateNewBlock())
+	{
+		return nullptr;
+	}
+
+	const BlockSizeType block_size{ std::max(MinBlockSizeInBytes, BlockSizeInBytes) };
 	Blocks.push_back(Block{
 		.Data = std::make_unique<std::byte[]>(block_size),
 		.ActualCapacityInBytes = block_size,
 		.UsedBytes = 0
 		});
-	return Blocks.back();
+	return &Blocks.back();
 }

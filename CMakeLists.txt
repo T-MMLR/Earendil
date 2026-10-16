@@ -39,6 +39,7 @@ if(EARENDIL_ENABLE_SANITIZERS)
         # Windows Clang/clang-cl ASan requires the release MSVC CRT.
         # In particular, /MDd is not supported with ASan.
         set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreadedDLL")
+        set(VCPKG_CRT_LINKAGE dynamic)
         # clang actual compiler, through MSVC frontend
         if (CMAKE_CXX_COMPILER_FRONTEND_VARIANT STREQUAL "MSVC")
             # clang-cl, disable assume warnings

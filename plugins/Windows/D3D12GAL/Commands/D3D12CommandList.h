@@ -62,6 +62,9 @@ namespace Earendil::D3D12GAL
 		void OnBegin(Earendil::Graphics::ICommandEncoder& BackingAllocator) override;
 		void OnClose() override;
 		void ExecuteBundledCommandList(Earendil::Graphics::IBundledCommandList *TargetCommandList) override;
+
+		// Inherited via IDirectCommandList
+		Earendil::Graphics::SyncPoint GetNextGPUSyncPoint() override;
 	};
 
 	class D3D12BundledCommandList : public D3D12CommandListCommon, public Earendil::Graphics::IBundledCommandList
@@ -74,6 +77,9 @@ namespace Earendil::D3D12GAL
 		void ExecuteCommandPacketImpl(const Earendil::Graphics::CommandID& ID, std::span<const std::byte> PacketData) override;
 		void OnBegin(Earendil::Graphics::ICommandEncoder& BackingAllocator) override;
 		void OnClose() override;
+
+		// Inherited via IBundledCommandList
+		Earendil::Graphics::SyncPoint GetNextGPUSyncPoint() override;
 	};
 }
 

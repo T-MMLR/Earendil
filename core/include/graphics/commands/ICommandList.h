@@ -53,18 +53,18 @@ namespace Earendil::Graphics
 	};
 
 	// The bitflag support operators are defined below, in the global namespace
-	enum class CommandPacketFlags : std::uint32_t
+	/*enum class CommandPacketFlags : std::uint32_t
 	{
 		NONE = 0,
 		// I am not a fan of stripping whole symbols, constants or functions with #if defined. This is defined in all build targets but shouldn't have any effect
 		HAS_DEBUG_NAME = 1 << 0
-	};
+	};*/
 }
 
 // Global namespace
-ENUM_BITFLAG_OPERATORS(Earendil::Graphics::CommandPacketFlags)
+// ENUM_BITFLAG_OPERATORS(Earendil::Graphics::CommandPacketFlags)
 
-static_assert(Earendil::BitFlag<Earendil::Graphics::CommandPacketFlags>);
+// static_assert(Earendil::BitFlag<Earendil::Graphics::CommandPacketFlags>);
 
 namespace Earendil::Graphics
 {
@@ -438,7 +438,7 @@ namespace Earendil::Graphics
 			}
 
 			// TODO : emplace a debug marker
-			AddEventMarker(OptionalDebugName);
+			AddEventMarker(std::string(OptionalDebugName));
 		}
 		// If HAS_DEBUG_NAME flag is disabled, check non empty debug name
 		else if (OptionalDebugName.empty())
@@ -509,7 +509,7 @@ namespace Earendil::Graphics
 		// Placement new the header and initialize
 		CommandHeader *const header{ new (ptr) CommandHeader() };
 		header->TypeID = T::TypeID;
-		header->PacketFlags = std::to_underlying(CommandPacketFlags::NONE);
+		header->PacketFlags = Flags;
 		header->PacketSize = sizeof(T);
 
 		constexpr std::size_t header_size{ sizeof(*header) };
