@@ -117,11 +117,14 @@ namespace Earendil::Graphics
 		std::byte *ptr{ bytes.data() };
 		ASSERT_N_EQUAL(ptr, nullptr);
 
-		CommandHeader *const header{ new (ptr) CommandHeader() };
-		header->TypeID = T::TypeID;
-		header->PacketFlags = Flags;
-		header->PacketSizeInBytes = sizeof(T);
-		header->OffsetToNextCommand = {};
+		CommandHeader *const header{ new (ptr) CommandHeader{
+			.TypeID = T::TypeID,
+			.PacketFlags = Flags,
+			.PacketSizeInBytes = sizeof(T),
+			.OffsetToNextCommand = {}
+		}};
+		// Default : no destructor function (trivially destructible)
+		ASSERT(!header->Destructor);
 
 		ptr += size_command_header;
 
@@ -149,10 +152,12 @@ namespace Earendil::Graphics
 		}
 #endif
 
+		// Bookeeping : increment command count, link previous command to this one
 		CommandCount++;
 
 		if (LastEmplacedCommand)
 		{
+			ASSERT_EQUAL(LastEmplacedCommand->OffsetToNextCommand, ArenaAllocator::INVALID_OFFSET);
 			LastEmplacedCommand->OffsetToNextCommand = offset;
 		}
 
@@ -161,8 +166,8 @@ namespace Earendil::Graphics
 			ASSERT_EQUAL(CommandCount, 1);
 			ASSERT_EQUAL(LastEmplacedCommand, nullptr);
 			FirstCommand = offset;
-			LastEmplacedCommand = header;
 		}
+		LastEmplacedCommand = header;
 		
 		return {};
 	}

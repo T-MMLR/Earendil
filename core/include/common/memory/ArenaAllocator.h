@@ -29,11 +29,13 @@ namespace Earendil
 		struct ArenaElementOffset
 		{
 		public:
-			BlockCountType BlockIndex;
-			BlockSizeType Offset;
+			BlockCountType BlockIndex{ std::numeric_limits<BlockCountType>::max() };
+			BlockSizeType Offset{ std::numeric_limits<BlockSizeType>::max() };
+
+			bool operator==(const ArenaElementOffset&) const = default;
 		};
 
-		static constexpr ArenaElementOffset INVALID_OFFSET{ std::numeric_limits<BlockCountType>::max(), std::numeric_limits<BlockSizeType>::max() };
+		static constexpr ArenaElementOffset INVALID_OFFSET{};
 
 		/**
 		 * @brief 16KiB
