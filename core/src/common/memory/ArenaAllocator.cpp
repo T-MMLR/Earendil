@@ -86,12 +86,31 @@ ArenaAllocator::BlockSizeType ArenaAllocator::GetBlockSize(BlockCountType BlockI
 	return Blocks[BlockIndex].ActualCapacityInBytes;
 }
 
+std::span<const std::byte> ArenaAllocator::GetBlockData(BlockCountType BlockIndex) const
+{
+	ASSERT(BlockIndex < GetBlockCount());
+	const Block &block{ Blocks[BlockIndex] };
+
+	return std::span<std::byte>{ block.Data.get(), block.UsedBytes };
+}
+
 std::byte* ArenaAllocator::GetPointer(ArenaElementOffset Offset)
 {
 	ASSERT(Offset.BlockIndex < GetBlockCount());
 	Block& block{ Blocks[Offset.BlockIndex] };
 	ASSERT(Offset.Offset < block.ActualCapacityInBytes);
+	ASSERT(Offset.Offset < block.UsedBytes);
 	return block.Data.get() + Offset.Offset;
+}
+
+std::span<const std::byte> ArenaAllocator::GetSpan(ArenaElementOffset Offset)
+{
+	ASSERT(Offset.BlockIndex < GetBlockCount());
+	Block& block{ Blocks[Offset.BlockIndex] };
+	ASSERT(Offset.Offset < block.ActualCapacityInBytes);
+	ASSERT(Offset.Offset < block.UsedBytes);
+	BlockSizeType span_size{ block.UsedBytes - Offset.Offset };
+	return std::span<std::byte>{ block.Data.get() + Offset.Offset, span_size };
 }
 
 

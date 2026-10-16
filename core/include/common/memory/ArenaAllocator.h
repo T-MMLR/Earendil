@@ -64,8 +64,9 @@ namespace Earendil
 		EARENDIL_API BlockCountType GetBlockCount() const;
 		EARENDIL_API BlockCountType GetMaximumBlockCount() const;
 		EARENDIL_API BlockSizeType GetBlockSize(BlockCountType BlockIndex) const;
-		// std::byte* GetBlockBasePointer(BlockCountType BlockIndex) const;
+		EARENDIL_API std::span<const std::byte> GetBlockData(BlockCountType BlockIndex) const;
 		EARENDIL_API std::byte* GetPointer(ArenaElementOffset Offset);
+		EARENDIL_API std::span<const std::byte> GetSpan(ArenaElementOffset Offset);
 
 		// Use std::launder when reading data
 
@@ -75,6 +76,9 @@ namespace Earendil
 		// A limit, set at construction time or through a Non Type Template Parameter to limit the number of blocks or total allocated bytes
 
 	private:
+		/**
+		 * @brief Allocated block of memory.
+		 */
 		struct Block
 		{
 		public:
