@@ -51,20 +51,7 @@ namespace Earendil::Graphics
 		 */
 		BUNDLE
 	};
-
-	// The bitflag support operators are defined below, in the global namespace
-	/*enum class CommandPacketFlags : std::uint32_t
-	{
-		NONE = 0,
-		// I am not a fan of stripping whole symbols, constants or functions with #if defined. This is defined in all build targets but shouldn't have any effect
-		HAS_DEBUG_NAME = 1 << 0
-	};*/
 }
-
-// Global namespace
-// ENUM_BITFLAG_OPERATORS(Earendil::Graphics::CommandPacketFlags)
-
-// static_assert(Earendil::BitFlag<Earendil::Graphics::CommandPacketFlags>);
 
 namespace Earendil::Graphics
 {

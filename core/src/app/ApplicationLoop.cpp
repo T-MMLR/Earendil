@@ -69,7 +69,9 @@ void ApplicationLoop::OnApplicationLoopInitialize()
 	recorder.EmplaceCommandInternal<Commands::CommandProfilingEventMarker>(std::string_view("Debug command 1!!"), 1u, std::string("MARKER NAME 1"), Commands::ProfilingEventType::MARKER);
 	recorder.EmplaceCommandInternal<Commands::CommandProfilingEventMarker>(std::string_view("Debug command 2!!"), 1u, std::string("MARKER NAME 2"), Commands::ProfilingEventType::MARKER);
 	recorder.EmplaceCommandInternal<Commands::CommandProfilingEventMarker>(std::string_view("Debug command 3!!"), 1u, std::string("MARKER NAME 3"), Commands::ProfilingEventType::MARKER);
-
+	recorder.ForEachCommand([](CommandHeader& Header, std::span<std::byte> PacketData, std::string_view CommandDebugName, void *UserData) static {
+		LOG_INFO(EARENDIL_LOGGER, "Command type : {}, command name : {}, packet size in bytes : {}.", Header.TypeID, CommandDebugName, Header.PacketSizeInBytes);
+	}, nullptr);
 	IGraphicsService *const GAL{ ServiceRegistry::GetInstance().GetPreferredImplementation<IGraphicsService>() };
 
 	if (GAL)

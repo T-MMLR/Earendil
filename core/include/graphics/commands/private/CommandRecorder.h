@@ -19,9 +19,14 @@
 #include <tuple> // std::ignore
 #include <optional> // std::optional
 #include <memory> // std::destroy_at
+#include <new> // std::launder
+#include <bit> // std::bit_cast
 
 namespace Earendil::Graphics
 {
+	/**
+	 * @brief The command header stores runtime information about a recorded command packet.
+	 */
 	struct alignas(COMMAND_ALIGNMENT) CommandHeader
 	{
 	public:
@@ -30,13 +35,25 @@ namespace Earendil::Graphics
 		 * Can be compared with ==.
 		 */
 		CommandID TypeID;
+		/**
+		 * @brief Packet state bit flags.
+		 */
 		std::underlying_type_t<CommandPacketFlags> PacketFlags;
 		/**
-		 * @brief Size in bytes of the CommandPacket in memory, without this header.
+		 * @brief Size in bytes of the CommandPacket in memory, without this header and any additionnald padding afterwards.
+		 * As obtained with sizeof(T) where T is the actual CommandPacket type.
 		 */
 		std::size_t PacketSizeInBytes;
-		// Linked list approach. Using arena offsets addressing rather than pointers so that the memory can be copied, serialized without issues.
+		/**
+		 * @brief Commands are stored in an arena allocator (also known as bump or linear allocator).
+		 * It allocates memory in large chunks called blocks. Blocks may not be contiguous in memory.
+		 * 
+		 * Since commands have to be processes in order, we need a way to retrieve them all, preserving insertion order.
+		 * Instead of maintaining an extra data structure (like an std::vector of pointers to each CommandHeader), I chose
+		 * a linked list approach. Each command just stores the offset to the next one or an invalid offset for the last one.
+		 */
 		ArenaAllocator::ArenaElementOffset OffsetToNextCommand;
+		// TODO : instead of storing this per command header (which will introduce duplicates as several commands of the same type will each store their own destructor, store at a command type registry level
 		std::move_only_function<void(void*)> Destructor;
 	};
 
@@ -46,9 +63,29 @@ namespace Earendil::Graphics
 	class CommandRecorder final
 	{
 	public:
+		~CommandRecorder() noexcept;
+
 		template<CommandPacket T, typename... ArgsType>
 		EmptyResult<std::string> EmplaceCommandInternal([[maybe_unused]] std::string_view OptionalDebugName, decltype(CommandHeader::PacketFlags) Flags, ArgsType&& ...Args);
 
+		/**
+		 * @brief
+		 * @tparam SelfT
+		 * @tparam Func A functor object. Parameters : CommandHeader, std::span<std::byte> raw packet data, std::string_view optional debug name, UserData void ptr
+		 * @param Self Deducing this/explicit object parameter.
+		 * @param Functor A functor object type. Parameters : CommandID command type ID, std::span<std::byte> raw packet data, std::string_view optional debug name, UserData void ptr
+		 * @param UserData Arbitrary user data, usually the caller method's this pointer.
+		 */
+		template<typename SelfT, typename Func>
+		void ForEachCommand(this SelfT&& Self, Func&& Functor, void *UserData);
+
+		bool HasAnyCommand() const;
+
+		/**
+		 * @brief Reset calls the command packets destructors, frees the allocator memory and sets all member variable to their default value.
+		 * Reset is automatically called in the destructor.
+		 */
+		void Reset();
 	private:
 		static constexpr std::size_t PAGE_SIZE{ 64 * 1024 };
 		ArenaAllocator Allocator{ PAGE_SIZE };
@@ -132,7 +169,7 @@ namespace Earendil::Graphics
 
 		if constexpr(!std::is_trivially_destructible_v<T>)
 		{
-			header->Destructor = [](void *p) static noexcept
+			header->Destructor = [](void*p) static noexcept
 			{
 				std::destroy_at(static_cast<T*>(p));
 			};
@@ -170,6 +207,50 @@ namespace Earendil::Graphics
 		LastEmplacedCommand = header;
 		
 		return {};
+	}
+
+	template<typename SelfT, typename Func>
+	inline void CommandRecorder::ForEachCommand(this SelfT&& Self, Func&& Functor, void *UserData)
+	{
+		if (!Self.HasAnyCommand())
+		{
+			return;
+		}
+
+		ASSERT(Self.FirstCommand.has_value());
+		ArenaAllocator::ArenaElementOffset current_offset{ Self.FirstCommand.value() };
+		ASSERT_N_EQUAL(current_offset, ArenaAllocator::INVALID_OFFSET);
+		std::size_t command_index{ 0 };
+		while (current_offset != ArenaAllocator::INVALID_OFFSET)
+		{
+			ASSERT(command_index < Self.CommandCount);
+			std::byte *ptr{ Self.Allocator.GetPointer(current_offset) };
+			ASSERT_N_EQUAL(ptr, nullptr);
+			CommandHeader *header{ std::launder<CommandHeader>(std::bit_cast<CommandHeader*>(ptr)) };
+			ptr += sizeof(*header);
+			ptr = AlignUp_Pointer(ptr, COMMAND_ALIGNMENT);
+
+			std::span<std::byte> packet_data{ ptr, header->PacketSizeInBytes };
+			std::string_view optional_debug_name{};
+#if defined(EARENDIL_DEBUG)
+			if (HasFlag(header->PacketFlags, CommandPacketFlags::HAS_DEBUG_NAME))
+			{
+				ptr += header->PacketSizeInBytes;
+				ptr = AlignUp_Pointer(ptr, std::alignment_of_v<DebugNameLengthType>);
+				DebugNameLengthType str_length{ *std::launder<DebugNameLengthType>(std::bit_cast<DebugNameLengthType*>(ptr)) };
+				ASSERT(str_length > 0);
+				ptr += sizeof(str_length);
+				optional_debug_name = std::string_view(std::bit_cast<char*>(ptr), static_cast<std::size_t>(str_length));
+			}
+#else
+			ASSERT_EQUAL(HasFlag(header->PacketFlags, CommandPacketFlags::HAS_DEBUG_NAME), false);
+#endif
+
+			Functor(*header, packet_data, optional_debug_name, UserData);
+
+			current_offset = header->OffsetToNextCommand;
+			++command_index;
+		}
 	}
 }
 
