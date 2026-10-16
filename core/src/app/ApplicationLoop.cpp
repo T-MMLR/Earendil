@@ -72,6 +72,7 @@ void ApplicationLoop::OnApplicationLoopInitialize()
 	recorder.ForEachCommand([](CommandHeader& Header, std::span<std::byte> PacketData, std::string_view CommandDebugName, void *UserData) static {
 		LOG_INFO(EARENDIL_LOGGER, "Command type : {}, command name : {}, packet size in bytes : {}.", Header.TypeID, CommandDebugName, Header.PacketSizeInBytes);
 	}, nullptr);
+	recorder.Reset();
 	IGraphicsService *const GAL{ ServiceRegistry::GetInstance().GetPreferredImplementation<IGraphicsService>() };
 
 	if (GAL)

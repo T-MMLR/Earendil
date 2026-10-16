@@ -60,13 +60,25 @@ std::pair<std::span<std::byte>, ArenaAllocator::ArenaElementOffset> ArenaAllocat
 	return std::make_pair(std::span{ allocated_data_ptr, SizeInBytes }, ArenaAllocator::ArenaElementOffset{ block_index, block_offset });
 }
 
-void ArenaAllocator::Reset() noexcept
+void ArenaAllocator::Reset(bool FreeBlocks) noexcept
 {
-	for (Block& block : Blocks)
+	if (FreeBlocks)
 	{
-		block.UsedBytes = 0;
+		Blocks.clear();
+	}
+	else
+	{
+		for (Block &block : Blocks)
+		{
+			block.UsedBytes = 0;
+		}
 	}
 	TotalAllocatedBytes = 0;
+}
+
+std::size_t ArenaAllocator::GetTotalAllocatedBytes() const
+{
+	return TotalAllocatedBytes;
 }
 
 ArenaAllocator::BlockCountType ArenaAllocator::GetBlockCount() const

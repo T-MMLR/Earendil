@@ -60,11 +60,39 @@ namespace Earendil::Graphics
 	// Type used to store the debug name length
 	using DebugNameLengthType = std::size_t;
 
+	/**
+	 * @brief The CommandRecorder is a utility container that stores, and manages allocation of commands.
+	 * Its responsibilities are :
+	 * - Create new CommandPacket of any compatible type, and store any extra data (flags, debug names)
+	 * - Provide a way to iterate through the recorded commands
+	 * - Allow to reset (free memory and call CommandPacket destructors) the recorded data
+	 * 
+	 * It doesn't concern with :
+	 * - Command execution
+	 * - Graphics resources
+	 * - Underlying API calls
+	 * - Checking command type support or flag validity
+	 * 
+	 * It is essentially a linkedlist implementation that uses an ArenaAllocator as its backing memory allocator.
+	 * It is in a /private/ directory as it shouldn't be exposed to users. That's also why the symbols are not exported with EARENDIL_API
+	 */
 	class CommandRecorder final
 	{
 	public:
+		/**
+		 * @brief Calls Reset.
+		 */
 		~CommandRecorder() noexcept;
 
+		/**
+		 * @brief Emplaces a new command packet.
+		 * @tparam ...ArgsType The construction arguments types for the CommandPacket T constructor.
+		 * @tparam T The command packet type, requiring concept CommandPacket<T>.
+		 * @param OptionalDebugName Debug name, if non-empty and EARENDIL_DEBUG is defined, also pass in flag HAS_DEBUG_NAME. Otherwise, keep empty.
+		 * @param Flags Bit flags of type CommandPacketFlags. Default can be 0 for NONE.
+		 * @param ...Args The construction arguments for the CommandPacket T constructor.
+		 * @return An error if something went wrong during the allocation of the command packet.
+		 */
 		template<CommandPacket T, typename... ArgsType>
 		EmptyResult<std::string> EmplaceCommandInternal([[maybe_unused]] std::string_view OptionalDebugName, decltype(CommandHeader::PacketFlags) Flags, ArgsType&& ...Args);
 

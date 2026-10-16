@@ -52,7 +52,7 @@ namespace Earendil
 
 		[[nodiscard]] EARENDIL_API std::pair<std::span<std::byte>, ArenaElementOffset> Allocate(BlockSizeType SizeInBytes, BlockSizeType Alignment);
 
-		EARENDIL_API void Reset() noexcept;
+		EARENDIL_API void Reset(bool FreeBlocks) noexcept;
 
 		template<typename T, typename... ArgsT>
 		T* Emplace(ArgsT&&... Args)
@@ -61,18 +61,18 @@ namespace Earendil
 			return new(ptr) T(std::forward<ArgsT>(Args)...);
 		}
 
+		EARENDIL_API std::size_t GetTotalAllocatedBytes() const;
 		EARENDIL_API BlockCountType GetBlockCount() const;
 		EARENDIL_API BlockCountType GetMaximumBlockCount() const;
 		EARENDIL_API BlockSizeType GetBlockSize(BlockCountType BlockIndex) const;
 		EARENDIL_API std::span<const std::byte> GetBlockData(BlockCountType BlockIndex) const;
+		/**
+		 * @brief Use std::launder when reading object data after casting to the actual type.
+		 * @param Offset 
+		 * @return 
+		 */
 		EARENDIL_API std::byte* GetPointer(ArenaElementOffset Offset);
 		EARENDIL_API std::span<const std::byte> GetSpan(ArenaElementOffset Offset);
-
-		// Use std::launder when reading data
-
-		// New features to add :
-		// - Getter for TotalAllocatedBytes
-		// - A way to access any block data
 		// A limit, set at construction time or through a Non Type Template Parameter to limit the number of blocks or total allocated bytes
 
 	private:

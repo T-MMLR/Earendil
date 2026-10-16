@@ -23,7 +23,7 @@ void CommandRecorder::Reset()
 		}
 	}, nullptr);
 
-	Allocator.Reset();
+	Allocator.Reset(true);
 	CommandCount = 0;
 	FirstCommand = std::nullopt;
 	LastEmplacedCommand = nullptr;
