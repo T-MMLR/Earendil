@@ -8,7 +8,7 @@
 
 using namespace Earendil::Graphics;
 
-ICommandList::ICommandList(bool ImmediateExecution, CommandExecutionLaneType MaxCompatibility, CommandListExecutionHint ExecutionHint, bool AllowProfilingMarkers) noexcept : MaxCompatibleLane{ MaxCompatibility }, Execution{ ExecutionHint }, DeferredCommandBuffer{}, DeferredCommandBufferSize{0}, CommandCount{0}, IsImmediateExecution{ImmediateExecution}, IsRecordingCommands{false}, ProfilingMarkers{AllowProfilingMarkers}
+ICommandList::ICommandList(bool ImmediateExecution, CommandExecutionLaneType MaxCompatibility, CommandListExecutionHint ExecutionHint, bool AllowProfilingMarkers) noexcept : MaxCompatibleLane{ MaxCompatibility }, Execution{ ExecutionHint }, Recorder{}, IsImmediateExecution{ImmediateExecution}, IsRecordingCommands{false}, ProfilingMarkers{AllowProfilingMarkers}
 {
 }
 
@@ -20,7 +20,7 @@ void ICommandList::Begin(ICommandEncoder& BackingAllocator)
 	ASSERT(GetCommandCount() == 0);
 
 	IsRecordingCommands = true;
-	OnBegin(BackingAllocator);
+	BeginImpl(BackingAllocator);
 }
 
 void ICommandList::Close()
@@ -28,7 +28,7 @@ void ICommandList::Close()
 	// Calling Close while the command list is already closed is invalid
 	ASSERT(IsRecording());
 
-	if (!IsImmediateExecution)
+	if (!IsImmediate())
 	{
 		// Calling Close while the non immediate command list has no commands is valid but should be logged as a warning
 		if (GetCommandCount() == 0)
@@ -42,92 +42,19 @@ void ICommandList::Close()
 		}
 	}
 
-	ASSERT_EQUAL(DeferredCommandBufferSize, 0);
-	ASSERT_EQUAL(GetCommandCount(), 0);
-	ASSERT(DeferredCommandBuffer.empty());
+	ASSERT_EQUAL(Recorder.HasAnyCommand(), false);
 
 	IsRecordingCommands = false;
-	OnClose();
+	CloseImpl();
 }
 
-Earendil::Result<SyncPoint, std::string> ICommandList::EmplaceNewGPUSyncPoint()
+bool ICommandList::SupportsCommandType(CommandID TypeID) const
 {
-	SyncPoint sync_point{ GetNextGPUSyncPoint() };
-	Earendil::EmptyResult<std::string> result{ EmplaceCommand<Commands::CommandGPUSyncPoint>(sync_point, Commands::CommandGPUSyncPoint::SyncType::SIGNAL) };
-	if (result.IsError())
+	if (TypeID == Earendil::Graphics::Commands::CommandProfilingEventMarker::TypeID)
 	{
-		return Earendil::Error(result.ErrorValue());
+		return true;
 	}
-	return Earendil::Valid(sync_point);
-}
-
-Earendil::EmptyResult<std::string> ICommandList::EmplaceGPUSyncPoint(SyncPoint Sync)
-{
-	using namespace std::string_literals;
-	if (Sync.Fence.expired())
-	{
-		return Earendil::Error("Fence object is no longer available."s);
-	}
-
-	// TODO : check if not already reached
-	Earendil::EmptyResult<std::string> result{ EmplaceCommand<Commands::CommandGPUSyncPoint>(Sync, Commands::CommandGPUSyncPoint::SyncType::SIGNAL) };
-	if (result.IsError())
-	{
-		return Earendil::Error(result.ErrorValue());
-	}
-	return {};
-}
-
-
-Earendil::EmptyResult<std::string> ICommandList::WaitGPUSyncPoint(SyncPoint Sync)
-{
-	using namespace std::string_literals;
-	if (Sync.Fence.expired())
-	{
-		return Earendil::Error("Fence object is no longer available."s);
-	}
-
-	// TODO : check if not already reached
-
-	Earendil::EmptyResult<std::string> result{ EmplaceCommand<Commands::CommandGPUSyncPoint>(Sync, Commands::CommandGPUSyncPoint::SyncType::WAIT) };
-	if (result.IsError())
-	{
-		return Earendil::Error(result.ErrorValue());
-	}
-	return {};
-}
-
-Earendil::EmptyResult<std::string> ICommandList::BeginGPUEvent(const std::string& EventName)
-{
-	if (!AllowsProfilingMarkers())
-	{
-		return {};
-	}
-
-	// Doesn't add a debug name to the command, saves on memory
-	return EmplaceCommandInternal<Commands::CommandProfilingEventMarker>({}, std::to_underlying(CommandPacketFlags::NONE), EventName, Commands::ProfilingEventType::BEGIN_EVENT);
-}
-
-Earendil::EmptyResult<std::string> ICommandList::EndGPUEvent(const std::string& EventName)
-{
-	if (!AllowsProfilingMarkers())
-	{
-		return {};
-	}
-
-	// Doesn't add a debug name to the command, saves on memory
-	return EmplaceCommandInternal<Commands::CommandProfilingEventMarker>({}, std::to_underlying(CommandPacketFlags::NONE), EventName, Commands::ProfilingEventType::END_EVENT);
-}
-
-Earendil::EmptyResult<std::string> ICommandList::AddEventMarker(const std::string& EventName)
-{
-	if (!AllowsProfilingMarkers())
-	{
-		return {};
-	}
-
-	// Doesn't add a debug name to the command, saves on memory
-	return EmplaceCommandInternal<Commands::CommandProfilingEventMarker>({}, std::to_underlying(CommandPacketFlags::NONE), EventName, Commands::ProfilingEventType::MARKER);
+	return SupportsCommandTypeImpl(TypeID);
 }
 
 bool ICommandList::IsImmediate() const
@@ -142,18 +69,17 @@ bool ICommandList::IsRecording() const
 
 std::size_t ICommandList::GetCommandCount() const
 {
-	return CommandCount;
+	return IsImmediate() ? ImmediateCommandsCount : Recorder.GetCommandCount();
 }
 
 std::size_t ICommandList::GetSizeInBytes() const
 {
-	if (IsImmediateExecution)
+	if (IsImmediate())
 	{
-		ASSERT_EQUAL(DeferredCommandBufferSize, 0);
+		return 0;
 	}
-	// The actual storage vector might be larger to preallocate data or to avoid new commands causing reallocation
-	ASSERT(DeferredCommandBufferSize <= DeferredCommandBuffer.size());
-	return DeferredCommandBufferSize;
+
+	return Recorder.GetUnderlyingAllocator().GetTotalAllocatedBytes();;
 }
 
 CommandExecutionLaneType ICommandList::GetCompatibleLane() const
@@ -216,40 +142,25 @@ void ICommandList::ExecuteCommandPacket(const Earendil::Graphics::CommandID& ID,
 	ExecuteCommandPacketImpl(ID, PacketData);
 }
 
-void ICommandList::HelperSerializeString(std::span<std::byte> RawBuffer, std::string_view String)
-{
-	ASSERT(!String.empty());
-	ASSERT(RawBuffer.size() >= sizeof(DebugNameLengthType) + String.size());
-
-	std::ignore = new (RawBuffer.data()) DebugNameLengthType(String.size());
-	for (std::size_t i{ 0 }; i < String.size(); ++i)
-	{
-		*(reinterpret_cast<char*>(RawBuffer.data()) + sizeof(DebugNameLengthType) + i) = String[i];
-	}
-}
-
 void ICommandList::TranslateDeferredCommands()
 {
 	ASSERT(!IsImmediate());
 	ASSERT(IsRecording());
 
-	auto func = [](CommandID TypeID, std::span<std::byte> Packet, std::string_view OptionalDebugName, void *UserData) static {
+	auto func = [](const CommandHeader& Header, std::span<std::byte> Packet, std::string_view OptionalDebugName, void *UserData) static {
 		ICommandList *self{ static_cast<ICommandList*>(UserData) };
 		// CommandProfilingEventMarker is always supported
-		if (TypeID != Earendil::Graphics::Commands::CommandProfilingEventMarker::TypeID)
+		if (Header.TypeID != Earendil::Graphics::Commands::CommandProfilingEventMarker::TypeID)
 		{
-			ASSERT_DEBUG(self->SupportsCommandTypeImpl(TypeID));
+			ASSERT_DEBUG(self->SupportsCommandTypeImpl(Header.TypeID));
 		}
 
-		self->ExecuteCommandPacket(TypeID, Packet);
+		self->ExecuteCommandPacket(Header.TypeID, Packet);
 		// Call destructor manually
 		ICommandPacket *base{ reinterpret_cast<ICommandPacket*>(Packet.data()) };
 		base->~ICommandPacket();
 	};
 
-	ForEachCommand(func, this);
-
-	DeferredCommandBufferSize = 0;
-	CommandCount = 0;
-	DeferredCommandBuffer.clear();
+	Recorder.ForEachCommand(func, this);
+	Recorder.Reset();
 }

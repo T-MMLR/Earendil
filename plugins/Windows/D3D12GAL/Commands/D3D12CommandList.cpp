@@ -135,11 +135,6 @@ D3D12DirectCommandList::D3D12DirectCommandList(ID3D12Device& Device, D3D12Comman
 {
 }
 
-ICommandEncoder *D3D12DirectCommandList::GetCurrentCommandEncoder()
-{
-	return GetCommandEncoder();
-}
-
 bool D3D12DirectCommandList::SupportsCommandTypeImpl(const Earendil::Graphics::CommandID& ID) const
 {
 	return CommonSupportsCommandType(ID, GetCompatibleLane(), GetCommandListType());
@@ -150,13 +145,13 @@ void D3D12DirectCommandList::ExecuteCommandPacketImpl(const Earendil::Graphics::
 	ASSERT(PacketData.size() > 0);
 }
 
-void D3D12DirectCommandList::OnBegin(ICommandEncoder& BackingAllocator)
+void D3D12DirectCommandList::BeginImpl(ICommandEncoder& BackingAllocator)
 {
 	D3D12CommandBufferAllocator& encoder{ dynamic_cast<D3D12CommandBufferAllocator&>(BackingAllocator) };
 	CommonOnBegin(encoder);
 }
 
-void D3D12DirectCommandList::OnClose()
+void D3D12DirectCommandList::CloseImpl()
 {
 	CommonOnClose();
 }
@@ -166,18 +161,8 @@ void D3D12DirectCommandList::ExecuteBundledCommandList(IBundledCommandList *Targ
 	ASSERT_N_EQUAL(TargetCommandList, nullptr);
 }
 
-Earendil::Graphics::SyncPoint Earendil::D3D12GAL::D3D12DirectCommandList::GetNextGPUSyncPoint()
-{
-	return Earendil::Graphics::SyncPoint();
-}
-
 D3D12BundledCommandList::D3D12BundledCommandList(ID3D12Device& Device, D3D12CommandBufferAllocator& InitialAllocator, bool ImmediateExecution, Earendil::Graphics::CommandExecutionLaneType Lane, Earendil::Graphics::CommandListExecutionHint Execution, bool ProfilingMarkers) noexcept : IBundledCommandList(ImmediateExecution, Lane, Execution, ProfilingMarkers), D3D12CommandListCommon(Device, InitialAllocator, GetCommandListType(), Lane, Execution)
 {
-}
-
-ICommandEncoder *D3D12BundledCommandList::GetCurrentCommandEncoder()
-{
-	return GetCommandEncoder();
 }
 
 bool D3D12BundledCommandList::SupportsCommandTypeImpl(const Earendil::Graphics::CommandID& ID) const
@@ -190,18 +175,13 @@ void D3D12BundledCommandList::ExecuteCommandPacketImpl(const Earendil::Graphics:
 	ASSERT(PacketData.size() > 0);
 }
 
-void D3D12BundledCommandList::OnBegin(ICommandEncoder& BackingAllocator)
+void D3D12BundledCommandList::BeginImpl(ICommandEncoder& BackingAllocator)
 {
 	D3D12CommandBufferAllocator& encoder{ dynamic_cast<D3D12CommandBufferAllocator&>(BackingAllocator) };
 	CommonOnBegin(encoder);
 }
 
-void D3D12BundledCommandList::OnClose()
+void D3D12BundledCommandList::CloseImpl()
 {
 	CommonOnClose();
-}
-
-Earendil::Graphics::SyncPoint Earendil::D3D12GAL::D3D12BundledCommandList::GetNextGPUSyncPoint()
-{
-	return Earendil::Graphics::SyncPoint();
 }

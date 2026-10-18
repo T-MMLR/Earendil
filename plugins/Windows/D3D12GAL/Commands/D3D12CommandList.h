@@ -56,15 +56,11 @@ namespace Earendil::D3D12GAL
 	public:
 		explicit D3D12DirectCommandList(ID3D12Device& Device, D3D12CommandBufferAllocator& InitialAllocator, bool ImmediateExecution, Earendil::Graphics::CommandExecutionLaneType Lane, Earendil::Graphics::CommandListExecutionHint Execution, bool ProfilingMarkers) noexcept;
 
-		Earendil::Graphics::ICommandEncoder* GetCurrentCommandEncoder() override;
 		bool SupportsCommandTypeImpl(const Earendil::Graphics::CommandID& ID) const override;
 		void ExecuteCommandPacketImpl(const Earendil::Graphics::CommandID& ID, std::span<const std::byte> PacketData) override;
-		void OnBegin(Earendil::Graphics::ICommandEncoder& BackingAllocator) override;
-		void OnClose() override;
+		void BeginImpl(Earendil::Graphics::ICommandEncoder& BackingAllocator) override;
+		void CloseImpl() override;
 		void ExecuteBundledCommandList(Earendil::Graphics::IBundledCommandList *TargetCommandList) override;
-
-		// Inherited via IDirectCommandList
-		Earendil::Graphics::SyncPoint GetNextGPUSyncPoint() override;
 	};
 
 	class D3D12BundledCommandList : public D3D12CommandListCommon, public Earendil::Graphics::IBundledCommandList
@@ -72,14 +68,10 @@ namespace Earendil::D3D12GAL
 	public:
 		explicit D3D12BundledCommandList(ID3D12Device& Device, D3D12CommandBufferAllocator& InitialAllocator, bool ImmediateExecution, Earendil::Graphics::CommandExecutionLaneType Lane, Earendil::Graphics::CommandListExecutionHint Execution, bool ProfilingMarkers) noexcept;
 
-		Earendil::Graphics::ICommandEncoder* GetCurrentCommandEncoder() override;
 		bool SupportsCommandTypeImpl(const Earendil::Graphics::CommandID& ID) const override;
 		void ExecuteCommandPacketImpl(const Earendil::Graphics::CommandID& ID, std::span<const std::byte> PacketData) override;
-		void OnBegin(Earendil::Graphics::ICommandEncoder& BackingAllocator) override;
-		void OnClose() override;
-
-		// Inherited via IBundledCommandList
-		Earendil::Graphics::SyncPoint GetNextGPUSyncPoint() override;
+		void BeginImpl(Earendil::Graphics::ICommandEncoder& BackingAllocator) override;
+		void CloseImpl() override;
 	};
 }
 

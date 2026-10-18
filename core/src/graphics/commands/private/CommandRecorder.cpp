@@ -14,6 +14,11 @@ bool CommandRecorder::HasAnyCommand() const
 	return CommandCount > 0;
 }
 
+std::size_t CommandRecorder::GetCommandCount() const
+{
+	return CommandCount;
+}
+
 void CommandRecorder::Reset()
 {
 	ForEachCommand([](CommandHeader& Header, std::span<std::byte> PacketData, std::string_view OptionalDebugName, void *UserData) {
@@ -27,4 +32,9 @@ void CommandRecorder::Reset()
 	CommandCount = 0;
 	FirstCommand = std::nullopt;
 	LastEmplacedCommand = nullptr;
+}
+
+const Earendil::ArenaAllocator& CommandRecorder::GetUnderlyingAllocator() const
+{
+	return Allocator;
 }

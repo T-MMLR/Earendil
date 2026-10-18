@@ -142,11 +142,11 @@ ScopedGraphicsCPUEvent::~ScopedGraphicsCPUEvent()
 
 ScopedGraphicsGPUEvent::ScopedGraphicsGPUEvent(ICommandList& CommandList, const std::string& ScopedEventName) : EventName{ ScopedEventName }, CommandListContext{ &CommandList }
 {
-	CommandList.BeginGPUEvent(ScopedEventName);
+	// CommandList.BeginGPUEvent(ScopedEventName);
 }
 
 ScopedGraphicsGPUEvent::~ScopedGraphicsGPUEvent()
 {
 	ASSERT_N_EQUAL(CommandListContext, nullptr);
-	CommandListContext->EndGPUEvent(EventName);
+	// CommandListContext->EndGPUEvent(EventName);
 }

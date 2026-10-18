@@ -13,7 +13,7 @@
 #include <graphics/commands/CommandExecutionLane.h> // CommandExecutionLaneType
 #include <graphics/commands/types/CommandProfilingEventMarker.h> // CommandProfilingEventMarker
 #include <graphics/synchronization/Fence.h> // SyncPoint
-#include <common/memory/ArenaAllocator.h> // ArenaAllocator
+#include <graphics/commands/private/CommandRecorder.h> // CommandRecorder
 
 
 #include <vector> // std::vector
@@ -136,32 +136,6 @@ namespace Earendil::Graphics
 	 */
 	class ICommandList : public DebugName
 	{
-	private:
-		/**
-		 * @brief A CommandHeader is an internal structure used by the ICommandList to store information about each command packet :
-		 * - Its type ID (unique type identifier)
-		 * - Flags (std::uint32_t)
-		 * - Packet size
-		 * 
-		 * In the future, maybe a debug name could be added.
-		 */
-		struct alignas(COMMAND_ALIGNMENT) CommandHeader
-		{
-		public:
-			/**
-			 * @brief A short (4 bytes) unique command type identifier.
-			 * Can be compared with ==.
-			 */
-			Earendil::Graphics::CommandID TypeID;
-			std::underlying_type_t<CommandPacketFlags> PacketFlags;
-			/**
-			 * @brief Size of the CommandPacket in memory, without this header.
-			 */
-			std::size_t PacketSize;
-		};
-		// Type used to store the debug name length
-		using DebugNameLengthType = std::size_t;
-
 	public:
 		/**
 		 * @param ImmediateExecution 
@@ -179,17 +153,10 @@ namespace Earendil::Graphics
 		EARENDIL_API void Close();
 
 		/**
-		 * @brief Overridden in IDirectCommandList and IBundledCommandList.
+		 * @brief Overridden in IDirectCommandList and IBundledCommandList only.
 		 * @return The command list type, either DIRECT or BUNDLE.
 		 */
 		virtual CommandListType GetCommandListType() const = 0;
-
-		/**
-		 * @brief Gets the current command encoder used by the graphics API, when recording command.
-		 * It is only valid to call when recording commands (see IsRecording) and should return the command encoded passed to the last call to Begin.
-		 * @return The current command encoder or nullptr if not recording.
-		 */
-		virtual ICommandEncoder* GetCurrentCommandEncoder() = 0;
 		
 
 		template<CommandPacket T, typename... ArgsType>
@@ -201,25 +168,7 @@ namespace Earendil::Graphics
 
 		template<CommandPacket T>
 		[[nodiscard]] bool SupportsCommandType() const;
-
-		/**
-		 * @brief 
-		 * @tparam SelfT 
-		 * @tparam Func A functor object. Parameters : CommandID command type ID, std::span<std::byte> raw packet data, std::string_view optional debug name, UserData void ptr
-		 * @param Self Deducing this/explicit object parameter.
-		 * @param Functor A functor object type. Parameters : CommandID command type ID, std::span<std::byte> raw packet data, std::string_view optional debug name, UserData void ptr
-		 * @param UserData Arbitrary user data, usually the caller method's this pointer.
-		 */
-		template<typename SelfT, typename Func>
-		void ForEachCommand(this SelfT&& Self, Func&& Functor, void *UserData);
-
-		EARENDIL_API Result<Earendil::Graphics::SyncPoint, std::string> EmplaceNewGPUSyncPoint();
-		EARENDIL_API EmptyResult<std::string> EmplaceGPUSyncPoint(SyncPoint Sync);
-		EARENDIL_API EmptyResult<std::string> WaitGPUSyncPoint(SyncPoint Sync);
-
-		EARENDIL_API EmptyResult<std::string> BeginGPUEvent(const std::string& EventName);
-		EARENDIL_API EmptyResult<std::string> EndGPUEvent(const std::string& EventName);
-		EARENDIL_API EmptyResult<std::string> AddEventMarker(const std::string& MarkerName);
+		[[nodiscard]] EARENDIL_API bool SupportsCommandType(CommandID TypeID) const;
 
 		EARENDIL_API bool IsImmediate() const;
 		EARENDIL_API bool IsRecording() const;
@@ -246,13 +195,11 @@ namespace Earendil::Graphics
 		 * @brief Called by Begin, allows each implementation to add its own checks and initialization
 		 * @param BackingAllocator The new command encoder.
 		 */
-		virtual void OnBegin(ICommandEncoder& BackingAllocator) = 0;
+		virtual void BeginImpl(ICommandEncoder& BackingAllocator) = 0;
 		/**
 		 * @brief Called by Close, allows each implementation to add its own checks and initialization
 		 */
-		virtual void OnClose() = 0;
-
-		virtual Earendil::Graphics::SyncPoint GetNextGPUSyncPoint() = 0;
+		virtual void CloseImpl() = 0;
 	
 	private:
 		template<CommandPacket T, typename... ArgsType>
@@ -265,39 +212,20 @@ namespace Earendil::Graphics
 		 * @param PacketData The packet (type matches concept CommandPacket).
 		 */
 		void ExecuteCommandPacket(const Earendil::Graphics::CommandID& ID, std::span<const std::byte> PacketData);
-
-		template<CommandPacket T>
-		std::size_t GetCommandBlockSizeForSerialization(std::string_view OptionalDebugName, decltype(CommandHeader::PacketFlags) Flags);
-
-		void HelperSerializeString(std::span<std::byte> RawBuffer, std::string_view String);
 		void TranslateDeferredCommands();
 
 	public:
 		static constexpr const char *const COMMAND_LIST_LOGGER{ "LogCommandList" };
-		/**
-		 * @brief When an allocation happens, this will be the growth factor, based on the current DeferredCommandBuffer capacity.
-		 */
-		static constexpr float ALLOCATION_RESIZE_GROWTH_FACTOR{ 1.5f };
 
 	private:
 		CommandExecutionLaneType MaxCompatibleLane;
 		CommandListExecutionHint Execution;
-		/**
-		 * @brief The backing memory for deferred commands. Should be empty when using immediate execution.
-		 * Stored as : CommandHeader followed by the command packet (derived from CommandPacketBase)
-		 */
-		std::vector<std::byte> DeferredCommandBuffer;
-		// ArenaAllocator DeferredCommandBuffer{ 64 * 1024 };
-		/**
-		 * @brief Size, in elements/bytes of DeferredCommandBuffer. Should be zero when using immediate execution.
-		 */
-		std::size_t DeferredCommandBufferSize{ 0 };
-		/**
-		 * @brief Number of commands registered. A command bundle is considered to be a single command.
-		 * Even if immediate execution, it keeps track of the number of registered commands.
-		 */
-		std::size_t CommandCount{ 0 };
+		CommandRecorder Recorder;
 		bool IsImmediateExecution{ false };
+		/**
+		 * @brief Number of executed commands (only if IsImmediateExecution). When not immediate execution, this is obtained from the CommandRecorder.
+		 */
+		std::size_t ImmediateCommandsCount{ 0 };
 		bool IsRecordingCommands{ false };
 		bool ProfilingMarkers{ true };
 	};
@@ -357,58 +285,7 @@ namespace Earendil::Graphics
 		{
 			return false;
 		}
-		if constexpr (T::TypeID == Earendil::Graphics::Commands::CommandProfilingEventMarker::TypeID)
-		{
-			return true;
-		}
-		return SupportsCommandTypeImpl(T::TypeID);
-	}
-
-	template<typename SelfT, typename Func>
-	inline void ICommandList::ForEachCommand(this SelfT&& Self, Func&& Functor, void *UserData)
-	{
-		std::byte *const start_ptr{ Self.DeferredCommandBuffer.data() };
-		std::byte *const end_ptr{ start_ptr + Self.DeferredCommandBufferSize };
-		std::byte *ptr{ start_ptr };
-
-		std::size_t command_index{ 0 };
-
-		// Avoids integer underflow :
-		// - end_ptr is always >= ptr (no underflow during subtraction)
-		while ((end_ptr - ptr) >= static_cast<std::ptrdiff_t>(sizeof(CommandHeader)))
-		{
-			ASSERT(command_index < Self.CommandCount);
-			CommandHeader *const header{ reinterpret_cast<CommandHeader*>(ptr) };
-			ASSERT(header->PacketSize > 0);
-
-
-			// Minimal block packet : header + packet data
-			const std::size_t base_block_size{ sizeof(CommandHeader) + header->PacketSize };
-			ASSERT(static_cast<std::size_t>(end_ptr - ptr) >= base_block_size);
-
-			ptr += sizeof(CommandHeader);
-			std::byte *packet_ptr{ ptr };
-
-			const bool has_debug_name{ HasFlag(header->PacketFlags, CommandPacketFlags::HAS_DEBUG_NAME) };
-			std::string_view debug_name{};
-#if defined(EARENDIL_DEBUG)
-			if (has_debug_name)
-			{
-				ASSERT(static_cast<std::size_t>(end_ptr - ptr) >= base_block_size + sizeof(DebugNameLengthType));
-				DebugNameLengthType name_length{ *reinterpret_cast<DebugNameLengthType*>(packet_ptr + header->PacketSize) };
-				ASSERT(static_cast<std::size_t>(end_ptr - ptr) >= base_block_size + sizeof(DebugNameLengthType) + name_length);
-				ASSERT(name_length > 0);
-				debug_name = std::string_view{ reinterpret_cast<char*>(packet_ptr + header->PacketSize + sizeof(DebugNameLengthType)), name_length };
-			}
-#else
-			ASSERT_EQUAL(has_debug_name, false);
-#endif
-
-			Functor(header->TypeID, std::span<std::byte>(packet_ptr, header->PacketSize), debug_name, UserData);
-
-			ptr += header->PacketSize;
-			++command_index;
-		}
+		return SupportsCommandType(T::TypeID);
 	}
 
 	template<CommandPacket T, typename ...ArgsType>
@@ -428,7 +305,7 @@ namespace Earendil::Graphics
 			AddEventMarker(std::string(OptionalDebugName));
 		}
 		// If HAS_DEBUG_NAME flag is disabled, check non empty debug name
-		else if (OptionalDebugName.empty())
+		else if (!OptionalDebugName.empty())
 		{
 			// Add HAS_DEBUG_NAME
 			Flags = EnableFlag(Flags, CommandPacketFlags::HAS_DEBUG_NAME);
@@ -464,76 +341,13 @@ namespace Earendil::Graphics
 			// Construct command argument
 			T immediate_command(std::forward<ArgsType>(Args)...);
 			// Execute command and don't store in buffer, don't increase DeferredCommandBufferSize, but increase CommandCount
-			ExecuteCommandPacket(T::TypeID, std::as_writable_bytes(std::span<T, 1>{&immediate_command, 1} /*std::span{&immediate_command, sizeof(T)}*/));
-			++CommandCount;
+			ExecuteCommandPacket(T::TypeID, std::as_writable_bytes(std::span<T, 1>{&immediate_command, 1}));
+			++ImmediateCommandsCount;
 			return {};
 		}
 
-		const std::size_t new_command_block_size_bytes{ GetCommandBlockSizeForSerialization<T>(OptionalDebugName, Flags) };
-		const std::size_t needed_bytes{ DeferredCommandBufferSize + new_command_block_size_bytes };
-
-		// If the required memory for storing the new command in the buffer is above the size of the storage, resize
-		if (needed_bytes > DeferredCommandBuffer.size())
-		{
-			std::size_t new_capacity{
-				std::max(static_cast<std::size_t>(DeferredCommandBuffer.capacity() * ALLOCATION_RESIZE_GROWTH_FACTOR),
-					needed_bytes)
-			};
-
-			// Since we are calling resize, which can result in a reallocation, we mustn't hold any pointer to the old memory
-			// Can't use reserve, even though we are manually tracking actual size, because writing past size() is UB
-			// TODO : calling resize might cause a reallocation but destructors won't be called !!!
-			DeferredCommandBuffer.resize(new_capacity);
-
-			// Assert that new capacity can fit needed memory
-			ASSERT(needed_bytes <= DeferredCommandBuffer.size());
-		}
-
-		// Beware that after a reserve, the backing memory of the std::vector may have been reallocated, we need to query the end pointer afterwards and not reuse the old pointers.
-
-		std::byte *const ptr{ DeferredCommandBuffer.data() + DeferredCommandBufferSize };
-
-		// Placement new the header and initialize
-		CommandHeader *const header{ new (ptr) CommandHeader() };
-		header->TypeID = T::TypeID;
-		header->PacketFlags = Flags;
-		header->PacketSize = sizeof(T);
-
-		constexpr std::size_t header_size{ sizeof(*header) };
-
-		DeferredCommandBufferSize += new_command_block_size_bytes;
-		++CommandCount;
-		ASSERT(DeferredCommandBufferSize <= DeferredCommandBuffer.capacity());
-
-		// Placement new the packet and initialize
-		std::ignore = new (ptr + header_size) T(std::forward<ArgsType>(Args)...);
-#if defined(EARENDIL_DEBUG)
-		if (HasFlag(Flags, CommandPacketFlags::HAS_DEBUG_NAME))
-		{
-			// Write debug name string
-			HelperSerializeString(std::span<std::byte>{ptr + header_size + sizeof(T), new_command_block_size_bytes}, OptionalDebugName);
-		}
-#endif
+		Recorder.EmplaceCommand<T>(OptionalDebugName, Flags, std::forward<ArgsType>(Args)...);
 		return {};
-	}
-
-	template<CommandPacket T>
-	inline std::size_t ICommandList::GetCommandBlockSizeForSerialization(std::string_view OptionalDebugName, decltype(CommandHeader::PacketFlags) Flags)
-	{
-		// They should both have the same alignment, so we can safely assume that no padding is needed
-		std::size_t block_size_bytes{ sizeof(CommandHeader) + sizeof(T) };
-#if defined(EARENDIL_DEBUG)
-		if (HasFlag(Flags, CommandPacketFlags::HAS_DEBUG_NAME))
-		{
-			// If a debug name is needed, add the size of the string length and the size of the string
-			block_size_bytes += sizeof(DebugNameLengthType) + OptionalDebugName.size();
-			// TODO : align to boundaries
-
-			const std::size_t padding_bytes{ block_size_bytes % COMMAND_ALIGNMENT };
-			block_size_bytes += padding_bytes;
-		}
-#endif
-		return block_size_bytes;
 	}
 }
 

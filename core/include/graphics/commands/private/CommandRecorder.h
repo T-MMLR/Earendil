@@ -82,19 +82,19 @@ namespace Earendil::Graphics
 		/**
 		 * @brief Calls Reset.
 		 */
-		~CommandRecorder() noexcept;
+		EARENDIL_API ~CommandRecorder() noexcept;
 
 		/**
 		 * @brief Emplaces a new command packet.
 		 * @tparam ...ArgsType The construction arguments types for the CommandPacket T constructor.
 		 * @tparam T The command packet type, requiring concept CommandPacket<T>.
-		 * @param OptionalDebugName Debug name, if non-empty and EARENDIL_DEBUG is defined, also pass in flag HAS_DEBUG_NAME. Otherwise, keep empty.
+		 * @param OptionalDebugName Debug name, if non-empty and EARENDIL_DEBUG is defined, also pass in flag HAS_DEBUG_NAME. Otherwise, keep empty. Can be a temporary std::string, as the value will be copied immediately within the lifetime if the temporary.
 		 * @param Flags Bit flags of type CommandPacketFlags. Default can be 0 for NONE.
 		 * @param ...Args The construction arguments for the CommandPacket T constructor.
 		 * @return An error if something went wrong during the allocation of the command packet.
 		 */
 		template<CommandPacket T, typename... ArgsType>
-		EmptyResult<std::string> EmplaceCommandInternal([[maybe_unused]] std::string_view OptionalDebugName, decltype(CommandHeader::PacketFlags) Flags, ArgsType&& ...Args);
+		EmptyResult<std::string> EmplaceCommand([[maybe_unused]] std::string_view OptionalDebugName, decltype(CommandHeader::PacketFlags) Flags, ArgsType&& ...Args);
 
 		/**
 		 * @brief
@@ -107,13 +107,16 @@ namespace Earendil::Graphics
 		template<typename SelfT, typename Func>
 		void ForEachCommand(this SelfT&& Self, Func&& Functor, void *UserData);
 
-		bool HasAnyCommand() const;
+		EARENDIL_API bool HasAnyCommand() const;
+		EARENDIL_API std::size_t GetCommandCount() const;
 
 		/**
 		 * @brief Reset calls the command packets destructors, frees the allocator memory and sets all member variable to their default value.
 		 * Reset is automatically called in the destructor.
 		 */
-		void Reset();
+		EARENDIL_API void Reset();
+
+		EARENDIL_API const ArenaAllocator& GetUnderlyingAllocator() const;
 	private:
 		static constexpr std::size_t PAGE_SIZE{ 64 * 1024 };
 		ArenaAllocator Allocator{ PAGE_SIZE };
@@ -126,30 +129,14 @@ namespace Earendil::Graphics
 	};
 
 	template<CommandPacket T, typename ...ArgsType>
-	inline EmptyResult<std::string> CommandRecorder::EmplaceCommandInternal([[maybe_unused]] std::string_view OptionalDebugName, decltype(CommandHeader::PacketFlags) Flags, ArgsType&& ...Args)
+	inline EmptyResult<std::string> CommandRecorder::EmplaceCommand([[maybe_unused]] std::string_view OptionalDebugName, decltype(CommandHeader::PacketFlags) Flags, ArgsType&& ...Args)
 	{
 		using namespace std::string_literals;
 
 #if defined(EARENDIL_DEBUG)
-		if (HasFlag(Flags, CommandPacketFlags::HAS_DEBUG_NAME))
-		{
-			if (OptionalDebugName.empty())
-			{
-				return Earendil::Error("Command debug name must not be empty."s);
-			}
-		}
-		// If HAS_DEBUG_NAME flag is disabled, check non empty debug name
-		else if (!OptionalDebugName.empty())
-		{
-			// Add HAS_DEBUG_NAME
-			Flags = EnableFlag(Flags, CommandPacketFlags::HAS_DEBUG_NAME);
-		}
+		ASSERT(HasFlag(Flags, CommandPacketFlags::HAS_DEBUG_NAME) ^ OptionalDebugName.empty());
 #else
-		if (HasFlag(Flags, CommandPacketFlags::HAS_DEBUG_NAME))
-		{
-			// Maybe we could log a warning
-			Flags = DisableFlag(Flags, CommandPacketFlags::HAS_DEBUG_NAME);
-		}
+		ASSERT(!HasFlag(Flags, CommandPacketFlags::HAS_DEBUG_NAME));
 #endif
 		// With alignment padding afterwards for CommandPacket of type T
 		std::size_t size_command_header{ AlignUp_Integral(sizeof(CommandHeader), std::alignment_of_v<T>) };
