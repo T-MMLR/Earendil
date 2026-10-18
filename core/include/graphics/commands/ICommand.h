@@ -5,7 +5,7 @@
 
 #include <common/Hash.h>
 #include <common/Bitflag.h> // BitFlag
-#include <graphics/commands/CommandExecutionLane.h> // CommandExecutionLaneType
+#include <graphics/commands/ICommandExecutionLane.h> // ExecutionDomain
 
 #include <concepts> // std::same_as, std::derived_from
 #include <type_traits> // std::is_trivially_destructible_v, std::alignment_of_v, std::remove_cvref_t
@@ -64,7 +64,7 @@ namespace Earendil::Graphics
 	template<typename T>
 	concept CommandPacket = requires
 	{
-		requires std::same_as<std::remove_cvref_t<decltype(T::QueueCompatibility)>, CommandExecutionLaneType>;
+		requires std::same_as<std::remove_cvref_t<decltype(T::ExecutionCompatibility)>, ExecutionDomain>;
 		requires std::same_as<std::remove_cvref_t<decltype(T::CommandName)>, const char*>;
 		requires std::same_as<std::remove_cvref_t<decltype(T::TypeID)>, CommandID>;
 		requires std::alignment_of_v<T> == COMMAND_ALIGNMENT;
@@ -76,12 +76,11 @@ namespace Earendil::Graphics
 
 	// Unfortunately, we can't use string literals ("MyCommandName") as non-type template parameter.
 	// We need a wrapper type (CommandTypeName), which is implicitely convertible for ease of use.
-	// TODO : use ExecutionDomain
-	template<CommandExecutionLaneType MaxSupportedLane, auto Name>
+	template<ExecutionDomain CompatibleDomain, auto Name>
 	class alignas(COMMAND_ALIGNMENT) CommandPacketBase : public ICommandPacket
 	{
 	public:
-		static constexpr CommandExecutionLaneType QueueCompatibility{ MaxSupportedLane };
+		static constexpr ExecutionDomain ExecutionCompatibility{ CompatibleDomain };
 		static constexpr const char *CommandName{ Name };
 		static constexpr CommandID TypeID{ FNV1a32Hash(Name) };
 

@@ -44,7 +44,7 @@ namespace Earendil::Graphics
 	 * See : https://gpuopen.com/learn/concurrent-execution-asynchronous-queues/
 	 * See : https://www.khronos.org/assets/uploads/developers/library/2016-vulkan-devday-uk/9-Asynchonous-compute.pdf
 	 */
-	enum class CommandExecutionLaneType : std::uint8_t // TODO : DEPRECATE
+	enum class [[deprecated]] CommandExecutionLaneType : std::uint8_t // TODO : DEPRECATE
 	{
 		/**
 		 * @brief 
@@ -73,6 +73,7 @@ namespace Earendil::Graphics
 	};
 
 	// This doesn't work on Vulkan
+	[[deprecated]]
 	constexpr bool IsExecutionLaneTypeCompatible(CommandExecutionLaneType Workload, CommandExecutionLaneType LaneCapability)
 	{
 		return std::to_underlying(Workload) <= std::to_underlying(LaneCapability);

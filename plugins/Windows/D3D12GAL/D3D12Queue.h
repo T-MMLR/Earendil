@@ -77,50 +77,6 @@ namespace Earendil::D3D12GAL
 				return false;
 			}
 		}
-
-		/**
-		 * @brief Utility function to convert between an Earendil D3D12QueueType to the corresponding D3D D3D12_COMMAND_LIST_TYPE
-		 * enum value for creating a queue.
-		 * @param Type The Earendil queue type.
-		 * @return The corresponding D3D enum value.
-		 */
-		[[nodiscard]] static constexpr D3D12_COMMAND_LIST_TYPE EarendilToD3D12CommandListType(Earendil::Graphics::CommandExecutionLaneType Type)
-		{
-			using Earendil::Graphics::CommandExecutionLaneType;
-			switch (Type)
-			{
-			case CommandExecutionLaneType::GRAPHICS:
-				return D3D12_COMMAND_LIST_TYPE_DIRECT;
-			case CommandExecutionLaneType::COMPUTE:
-				return D3D12_COMMAND_LIST_TYPE_COMPUTE;
-			case CommandExecutionLaneType::TRANSFER:
-				return D3D12_COMMAND_LIST_TYPE_COPY;
-			default:
-				// Unknown enum value
-				UNREACHEABLE();
-				return D3D12_COMMAND_LIST_TYPE_NONE;
-			}
-		}
-
-		[[nodiscard]] static constexpr std::string_view GetCommandListTypeString(Earendil::Graphics::CommandExecutionLaneType Type)
-		{
-			using namespace std::string_view_literals;
-			using Earendil::Graphics::CommandExecutionLaneType;
-
-			switch (Type)
-			{
-			case CommandExecutionLaneType::GRAPHICS:
-				return "Direct (Graphics)"sv;
-			case CommandExecutionLaneType::COMPUTE:
-				return "Compute"sv;
-			case CommandExecutionLaneType::TRANSFER:
-				return "Copy"sv;
-			default:
-				// Unknown enum value
-				UNREACHEABLE();
-				return "None"sv;
-			}
-		}
 	
 	private:
 		/**

@@ -10,7 +10,8 @@
 #include <common/Asserts.h> // ASSERT_N_EQUAL, ASSERT_EQUAL, ASSERT
 #include <common/Result.h> // EmptyResult
 #include <graphics/commands/ICommand.h> // CommandPacket
-#include <graphics/commands/CommandExecutionLane.h> // CommandExecutionLaneType
+#include <graphics/commands/CommandCommon.h> // CommandExecutionLaneType
+#include <graphics/commands/ICommandExecutionLane.h> // ExecutionDomain
 #include <graphics/commands/types/CommandProfilingEventMarker.h> // CommandProfilingEventMarker
 #include <graphics/synchronization/Fence.h> // SyncPoint
 #include <graphics/commands/private/CommandRecorder.h> // CommandRecorder
@@ -20,7 +21,7 @@
 #include <cstdint> // std::byte, std::uint32_t
 #include <cstddef> // std::size_t, std::ptrdiff_t
 #include <memory> // std::align
-#include <type_traits> // std::alignment_of, std::underlying_type_t
+#include <type_traits> // std::alignment_of, std::underlying_type_t, std::to_underlying
 #include <utility> // std::forward
 #include <string> // std::string
 #include <string_view> // std::string_view
@@ -51,10 +52,6 @@ namespace Earendil::Graphics
 		 */
 		BUNDLE
 	};
-}
-
-namespace Earendil::Graphics
-{
 
 	/**
 	 * Unreal Engine equivalent : FRHICommandListBase, FRHIComputeCommandList, FRHICommandList, FRHICommandListImmediate, FD3D12CommandList, FRHICommandBase
@@ -106,6 +103,9 @@ namespace Earendil::Graphics
 	 * 
 	 * The context object handles the creation of command objects or their immediate execution if bypass is on.
 	 * 
+	 * A command list can be reused (on the same queue) on D3D12 and Vulkan if reset ! It can not be submitted again if still executing (synchronize with fence).
+	 * On Metal4, a command buffer is one shot. Since command list reuse is very specific and needs careful synchronization, we won't support it.
+	 * 
 	 * Unreal :
 	 * - FRHICommandBase, has a pointer to the next command, and a pure abstract ExecuteAndDestruct(FRHICommandListBase& CmdList)
 	 * - TRHILambdaCommand is a specialization, allowing to initialize with a lambda, executed in ExecuteAndDestruct
@@ -133,17 +133,23 @@ namespace Earendil::Graphics
 	 * 
 	 * Google Filament : https://github.com/google/filament/blob/764fe6cac9bdb4ba24d3d852344dfa04a5f70f75/filament/backend/include/private/backend/CommandStream.h#L196
 	 * NGFX : https://github.com/gopro/ngfx/blob/develop/src/ngfx/graphics/CommandBuffer.h
-	 * 
 	 */
 	class ICommandList : public DebugName
 	{
+	private:
+		enum class CommandListState : std::uint8_t
+		{
+			CREATED,
+			RECORDING,
+			CLOSED
+		};
 	public:
 		/**
 		 * @param ImmediateExecution 
 		 * @param MaxCompatibility 
 		 * @param AllowProfilingMarkers Disables profiling markers, which won't even be recorded and just be no-op.
 		 */
-		EARENDIL_API explicit ICommandList(bool ImmediateExecution, CommandExecutionLaneType MaxCompatibility, CommandListExecutionHint ExecutionHint, bool AllowProfilingMarkers) noexcept;
+		EARENDIL_API explicit ICommandList(bool ImmediateExecution, CommandListExecutionHint ExecutionHint, bool AllowProfilingMarkers, std::underlying_type_t<ExecutionDomain> OptionalDomainRestriction = std::to_underlying(ExecutionDomain::NONE)) noexcept;
 		/**
 		 * @brief Begin recording commands. The command list must be in non-recording state.
 		 * In this library, newly created command lists are expected to be in non-recording state, an initial call to Begin must always precede any command recording.
@@ -169,19 +175,23 @@ namespace Earendil::Graphics
 
 		template<CommandPacket T>
 		[[nodiscard]] bool SupportsCommandType() const;
-		[[nodiscard]] EARENDIL_API bool SupportsCommandType(CommandID TypeID) const;
 
+		/**
+		 * @brief Can not change during execution, set in constructor.
+		 * @return Whether the command list executes the command on each emplace or stores them in a buffer before translating in the most optimized way in Close.
+		 */
 		EARENDIL_API bool IsImmediate() const;
 		EARENDIL_API bool IsRecording() const;
+		EARENDIL_API bool IsClosed() const;
 		EARENDIL_API std::size_t GetCommandCount() const;
 		/**
 		 * @brief Gets the total size, in bytes, of the deferred command buffer.
 		 * @return The size, in bytes, of the stored command buffer (before translation). 0 if immediate execution.
 		 */
 		EARENDIL_API std::size_t GetSizeInBytes() const;
-		EARENDIL_API CommandExecutionLaneType GetCompatibleLane() const;
 		EARENDIL_API CommandListExecutionHint GetExecutionHint() const;
 		EARENDIL_API bool AllowsProfilingMarkers() const;
+		EARENDIL_API bool HasExecutionDomainRestrictions() const;
 
 	protected:
 		[[nodiscard]] virtual bool SupportsCommandTypeImpl(const Earendil::Graphics::CommandID& ID) const = 0;
@@ -219,15 +229,16 @@ namespace Earendil::Graphics
 		static constexpr const char *const COMMAND_LIST_LOGGER{ "LogCommandList" };
 
 	private:
-		CommandExecutionLaneType MaxCompatibleLane;
-		CommandListExecutionHint Execution;
-		CommandRecorder Recorder;
 		bool IsImmediateExecution{ false };
+		CommandListExecutionHint Execution;
+		std::underlying_type_t<ExecutionDomain> ExecutionRestriction{ std::to_underlying(ExecutionDomain::NONE) };
+		CommandRecorder Recorder;
+
 		/**
 		 * @brief Number of executed commands (only if IsImmediateExecution). When not immediate execution, this is obtained from the CommandRecorder.
 		 */
 		std::size_t ImmediateCommandsCount{ 0 };
-		bool IsRecordingCommands{ false };
+		CommandListState CurrentState{ CommandListState::CREATED };
 		bool ProfilingMarkers{ true };
 	};
 
@@ -282,11 +293,20 @@ namespace Earendil::Graphics
 	template<CommandPacket T>
 	[[nodiscard]] inline bool ICommandList::SupportsCommandType() const
 	{
-		if (!IsExecutionLaneTypeCompatible(T::QueueCompatibility, MaxCompatibleLane))
+		if (HasExecutionDomainRestrictions())
 		{
-			return false;
+			if ((ExecutionRestriction & T::ExecutionCompatibility) != T::ExecutionCompatibility)
+			{
+				return false;
+			}
 		}
-		return SupportsCommandType(T::TypeID);
+
+		if (TypeID == Earendil::Graphics::Commands::CommandProfilingEventMarker::TypeID)
+		{
+			return true;
+		}
+
+		return SupportsCommandTypeImpl(TypeID);
 	}
 
 	template<CommandPacket T, typename ...ArgsType>
@@ -331,10 +351,12 @@ namespace Earendil::Graphics
 			return Error("Command type not supported."s);
 		}
 
-		if (!IsExecutionLaneTypeCompatible(T::QueueCompatibility, GetCompatibleLane()))
+		if (HasExecutionDomainRestrictions())
 		{
-			// We should be logging an error here
-			return Error("Command list lane not compatible with that command."s);
+			if ((ExecutionRestriction & T::ExecutionCompatibility) != T::ExecutionCompatibility)
+			{
+				return Error("Command list execution domain restrictions not compatible with that command."s);
+			}
 		}
 
 		if (IsImmediate())

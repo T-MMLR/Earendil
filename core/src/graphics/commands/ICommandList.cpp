@@ -8,18 +8,30 @@
 
 using namespace Earendil::Graphics;
 
-ICommandList::ICommandList(bool ImmediateExecution, CommandExecutionLaneType MaxCompatibility, CommandListExecutionHint ExecutionHint, bool AllowProfilingMarkers) noexcept : MaxCompatibleLane{ MaxCompatibility }, Execution{ ExecutionHint }, Recorder{}, IsImmediateExecution{ImmediateExecution}, IsRecordingCommands{false}, ProfilingMarkers{AllowProfilingMarkers}
+ICommandList::ICommandList(bool ImmediateExecution, CommandListExecutionHint ExecutionHint, bool AllowProfilingMarkers, std::underlying_type_t<ExecutionDomain> OptionalDomainRestriction/* = std::to_underlying(ExecutionDomain::NONE)*/) noexcept : IsImmediateExecution{IsImmediateExecution}, Execution{ExecutionHint}, ExecutionRestriction{ OptionalDomainRestriction }, Recorder{}, CurrentState{CommandListState::CREATED}, ProfilingMarkers{AllowProfilingMarkers}
 {
+	if (HasExecutionDomainRestrictions())
+	{
+		if (ExecutionHint == CommandListExecutionHint::PREFER_ASYNC_COMPUTE_ENGINE)
+		{
+			ASSERT(HasFlag(ExecutionRestriction, ExecutionDomain::COMPUTE));
+		}
+		else if (ExecutionHint == CommandListExecutionHint::PREFER_DEDICATED_TRANSFER_ENGINE)
+		{
+			ASSERT(HasFlag(ExecutionRestriction, ExecutionDomain::TRANSFER));
+		}
+	}
 }
 
 void ICommandList::Begin(ICommandEncoder& BackingAllocator)
 {
 	// Calling Begin while the command list is already recording is invalid
 	ASSERT(!IsRecording());
+	ASSERT(CurrentState == CommandListState::CREATED);
 	// Calling Begin while the command list still has commands that haven't been executed or flushed is invalid
 	ASSERT(GetCommandCount() == 0);
 
-	IsRecordingCommands = true;
+	CurrentState = CommandListState::RECORDING;
 	BeginImpl(BackingAllocator);
 }
 
@@ -27,6 +39,7 @@ void ICommandList::Close()
 {
 	// Calling Close while the command list is already closed is invalid
 	ASSERT(IsRecording());
+	ASSERT(CurrentState == CommandListState::RECORDING);
 
 	if (!IsImmediate())
 	{
@@ -44,17 +57,8 @@ void ICommandList::Close()
 
 	ASSERT_EQUAL(Recorder.HasAnyCommand(), false);
 
-	IsRecordingCommands = false;
+	CurrentState == CommandListState::CLOSED;
 	CloseImpl();
-}
-
-bool ICommandList::SupportsCommandType(CommandID TypeID) const
-{
-	if (TypeID == Earendil::Graphics::Commands::CommandProfilingEventMarker::TypeID)
-	{
-		return true;
-	}
-	return SupportsCommandTypeImpl(TypeID);
 }
 
 bool ICommandList::IsImmediate() const
@@ -64,7 +68,12 @@ bool ICommandList::IsImmediate() const
 
 bool ICommandList::IsRecording() const
 {
-	return IsRecordingCommands;
+	return CurrentState == CommandListState::RECORDING;
+}
+
+bool ICommandList::IsClosed() const
+{
+	return CurrentState == CommandListState::CLOSED;
 }
 
 std::size_t ICommandList::GetCommandCount() const
@@ -82,11 +91,6 @@ std::size_t ICommandList::GetSizeInBytes() const
 	return Recorder.GetUnderlyingAllocator().GetTotalAllocatedBytes();;
 }
 
-CommandExecutionLaneType ICommandList::GetCompatibleLane() const
-{
-	return MaxCompatibleLane;
-}
-
 CommandListExecutionHint ICommandList::GetExecutionHint() const
 {
 	return Execution;
@@ -95,6 +99,11 @@ CommandListExecutionHint ICommandList::GetExecutionHint() const
 bool ICommandList::AllowsProfilingMarkers() const
 {
 	return ProfilingMarkers;
+}
+
+bool ICommandList::HasExecutionDomainRestrictions() const
+{
+	return ExecutionRestriction != std::to_underlying(ExecutionDomain::NONE);
 }
 
 
@@ -148,6 +157,7 @@ void ICommandList::TranslateDeferredCommands()
 	ASSERT(IsRecording());
 
 	auto func = [](const CommandHeader& Header, std::span<std::byte> Packet, std::string_view OptionalDebugName, void *UserData) static {
+		ASSERT_N_EQUAL(UserData, nullptr);
 		ICommandList *self{ static_cast<ICommandList*>(UserData) };
 		// CommandProfilingEventMarker is always supported
 		if (Header.TypeID != Earendil::Graphics::Commands::CommandProfilingEventMarker::TypeID)

@@ -5,6 +5,7 @@
 
 #include <common/EarendilExport.h> // EARENDIL_API
 #include <common/Result.h> // Result, EmptyResult
+#include <common/Bitflag.h> // BitFlag
 #include <graphics/synchronization/Fence.h> // SyncPoint
 
 #include <type_traits> // std::underlying_type_t
@@ -44,10 +45,11 @@ namespace Earendil::Graphics
 	{
 	public:
 		/**
-		 * @brief Only direct command lists can be submitted
+		 * @brief Only direct command lists can be submitted, they must be in CLOSED state.
 		 * @param CommandList 
 		 */
-		virtual void SubmitCommandList(IDirectCommandList& CommandList) = 0;
+		virtual EmptyResult<std::string> Submit(IDirectCommandList& CommandList) = 0;
+		virtual Result<Earendil::Graphics::SyncPoint, std::string> SubmitAndCreateSyncPoint(IDirectCommandList& CommandList) = 0;
 		
 		virtual std::underlying_type_t<ExecutionDomain> GetSupportedExecutionDomains() const = 0;
 
@@ -56,5 +58,10 @@ namespace Earendil::Graphics
 		virtual EmptyResult<std::string> WaitGPUSyncPoint(SyncPoint Sync) = 0;
 	};
 }
+
+// Global namespace
+ENUM_BITFLAG_OPERATORS(Earendil::Graphics::ExecutionDomain)
+
+static_assert(Earendil::BitFlag<Earendil::Graphics::ExecutionDomain>);
 
 #endif // EARENDIL_CORE_GRAPHICS_COMMANDS_ICOMMAND_EXECUTION_LANE_H

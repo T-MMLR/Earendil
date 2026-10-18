@@ -5,9 +5,10 @@
 
 #include <common/EarendilExport.h> // EARENDIL_API
 
-#include <graphics/commands/CommandExecutionLane.h> // CommandExecutionLaneType
+#include <graphics/commands/ICommandExecutionLane.h> // ExecutionDomain
 #include <graphics/commands/ICommandList.h> // ICommandList, IDirectCommandList, CommandListType
 #include <graphics/commands/ICommandEncoder.h> // ICommandEncoder
+#include <graphics/commands/ICommandExecutionLane.h> // ICommandExecutionLane
 
 #include <cstdint> // std::uint32_t
 #include <memory> // std::unique_ptr, std::shared_ptr
@@ -44,10 +45,9 @@ namespace Earendil::Graphics
 		[[nodiscard]] virtual IGraphicsDevice& GetUnderlyingGraphicsDevice() const = 0;
 
 		// Implementations can pool those
-		[[nodiscard]] virtual std::shared_ptr<ICommandEncoder> CreateCommandAllocator(CommandExecutionLaneType Lane, CommandListType Type) const = 0;
+		[[nodiscard]] virtual std::shared_ptr<ICommandEncoder> CreateCommandAllocator(CommandListType Type) const = 0;
+		[[nodiscard]] virtual std::shared_ptr<ICommandExecutionLane> GetCommandExecutionLane(ExecutionDomain CompatibleExecution) const = 0;
 		[[nodiscard]] virtual std::unique_ptr<ICommandList> CreateCommandList(CommandExecutionLaneType Lane, CommandListType Type, CommandListExecutionHint Execution, ICommandEncoder& InitialEncoder) = 0;
-		// Submits to the correct execution queue based on flags
-		virtual void SubmitCommandList(IDirectCommandList& CommandList) = 0;
 		/**
 		 * @brief Check support for texture multisample, with explicit samples and quality level.
 		 * If multisampling is not supported at all by the implementation (implementations should check GraphicsDeviceFeatures::SupportsMultisampling), retuns false.
