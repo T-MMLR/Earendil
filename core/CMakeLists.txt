@@ -123,7 +123,7 @@ add_library(Earendil SHARED
     "src/graphics/commands/ICommandList.cpp"
     "include/graphics/commands/ICommand.h"
     "include/graphics/commands/ICommandEncoder.h"
-    "include/graphics/commands/CommandExecutionLane.h"
+    "include/graphics/commands/CommandCommon.h"
     "include/graphics/commands/types/CommandInsertDebugMarker.h"
     "include/common/Hash.h"
     "include/common/memory/Alignment.h"

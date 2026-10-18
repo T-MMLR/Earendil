@@ -78,28 +78,6 @@ namespace Earendil::Graphics
 		return std::to_underlying(Workload) <= std::to_underlying(LaneCapability);
 	}
 
-	// Maybe rename to capability/domain
-	// Helps the implementation choose the actual command list supported features and queue. These are mutually exclusive
-	// Unreal Engine equivalent : ERDGPassFlags
-	enum class ExecutionDomain
-	{
-		TRANSFER = 1 << 0,
-		COMPUTE = 1 << 1,
-		GRAPHICS = 1 << 2,
-		/**
-		 * @brief Neural engines/AI.
-		 * 
-		 * Vulkan : VK_ARM_data_graph
-		 */
-		MACHINE_LEARNING = 1 << 3,
-		/**
-		 * @brief On NVIDIA GPUs, since the Turing architecture, a dedicated hardware accelerator for optical flow computation has been added.
-		 * NVIDIA Optical Flow Accelerator (OFA) : https://developer.nvidia.com/docs/drive/drive-os/archives/6.0.4/linux/sdk/common/topics/nvmedia_understand/OpticalFlowAccelerator.html
-		 */
-		OPTICAL_FLOW = 1 << 4
-		// Maybe add VIDEO
-	};
-
 	/**
 	 * @brief Used when creating a command list, to help the implementation choose an execution engine/queue.
 	 *

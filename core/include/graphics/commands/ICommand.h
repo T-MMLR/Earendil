@@ -76,6 +76,7 @@ namespace Earendil::Graphics
 
 	// Unfortunately, we can't use string literals ("MyCommandName") as non-type template parameter.
 	// We need a wrapper type (CommandTypeName), which is implicitely convertible for ease of use.
+	// TODO : use ExecutionDomain
 	template<CommandExecutionLaneType MaxSupportedLane, auto Name>
 	class alignas(COMMAND_ALIGNMENT) CommandPacketBase : public ICommandPacket
 	{
