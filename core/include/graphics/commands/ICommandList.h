@@ -132,6 +132,7 @@ namespace Earendil::Graphics
 	 * r.RHICmdBypass 0/1 allows commands to be directly executed on the FRHICommandListImmediate, bypassing the platform agnostic command recording
 	 * 
 	 * Google Filament : https://github.com/google/filament/blob/764fe6cac9bdb4ba24d3d852344dfa04a5f70f75/filament/backend/include/private/backend/CommandStream.h#L196
+	 * NGFX : https://github.com/gopro/ngfx/blob/develop/src/ngfx/graphics/CommandBuffer.h
 	 * 
 	 */
 	class ICommandList : public DebugName
@@ -188,7 +189,7 @@ namespace Earendil::Graphics
 		/**
 		 * @brief Performs actual execution/translation of the command packet.
 		 * @param ID Command (opcode) ID.
-		 * @param PacketData The packet (type matches concept CommandPacket).
+		 * @param PacketData The packet (type matches concept CommandPacket), temporary data.
 		 */
 		virtual void ExecuteCommandPacketImpl(const Earendil::Graphics::CommandID& ID, std::span<const std::byte> PacketData) = 0;
 		/**
@@ -281,7 +282,7 @@ namespace Earendil::Graphics
 	template<CommandPacket T>
 	[[nodiscard]] inline bool ICommandList::SupportsCommandType() const
 	{
-		if (IsExecutionLaneTypeCompatible(T::QueueCompatibility, MaxCompatibleLane))
+		if (!IsExecutionLaneTypeCompatible(T::QueueCompatibility, MaxCompatibleLane))
 		{
 			return false;
 		}

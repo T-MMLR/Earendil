@@ -21,6 +21,8 @@
 #include <memory> // std::destroy_at
 #include <new> // std::launder
 #include <bit> // std::bit_cast
+#include <cstdint> // std::uint16_t
+#include <limits> // std::numeric_limits
 
 namespace Earendil::Graphics
 {
@@ -40,7 +42,7 @@ namespace Earendil::Graphics
 		 */
 		std::underlying_type_t<CommandPacketFlags> PacketFlags;
 		/**
-		 * @brief Size in bytes of the CommandPacket in memory, without this header and any additionnald padding afterwards.
+		 * @brief Size in bytes of the CommandPacket in memory, without this header and any additionnal padding afterwards.
 		 * As obtained with sizeof(T) where T is the actual CommandPacket type.
 		 */
 		std::size_t PacketSizeInBytes;
@@ -58,7 +60,7 @@ namespace Earendil::Graphics
 	};
 
 	// Type used to store the debug name length
-	using DebugNameLengthType = std::size_t;
+	using DebugNameLengthType = std::uint16_t;
 
 	/**
 	 * @brief The CommandRecorder is a utility container that stores, and manages allocation of commands.
@@ -135,6 +137,10 @@ namespace Earendil::Graphics
 
 #if defined(EARENDIL_DEBUG)
 		ASSERT(HasFlag(Flags, CommandPacketFlags::HAS_DEBUG_NAME) ^ OptionalDebugName.empty());
+		if (!OptionalDebugName.empty())
+		{
+			ASSERT(OptionalDebugName.size() <= std::numeric_limits<DebugNameLengthType>::max());
+		}
 #else
 		ASSERT(!HasFlag(Flags, CommandPacketFlags::HAS_DEBUG_NAME));
 #endif
@@ -163,8 +169,11 @@ namespace Earendil::Graphics
 		ASSERT(total_bytes <= ArenaAllocator::DEFAULT_MAX_BLOCK_SIZE_BYTES);
 
 		auto [bytes, offset] = Allocator.Allocate(total_bytes, std::alignment_of_v<CommandHeader>);
+		if (bytes.data() == nullptr || bytes.size_bytes() == 0)
+		{
+			return Earendil::Error("Could not allocate memory."s);
+		}
 		ASSERT(bytes.size_bytes() == total_bytes);
-		// TODO : return error
 		// TODO : don't use pointer, but use span
 		std::byte *ptr{ bytes.data() };
 		ASSERT_N_EQUAL(ptr, nullptr);
@@ -195,7 +204,7 @@ namespace Earendil::Graphics
 		{
 			ptr += size_command_packet;
 
-			std::ignore = new (ptr) DebugNameLengthType(OptionalDebugName.size());
+			std::ignore = new (ptr) DebugNameLengthType(static_cast<DebugNameLengthType>(OptionalDebugName.size()));
 			ptr += sizeof(DebugNameLengthType);
 			for (std::size_t i{ 0 }; i < OptionalDebugName.size(); ++i)
 			{
