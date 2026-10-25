@@ -31,9 +31,7 @@ namespace Earendil::D3D12GAL
 
 		// Inherited via IGraphicsLogicalDevice
 		[[nodiscard]] Earendil::Graphics::IGraphicsDevice& GetUnderlyingGraphicsDevice() const override;
-		[[nodiscard]] std::shared_ptr<Earendil::Graphics::ICommandEncoder> CreateCommandAllocator(Earendil::Graphics::CommandExecutionLaneType Lane, Earendil::Graphics::CommandListType Type) const override;
-		[[nodiscard]] std::unique_ptr<Earendil::Graphics::ICommandList> CreateCommandList(Earendil::Graphics::CommandExecutionLaneType Lane, Earendil::Graphics::CommandListType Type, Earendil::Graphics::CommandListExecutionHint Execution, Earendil::Graphics::ICommandEncoder& Allocator) override;
-		void SubmitCommandList(Earendil::Graphics::IDirectCommandList& CommandList) override;
+		[[nodiscard]] std::shared_ptr<Earendil::Graphics::ICommandExecutionLane> GetCommandExecutionLane(Earendil::Graphics::ExecutionDomain CompatibleExecution) const override;
 
 		[[nodiscard]] Microsoft::WRL::ComPtr<ID3D12Device> GetD3D12Device() const;
 		[[nodiscard]] Earendil::D3D12GAL::D3D12Queue& GetCopyQueue() const;

@@ -73,10 +73,21 @@ IGraphicsDevice& D3D12GraphicsLogicalDevice::GetUnderlyingGraphicsDevice() const
 	return GraphicsDevice;
 }
 
-std::shared_ptr<ICommandEncoder> D3D12GraphicsLogicalDevice::CreateCommandAllocator(CommandExecutionLaneType Lane, CommandListType Type) const
+std::shared_ptr<ICommandExecutionLane> D3D12GraphicsLogicalDevice::GetCommandExecutionLane(ExecutionDomain CompatibleExecution) const
 {
-	ASSERT_N_EQUAL(D3D12Device, nullptr);
-	return std::make_shared<D3D12CommandBufferAllocator>(*D3D12Device.Get(), &GetQueue(Lane));
+	switch (CompatibleExecution)
+	{
+	case ExecutionDomain::TRANSFER:
+		return GetCopyQueue();
+	case ExecutionDomain::COMPUTE:
+		return GetComputeQueue();
+	case ExecutionDomain::GRAPHICS:
+		return GetDirectQueue();
+	default:
+		UNREACHEABLE();
+		return nullptr;
+	}
+	return std::shared_ptr<ICommandExecutionLane>();
 }
 
 std::unique_ptr<ICommandList> D3D12GraphicsLogicalDevice::CreateCommandList(CommandExecutionLaneType Lane, CommandListType Type, CommandListExecutionHint Execution, ICommandEncoder& Allocator)

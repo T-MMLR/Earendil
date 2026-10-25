@@ -5,21 +5,16 @@
 
 #include <common/Asserts.h> // ASSERT, ASSERT_N_EQUAL, UNREACHEABLE
 
-#include <graphics/commands/CommandExecutionLane.h> // CommandExecutionLaneType
+#include <graphics/commands/ICommandExecutionLane.h>
+#include <graphics/commands/CommandCommon.h> // CommandListExecutionHint
+#include <graphics/commands/ICommandList.h> // ICommandList, CommandListType, IDirectCommandList
 
 #include <cstdint> // std::uint8_t
 #include <optional> // std::optional, std::nullopt
 #include <string> // std::string
 #include <string_view> // std::string_view
 
-// Windows-specific headers and defines
-#ifndef WIN32_LEAN_AND_MEAN
-#define WIN32_LEAN_AND_MEAN
-#endif // WIN32_LEAN_AND_MEAN
-
-#ifndef NOMINMAX
-#define NOMINMAX
-#endif
+#include <common/IncludeBeforeWindowsHeaders.h>
 
 #include <directx/d3d12.h> // D3D12_COMMAND_LIST_TYPE, ID3D12Queue
 #include <wrl.h> // ComPtr
@@ -34,7 +29,7 @@ namespace Earendil::D3D12GAL
 	 * @brief A utility wrapper class to simplify the use of D3D12 command queues.
 	 * See : https://learn.microsoft.com/en-us/windows/win32/direct3d12/design-philosophy-of-command-queues-and-command-lists
 	 */
-	class D3D12Queue final
+	class D3D12Queue final : public Earendil::Graphics::ICommandExecutionLane
 	{
 	public:
 		/**
@@ -48,6 +43,15 @@ namespace Earendil::D3D12GAL
 		 * It won't affect graphics or compute workloads TDR.
 		 */
 		explicit D3D12Queue(Earendil::Graphics::CommandExecutionLaneType Type, D3D12GraphicsLogicalDevice& Device, std::optional<std::string> DebugName = std::nullopt, bool AllowGPUTimeout = true);
+
+		// Inherited via ICommandExecutionLane
+		std::unique_ptr<Earendil::Graphics::ICommandList> CreateCommandList(Earendil::Graphics::CommandListType Type, Earendil::Graphics::CommandListExecutionHint Execution) override;
+		EmptyResult<std::string> Submit(Earendil::Graphics::IDirectCommandList& CommandList) override;
+		Result<Earendil::Graphics::SyncPoint, std::string> SubmitAndCreateSyncPoint(Earendil::Graphics::IDirectCommandList& CommandList) override;
+		std::underlying_type_t<Earendil::Graphics::ExecutionDomain> GetSupportedExecutionDomains() const override;
+		Result<Earendil::Graphics::SyncPoint, std::string> EmplaceNewGPUSyncPoint() override;
+		EmptyResult<std::string> EmplaceGPUSyncPoint(Earendil::Graphics::SyncPoint Sync) override;
+		EmptyResult<std::string> WaitGPUSyncPoint(Earendil::Graphics::SyncPoint Sync) override;
 
 		[[nodiscard]] Earendil::Graphics::CommandExecutionLaneType GetQueueType() const;
 

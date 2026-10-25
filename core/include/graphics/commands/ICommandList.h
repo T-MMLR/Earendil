@@ -144,6 +144,18 @@ namespace Earendil::Graphics
 			CLOSED
 		};
 	public:
+		// TODO : the command list musn't know about CommandListExecutionHint
+		// TODO : allow command ExecutionDomain restriction (optional) and emplaced command accumulated mask (mandatory)
+		// TODO : bypass the concept of execution lane completely
+		/*
+		
+		device->Submit(*commandList, SubmitOptions{
+			.PreferredLane = CommandListExecutionHint::PREFER_ASYNC_COMPUTE_ENGINE,
+			.WaitSyncPoints = {...},
+			.SignalSyncPoint = sync
+		});
+		
+		*/
 		/**
 		 * @param ImmediateExecution 
 		 * @param MaxCompatibility 

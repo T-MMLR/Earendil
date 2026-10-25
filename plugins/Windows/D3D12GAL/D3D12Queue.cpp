@@ -46,3 +46,38 @@ const Microsoft::WRL::ComPtr<ID3D12CommandQueue>& Earendil::D3D12GAL::D3D12Queue
 {
 	return Queue;
 }
+
+std::unique_ptr<ICommandList> Earendil::D3D12GAL::D3D12Queue::CreateCommandList(CommandListType Type, CommandListExecutionHint Execution, ICommandEncoder &InitialEncoder)
+{
+	return std::unique_ptr<ICommandList>();
+}
+
+EmptyResult<std::string> Earendil::D3D12GAL::D3D12Queue::Submit(IDirectCommandList &CommandList)
+{
+	return EmptyResult<std::string>();
+}
+
+Result<Earendil::Graphics::SyncPoint, std::string> Earendil::D3D12GAL::D3D12Queue::SubmitAndCreateSyncPoint(IDirectCommandList &CommandList)
+{
+	return Result<Earendil::Graphics::SyncPoint, std::string>();
+}
+
+std::underlying_type_t<ExecutionDomain> Earendil::D3D12GAL::D3D12Queue::GetSupportedExecutionDomains() const
+{
+	return std::underlying_type_t<ExecutionDomain>();
+}
+
+Result<Earendil::Graphics::SyncPoint, std::string> Earendil::D3D12GAL::D3D12Queue::EmplaceNewGPUSyncPoint()
+{
+	return Result<Earendil::Graphics::SyncPoint, std::string>();
+}
+
+EmptyResult<std::string> Earendil::D3D12GAL::D3D12Queue::EmplaceGPUSyncPoint(SyncPoint Sync)
+{
+	return EmptyResult<std::string>();
+}
+
+EmptyResult<std::string> Earendil::D3D12GAL::D3D12Queue::WaitGPUSyncPoint(SyncPoint Sync)
+{
+	return EmptyResult<std::string>();
+}

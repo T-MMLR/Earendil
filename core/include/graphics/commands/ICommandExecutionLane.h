@@ -10,10 +10,12 @@
 
 #include <type_traits> // std::underlying_type_t
 #include <string> // std::string
+#include <memory> // std::shared_ptr
 
 namespace Earendil::Graphics
 {
 	class IDirectCommandList;
+	class ICommandList;
 
 	// Maybe rename to capability/domain
 	// Helps the implementation choose the actual command list supported features and queue. These are mutually exclusive
@@ -21,7 +23,7 @@ namespace Earendil::Graphics
 	enum class ExecutionDomain
 	{
 		NONE = 0,
-		TRANSFER = 1 << 0,
+		TRANSFER = 1 << 0,	
 		COMPUTE = 1 << 1,
 		GRAPHICS = 1 << 2,
 		/**
@@ -44,6 +46,8 @@ namespace Earendil::Graphics
 	class ICommandExecutionLane
 	{
 	public:
+
+		[[nodiscard]] virtual std::unique_ptr<ICommandList> CreateCommandList(CommandListType Type, CommandListExecutionHint Execution) = 0;
 		/**
 		 * @brief Only direct command lists can be submitted, they must be in CLOSED state.
 		 * @param CommandList 

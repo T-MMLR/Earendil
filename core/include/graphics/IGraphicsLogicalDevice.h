@@ -45,9 +45,8 @@ namespace Earendil::Graphics
 		[[nodiscard]] virtual IGraphicsDevice& GetUnderlyingGraphicsDevice() const = 0;
 
 		// Implementations can pool those
-		[[nodiscard]] virtual std::shared_ptr<ICommandEncoder> CreateCommandAllocator(CommandListType Type) const = 0;
 		[[nodiscard]] virtual std::shared_ptr<ICommandExecutionLane> GetCommandExecutionLane(ExecutionDomain CompatibleExecution) const = 0;
-		[[nodiscard]] virtual std::unique_ptr<ICommandList> CreateCommandList(CommandExecutionLaneType Lane, CommandListType Type, CommandListExecutionHint Execution, ICommandEncoder& InitialEncoder) = 0;
+
 		/**
 		 * @brief Check support for texture multisample, with explicit samples and quality level.
 		 * If multisampling is not supported at all by the implementation (implementations should check GraphicsDeviceFeatures::SupportsMultisampling), retuns false.
