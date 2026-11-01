@@ -5,7 +5,7 @@
 
 #include <common/Hash.h>
 #include <common/Bitflag.h> // BitFlag
-#include <graphics/commands/ICommandExecutionLane.h> // ExecutionDomain
+#include <graphics/commands/CommandCommon.h> // ExecutionDomain
 
 #include <concepts> // std::same_as, std::derived_from
 #include <type_traits> // std::is_trivially_destructible_v, std::alignment_of_v, std::remove_cvref_t

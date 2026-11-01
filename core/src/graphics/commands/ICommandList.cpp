@@ -1,29 +1,29 @@
 #include <graphics/commands/ICommandList.h>
 
 #include <common/Logger.h> // LOG_WARN, LOG_ERROR_BREAK
-#include <graphics/commands/ICommandEncoder.h> // ICommandEncoder
 #include <graphics/commands/types/CommandProfilingEventMarker.h> // CommandProfilingEventMarker
 #include <graphics/commands/types/CommandGPUSyncPoint.h> // CommandGPUSyncPoint
 #include <graphics/GraphicsProfiler.h> // GraphicsProfiler
 
 using namespace Earendil::Graphics;
 
-ICommandList::ICommandList(bool ImmediateExecution, CommandListExecutionHint ExecutionHint, bool AllowProfilingMarkers, std::underlying_type_t<ExecutionDomain> OptionalDomainRestriction/* = std::to_underlying(ExecutionDomain::NONE)*/) noexcept : IsImmediateExecution{IsImmediateExecution}, Execution{ExecutionHint}, ExecutionRestriction{ OptionalDomainRestriction }, Recorder{}, CurrentState{CommandListState::CREATED}, ProfilingMarkers{AllowProfilingMarkers}
+ICommandList::ICommandList(bool ImmediateExecution, bool AllowProfilingMarkers, std::underlying_type_t<ExecutionDomain> OptionalDomainRestriction/* = std::to_underlying(ExecutionDomain::NONE)*/) noexcept : IsImmediateExecution{ ImmediateExecution }, ExecutionRestriction{ OptionalDomainRestriction }, Recorder{}, CurrentState{ CommandListState::CREATED }, ProfilingMarkers{ AllowProfilingMarkers }
 {
 	if (HasExecutionDomainRestrictions())
 	{
-		if (ExecutionHint == CommandListExecutionHint::PREFER_ASYNC_COMPUTE_ENGINE)
+		// TODO : add to logical device
+		/*if (ExecutionHint == CommandListExecutionHint::PREFER_ASYNC_COMPUTE_ENGINE)
 		{
 			ASSERT(HasFlag(ExecutionRestriction, ExecutionDomain::COMPUTE));
 		}
 		else if (ExecutionHint == CommandListExecutionHint::PREFER_DEDICATED_TRANSFER_ENGINE)
 		{
 			ASSERT(HasFlag(ExecutionRestriction, ExecutionDomain::TRANSFER));
-		}
+		}*/
 	}
 }
 
-void ICommandList::Begin(ICommandEncoder& BackingAllocator)
+void ICommandList::Begin()
 {
 	// Calling Begin while the command list is already recording is invalid
 	ASSERT(!IsRecording());
@@ -32,7 +32,7 @@ void ICommandList::Begin(ICommandEncoder& BackingAllocator)
 	ASSERT(GetCommandCount() == 0);
 
 	CurrentState = CommandListState::RECORDING;
-	BeginImpl(BackingAllocator);
+	BeginImpl();
 }
 
 void ICommandList::Close()
@@ -57,7 +57,7 @@ void ICommandList::Close()
 
 	ASSERT_EQUAL(Recorder.HasAnyCommand(), false);
 
-	CurrentState == CommandListState::CLOSED;
+	CurrentState = CommandListState::CLOSED;
 	CloseImpl();
 }
 
@@ -89,11 +89,6 @@ std::size_t ICommandList::GetSizeInBytes() const
 	}
 
 	return Recorder.GetUnderlyingAllocator().GetTotalAllocatedBytes();;
-}
-
-CommandListExecutionHint ICommandList::GetExecutionHint() const
-{
-	return Execution;
 }
 
 bool ICommandList::AllowsProfilingMarkers() const

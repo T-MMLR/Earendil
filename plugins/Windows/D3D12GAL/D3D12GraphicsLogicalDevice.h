@@ -31,13 +31,11 @@ namespace Earendil::D3D12GAL
 
 		// Inherited via IGraphicsLogicalDevice
 		[[nodiscard]] Earendil::Graphics::IGraphicsDevice& GetUnderlyingGraphicsDevice() const override;
-		[[nodiscard]] std::shared_ptr<Earendil::Graphics::ICommandExecutionLane> GetCommandExecutionLane(Earendil::Graphics::ExecutionDomain CompatibleExecution) const override;
 
 		[[nodiscard]] Microsoft::WRL::ComPtr<ID3D12Device> GetD3D12Device() const;
 		[[nodiscard]] Earendil::D3D12GAL::D3D12Queue& GetCopyQueue() const;
 		[[nodiscard]] Earendil::D3D12GAL::D3D12Queue& GetComputeQueue() const;
 		[[nodiscard]] Earendil::D3D12GAL::D3D12Queue& GetDirectQueue() const;
-		[[nodiscard]] Earendil::D3D12GAL::D3D12Queue& GetQueue(Earendil::Graphics::CommandExecutionLaneType Type) const;
 		bool SupportsMultisampleDesc(Earendil::Graphics::ResourceFormat& Format, Earendil::Graphics::MultisampleDesc &Desc) override;
 		std::optional<std::uint32_t> GetMaxSupportedMultisampleQuality(Earendil::Graphics::ResourceFormat& Format, std::uint32_t SamplesCount) override;
 		[[nodiscard]] bool DebugRemoveDevice() override;

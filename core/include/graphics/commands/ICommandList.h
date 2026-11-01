@@ -10,8 +10,7 @@
 #include <common/Asserts.h> // ASSERT_N_EQUAL, ASSERT_EQUAL, ASSERT
 #include <common/Result.h> // EmptyResult
 #include <graphics/commands/ICommand.h> // CommandPacket
-#include <graphics/commands/CommandCommon.h> // CommandExecutionLaneType
-#include <graphics/commands/ICommandExecutionLane.h> // ExecutionDomain
+#include <graphics/commands/CommandCommon.h> // ExecutionDomain
 #include <graphics/commands/types/CommandProfilingEventMarker.h> // CommandProfilingEventMarker
 #include <graphics/synchronization/Fence.h> // SyncPoint
 #include <graphics/commands/private/CommandRecorder.h> // CommandRecorder
@@ -31,8 +30,6 @@
 
 namespace Earendil::Graphics
 {
-	class ICommandEncoder;
-
 	enum class CommandListType
 	{
 		/**
@@ -157,18 +154,17 @@ namespace Earendil::Graphics
 		
 		*/
 		/**
-		 * @param ImmediateExecution 
-		 * @param MaxCompatibility 
+		 * @param ImmediateExecution Whether the command list executes all emplaced command graphics API calls immediately or stores them as an intermediate representation for later translation.
 		 * @param AllowProfilingMarkers Disables profiling markers, which won't even be recorded and just be no-op.
+		 * @param OptionalDomainRestriction A bitfield mask value of the execution domain that are accepted. Any command emplaced that doesn't match a set bit of this bitfield will be rejected (an error value will be returned). Profiling markers commands are always accepted if AllowProfilingMarkers is true. The default value is ExecutionDomain::ALL which disables any restriction.
 		 */
-		EARENDIL_API explicit ICommandList(bool ImmediateExecution, CommandListExecutionHint ExecutionHint, bool AllowProfilingMarkers, std::underlying_type_t<ExecutionDomain> OptionalDomainRestriction = std::to_underlying(ExecutionDomain::NONE)) noexcept;
+		EARENDIL_API explicit ICommandList(bool ImmediateExecution, bool AllowProfilingMarkers, std::underlying_type_t<ExecutionDomain> OptionalDomainRestriction = std::to_underlying(ExecutionDomain::ALL)) noexcept;
 		/**
 		 * @brief Begin recording commands. The command list must be in non-recording state.
 		 * In this library, newly created command lists are expected to be in non-recording state, an initial call to Begin must always precede any command recording.
-		 * @param BackingAllocator The encoder/allocator that will be used by the underlying graphics API to hold the commands. This could have been passed only in Close (when translating),
 		 * but it needs to support immediate execution, hence the need to have it in Begin.
 		 */
-		EARENDIL_API void Begin(ICommandEncoder& BackingAllocator);
+		EARENDIL_API void Begin();
 		EARENDIL_API void Close();
 
 		/**
@@ -201,7 +197,6 @@ namespace Earendil::Graphics
 		 * @return The size, in bytes, of the stored command buffer (before translation). 0 if immediate execution.
 		 */
 		EARENDIL_API std::size_t GetSizeInBytes() const;
-		EARENDIL_API CommandListExecutionHint GetExecutionHint() const;
 		EARENDIL_API bool AllowsProfilingMarkers() const;
 		EARENDIL_API bool HasExecutionDomainRestrictions() const;
 
@@ -216,9 +211,8 @@ namespace Earendil::Graphics
 		virtual void ExecuteCommandPacketImpl(const Earendil::Graphics::CommandID& ID, std::span<const std::byte> PacketData) = 0;
 		/**
 		 * @brief Called by Begin, allows each implementation to add its own checks and initialization
-		 * @param BackingAllocator The new command encoder.
 		 */
-		virtual void BeginImpl(ICommandEncoder& BackingAllocator) = 0;
+		virtual void BeginImpl() = 0;
 		/**
 		 * @brief Called by Close, allows each implementation to add its own checks and initialization
 		 */
@@ -242,7 +236,6 @@ namespace Earendil::Graphics
 
 	private:
 		bool IsImmediateExecution{ false };
-		CommandListExecutionHint Execution;
 		std::underlying_type_t<ExecutionDomain> ExecutionRestriction{ std::to_underlying(ExecutionDomain::NONE) };
 		CommandRecorder Recorder;
 
@@ -313,12 +306,12 @@ namespace Earendil::Graphics
 			}
 		}
 
-		if (TypeID == Earendil::Graphics::Commands::CommandProfilingEventMarker::TypeID)
+		if (T::TypeID == Earendil::Graphics::Commands::CommandProfilingEventMarker::TypeID)
 		{
 			return true;
 		}
 
-		return SupportsCommandTypeImpl(TypeID);
+		return SupportsCommandTypeImpl(T::TypeID);
 	}
 
 	template<CommandPacket T, typename ...ArgsType>
@@ -356,7 +349,7 @@ namespace Earendil::Graphics
 			return Error("Command list not opened for recording. Please call Begin first (execute the command list beforehand if it was closed)."s);
 		}
 
-		// We are not using the parameterless version here as it also checks for IsExecutionLaneTypeCompatible directly, and we want detailed error message
+		// We are not using the parameterless version here as it also checks for HasExecutionDomainRestrictions/ExecutionRestriction directly, and we want detailed error message
 		// That's why the two checks are done separately
 		if (!SupportsCommandTypeImpl(T::TypeID))
 		{

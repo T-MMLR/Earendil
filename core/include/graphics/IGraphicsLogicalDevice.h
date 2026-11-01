@@ -5,14 +5,13 @@
 
 #include <common/EarendilExport.h> // EARENDIL_API
 
-#include <graphics/commands/ICommandExecutionLane.h> // ExecutionDomain
+#include <graphics/commands/CommandCommon.h> // ExecutionDomain
 #include <graphics/commands/ICommandList.h> // ICommandList, IDirectCommandList, CommandListType
-#include <graphics/commands/ICommandEncoder.h> // ICommandEncoder
-#include <graphics/commands/ICommandExecutionLane.h> // ICommandExecutionLane
 
 #include <cstdint> // std::uint32_t
 #include <memory> // std::unique_ptr, std::shared_ptr
 #include <optional> // std::optional
+#include <string> // std::string
 
 namespace Earendil::Graphics
 {
@@ -44,8 +43,8 @@ namespace Earendil::Graphics
 		 */
 		[[nodiscard]] virtual IGraphicsDevice& GetUnderlyingGraphicsDevice() const = 0;
 
-		// Implementations can pool those
-		[[nodiscard]] virtual std::shared_ptr<ICommandExecutionLane> GetCommandExecutionLane(ExecutionDomain CompatibleExecution) const = 0;
+		[[nodiscard]] virtual std::unique_ptr<ICommandList> CreateCommandList(CommandListType Type) = 0;
+		[[nodiscard]] virtual Earendil::EmptyResult<std::string> SubmitCommandList(IDirectCommandList& CommandList, CommandListExecutionHint Hint /* ADD SYNC HERE */) = 0;
 
 		/**
 		 * @brief Check support for texture multisample, with explicit samples and quality level.

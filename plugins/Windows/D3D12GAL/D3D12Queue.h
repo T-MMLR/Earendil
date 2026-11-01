@@ -4,8 +4,6 @@
 #define EARENDIL_PLUGINS_D3D12_GAL_QUEUE_H
 
 #include <common/Asserts.h> // ASSERT, ASSERT_N_EQUAL, UNREACHEABLE
-
-#include <graphics/commands/ICommandExecutionLane.h>
 #include <graphics/commands/CommandCommon.h> // CommandListExecutionHint
 #include <graphics/commands/ICommandList.h> // ICommandList, CommandListType, IDirectCommandList
 
@@ -29,7 +27,7 @@ namespace Earendil::D3D12GAL
 	 * @brief A utility wrapper class to simplify the use of D3D12 command queues.
 	 * See : https://learn.microsoft.com/en-us/windows/win32/direct3d12/design-philosophy-of-command-queues-and-command-lists
 	 */
-	class D3D12Queue final : public Earendil::Graphics::ICommandExecutionLane
+	class D3D12Queue final
 	{
 	public:
 		/**
@@ -42,18 +40,9 @@ namespace Earendil::D3D12GAL
 		 * 
 		 * It won't affect graphics or compute workloads TDR.
 		 */
-		explicit D3D12Queue(Earendil::Graphics::CommandExecutionLaneType Type, D3D12GraphicsLogicalDevice& Device, std::optional<std::string> DebugName = std::nullopt, bool AllowGPUTimeout = true);
+		explicit D3D12Queue(::D3D12_COMMAND_LIST_TYPE Type, D3D12GraphicsLogicalDevice& Device, std::optional<std::string> DebugName = std::nullopt, bool AllowGPUTimeout = true);
 
-		// Inherited via ICommandExecutionLane
-		std::unique_ptr<Earendil::Graphics::ICommandList> CreateCommandList(Earendil::Graphics::CommandListType Type, Earendil::Graphics::CommandListExecutionHint Execution) override;
-		EmptyResult<std::string> Submit(Earendil::Graphics::IDirectCommandList& CommandList) override;
-		Result<Earendil::Graphics::SyncPoint, std::string> SubmitAndCreateSyncPoint(Earendil::Graphics::IDirectCommandList& CommandList) override;
-		std::underlying_type_t<Earendil::Graphics::ExecutionDomain> GetSupportedExecutionDomains() const override;
-		Result<Earendil::Graphics::SyncPoint, std::string> EmplaceNewGPUSyncPoint() override;
-		EmptyResult<std::string> EmplaceGPUSyncPoint(Earendil::Graphics::SyncPoint Sync) override;
-		EmptyResult<std::string> WaitGPUSyncPoint(Earendil::Graphics::SyncPoint Sync) override;
-
-		[[nodiscard]] Earendil::Graphics::CommandExecutionLaneType GetQueueType() const;
+		[[nodiscard]] ::D3D12_COMMAND_LIST_TYPE GetQueueType() const;
 
 		[[nodiscard]] const Microsoft::WRL::ComPtr<ID3D12CommandQueue>& GetD3D12CommandQueue() const;
 
@@ -90,7 +79,7 @@ namespace Earendil::D3D12GAL
 		/**
 		 * @brief Cached command queue type. See GetQueueType.
 		 */
-		Earendil::Graphics::CommandExecutionLaneType QueueType;
+		D3D12_COMMAND_LIST_TYPE QueueType;
 		D3D12GraphicsLogicalDevice& Device;
 
 

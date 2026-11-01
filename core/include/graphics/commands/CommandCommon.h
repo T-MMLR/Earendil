@@ -3,6 +3,8 @@
 #ifndef EARENDIL_CORE_GRAPHICS_COMMANDS_COMMAND_EXECUTION_LANE_H
 #define EARENDIL_CORE_GRAPHICS_COMMANDS_COMMAND_EXECUTION_LANE_H
 
+#include <common/Bitflag.h> // BitFlag
+
 #include <cstdint> // std::uint8_t
 #include <utility> // std::to_underlying
 
@@ -72,13 +74,6 @@ namespace Earendil::Graphics
 		ALL = GRAPHICS
 	};
 
-	// This doesn't work on Vulkan
-	[[deprecated]]
-	constexpr bool IsExecutionLaneTypeCompatible(CommandExecutionLaneType Workload, CommandExecutionLaneType LaneCapability)
-	{
-		return std::to_underlying(Workload) <= std::to_underlying(LaneCapability);
-	}
-
 	/**
 	 * @brief Used when creating a command list, to help the implementation choose an execution engine/queue.
 	 *
@@ -100,6 +95,35 @@ namespace Earendil::Graphics
 		 */
 		PREFER_DEDICATED_TRANSFER_ENGINE
 	};
+
+	// Maybe rename to capability/domain
+	// Helps the implementation choose the actual command list supported features and queue. These are mutually exclusive
+	// Unreal Engine equivalent : ERDGPassFlags
+	enum class ExecutionDomain
+	{
+		NONE = 0,
+		TRANSFER = 1 << 0,
+		COMPUTE = 1 << 1,
+		GRAPHICS = 1 << 2,
+		/**
+		 * @brief Neural engines/AI.
+		 *
+		 * Vulkan : VK_ARM_data_graph
+		 */
+		MACHINE_LEARNING = 1 << 3,
+		/**
+		 * @brief On NVIDIA GPUs, since the Turing architecture, a dedicated hardware accelerator for optical flow computation has been added.
+		 * NVIDIA Optical Flow Accelerator (OFA) : https://developer.nvidia.com/docs/drive/drive-os/archives/6.0.4/linux/sdk/common/topics/nvmedia_understand/OpticalFlowAccelerator.html
+		 */
+		OPTICAL_FLOW = 1 << 4,
+		// Maybe add VIDEO
+		ALL = TRANSFER | COMPUTE | GRAPHICS | MACHINE_LEARNING | OPTICAL_FLOW
+	};
 }
+
+// Global namespace
+ENUM_BITFLAG_OPERATORS(Earendil::Graphics::ExecutionDomain)
+
+static_assert(Earendil::BitFlag<Earendil::Graphics::ExecutionDomain>);
 
 #endif // EARENDIL_CORE_GRAPHICS_COMMANDS_COMMAND_EXECUTION_LANE_H

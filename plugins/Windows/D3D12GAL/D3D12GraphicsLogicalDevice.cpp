@@ -38,9 +38,9 @@ D3D12GraphicsLogicalDevice::D3D12GraphicsLogicalDevice(ComPtr<ID3D12Device> D3D1
 	}
 #endif
 
-	this->CopyQueue = std::make_unique<D3D12Queue>(CommandExecutionLaneType::TRANSFER, *this);
-	this->ComputeQueue = std::make_unique<D3D12Queue>(CommandExecutionLaneType::COMPUTE, *this);
-	this->DirectQueue = std::make_unique<D3D12Queue>(CommandExecutionLaneType::GRAPHICS, *this);
+	this->CopyQueue = std::make_unique<D3D12Queue>(::D3D12_COMMAND_LIST_TYPE_COPY, *this);
+	this->ComputeQueue = std::make_unique<D3D12Queue>(::D3D12_COMMAND_LIST_TYPE_COMPUTE, *this);
+	this->DirectQueue = std::make_unique<D3D12Queue>(::D3D12_COMMAND_LIST_TYPE_DIRECT, *this);
 
 	ResourcesRegisterRAII.RegisterD3D12ResourceTypes();
 }
@@ -73,46 +73,6 @@ IGraphicsDevice& D3D12GraphicsLogicalDevice::GetUnderlyingGraphicsDevice() const
 	return GraphicsDevice;
 }
 
-std::shared_ptr<ICommandExecutionLane> D3D12GraphicsLogicalDevice::GetCommandExecutionLane(ExecutionDomain CompatibleExecution) const
-{
-	switch (CompatibleExecution)
-	{
-	case ExecutionDomain::TRANSFER:
-		return GetCopyQueue();
-	case ExecutionDomain::COMPUTE:
-		return GetComputeQueue();
-	case ExecutionDomain::GRAPHICS:
-		return GetDirectQueue();
-	default:
-		UNREACHEABLE();
-		return nullptr;
-	}
-	return std::shared_ptr<ICommandExecutionLane>();
-}
-
-std::unique_ptr<ICommandList> D3D12GraphicsLogicalDevice::CreateCommandList(CommandExecutionLaneType Lane, CommandListType Type, CommandListExecutionHint Execution, ICommandEncoder& Allocator)
-{
-	ASSERT_N_EQUAL(D3D12Device, nullptr);
-	D3D12CommandBufferAllocator& d3d12_encoder{ dynamic_cast<D3D12CommandBufferAllocator&>(Allocator) };
-	if (Type == CommandListType::DIRECT)
-	{
-		return std::make_unique<D3D12DirectCommandList>(*D3D12Device.Get(), d3d12_encoder, false, Lane, Execution, true);
-	}
-	else
-	{
-		return std::make_unique<D3D12BundledCommandList>(*D3D12Device.Get(), d3d12_encoder, false, Lane, Execution, true);
-	}
-}
-
-void D3D12GraphicsLogicalDevice::SubmitCommandList(IDirectCommandList& CommandList)
-{
-	ASSERT(!CommandList.IsRecording());
-	const CommandExecutionLaneType compatible_lane{ CommandList.GetCompatibleLane() };
-	D3D12DirectCommandList& direct_command_list{ dynamic_cast<D3D12DirectCommandList&>(CommandList) };
-	ID3D12CommandList *d3d12_command_list{ direct_command_list.GetD3D12CommandList() };
-	GetQueue(compatible_lane).GetD3D12CommandQueue()->ExecuteCommandLists(1u, &d3d12_command_list);
-}
-
 ComPtr<ID3D12Device> D3D12GraphicsLogicalDevice::GetD3D12Device() const
 {
 	return D3D12Device;
@@ -131,21 +91,6 @@ D3D12Queue& D3D12GraphicsLogicalDevice::GetComputeQueue() const
 D3D12Queue& D3D12GraphicsLogicalDevice::GetDirectQueue() const
 {
 	return *DirectQueue.get();
-}
-
-D3D12Queue& D3D12GraphicsLogicalDevice::GetQueue(CommandExecutionLaneType Type) const
-{
-	switch (Type)
-	{
-	case CommandExecutionLaneType::TRANSFER:
-		return GetCopyQueue();
-	case CommandExecutionLaneType::COMPUTE:
-		return GetComputeQueue();
-	case CommandExecutionLaneType::GRAPHICS:
-		return GetDirectQueue();
-	default:
-		UNREACHEABLE();
-	}
 }
 
 bool D3D12GraphicsLogicalDevice::SupportsMultisampleDesc(ResourceFormat& Format, MultisampleDesc& Desc)
