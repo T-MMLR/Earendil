@@ -52,7 +52,7 @@ namespace Earendil::D3D12GAL
 	class D3D12DirectCommandList : public D3D12CommandListCommon, public Earendil::Graphics::IDirectCommandList
 	{
 	public:
-		explicit D3D12DirectCommandList(ID3D12Device& Device, D3D12CommandBufferAllocator& InitialAllocator, bool ImmediateExecution, bool ProfilingMarkers, std::underlying_type_t<Earendil::Graphics::ExecutionDomain> DomainRestrictionMask) noexcept;
+		explicit D3D12DirectCommandList(ID3D12Device& Device, D3D12CommandBufferAllocator& InitialAllocator, ::D3D12_COMMAND_LIST_TYPE D3D12Type, bool ImmediateExecution, bool ProfilingMarkers, std::underlying_type_t<Earendil::Graphics::ExecutionDomain> DomainRestrictionMask) noexcept;
 
 		bool SupportsCommandTypeImpl(const Earendil::Graphics::CommandID& ID) const override;
 		void ExecuteCommandPacketImpl(const Earendil::Graphics::CommandID& ID, std::span<const std::byte> PacketData) override;

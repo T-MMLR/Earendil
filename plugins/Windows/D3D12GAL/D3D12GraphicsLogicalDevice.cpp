@@ -73,24 +73,14 @@ IGraphicsDevice& D3D12GraphicsLogicalDevice::GetUnderlyingGraphicsDevice() const
 	return GraphicsDevice;
 }
 
-ComPtr<ID3D12Device> D3D12GraphicsLogicalDevice::GetD3D12Device() const
+std::unique_ptr<ICommandList> D3D12GraphicsLogicalDevice::CreateCommandList(CommandListType Type)
 {
-	return D3D12Device;
+	return std::unique_ptr<ICommandList>();
 }
 
-D3D12Queue& D3D12GraphicsLogicalDevice::GetCopyQueue() const
+Earendil::EmptyResult<std::string> D3D12GraphicsLogicalDevice::SubmitCommandList(IDirectCommandList& CommandList, CommandListExecutionHint Hint, CommandSubmissionSync Sync)
 {
-	return *CopyQueue.get();
-}
-
-D3D12Queue& D3D12GraphicsLogicalDevice::GetComputeQueue() const
-{
-	return *ComputeQueue.get();
-}
-
-D3D12Queue& D3D12GraphicsLogicalDevice::GetDirectQueue() const
-{
-	return *DirectQueue.get();
+	return Earendil::EmptyResult<std::string>();
 }
 
 bool D3D12GraphicsLogicalDevice::SupportsMultisampleDesc(ResourceFormat& Format, MultisampleDesc& Desc)
@@ -154,6 +144,26 @@ bool D3D12GraphicsLogicalDevice::DebugRemoveDevice()
 		return true;
 	}
 	return false;
+}
+
+ComPtr<ID3D12Device> D3D12GraphicsLogicalDevice::GetD3D12Device() const
+{
+	return D3D12Device;
+}
+
+D3D12Queue& D3D12GraphicsLogicalDevice::GetCopyQueue() const
+{
+	return *CopyQueue.get();
+}
+
+D3D12Queue& D3D12GraphicsLogicalDevice::GetComputeQueue() const
+{
+	return *ComputeQueue.get();
+}
+
+D3D12Queue& D3D12GraphicsLogicalDevice::GetDirectQueue() const
+{
+	return *DirectQueue.get();
 }
 
 Earendil::D3D12GAL::Resources::D3D12ResourceTypes& D3D12GraphicsLogicalDevice::GetResourcesAllocator()

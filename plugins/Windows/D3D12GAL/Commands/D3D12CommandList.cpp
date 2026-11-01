@@ -124,16 +124,16 @@ ID3D12CommandAllocator *D3D12CommandListCommon::GetD3D12CommandAllocator()
 	return CurrentCommandBufferAllocator->GetD3D12CommandAllocator();
 }
 
-D3D12DirectCommandList::D3D12DirectCommandList(ID3D12Device& Device, D3D12CommandBufferAllocator& InitialAllocator, bool ImmediateExecution, Earendil::Graphics::CommandExecutionLaneType Lane, Earendil::Graphics::CommandListExecutionHint Execution, bool ProfilingMarkers) noexcept : IDirectCommandList(ImmediateExecution, Lane, Execution, ProfilingMarkers), D3D12CommandListCommon(Device, InitialAllocator, GetCommandListType(), Lane, Execution)
+D3D12DirectCommandList::D3D12DirectCommandList(ID3D12Device& Device, D3D12CommandBufferAllocator& InitialAllocator, ::D3D12_COMMAND_LIST_TYPE D3D12Type, bool ImmediateExecution, bool ProfilingMarkers, std::underlying_type_t<Earendil::Graphics::ExecutionDomain> DomainRestrictionMask) noexcept : IDirectCommandList(ImmediateExecution, ProfilingMarkers, DomainRestrictionMask), D3D12CommandListCommon(Device, InitialAllocator, D3D12Type, CommandListType::DIRECT)
 {
 }
 
-bool D3D12DirectCommandList::SupportsCommandTypeImpl(const Earendil::Graphics::CommandID& ID) const
+bool D3D12DirectCommandList::SupportsCommandTypeImpl(const CommandID& ID) const
 {
 	return CommonSupportsCommandType(ID, GetCommandListType());
 }
 
-void D3D12DirectCommandList::ExecuteCommandPacketImpl(const Earendil::Graphics::CommandID& ID, std::span<const std::byte> PacketData)
+void D3D12DirectCommandList::ExecuteCommandPacketImpl(const CommandID& ID, std::span<const std::byte> PacketData)
 {
 	ASSERT(PacketData.size() > 0);
 }
@@ -153,16 +153,16 @@ void D3D12DirectCommandList::ExecuteBundledCommandList(IBundledCommandList *Targ
 	ASSERT_N_EQUAL(TargetCommandList, nullptr);
 }
 
-D3D12BundledCommandList::D3D12BundledCommandList(ID3D12Device& Device, D3D12CommandBufferAllocator& InitialAllocator, bool ImmediateExecution, Earendil::Graphics::CommandExecutionLaneType Lane, Earendil::Graphics::CommandListExecutionHint Execution, bool ProfilingMarkers) noexcept : IBundledCommandList(ImmediateExecution, Lane, Execution, ProfilingMarkers), D3D12CommandListCommon(Device, InitialAllocator, GetCommandListType(), Lane, Execution)
+D3D12BundledCommandList::D3D12BundledCommandList(ID3D12Device& Device, D3D12CommandBufferAllocator& InitialAllocator, bool ImmediateExecution, bool ProfilingMarkers, std::underlying_type_t<Earendil::Graphics::ExecutionDomain> DomainRestrictionMask) noexcept : IBundledCommandList(ImmediateExecution, ProfilingMarkers, DomainRestrictionMask), D3D12CommandListCommon(Device, InitialAllocator, ::D3D12_COMMAND_LIST_TYPE_BUNDLE, CommandListType::BUNDLE)
 {
 }
 
-bool D3D12BundledCommandList::SupportsCommandTypeImpl(const Earendil::Graphics::CommandID& ID) const
+bool D3D12BundledCommandList::SupportsCommandTypeImpl(const CommandID& ID) const
 {
 	return CommonSupportsCommandType(ID, GetCommandListType());
 }
 
-void D3D12BundledCommandList::ExecuteCommandPacketImpl(const Earendil::Graphics::CommandID& ID, std::span<const std::byte> PacketData)
+void D3D12BundledCommandList::ExecuteCommandPacketImpl(const CommandID& ID, std::span<const std::byte> PacketData)
 {
 	ASSERT(PacketData.size() > 0);
 }

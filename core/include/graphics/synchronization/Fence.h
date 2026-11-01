@@ -10,6 +10,7 @@
 #include <string> // std::string
 #include <cstddef> // std::size_t
 #include <memory> // std::weak_ptr
+#include <span> // std::span
 
 namespace Earendil::Graphics
 {
@@ -40,6 +41,15 @@ namespace Earendil::Graphics
 
 	public:
 		// Add utility methods : IsCurrentlyReached, SignalFromCPU, WaitCPU
+	};
+
+	class CommandSubmissionSync
+	{
+	public:
+		// Non-owning view
+		std::span<SyncPoint> WaitBeforeSyncs;
+		// Non-owning view
+		std::span<SyncPoint> AfterExecuteSyncs;
 	};
 
 	/**

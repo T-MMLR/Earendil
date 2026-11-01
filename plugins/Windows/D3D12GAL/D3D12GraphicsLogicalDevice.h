@@ -31,16 +31,18 @@ namespace Earendil::D3D12GAL
 
 		// Inherited via IGraphicsLogicalDevice
 		[[nodiscard]] Earendil::Graphics::IGraphicsDevice& GetUnderlyingGraphicsDevice() const override;
+		[[nodiscard]] std::unique_ptr<Earendil::Graphics::ICommandList> CreateCommandList(Earendil::Graphics::CommandListType Type) override;
+		[[nodiscard]] Earendil::EmptyResult<std::string> SubmitCommandList(Earendil::Graphics::IDirectCommandList& CommandList, Earendil::Graphics::CommandListExecutionHint Hint, Earendil::Graphics::CommandSubmissionSync Sync) override;
 
-		[[nodiscard]] Microsoft::WRL::ComPtr<ID3D12Device> GetD3D12Device() const;
-		[[nodiscard]] Earendil::D3D12GAL::D3D12Queue& GetCopyQueue() const;
-		[[nodiscard]] Earendil::D3D12GAL::D3D12Queue& GetComputeQueue() const;
-		[[nodiscard]] Earendil::D3D12GAL::D3D12Queue& GetDirectQueue() const;
-		bool SupportsMultisampleDesc(Earendil::Graphics::ResourceFormat& Format, Earendil::Graphics::MultisampleDesc &Desc) override;
+		bool SupportsMultisampleDesc(Earendil::Graphics::ResourceFormat& Format, Earendil::Graphics::MultisampleDesc& Desc) override;
 		std::optional<std::uint32_t> GetMaxSupportedMultisampleQuality(Earendil::Graphics::ResourceFormat& Format, std::uint32_t SamplesCount) override;
 		[[nodiscard]] bool DebugRemoveDevice() override;
 
 		// Implementation specific
+		[[nodiscard]] Microsoft::WRL::ComPtr<ID3D12Device> GetD3D12Device() const;
+		[[nodiscard]] Earendil::D3D12GAL::D3D12Queue &GetCopyQueue() const;
+		[[nodiscard]] Earendil::D3D12GAL::D3D12Queue &GetComputeQueue() const;
+		[[nodiscard]] Earendil::D3D12GAL::D3D12Queue &GetDirectQueue() const;
 		[[nodiscard]] Earendil::D3D12GAL::Resources::D3D12ResourceTypes& GetResourcesAllocator();
 		[[nodiscard]] const Earendil::D3D12GAL::Resources::D3D12ResourceTypes& GetResourcesAllocator() const;
 

@@ -7,6 +7,7 @@
 
 #include <graphics/commands/CommandCommon.h> // ExecutionDomain
 #include <graphics/commands/ICommandList.h> // ICommandList, IDirectCommandList, CommandListType
+#include <graphics/synchronization/Fence.h> // CommandSubmissionSync
 
 #include <cstdint> // std::uint32_t
 #include <memory> // std::unique_ptr, std::shared_ptr
@@ -44,7 +45,7 @@ namespace Earendil::Graphics
 		[[nodiscard]] virtual IGraphicsDevice& GetUnderlyingGraphicsDevice() const = 0;
 
 		[[nodiscard]] virtual std::unique_ptr<ICommandList> CreateCommandList(CommandListType Type) = 0;
-		[[nodiscard]] virtual Earendil::EmptyResult<std::string> SubmitCommandList(IDirectCommandList& CommandList, CommandListExecutionHint Hint /* ADD SYNC HERE */) = 0;
+		[[nodiscard]] virtual Earendil::EmptyResult<std::string> SubmitCommandList(IDirectCommandList& CommandList, CommandListExecutionHint Hint, CommandSubmissionSync Sync) = 0;
 
 		/**
 		 * @brief Check support for texture multisample, with explicit samples and quality level.

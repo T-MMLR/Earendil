@@ -141,24 +141,15 @@ namespace Earendil::Graphics
 			CLOSED
 		};
 	public:
-		// TODO : the command list musn't know about CommandListExecutionHint
 		// TODO : allow command ExecutionDomain restriction (optional) and emplaced command accumulated mask (mandatory)
-		// TODO : bypass the concept of execution lane completely
-		/*
-		
-		device->Submit(*commandList, SubmitOptions{
-			.PreferredLane = CommandListExecutionHint::PREFER_ASYNC_COMPUTE_ENGINE,
-			.WaitSyncPoints = {...},
-			.SignalSyncPoint = sync
-		});
-		
-		*/
 		/**
 		 * @param ImmediateExecution Whether the command list executes all emplaced command graphics API calls immediately or stores them as an intermediate representation for later translation.
 		 * @param AllowProfilingMarkers Disables profiling markers, which won't even be recorded and just be no-op.
 		 * @param OptionalDomainRestriction A bitfield mask value of the execution domain that are accepted. Any command emplaced that doesn't match a set bit of this bitfield will be rejected (an error value will be returned). Profiling markers commands are always accepted if AllowProfilingMarkers is true. The default value is ExecutionDomain::ALL which disables any restriction.
 		 */
 		EARENDIL_API explicit ICommandList(bool ImmediateExecution, bool AllowProfilingMarkers, std::underlying_type_t<ExecutionDomain> OptionalDomainRestriction = std::to_underlying(ExecutionDomain::ALL)) noexcept;
+		virtual ~ICommandList() noexcept = default;
+		
 		/**
 		 * @brief Begin recording commands. The command list must be in non-recording state.
 		 * In this library, newly created command lists are expected to be in non-recording state, an initial call to Begin must always precede any command recording.
