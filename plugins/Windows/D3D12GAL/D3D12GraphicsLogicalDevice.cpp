@@ -1,12 +1,13 @@
 #include "D3D12GraphicsLogicalDevice.h"
 
-#include <common/Asserts.h> // ASSERT_N_EQUAL, ASSERT_EQUAL
+#include <common/Asserts.h> // ASSERT_N_EQUAL, ASSERT_EQUAL, UNREACHEABLE
 #include <common/Logger.h> // LOG_ERROR_BREAK, LOG_WARN, LOG_ERROR, LOG_INFO
 #include <common/Utils_Windows.h> // GetLastErrorCodeString
 #include <graphics/ResourceFormat.h> // ResourceFormat
 #include <graphics/Multisample.h> // MultisampleDesc
 #include <graphics/resources/ResourceManager.h> // ResourceTypeRegistry
 
+#include "D3D12Utils.h" // GetCommandListTypeByDomainRestriction
 #include "DXGI/DXGIGraphicsDevice.h" // DXGIGraphicsDevice
 #include "DXGI/DXGIConstants.h" // Earendil::D3D12GAL::DXGIConstants namespace
 #include "commands/D3D12CommandBufferAllocator.h" // D3D12CommandBufferAllocator
@@ -73,13 +74,38 @@ IGraphicsDevice& D3D12GraphicsLogicalDevice::GetUnderlyingGraphicsDevice() const
 	return GraphicsDevice;
 }
 
-std::unique_ptr<ICommandList> D3D12GraphicsLogicalDevice::CreateCommandList(CommandListType Type)
+std::unique_ptr<ICommandList> D3D12GraphicsLogicalDevice::CreateCommandList(CommandListType Type, std::underlying_type_t<ExecutionDomain> OptionalDomainRestriction/* = std::to_underlying(ExecutionDomain::ALL) */)
 {
+	ASSERT_N_EQUAL(D3D12Device, nullptr);
+
+	switch (Type)
+	{
+	case CommandListType::DIRECT:
+	{
+		const ::D3D12_COMMAND_LIST_TYPE d3d12_type{ GetCommandListTypeByDomainRestriction(OptionalDomainRestriction) };
+		return std::make_unique<D3D12DirectCommandList>(*D3D12Device.Get(), d3d12_type);
+	}
+	case CommandListType::BUNDLE:
+		return nullptr;
+	default:
+		UNREACHEABLE();
+		return nullptr;
+	}
 	return std::unique_ptr<ICommandList>();
 }
 
 Earendil::EmptyResult<std::string> D3D12GraphicsLogicalDevice::SubmitCommandList(IDirectCommandList& CommandList, CommandListExecutionHint Hint, CommandSubmissionSync Sync)
 {
+	/*
+	if (ExecutionHint == CommandListExecutionHint::PREFER_ASYNC_COMPUTE_ENGINE)
+		{
+			ASSERT(HasFlag(ExecutionRestriction, ExecutionDomain::COMPUTE));
+		}
+		else if (ExecutionHint == CommandListExecutionHint::PREFER_DEDICATED_TRANSFER_ENGINE)
+		{
+			ASSERT(HasFlag(ExecutionRestriction, ExecutionDomain::TRANSFER));
+		}
+	*/
 	return Earendil::EmptyResult<std::string>();
 }
 

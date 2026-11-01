@@ -124,6 +124,42 @@ ID3D12CommandAllocator *D3D12CommandListCommon::GetD3D12CommandAllocator()
 	return CurrentCommandBufferAllocator->GetD3D12CommandAllocator();
 }
 
+void D3D12CommandListCommon::CreateD3D12CommandList()
+{
+	ASSERT_N_EQUAL(OwnerDevice, nullptr);
+
+	::ComPtr<ID3D12Device4> device_4{ nullptr };
+	if (SUCCEEDED(OwnerDevice->QueryInterface(IID_PPV_ARGS(device_4.GetAddressOf()))))
+	{
+		// No flags are available
+		if (FAILED(device_4->CreateCommandList1(0u, D3D12Type, ::D3D12_COMMAND_LIST_FLAG_NONE, IID_PPV_ARGS(CommandList.GetAddressOf()))))
+		{
+			// Log error and continue
+			LOG_ERROR(D3D12_COMMAND_LOGGER, "Could not create closed command list using ID3D12Device4 : '{}'.", Earendil::Windows::GetLastErrorCodeString());
+		}
+	}
+
+	// If ID3D12Device4 is not available or CreateCommandList1 didn't succeed, fallback to ID3D12Device::CreateCommandList
+	if (!CommandList)
+	{
+		ASSERT_N_EQUAL(CurrentCommandBufferAllocator, nullptr);
+		// The initial PSO is optional. If nullptr, the D3D12 runtime will create a dummy PSO, which shouldn't be a noticeable overhead for direct command lists.
+		// For bundle command lists, we should try to pass a small, reusable PSO, because the cost of creating that default one will be higher (relatively, given that bundle command lists are generally smaller)
+		if (FAILED(OwnerDevice->CreateCommandList(0u, D3D12Type, GetD3D12CommandAllocator(), /* initial PSO */ nullptr, IID_PPV_ARGS(CommandList.GetAddressOf()))))
+		{
+			LOG_ERROR_BREAK(D3D12_COMMAND_LOGGER, "Could not create command list using ID3D12Device : '{}'.", Earendil::Windows::GetLastErrorCodeString());
+		}
+		else
+		{
+			// The CommandList starts in an initial recording state, close it to match the library requirements and the ID3D12Device4::CreateCommandList1 logic
+			if (FAILED(CommandList->Close()))
+			{
+				LOG_ERROR_BREAK(D3D12_COMMAND_LOGGER, "Could not close command list to set correct initial state : '{}'.", Earendil::Windows::GetLastErrorCodeString());
+			}
+		}
+	}
+}
+
 D3D12DirectCommandList::D3D12DirectCommandList(ID3D12Device& Device, D3D12CommandBufferAllocator& InitialAllocator, ::D3D12_COMMAND_LIST_TYPE D3D12Type, bool ImmediateExecution, bool ProfilingMarkers, std::underlying_type_t<Earendil::Graphics::ExecutionDomain> DomainRestrictionMask) noexcept : IDirectCommandList(ImmediateExecution, ProfilingMarkers, DomainRestrictionMask), D3D12CommandListCommon(Device, InitialAllocator, D3D12Type, CommandListType::DIRECT)
 {
 }

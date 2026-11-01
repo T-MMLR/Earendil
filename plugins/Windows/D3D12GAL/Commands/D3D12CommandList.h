@@ -24,6 +24,7 @@ namespace Earendil::D3D12GAL
 	class D3D12CommandListCommon
 	{
 	public:
+		// TODO : if not immediate execution, create the actual command list on close, after translation and infer the D3D12_COMMAND_LIST_TYPE from the actual execution domains
 		// We need the initial allocator in case we can't call ID3D12Device::CreateCommndList1
 		explicit D3D12CommandListCommon(ID3D12Device& Device, D3D12CommandBufferAllocator& InitialAllocator, ::D3D12_COMMAND_LIST_TYPE D3D12Type, Earendil::Graphics::CommandListType Type) noexcept;
 
@@ -35,6 +36,7 @@ namespace Earendil::D3D12GAL
 
 		ID3D12GraphicsCommandList *GetD3D12CommandList();
 		ID3D12CommandAllocator *GetD3D12CommandAllocator();
+		void CreateD3D12CommandList();
 
 	public:
 		static constexpr const char *const D3D12_COMMAND_LOGGER{ "LogD3D12Commands" };
@@ -45,8 +47,6 @@ namespace Earendil::D3D12GAL
 		::D3D12_COMMAND_LIST_TYPE D3D12Type{ ::D3D12_COMMAND_LIST_TYPE_NONE };
 		Earendil::Graphics::CommandListType Type;
 		::ComPtr<ID3D12GraphicsCommandList> CommandList{ nullptr };
-		
-		
 	};
 
 	class D3D12DirectCommandList : public D3D12CommandListCommon, public Earendil::Graphics::IDirectCommandList

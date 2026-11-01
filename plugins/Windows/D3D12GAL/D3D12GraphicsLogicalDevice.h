@@ -31,7 +31,7 @@ namespace Earendil::D3D12GAL
 
 		// Inherited via IGraphicsLogicalDevice
 		[[nodiscard]] Earendil::Graphics::IGraphicsDevice& GetUnderlyingGraphicsDevice() const override;
-		[[nodiscard]] std::unique_ptr<Earendil::Graphics::ICommandList> CreateCommandList(Earendil::Graphics::CommandListType Type) override;
+		[[nodiscard]] std::unique_ptr<Earendil::Graphics::ICommandList> CreateCommandList(Earendil::Graphics::CommandListType Type, std::underlying_type_t<Earendil::Graphics::ExecutionDomain> OptionalDomainRestriction = std::to_underlying(Earendil::Graphics::ExecutionDomain::ALL)) override;
 		[[nodiscard]] Earendil::EmptyResult<std::string> SubmitCommandList(Earendil::Graphics::IDirectCommandList& CommandList, Earendil::Graphics::CommandListExecutionHint Hint, Earendil::Graphics::CommandSubmissionSync Sync) override;
 
 		bool SupportsMultisampleDesc(Earendil::Graphics::ResourceFormat& Format, Earendil::Graphics::MultisampleDesc& Desc) override;
