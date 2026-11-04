@@ -8,7 +8,7 @@
 #include <common/Asserts.h> // ASSERT
 
 #include <string_view> // std::string_view
-#include <cstdint> // std::int8_t, std::uint8_t, std::uint16_t, std::size_t
+#include <cstdint> // std::int8_t, std::uint8_t, std::uint16_t, std::uint32_t, std::size_t
 #include <optional> // std::optional
 #include <type_traits> // std::underlying_type_t, std::make_unsigned
 #include <map> // std::map
@@ -1203,7 +1203,7 @@ namespace Earendil::Graphics
 	 * 
 	 * See : https://learn.microsoft.com/en-us/windows/win32/direct3d10/d3d10-graphics-programming-guide-resources-data-conversion
 	 */
-	enum class ResourceFormatValueFlags
+	enum class ResourceFormatValueFlags : std::uint16_t
 	{
         UNKNOWN = 0,
 		UINT = 1,
@@ -1241,7 +1241,7 @@ namespace Earendil::Graphics
      *
      * D3D : D3D12_FORMAT_SUPPORT2 and D3D12_FORMAT_SUPPORT1 (no D3D12_FORMAT_SUPPORT)
      */
-    enum class ResourceFormatUsageFlags
+    enum class ResourceFormatUsageFlags : std::uint32_t
     {
         FORMAT_UNSUPPORTED = 0,
         // TEXTURE TYPES

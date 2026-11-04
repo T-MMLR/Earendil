@@ -6,7 +6,7 @@
 #include <common/GeneratedPlatformDefines.h> // EARENDIL_PLATFORM_<...>, EARENDIL_DEBUG
 #include <common/Asserts.h> // ASSERT
 
-#include <type_traits> // std::underlying_type_t, std::is_enum_v, std::false_type, std::true_type, std::make_unsigned_t
+#include <type_traits> // std::underlying_type_t, std::is_enum_v, std::false_type, std::true_type, std::make_unsigned_t, std::is_unsigned_v
 #include <utility> // std::to_underlying
 #include <bit> // std::popcount, std::has_single_bit
 
@@ -20,50 +20,52 @@ namespace Earendil
 	template<typename T>
 	inline constexpr bool IsBitFlag_v = IsBitFlag<T>::value;
 
+	// Must be unsigned to quanrantee safe bitwise operations and correct use of std::popcount
 	template<typename T>
-	concept BitFlag = IsBitFlag_v<T> && std::is_enum_v<T>;
+	concept BitFlag = IsBitFlag_v<T> && std::is_enum_v<T> && std::is_unsigned_v<std::underlying_type_t<T>>;
 }
 
 template<Earendil::BitFlag T>
-constexpr T& operator|=(T& L, T R) { return L = static_cast<T>(std::to_underlying(L) | std::to_underlying(R)); }
+constexpr T& operator|=(T& L, T R) noexcept { return L = static_cast<T>(std::to_underlying(L) | std::to_underlying(R)); }
 
 template<Earendil::BitFlag T>
-constexpr T& operator&=(T& L, T R) { return L = static_cast<T>(std::to_underlying(L) & std::to_underlying(R)); }
+constexpr T& operator&=(T& L, T R) noexcept { return L = static_cast<T>(std::to_underlying(L) & std::to_underlying(R)); }
 
 template<Earendil::BitFlag T>
-constexpr T& operator^=(T& L, T R) { return L = static_cast<T>(std::to_underlying(L) ^ std::to_underlying(R)); }
+constexpr T& operator^=(T& L, T R) noexcept { return L = static_cast<T>(std::to_underlying(L) ^ std::to_underlying(R)); }
 
 template<Earendil::BitFlag T>
-constexpr T operator|(T L, T R) { return static_cast<T>(std::to_underlying(L) | std::to_underlying(R)); }
+constexpr T operator|(T L, T R) noexcept { return static_cast<T>(std::to_underlying(L) | std::to_underlying(R)); }
 
 template<Earendil::BitFlag T>
-constexpr T operator&(T L, T R) { return static_cast<T>(std::to_underlying(L) & std::to_underlying(R)); }
+constexpr T operator&(T L, T R) noexcept { return static_cast<T>(std::to_underlying(L) & std::to_underlying(R)); }
 
 template<Earendil::BitFlag T>
-constexpr T operator^(T L, T R) { return static_cast<T>(std::to_underlying(L) ^ std::to_underlying(R)); }
+constexpr T operator^(T L, T R) noexcept { return static_cast<T>(std::to_underlying(L) ^ std::to_underlying(R)); }
 
 template<Earendil::BitFlag T>
-constexpr bool operator!(T E) { return !std::to_underlying(E); }
+constexpr bool operator!(T E) noexcept { return !std::to_underlying(E); }
 
 template<Earendil::BitFlag T>
-constexpr T operator~(T E) { return static_cast<T>(~std::to_underlying(E)); }
+constexpr T operator~(T E) noexcept { return static_cast<T>(~std::to_underlying(E)); }
+
 
 template<Earendil::BitFlag T>
-constexpr int FlagsCount(T Value)
+constexpr int FlagsCount(T Value) noexcept
 {
 	// Requires unsigned integers
 	return std::popcount(std::make_unsigned_t<std::underlying_type_t<T>>(std::to_underlying(Value)));
 }
 
 template<Earendil::BitFlag T>
-constexpr bool IsSingleFlagSet(T Value)
+constexpr bool IsSingleFlagSet(T Value) noexcept
 {
 	// Requires unsigned integers
 	return std::has_single_bit(std::make_unsigned_t<std::underlying_type_t<T>>(Value)); // Alternative implementation : FlagsCount(Value) == 1;
 }
 
 template<Earendil::BitFlag T>
-constexpr bool HasFlag(T Value, T SingleFlag)
+constexpr bool HasFlag(T Value, T SingleFlag) noexcept
 {
 	ASSERT(IsSingleFlagSet(SingleFlag));
 
@@ -71,7 +73,7 @@ constexpr bool HasFlag(T Value, T SingleFlag)
 }
 
 template<Earendil::BitFlag T>
-constexpr bool HasFlag(std::underlying_type_t<T> Value, T SingleFlag)
+constexpr bool HasFlag(std::underlying_type_t<T> Value, T SingleFlag) noexcept
 {
 	ASSERT(IsSingleFlagSet(SingleFlag));
 
@@ -79,7 +81,7 @@ constexpr bool HasFlag(std::underlying_type_t<T> Value, T SingleFlag)
 }
 
 template<Earendil::BitFlag T>
-constexpr std::underlying_type_t<T> EnableFlag(std::underlying_type_t<T> Value, T SingleFlag)
+constexpr std::underlying_type_t<T> EnableFlag(std::underlying_type_t<T> Value, T SingleFlag) noexcept
 {
 	ASSERT(IsSingleFlagSet(SingleFlag));
 
@@ -87,7 +89,7 @@ constexpr std::underlying_type_t<T> EnableFlag(std::underlying_type_t<T> Value, 
 }
 
 template<Earendil::BitFlag T>
-constexpr std::underlying_type_t<T> DisableFlag(std::underlying_type_t<T> Value, T SingleFlag)
+constexpr std::underlying_type_t<T> DisableFlag(std::underlying_type_t<T> Value, T SingleFlag) noexcept
 {
 	ASSERT(IsSingleFlagSet(SingleFlag));
 

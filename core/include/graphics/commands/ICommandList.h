@@ -228,6 +228,7 @@ namespace Earendil::Graphics
 	private:
 		bool IsImmediateExecution{ false };
 		std::underlying_type_t<ExecutionDomain> ExecutionRestriction{ std::to_underlying(ExecutionDomain::NONE) };
+		std::underlying_type_t<ExecutionDomain> EmplacedExecutionDomains{ std::to_underlying(ExecutionDomain::NONE) };
 		CommandRecorder Recorder;
 
 		/**
@@ -354,6 +355,8 @@ namespace Earendil::Graphics
 				return Error("Command list execution domain restrictions not compatible with that command."s);
 			}
 		}
+
+		EmplacedExecutionDomains |= T::ExecutionCompatibility;
 
 		if (IsImmediate())
 		{

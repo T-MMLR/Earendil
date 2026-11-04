@@ -99,7 +99,7 @@ namespace Earendil::Graphics
 	// Maybe rename to capability/domain
 	// Helps the implementation choose the actual command list supported features and queue. These are mutually exclusive
 	// Unreal Engine equivalent : ERDGPassFlags
-	enum class ExecutionDomain
+	enum class ExecutionDomain : std::uint8_t
 	{
 		NONE = 0,
 		TRANSFER = 1 << 0,
