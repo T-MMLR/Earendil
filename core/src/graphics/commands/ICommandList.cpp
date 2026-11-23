@@ -9,6 +9,9 @@ using namespace Earendil::Graphics;
 
 ICommandList::ICommandList(bool ImmediateExecution, bool AllowProfilingMarkers, std::underlying_type_t<ExecutionDomain> OptionalDomainRestriction/* = std::to_underlying(ExecutionDomain::NONE)*/) noexcept : IsImmediateExecution{ ImmediateExecution }, ExecutionRestriction{ OptionalDomainRestriction }, Recorder{}, CurrentState{ CommandListState::CREATED }, ProfilingMarkers{ AllowProfilingMarkers }
 {
+	// If domain restriction mask is ExecutionDomain::NONE, it will disallow all commands, which is not a valid usage
+	ASSERT(FlagsCount<ExecutionDomain>(OptionalDomainRestriction) > 0);
+
 	if (HasExecutionDomainRestrictions())
 	{
 		// TODO : add to logical device

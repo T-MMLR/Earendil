@@ -44,7 +44,7 @@ namespace Earendil::Graphics
 		 */
 		[[nodiscard]] virtual IGraphicsDevice& GetUnderlyingGraphicsDevice() const = 0;
 
-		[[nodiscard]] virtual std::unique_ptr<ICommandList> CreateCommandList(CommandListType Type, std::underlying_type_t<ExecutionDomain> OptionalDomainRestriction = std::to_underlying(ExecutionDomain::ALL)) = 0;
+		[[nodiscard]] virtual std::unique_ptr<ICommandList> CreateCommandList(CommandListType Type, std::underlying_type_t<ExecutionDomain> DomainRestrictionMask = std::to_underlying(ExecutionDomain::ALL)) = 0;
 		[[nodiscard]] virtual Earendil::EmptyResult<std::string> SubmitCommandList(IDirectCommandList& CommandList, CommandListExecutionHint Hint, CommandSubmissionSync Sync) = 0;
 
 		/**
