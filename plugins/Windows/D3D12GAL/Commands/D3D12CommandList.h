@@ -50,7 +50,7 @@ namespace Earendil::D3D12GAL
 		virtual void BeginImpl() override;
 		virtual void CloseImpl() override;
 
-		void InitializeD3D12CommandList(::D3D12_COMMAND_LIST_TYPE Type);
+		void InitializeD3D12CommandList(std::underlying_type_t<Earendil::Graphics::ExecutionDomain> ExecutionDomainMask);
 
 	public:
 		static constexpr const char *const D3D12_COMMAND_LOGGER{ "LogD3D12Commands" };
@@ -58,7 +58,6 @@ namespace Earendil::D3D12GAL
 	protected:
 		ID3D12Device *OwnerDevice{ nullptr };
 		D3D12CommandBufferAllocator *CurrentCommandBufferAllocator{ nullptr };
-		::D3D12_COMMAND_LIST_TYPE D3D12Type{ ::D3D12_COMMAND_LIST_TYPE_NONE };
 		::ComPtr<ID3D12GraphicsCommandList> CommandList{ nullptr };
 	};
 
@@ -79,7 +78,6 @@ namespace Earendil::D3D12GAL
 	template<typename T> requires std::derived_from<T, Earendil::Graphics::ICommandList> && (!std::is_same_v<T, Earendil::Graphics::ICommandList>)
 	inline D3D12CommandListCommon<T>::D3D12CommandListCommon(ID3D12Device& Device, D3D12CommandBufferAllocator& InitialAllocator, bool ImmediateExecution, bool AllowProfilingMarkers, std::underlying_type_t<Earendil::Graphics::ExecutionDomain> OptionalDomainRestriction) noexcept : T{ ImmediateExecution, AllowProfilingMarkers, OptionalDomainRestriction }, OwnerDevice { &Device }, CurrentCommandBufferAllocator{ &InitialAllocator }
 	{
-		ASSERT_N_EQUAL(D3D12Type, ::D3D12_COMMAND_LIST_TYPE_NONE);
 
 		// CreateCommandList creates a command list from an ID3D12CommandAllocator, in an initial recording state (it needs a ID3D12CommandAllocator and optionally an initial PSO.
 		// CreateCommandList1 creates a command list in a closed state, very minimal overhead. You then manually call Reset (passing in the ID3D12CommandAllocator).
@@ -90,15 +88,12 @@ namespace Earendil::D3D12GAL
 		if (T::IsImmediate())
 		{
 			// If in immediate execution mode, the execution domain must be provided at creation time, so that the D3D12 command list can be created
-			ASSERT(FlagsCount<Earendil::Graphics::ExecutionDomain>(OptionalDomainRestriction) > 0);
-			D3D12Type = GetCommandListTypeByDomainRestriction(OptionalDomainRestriction);
-			InitializeD3D12CommandList(D3D12Type);
+			InitializeD3D12CommandList(OptionalDomainRestriction);
 			ASSERT_N_EQUAL(CommandList, nullptr);
 		}
 		else
 		{
-			// Unknown for now, will be obtained from the usage flag on close
-			D3D12Type = ::D3D12_COMMAND_LIST_TYPE_NONE;
+			// Unknown command list type for now, will be obtained from the usage flag on close
 			CommandList = nullptr;
 		}
 	}
@@ -150,8 +145,7 @@ namespace Earendil::D3D12GAL
 			// If in non-immediate/deferred execution mode, the execution domain is obtained from the recorded commands
 			auto execution_domains{ T::GetRecordedExecutionDomains() };
 			ASSERT(FlagsCount<Earendil::Graphics::ExecutionDomain>(execution_domains) > 0);
-			D3D12Type = GetCommandListTypeByDomainRestriction(execution_domains);
-			InitializeD3D12CommandList(D3D12Type);
+			InitializeD3D12CommandList(execution_domains);
 		}
 
 		ASSERT_N_EQUAL(CommandList, nullptr);
@@ -210,10 +204,15 @@ namespace Earendil::D3D12GAL
 	}
 
 	template<typename T> requires std::derived_from<T, Earendil::Graphics::ICommandList> && (!std::is_same_v<T, Earendil::Graphics::ICommandList>)
-	inline void D3D12CommandListCommon<T>::InitializeD3D12CommandList(::D3D12_COMMAND_LIST_TYPE Type)
+	inline void D3D12CommandListCommon<T>::InitializeD3D12CommandList(std::underlying_type_t<Earendil::Graphics::ExecutionDomain> ExecutionDomainMask)
 	{
+		using namespace Earendil::Graphics;
+
 		ASSERT_N_EQUAL(OwnerDevice, nullptr);
-		ASSERT_N_EQUAL(Type, ::D3D12_COMMAND_LIST_TYPE_NONE);
+
+		const ::D3D12_COMMAND_LIST_TYPE d3d12_type{ T::GetCommandListType() == CommandListType::BUNDLE ? ::D3D12_COMMAND_LIST_TYPE_BUNDLE : GetCommandListTypeByDomainRestriction(ExecutionDomainMask) };
+
+		ASSERT_N_EQUAL(d3d12_type, ::D3D12_COMMAND_LIST_TYPE_NONE);
 
 		constexpr ::UINT NODE_0{ 0u };
 
@@ -222,7 +221,7 @@ namespace Earendil::D3D12GAL
 		{
 			// Creates a command list in the closed state, without an initial command allocator (which needs later to be initialized with ID3D12GraphicsCommandList::Reset)
 			// No flags are available
-			if (FAILED(device_4->CreateCommandList1(NODE_0, Type, ::D3D12_COMMAND_LIST_FLAG_NONE, IID_PPV_ARGS(CommandList.GetAddressOf()))))
+			if (FAILED(device_4->CreateCommandList1(NODE_0, d3d12_type, ::D3D12_COMMAND_LIST_FLAG_NONE, IID_PPV_ARGS(CommandList.GetAddressOf()))))
 			{
 				// Log error and continue
 				LOG_ERROR(D3D12_COMMAND_LOGGER, "Could not create closed command list using ID3D12Device4 : '{}'.", Earendil::Windows::GetLastErrorCodeString());
@@ -235,7 +234,7 @@ namespace Earendil::D3D12GAL
 			ASSERT_N_EQUAL(CurrentCommandBufferAllocator, nullptr);
 			// The initial PSO is optional. If nullptr, the D3D12 runtime will create a dummy PSO, which shouldn't be a noticeable overhead for direct command lists.
 			// For bundle command lists, we should try to pass a small, reusable PSO, because the cost of creating that default one will be higher (relatively, given that bundle command lists are generally smaller)
-			if (FAILED(OwnerDevice->CreateCommandList(NODE_0, Type, GetD3D12CommandAllocator(), /* initial PSO */ nullptr, IID_PPV_ARGS(CommandList.GetAddressOf()))))
+			if (FAILED(OwnerDevice->CreateCommandList(NODE_0, d3d12_type, GetD3D12CommandAllocator(), /* initial PSO */ nullptr, IID_PPV_ARGS(CommandList.GetAddressOf()))))
 			{
 				LOG_ERROR_BREAK(D3D12_COMMAND_LOGGER, "Could not create command list using ID3D12Device : '{}'.", Earendil::Windows::GetLastErrorCodeString());
 			}

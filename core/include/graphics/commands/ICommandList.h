@@ -141,7 +141,6 @@ namespace Earendil::Graphics
 			CLOSED
 		};
 	public:
-		// TODO : allow command ExecutionDomain restriction (optional) and emplaced command accumulated mask (mandatory)
 		/**
 		 * @param ImmediateExecution Whether the command list executes all emplaced command graphics API calls immediately or stores them as an intermediate representation for later translation.
 		 * @param AllowProfilingMarkers Disables profiling markers, which won't even be recorded and just be no-op.
@@ -253,6 +252,7 @@ namespace Earendil::Graphics
 		using ICommandList::ICommandList;
 		EARENDIL_API virtual inline CommandListType GetCommandListType() const final override { return CommandListType::DIRECT; }
 
+		// TODO : find a way to integrate this with the deferred command system, so that the command bundle gets executed or translated at the correct point
 		virtual void ExecuteBundledCommandList(IBundledCommandList *TargetCommandList) = 0;
 	};
 
@@ -291,17 +291,17 @@ namespace Earendil::Graphics
 	template<CommandPacket T>
 	[[nodiscard]] inline bool ICommandList::SupportsCommandType() const
 	{
+		if (T::TypeID == Earendil::Graphics::Commands::CommandProfilingEventMarker::TypeID)
+		{
+			return true;
+		}
+
 		if (HasExecutionDomainRestrictions())
 		{
 			if ((ExecutionRestriction & T::ExecutionCompatibility) != T::ExecutionCompatibility)
 			{
 				return false;
 			}
-		}
-
-		if (T::TypeID == Earendil::Graphics::Commands::CommandProfilingEventMarker::TypeID)
-		{
-			return true;
 		}
 
 		return SupportsCommandTypeImpl(T::TypeID);

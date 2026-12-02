@@ -23,6 +23,8 @@ namespace Earendil::D3D12GAL
 	{
 		using namespace Earendil::Graphics;
 
+		ASSERT(FlagsCount<Earendil::Graphics::ExecutionDomain>(DomainRestrictionMask) > 0);
+
 
 		if (HasFlag(DomainRestrictionMask, ExecutionDomain::GRAPHICS))
 		{

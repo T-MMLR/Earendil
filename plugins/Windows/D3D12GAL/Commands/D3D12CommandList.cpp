@@ -1,11 +1,5 @@
 #include "D3D12CommandList.h"
 
-#include <common/Asserts.h> // ASSERT_N_EQUAL
-#include <common/Logger.h> // LOG_ERROR, LOG_ERROR_BREAK
-#include <common/Utils_Windows.h> // GetLastErrorCodeString
-
-#include <graphics/commands/types/CommandInsertDebugMarker.h> // CommandInsertDebugMarker
-
 
 using namespace Earendil::D3D12GAL;
 using namespace Earendil::Graphics;
@@ -20,7 +14,15 @@ void D3D12DirectCommandList::ExecuteBundledCommandList(IBundledCommandList *Targ
 {
 	ASSERT_N_EQUAL(TargetCommandList, nullptr);
 	ASSERT(TargetCommandList->IsClosed());
-	// TODO : what to do in non-immediate/deferred case
+
+	if (!IsImmediate() && !CommandList)
+	{
+		// If in non-immediate/deferred execution mode, the execution domain is obtained from the recorded commands
+		auto execution_domains{ GetRecordedExecutionDomains() };
+		ASSERT(FlagsCount<Earendil::Graphics::ExecutionDomain>(execution_domains) > 0);
+		InitializeD3D12CommandList(execution_domains);
+	}
+
 	ASSERT_N_EQUAL(CommandList, nullptr);
 
 	if (TargetCommandList->GetCommandCount() == 0)
