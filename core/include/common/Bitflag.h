@@ -58,6 +58,13 @@ constexpr int FlagsCount(T Value) noexcept
 }
 
 template<Earendil::BitFlag T>
+constexpr int FlagsCount(std::underlying_type_t<T> Value) noexcept
+{
+	// Requires unsigned integers
+	return std::popcount(std::make_unsigned_t<T>(Value));
+}
+
+template<Earendil::BitFlag T>
 constexpr bool IsSingleFlagSet(T Value) noexcept
 {
 	// Requires unsigned integers

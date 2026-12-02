@@ -32,6 +32,7 @@ void ICommandList::Begin()
 	ASSERT(GetCommandCount() == 0);
 
 	CurrentState = CommandListState::RECORDING;
+	EmplacedExecutionDomains = 0u;
 	BeginImpl();
 }
 
@@ -40,6 +41,12 @@ void ICommandList::Close()
 	// Calling Close while the command list is already closed is invalid
 	ASSERT(IsRecording());
 	ASSERT(CurrentState == CommandListState::RECORDING);
+
+	// Check that recorded commands execution domains respects the restriction
+	if (HasExecutionDomainRestrictions())
+	{
+		ASSERT_EQUAL((GetRecordedExecutionDomains() & ExecutionRestriction), GetRecordedExecutionDomains());
+	}
 
 	if (!IsImmediate())
 	{
@@ -101,6 +108,10 @@ bool ICommandList::HasExecutionDomainRestrictions() const
 	return ExecutionRestriction != std::to_underlying(ExecutionDomain::NONE);
 }
 
+std::underlying_type_t<ExecutionDomain> ICommandList::GetRecordedExecutionDomains() const
+{
+	return EmplacedExecutionDomains;
+}
 
 void ICommandList::ExecuteCommandProfilingEventMarker(const Commands::CommandProfilingEventMarker& Command)
 {

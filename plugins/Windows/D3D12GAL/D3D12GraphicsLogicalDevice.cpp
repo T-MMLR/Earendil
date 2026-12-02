@@ -10,8 +10,8 @@
 #include "D3D12Utils.h" // GetCommandListTypeByDomainRestriction
 #include "DXGI/DXGIGraphicsDevice.h" // DXGIGraphicsDevice
 #include "DXGI/DXGIConstants.h" // Earendil::D3D12GAL::DXGIConstants namespace
-#include "Commands/D3D12CommandBufferAllocator.h" // D3D12CommandBufferAllocator
-#include "Commands/D3D12CommandList.h" // D3D12DirectCommandList, D3D12BundledCommandList
+#include "commands/D3D12CommandBufferAllocator.h" // D3D12CommandBufferAllocator
+#include "commands/D3D12CommandList.h" // D3D12DirectCommandList, D3D12BundledCommandList
 
 #include <cstdlib> // std::malloc, std::free
 #include <d3d12sdklayers.h> // ID3D12InfoQueue, D3D12_MESSAGE, D3D12_MESSAGE_SEVERITY
@@ -20,7 +20,7 @@ using namespace Microsoft::WRL;
 using namespace Earendil::D3D12GAL;
 using namespace Earendil::Graphics;
 
-D3D12GraphicsLogicalDevice::D3D12GraphicsLogicalDevice(ComPtr<ID3D12Device> D3D12Device, DXGIGraphicsDevice& GraphicsDevice) : D3D12Device{ D3D12Device }, GraphicsDevice{ GraphicsDevice }, ResourcesRegisterRAII{ *this }
+D3D12GraphicsLogicalDevice::D3D12GraphicsLogicalDevice(::ComPtr<ID3D12Device> D3D12Device, DXGIGraphicsDevice& GraphicsDevice) : D3D12Device{ D3D12Device }, GraphicsDevice{ GraphicsDevice }, ResourcesRegisterRAII{ *this }
 {
 	ASSERT_N_EQUAL(D3D12Device, nullptr);
 
@@ -82,8 +82,7 @@ std::unique_ptr<ICommandList> D3D12GraphicsLogicalDevice::CreateCommandList(Comm
 	{
 	case CommandListType::DIRECT:
 	{
-		const ::D3D12_COMMAND_LIST_TYPE d3d12_type{ GetCommandListTypeByDomainRestriction(OptionalDomainRestriction) };
-		return std::make_unique<D3D12DirectCommandList>(*D3D12Device.Get(), d3d12_type);
+		return nullptr; // std::make_unique<D3D12DirectCommandList>(*D3D12Device.Get(), d3d12_type);
 	}
 	case CommandListType::BUNDLE:
 		return nullptr;
