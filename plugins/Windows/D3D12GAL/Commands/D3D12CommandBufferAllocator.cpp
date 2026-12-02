@@ -10,21 +10,13 @@
 using namespace Earendil::D3D12GAL;
 using namespace Earendil::Graphics;
 
-D3D12CommandBufferAllocator::D3D12CommandBufferAllocator(ID3D12Device& Device, D3D12Queue *OwnerQueue) : CommandAllocator{ nullptr }, Owner{ OwnerQueue }
+D3D12CommandBufferAllocator::D3D12CommandBufferAllocator(ID3D12Device& Device, const D3D12Queue& OwnerQueue) : CommandAllocator{ nullptr }
 {
-	if (Owner)
+	const ::D3D12_COMMAND_LIST_TYPE queue_type{ OwnerQueue.GetQueueType() };
+	if (FAILED(Device.CreateCommandAllocator(queue_type, IID_PPV_ARGS(CommandAllocator.GetAddressOf()))))
 	{
-		const ::D3D12_COMMAND_LIST_TYPE queue_type{ Owner->GetQueueType() };
-		if (FAILED(Device.CreateCommandAllocator(queue_type, IID_PPV_ARGS(CommandAllocator.GetAddressOf()))))
-		{
-			LOG_ERROR_BREAK(::D3D12GAL::D3D12GAL_LOGGER, "Failed to create ID3D12CommandAllocator for queue type {}.", std::to_underlying(queue_type));
-			CommandAllocator = nullptr;
-			Owner = nullptr;
-		}
-	}
-	else
-	{
-		LOG_ERROR_BREAK(::D3D12GAL::D3D12GAL_LOGGER, "nullptr or expired owner D3D12Queue for D3D12CommandBufferAllocator creation.");
+		LOG_ERROR_BREAK(::D3D12GAL::D3D12GAL_LOGGER, "Failed to create ID3D12CommandAllocator for queue type {}.", std::to_underlying(queue_type));
+		CommandAllocator = nullptr;
 	}
 }
 

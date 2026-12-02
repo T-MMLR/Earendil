@@ -78,8 +78,7 @@ namespace Earendil::D3D12GAL
 	template<typename T> requires std::derived_from<T, Earendil::Graphics::ICommandList> && (!std::is_same_v<T, Earendil::Graphics::ICommandList>)
 	inline D3D12CommandListCommon<T>::D3D12CommandListCommon(ID3D12Device& Device, D3D12CommandBufferAllocator& InitialAllocator, bool ImmediateExecution, bool AllowProfilingMarkers, std::underlying_type_t<Earendil::Graphics::ExecutionDomain> OptionalDomainRestriction) noexcept : T{ ImmediateExecution, AllowProfilingMarkers, OptionalDomainRestriction }, OwnerDevice { &Device }, CurrentCommandBufferAllocator{ &InitialAllocator }
 	{
-
-		// CreateCommandList creates a command list from an ID3D12CommandAllocator, in an initial recording state (it needs a ID3D12CommandAllocator and optionally an initial PSO.
+		// CreateCommandList creates a command list from an ID3D12CommandAllocator, in an initial recording state (it needs a ID3D12CommandAllocator and optionally an initial PSO).
 		// CreateCommandList1 creates a command list in a closed state, very minimal overhead. You then manually call Reset (passing in the ID3D12CommandAllocator).
 		// We should favor that second approach that sets the command list in a lighter state, only passing the command allocator when starting recording.
 

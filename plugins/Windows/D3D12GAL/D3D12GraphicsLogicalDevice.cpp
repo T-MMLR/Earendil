@@ -82,7 +82,7 @@ std::unique_ptr<ICommandList> D3D12GraphicsLogicalDevice::CreateCommandList(Comm
 	{
 	case CommandListType::DIRECT:
 	{
-		return nullptr; // std::make_unique<D3D12DirectCommandList>(*D3D12Device.Get(), d3d12_type);
+		return std::make_unique<D3D12DirectCommandList>(*D3D12Device.Get(), , false, true, 0);
 	}
 	case CommandListType::BUNDLE:
 		return nullptr;
@@ -105,6 +105,9 @@ Earendil::EmptyResult<std::string> D3D12GraphicsLogicalDevice::SubmitCommandList
 			ASSERT(HasFlag(ExecutionRestriction, ExecutionDomain::TRANSFER));
 		}
 	*/
+
+	ASSERT(CommandList.IsClosed());
+
 	return Earendil::EmptyResult<std::string>();
 }
 

@@ -25,7 +25,9 @@ add_library(D3D12GAL SHARED
 	"Commands/D3D12CommandList.cpp"
 	"resources/D3D12ResourceTypes.h"
 	"resources/D3D12ResourceTypes.cpp"
-	"D3D12Utils.h")
+	"D3D12Utils.h"
+	"Commands/D3D12CommandListManager.h"
+	"Commands/D3D12CommandListManager.cpp")
 
 
 # Installed through vcpkg

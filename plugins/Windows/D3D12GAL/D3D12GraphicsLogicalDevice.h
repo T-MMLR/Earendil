@@ -40,9 +40,9 @@ namespace Earendil::D3D12GAL
 
 		// Implementation specific
 		[[nodiscard]] Microsoft::WRL::ComPtr<ID3D12Device> GetD3D12Device() const;
-		[[nodiscard]] Earendil::D3D12GAL::D3D12Queue &GetCopyQueue() const;
-		[[nodiscard]] Earendil::D3D12GAL::D3D12Queue &GetComputeQueue() const;
-		[[nodiscard]] Earendil::D3D12GAL::D3D12Queue &GetDirectQueue() const;
+		[[nodiscard]] Earendil::D3D12GAL::D3D12Queue& GetCopyQueue() const;
+		[[nodiscard]] Earendil::D3D12GAL::D3D12Queue& GetComputeQueue() const;
+		[[nodiscard]] Earendil::D3D12GAL::D3D12Queue& GetDirectQueue() const;
 		[[nodiscard]] Earendil::D3D12GAL::Resources::D3D12ResourceTypes& GetResourcesAllocator();
 		[[nodiscard]] const Earendil::D3D12GAL::Resources::D3D12ResourceTypes& GetResourcesAllocator() const;
 
