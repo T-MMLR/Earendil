@@ -136,6 +136,9 @@ namespace Earendil::Graphics
 	private:
 		enum class CommandListState : std::uint8_t
 		{
+			/**
+			 * Command list is created and ready to start recording commands by a call to Begin.
+			 */
 			CREATED,
 			RECORDING,
 			CLOSED
@@ -143,14 +146,14 @@ namespace Earendil::Graphics
 	public:
 		/**
 		 * @param ImmediateExecution Whether the command list executes all emplaced command graphics API calls immediately or stores them as an intermediate representation for later translation.
-		 * @param AllowProfilingMarkers Disables profiling markers, which won't even be recorded and just be no-op.
-		 * @param OptionalDomainRestriction A bitfield mask value of the execution domain that are accepted. Any command emplaced that doesn't match a set bit of this bitfield will be rejected (an error value will be returned). Profiling markers commands are always accepted if AllowProfilingMarkers is true. The default value is ExecutionDomain::ALL which disables any restriction.
+		 * @param AllowProfilingMarkers Specifies whether profiling markers can be added as commands, if false they won't even be recorded and just be no-op. This will cause the underlying deferred command buffer to be smaller if markers are disabled.
+		 * @param DomainRestrictionMask A bitfield mask value of the execution domain that are accepted. Any command emplaced that doesn't match a set bit of this bitfield will be rejected (an error value will be returned). Profiling markers commands are always accepted if AllowProfilingMarkers is true. The default value is ExecutionDomain::ALL which disables any restriction.
 		 */
-		EARENDIL_API explicit ICommandList(bool ImmediateExecution, bool AllowProfilingMarkers, std::underlying_type_t<ExecutionDomain> OptionalDomainRestriction = std::to_underlying(ExecutionDomain::ALL)) noexcept;
+		EARENDIL_API explicit ICommandList(bool ImmediateExecution, bool AllowProfilingMarkers, std::underlying_type_t<ExecutionDomain> DomainRestrictionMask = std::to_underlying(ExecutionDomain::ALL)) noexcept;
 		virtual ~ICommandList() noexcept = default;
 		
 		/**
-		 * @brief Begin recording commands. The command list must be in non-recording state.
+		 * @brief Begin recording commands. The command list must be in non-recording state (CommandListState::CREATED).
 		 * In this library, newly created command lists are expected to be in non-recording state, an initial call to Begin must always precede any command recording.
 		 * but it needs to support immediate execution, hence the need to have it in Begin.
 		 */
@@ -227,6 +230,12 @@ namespace Earendil::Graphics
 
 	private:
 		bool IsImmediateExecution{ false };
+		/**
+		 * Set in the constructor and doesn't change afterwards.
+		 * A default value of ExecutionDomain::ALL means no restriction. ExecutionDomain::NONE disallows all commands.
+		 * 
+		 * HasExecutionDomainRestrictions queries whether this values has non ExecutionDomain::ALL restrictions.
+		 */
 		std::underlying_type_t<ExecutionDomain> ExecutionRestriction{ std::to_underlying(ExecutionDomain::NONE) };
 		std::underlying_type_t<ExecutionDomain> EmplacedExecutionDomains{ std::to_underlying(ExecutionDomain::NONE) };
 		CommandRecorder Recorder;
