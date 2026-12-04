@@ -10,7 +10,7 @@
 
 namespace Earendil::Graphics::Commands
 {
-	class alignas(COMMAND_ALIGNMENT) CommandGPUSyncPoint final : public CommandPacketBase<ExecutionDomain::NONE, CommandTypeName("CommandGPUSyncPoint")>
+	class alignas(COMMAND_ALIGNMENT) CommandGPUSyncPoint final : public CommandPacketBase<ExecutionDomain::ALL, CommandTypeName("CommandGPUSyncPoint")>
 	{
 	public:
 		enum class SyncType

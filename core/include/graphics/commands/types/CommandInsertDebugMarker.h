@@ -11,7 +11,7 @@
 namespace Earendil::Graphics::Commands
 {
 	// This is just a test command packet that should call ID3D12GraphicsCommandList::SetMarker, as it is the simplest command available
-	class alignas(COMMAND_ALIGNMENT) CommandInsertDebugMarker final : public CommandPacketBase<ExecutionDomain::NONE, CommandTypeName("InsertDebugMarker")>
+	class alignas(COMMAND_ALIGNMENT) CommandInsertDebugMarker final : public CommandPacketBase<ExecutionDomain::ALL, CommandTypeName("InsertDebugMarker")>
 	{
 	public:
 		// This must outlive the command translation

@@ -322,18 +322,18 @@ namespace Earendil::Graphics
 	template<CommandPacket T>
 	[[nodiscard]] inline bool ICommandList::SupportsCommandType() const
 	{
-		// For CommandProfilingEventMarker and others
-		if constexpr (CoreCommandPacket<T>)
-		{
-			return true;
-		}
-
 		if (HasExecutionDomainRestrictions())
 		{
 			if ((ExecutionRestriction & T::ExecutionCompatibility) != T::ExecutionCompatibility)
 			{
 				return false;
 			}
+		}
+
+		// For CommandProfilingEventMarker and others
+		if constexpr (CoreCommandPacket<T>)
+		{
+			return true;
 		}
 
 		return SupportsCommandTypeImpl(T::TypeID);
