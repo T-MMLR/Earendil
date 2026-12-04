@@ -12,6 +12,7 @@
 #include <concepts> // std::same_as, std::derived_from
 #include <cstdint> // std::uint8_t
 #include <type_traits> // std::is_polymorphic_v, std::remove_cvref_t
+#include <cstddef> // std::size_t
 
 namespace Earendil::Graphics::Resources
 {
@@ -93,6 +94,17 @@ namespace Earendil::Graphics::Resources
 	public:
 		Earendil::Handle Resource;
 		Earendil::Guid ResourceTypeID;
+	};
+
+	class SubResourceRange final
+	{
+	public:
+		std::size_t BaseMipIndex{ 0 };
+		std::size_t NumMipLevels{ 1 };
+		std::size_t BaseArrayIndex{ 0 };
+		std::size_t NumArraySlices{ 1 };
+		std::size_t BasePlaneIndex{ 0 };
+		std::size_t NumPlanes{ 1 };
 	};
 
 	template<ResourceDescConcept T>

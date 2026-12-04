@@ -3,13 +3,19 @@
 #ifndef EARENDIL_CORE_GRAPHICS_SYNCHRONIZATION_SYNCHRONIZATION_COMMON_H
 #define EARENDIL_CORE_GRAPHICS_SYNCHRONIZATION_SYNCHRONIZATION_COMMON_H
 
+#include <common/Asserts.h> // ASSERT_EQUAL
+
 #include <graphics/resources/ResourceCreationDesc.h> // ResourceHandle
+
+#include <utility> // std::move
 
 namespace Earendil::Graphics
 {
 	/**
 	 * @brief See : https://microsoft.github.io/DirectX-Specs/d3d/D3D12EnhancedBarriers.html#equivalent-d3d12_barrier_sync-bit-for-each-d3d12_resource_states-bit
 	 *
+	 * 
+	 * TODO : should be bitflag
 	 * D3D12 : D3D12_BARRIER_SYNC (enhanced barrier), D3D12_RESOURCE_STATE (old API)
 	 * Vulkan : VkPipelineStageFlagBits2
 	 */
@@ -21,7 +27,7 @@ namespace Earendil::Graphics
 		 * D3D12 : D3D12_BARRIER_SYNC_NONE
 		 * Vulkan : VK_PIPELINE_STAGE_2_NONE
 		 */
-		NO_STAGE_SYNCHRONIZATION,
+		NO_STAGE_SYNCHRONIZATION = 0,
 		/**
 		 * https://learn.microsoft.com/en-us/windows/win32/direct3d11/d3d10-graphics-programming-guide-input-assembler-stage
 		 *
@@ -29,24 +35,24 @@ namespace Earendil::Graphics
 		 * D3D12 legacy barrier : D3D12_RESOURCE_STATE_INDEX_BUFFER
 		 * Vulkan : VK_PIPELINE_STAGE_2_VERTEX_INPUT_BIT (= VK_PIPELINE_STAGE_2_INDEX_INPUT_BIT + VK_PIPELINE_STAGE_2_VERTEX_ATTRIBUTE_INPUT_BIT)
 		 */
-		INPUT_ASSEMBLER,
-		VERTEX_SHADER,
-		PIXEL_SHADER,
+		INPUT_ASSEMBLER = 1 << 0,
+		VERTEX_SHADER = 1 << 1,
+		PIXEL_SHADER = 1 << 2,
 		// TODO : what about mesh shaders, amplification shaders, all tesselation related shaders, geometry shaders
-		DEPTH_STENCIL_ATTACHMENT,
-		RENDER_TARGET_ATTACHMENT,
-		COMPUTE,
-		RAYTRACING_SHADER,
-		TRANSFER,
-		RESOLVE_MSAA,
+		DEPTH_STENCIL_ATTACHMENT = 1 << 3,
+		RENDER_TARGET_ATTACHMENT = 1 << 4,
+		COMPUTE = 1 << 5,
+		RAYTRACING_SHADER = 1 << 6,
+		TRANSFER = 1 << 7,
+		RESOLVE_MSAA = 1 << 8,
 		/**
 		 * @brief
 		 *
 		 * Vulkan : VK_PIPELINE_STAGE_2_DRAW_INDIRECT_BIT
 		 */
-		EXECUTE_INDIRECT,
-		PREDICATION,
-		CLEAR_UAV,
+		EXECUTE_INDIRECT = 1 << 9,
+		PREDICATION = 1 << 10,
+		CLEAR_UAV = 1 << 11,
 
 	};
 
@@ -223,6 +229,7 @@ namespace Earendil::Graphics
 
 	struct Dependency
 	{
+	public:
 		Resources::ResourceHandle Resource;
 
 		StageSynchronization SourcesStage;
@@ -230,6 +237,46 @@ namespace Earendil::Graphics
 
 		MemoryAccessSynchronizationFlags SourceAccess;
 		MemoryAccessSynchronizationFlags DestinationAccess;
+
+	private:
+		// Split barriers are always supported on D3D12, but we can feature test for the optional enhanced barrier API
+		enum class DependencyType
+		{
+			FULL,
+			BEGIN_RELEASE, // Split barrier begin
+			END_ACQUIRE, // Split barrier end
+		} Type{ DependencyType::FULL };
+
+	public:
+		[[nodiscard]] Dependency ToBeginSplitDependency() const&
+		{
+			ASSERT_EQUAL(Type, DependencyType::FULL);
+			Dependency copy{ *this };
+			copy.Type = DependencyType::BEGIN_RELEASE;
+			return copy;
+		}
+
+		[[nodiscard]] Dependency ToBeginSplitDependency()&&
+		{
+			ASSERT_EQUAL(Type, DependencyType::FULL);
+			Type = DependencyType::BEGIN_RELEASE;
+			return std::move(*this);
+		}
+
+		[[nodiscard]] Dependency ToEndSplitDependency() const&
+		{
+			ASSERT_EQUAL(Type, DependencyType::BEGIN_RELEASE);
+			Dependency copy{ *this };
+			copy.Type = DependencyType::END_ACQUIRE;
+			return copy;
+		}
+
+		[[nodiscard]] Dependency ToEndSplitDependency()&&
+		{
+			ASSERT_EQUAL(Type, DependencyType::BEGIN_RELEASE);
+			Type = DependencyType::END_ACQUIRE;
+			return std::move(*this);
+		}
 	};
 }
 

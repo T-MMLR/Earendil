@@ -194,7 +194,8 @@ There is no equivalent of aliasing barriers :
 Split barriers :
 - Use the specific `D3D12_BARRIER_SYNC_SPLIT` for `SyncAfter`
 - And later for `SyncBefore` for the end of the split barrier
-- Split barriers across multiple `ExecuteCommandLists` are allowed
+- But keep all other fields the same !
+- Allowed within the same command list, across different command lists in the same `ExecuteCommandLists` batch, and across entirely different queues
 
 Submit using `ID3D12GraphicsCommandList7::Barrier`.
 `ID3D12Device10::CreateCommittedResource3`/`ID3D12Device10::CreatePlacedResource2`/`ID3D12Device10::CreateReservedResource2` allows to set the initial layout instead of initial state of the legacy API.

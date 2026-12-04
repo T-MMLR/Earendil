@@ -5,6 +5,8 @@
 #include <graphics/commands/types/CommandGPUSyncPoint.h> // CommandGPUSyncPoint
 #include <graphics/GraphicsProfiler.h> // GraphicsProfiler
 
+#include <utility> // std::move
+
 using namespace Earendil::Graphics;
 
 ICommandList::ICommandList(bool ImmediateExecution, bool AllowProfilingMarkers, std::underlying_type_t<ExecutionDomain> OptionalDomainRestriction/* = std::to_underlying(ExecutionDomain::NONE)*/) noexcept : IsImmediateExecution{ ImmediateExecution }, ExecutionRestriction{ OptionalDomainRestriction }, Recorder{}, CurrentState{ CommandListState::CREATED }, ProfilingMarkers{ AllowProfilingMarkers }
@@ -14,7 +16,7 @@ ICommandList::ICommandList(bool ImmediateExecution, bool AllowProfilingMarkers, 
 
 	if (HasExecutionDomainRestrictions())
 	{
-		// TODO : add to logical device
+		// TODO : add to logical device instead, in Submit
 		/*if (ExecutionHint == CommandListExecutionHint::PREFER_ASYNC_COMPUTE_ENGINE)
 		{
 			ASSERT(HasFlag(ExecutionRestriction, ExecutionDomain::COMPUTE));
@@ -51,6 +53,8 @@ void ICommandList::Close()
 		ASSERT_EQUAL((GetRecordedExecutionDomains() & ExecutionRestriction), GetRecordedExecutionDomains());
 	}
 
+	PreCloseImpl();
+
 	if (!IsImmediate())
 	{
 		// Calling Close while the non immediate command list has no commands is valid but should be logged as a warning
@@ -69,6 +73,26 @@ void ICommandList::Close()
 
 	CurrentState = CommandListState::CLOSED;
 	CloseImpl();
+}
+
+Earendil::EmptyResult<std::string> ICommandList::EmplaceResourceDependency(const Dependency& ResourceDependency)
+{
+	// Emplace a new command type : ResourceDependencyCommand
+	return EmptyResult<std::string>();
+}
+
+Earendil::Result<Dependency, std::string> ICommandList::BeginSplitResourceDependency(const Dependency& ResourceDependency)
+{
+	// Convert from FULL to BEGIN_RELEASE split dependency
+	Dependency begin_dependency{ ResourceDependency.ToBeginSplitDependency() };
+
+	if (Earendil::EmptyResult<std::string> res{ EmplaceResourceDependency(begin_dependency) }; res.IsError())
+	{
+		return Earendil::Error<std::string>(res.ErrorValue());
+	}
+
+	// Convert BEGIN_RELEASE to END_ACQUIRE split dependency
+	return Earendil::Valid<Dependency>(std::move(begin_dependency).ToEndSplitDependency());
 }
 
 bool ICommandList::IsImmediate() const
@@ -145,6 +169,8 @@ void ICommandList::ExecuteCommandPacket(const Earendil::Graphics::CommandID& ID,
 {
 	// Normally this has already been checked
 	ASSERT_DEBUG(SupportsCommandTypeImpl(ID));
+
+	// TODO : rework how core commands are executed
 	if (ID == Commands::CommandProfilingEventMarker::TypeID)
 	{
 		if (PacketData.size() < sizeof(Commands::CommandProfilingEventMarker))
@@ -168,8 +194,8 @@ void ICommandList::TranslateDeferredCommands()
 	auto func = [](const CommandHeader& Header, std::span<std::byte> Packet, std::string_view OptionalDebugName, void *UserData) static {
 		ASSERT_N_EQUAL(UserData, nullptr);
 		ICommandList *self{ static_cast<ICommandList*>(UserData) };
-		// CommandProfilingEventMarker is always supported
-		if (Header.TypeID != Earendil::Graphics::Commands::CommandProfilingEventMarker::TypeID)
+		// Core commands are always supported
+		if (!IsCoreCommandID(Header.TypeID))
 		{
 			ASSERT_DEBUG(self->SupportsCommandTypeImpl(Header.TypeID));
 		}

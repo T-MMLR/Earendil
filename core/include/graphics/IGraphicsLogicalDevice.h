@@ -46,6 +46,7 @@ namespace Earendil::Graphics
 
 		[[nodiscard]] virtual std::unique_ptr<ICommandList> CreateCommandList(CommandListType Type, std::underlying_type_t<ExecutionDomain> DomainRestrictionMask = std::to_underlying(ExecutionDomain::ALL)) = 0;
 		[[nodiscard]] virtual Earendil::EmptyResult<std::string> SubmitCommandList(IDirectCommandList& CommandList, CommandListExecutionHint Hint, CommandSubmissionSync Sync) = 0;
+		[[nodiscard]] virtual Earendil::EmptyResult<std::string> SubmitCommandLists(std::span<IDirectCommandList*> CommandLists, CommandListExecutionHint Hint, CommandSubmissionSync Sync) = 0;
 
 		/**
 		 * @brief Check support for texture multisample, with explicit samples and quality level.

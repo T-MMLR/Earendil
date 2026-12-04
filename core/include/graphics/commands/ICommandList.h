@@ -13,6 +13,7 @@
 #include <graphics/commands/CommandCommon.h> // ExecutionDomain
 #include <graphics/commands/types/CommandProfilingEventMarker.h> // CommandProfilingEventMarker
 #include <graphics/synchronization/Fence.h> // SyncPoint
+#include <graphics/synchronization/SynchronizationCommon.h> // Dependeny
 #include <graphics/commands/private/CommandRecorder.h> // CommandRecorder
 
 
@@ -25,7 +26,8 @@
 #include <string> // std::string
 #include <string_view> // std::string_view
 #include <span> // std::span, std::as_writable_bytes
-#include <algorithm> // std::max
+#include <algorithm> // std::max, std::ranges::find
+#include <array> // std::array
 
 
 namespace Earendil::Graphics
@@ -49,6 +51,28 @@ namespace Earendil::Graphics
 		 */
 		BUNDLE
 	};
+
+	/**
+	 * @brief List of core library command type IDs that need specific handling and shouldn't be exposed to implementations.
+	 * 
+	 * The array should not be modified by anyone other than core library developers.
+	 * 
+	 * The array variable is inline, meaning it will not be duplicated across multiple translation units.
+	 */
+	inline constexpr std::array CORE_COMMANDS_IDS{ Commands::CommandProfilingEventMarker::TypeID, CommandID(99999), CommandID(9999999) };
+
+	[[nodiscard]] constexpr bool IsCoreCommandID(CommandID TypeID) noexcept
+	{
+		return std::ranges::find(CORE_COMMANDS_IDS, TypeID) != CORE_COMMANDS_IDS.end();
+	}
+
+	// Use as much as possible, in compile time contexts
+	template<typename T>
+	concept CoreCommandPacket = CommandPacket<T> && IsCoreCommandID(T::TypeID);
+	template<typename T>
+	concept NonCoreCommandPacket = !CoreCommandPacket<T>;
+
+
 
 	/**
 	 * Unreal Engine equivalent : FRHICommandListBase, FRHIComputeCommandList, FRHICommandList, FRHICommandListImmediate, FD3D12CommandList, FRHICommandBase
@@ -166,16 +190,24 @@ namespace Earendil::Graphics
 		 */
 		virtual CommandListType GetCommandListType() const = 0;
 		
-
-		template<CommandPacket T, typename... ArgsType>
+		// Can't call this command with one of the core/internal specific commands. Checked at compile time and enforced by the type system !
+		// For CommandProfilingEventMarker, please use one of the specialized functions
+		template<NonCoreCommandPacket T, typename... ArgsType>
 		EmptyResult<std::string> EmplaceCommand(ArgsType&&... Args);
 
-		// You can pass a temporary std::string, it will get copied in the called functions
-		template<CommandPacket T, typename... ArgsType>
+		// Can't call this command with one of the core/internal specific commands. Checked at compile time and enforced by the type system !
+		// For CommandProfilingEventMarker, please use one of the specialized functions
+		// You can safely pass a temporary std::string, it will get copied in the called functions
+		template<NonCoreCommandPacket T, typename... ArgsType>
 		EmptyResult<std::string> EmplaceCommandWithDebugName(std::string_view DebugName, ArgsType&&... Args);
 
+		// Will early return (with if constexpr) if CoreCommandPacket
 		template<CommandPacket T>
 		[[nodiscard]] bool SupportsCommandType() const;
+
+		EmptyResult<std::string> EmplaceResourceDependency(const Dependency& ResourceDependency);
+		Result<Dependency, std::string> BeginSplitResourceDependency(const Dependency& ResourceDependency);
+
 
 		/**
 		 * @brief Can not change during execution, set in constructor.
@@ -208,7 +240,11 @@ namespace Earendil::Graphics
 		 */
 		virtual void BeginImpl() = 0;
 		/**
-		 * @brief Called by Close, allows each implementation to add its own checks and initialization
+		 * @brief Called by Close, allows each implementation to add its own checks. Called right before command translation, the state of the command list if RECORDING.
+		 */
+		virtual void PreCloseImpl() {};
+		/**
+		 * @brief Called by Close, allows each implementation to add its own checks. Called after command translation, the state of the command list is CLOSED.
 		 */
 		virtual void CloseImpl() = 0;
 	
@@ -265,29 +301,15 @@ namespace Earendil::Graphics
 		virtual void ExecuteBundledCommandList(IBundledCommandList *TargetCommandList) = 0;
 	};
 
-	template<CommandPacket T, typename ...ArgsType>
+	template<NonCoreCommandPacket T, typename ...ArgsType>
 	inline EmptyResult<std::string> ICommandList::EmplaceCommand(ArgsType&& ...Args)
 	{
-#if defined(EARENDIL_DEBUG)
-		if (T::TypeID == Commands::CommandProfilingEventMarker::TypeID)
-		{
-			using namespace std::string_literals;
-			return Error("For CommandProfilingEventMarker, please use one of the specialized functions."s);
-		}
-#endif
 		return EmplaceCommandInternal<T>({}, std::to_underlying(CommandPacketFlags::NONE), std::forward<ArgsType>(Args)...);
 	}
 
-	template<CommandPacket T, typename ...ArgsType>
+	template<NonCoreCommandPacket T, typename ...ArgsType>
 	inline EmptyResult<std::string> ICommandList::EmplaceCommandWithDebugName([[maybe_unused]] std::string_view DebugName, ArgsType&& ...Args)
 	{
-#if defined(EARENDIL_DEBUG)
-		if (T::TypeID == Commands::CommandProfilingEventMarker::TypeID)
-		{
-			using namespace std::string_literals;
-			return Error("For CommandProfilingEventMarker, please use one of the specialized functions."s);
-		}
-#endif
 		// In non debug builds ignore DebugName
 #if defined(EARENDIL_DEBUG)
 		return EmplaceCommandInternal<T>(DebugName, std::to_underlying(CommandPacketFlags::HAS_DEBUG_NAME), std::forward<ArgsType>(Args)...);
@@ -300,7 +322,8 @@ namespace Earendil::Graphics
 	template<CommandPacket T>
 	[[nodiscard]] inline bool ICommandList::SupportsCommandType() const
 	{
-		if (T::TypeID == Earendil::Graphics::Commands::CommandProfilingEventMarker::TypeID)
+		// For CommandProfilingEventMarker and others
+		if constexpr (CoreCommandPacket<T>)
 		{
 			return true;
 		}
