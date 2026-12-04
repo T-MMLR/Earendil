@@ -352,8 +352,11 @@ namespace Earendil::Graphics
 				return Earendil::Error("Command debug name must not be empty."s);
 			}
 
-			// TODO : emplace a debug marker
-			AddEventMarker(std::string(OptionalDebugName));
+			// Emplace a debug marker
+			if (EmptyResult<std::string> res{ EmplaceCommandInternal<Commands::CommandProfilingEventMarker>({}, std::to_underlying(CommandPacketFlags::NONE), std::string(OptionalDebugName), Commands::ProfilingEventType::MARKER) }; res.IsError())
+			{
+				return res;
+			}
 		}
 		// If HAS_DEBUG_NAME flag is disabled, check non empty debug name
 		else if (!OptionalDebugName.empty())
