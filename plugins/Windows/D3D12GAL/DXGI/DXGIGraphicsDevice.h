@@ -7,14 +7,7 @@
 #include <graphics/GraphicsDeviceFeature.h> // GraphicsDeviceFeatures
 #include <vector> // std::vector
 
-// Windows-specific headers and defines
-#ifndef WIN32_LEAN_AND_MEAN
-#define WIN32_LEAN_AND_MEAN
-#endif // WIN32_LEAN_AND_MEAN
-
-#ifndef NOMINMAX
-#define NOMINMAX
-#endif
+#include <common/IncludeBeforeWindowsHeaders.h>
 
 #include <dxgi.h> // IDXGIAdapter
 #include <wrl/client.h> // ComPtr

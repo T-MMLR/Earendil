@@ -7,15 +7,7 @@
 #include <common/Result.h> // Result
 #include <app/ApplicationLoop.h> // ApplicationLoop
 
-// Windows-specific headers and defines
-#ifndef WIN32_LEAN_AND_MEAN
-#define WIN32_LEAN_AND_MEAN
-#endif // WIN32_LEAN_AND_MEAN
-
-#ifndef NOMINMAX
-#define NOMINMAX
-#endif
-
+#include <common/IncludeBeforeWindowsHeaders.h>
 #include <windows.h> // HINSTANCE, WPARAM, LPARAM, LRESULT, HWND, LPCSTR
 
 #include <cstdlib> // EXIT_SUCCESS

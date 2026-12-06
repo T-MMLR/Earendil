@@ -3,14 +3,7 @@
 #include <plugin/PluginManager.h>
 #include <common/Utils_Windows.h> // GetLastErrorCodeString
 
-// Windows-specific headers and defines
-#ifndef WIN32_LEAN_AND_MEAN
-#define WIN32_LEAN_AND_MEAN
-#endif // WIN32_LEAN_AND_MEAN
-
-#ifndef NOMINMAX
-#define NOMINMAX
-#endif // NOMINMAX
+#include <common/IncludeBeforeWindowsHeaders.h>
 
 #include <windows.h> // GetLastError
 #include <libloaderapi.h> // LoadLibraryEx, FreeLibrary, GetProcAddress

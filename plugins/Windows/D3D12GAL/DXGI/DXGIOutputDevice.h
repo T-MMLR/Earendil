@@ -8,14 +8,7 @@
 
 #include <memory> // std::weak_ptr
 
-// Windows-specific headers and defines
-#ifndef WIN32_LEAN_AND_MEAN
-#define WIN32_LEAN_AND_MEAN
-#endif // WIN32_LEAN_AND_MEAN
-
-#ifndef NOMINMAX
-#define NOMINMAX
-#endif
+#include <common/IncludeBeforeWindowsHeaders.h>
 
 #include <dxgi.h> // IDXGIOutput
 #include <wrl/client.h> // ComPtr
