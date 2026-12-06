@@ -2,6 +2,7 @@
 
 #include <common/Logger.h> // LOG_WARN, LOG_ERROR_BREAK
 #include <graphics/GraphicsProfiler.h> // GraphicsProfiler
+#include <graphics/commands/core/CommandResourceDependency.h> // CommandResourceDependency
 
 #include <utility> // std::move
 
@@ -75,8 +76,11 @@ void ICommandList::Close()
 
 Earendil::EmptyResult<std::string> ICommandList::EmplaceResourceDependency(const Dependency& ResourceDependency)
 {
-	// Emplace a new command type : ResourceDependencyCommand
-	return EmptyResult<std::string>();
+	using namespace Commands::Core;
+
+	// Perform validation here
+
+	return EmplaceCommandInternal<CommandResourceDependency>({}, std::to_underlying(CommandPacketFlags::NONE), ResourceDependency);
 }
 
 Earendil::Result<Dependency, std::string> ICommandList::BeginSplitResourceDependency(const Dependency& ResourceDependency)
