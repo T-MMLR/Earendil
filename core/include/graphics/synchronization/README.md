@@ -130,14 +130,14 @@ Source : https://learn.microsoft.com/en-us/windows/win32/direct3d12/using-resour
 
 ## Enhanced Barrier
 
-Since Windows 11, version 22H2, the Enhanced Barrier API is available. The legacy API is complex, full of edge cases and unique rules (such as stages promotions and decays). It also behaves differently between the COPY and other queues.
+Since Windows 11, version 22H2, the Enhanced Barrier API is available. The legacy API is complex, full of edge cases and unique implicit rules (such as stages promotions and decays). It also behaves differently between the COPY and other queues.
 The GPU and graphics driver often have to make the worst-case assumptions, leading to unnecessary GPU work flushes (lower occupancy and performance).
 Also, when several command lists batches are submitted (with `ID3D12CommandQueue::ExecuteCommandLists`), the driver may be too conservative and assume that all command lists are dependent on each other, and requires a full finish of the previous command list before starting the next one.
 Barriers have a subresource mask : either all subresources (`D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES`) or a specific single subresource index. It is not possible to specify a subset of subresources.
 
 
-Regular aliasing barriers are inefficient : they just provide the transition between two resources, without allowing to specify the state of the new resource, requiring the developer to manually insert another barrier afterwards !
-Regular aliasing barriers only allow to specify one before and one after resource, but what if your after resource overlaps several before resources ? You would have to use multiple aliasing barriers (asymmetric aliasing problem).
+Regular aliasing barriers are inefficient : they just provide the transition between two resources, without allowing to specify the state of the new resource, requiring the developer to also manually insert another barrier afterwards !
+Regular aliasing barriers only allow to specify one *before* and one *after* resource, but what if your *after* resource overlaps several *before* resources ? You would have to use multiple aliasing barriers (asymmetric aliasing problem).
 
 -> AMD Radeon RGP tool is excellent to visualize GPU work, pipeline stalls, GPU flushes and wasteful barrier usages
 

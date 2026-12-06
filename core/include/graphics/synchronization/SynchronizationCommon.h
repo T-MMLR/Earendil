@@ -230,6 +230,11 @@ namespace Earendil::Graphics
 	struct Dependency
 	{
 	public:
+		/**
+		 * @brief Can be left at default/unset/empty to indicate a global dependency not tied to a specific resource.
+		 * 
+		 * Test with the member method IsValid().
+		 */
 		Resources::ResourceHandle Resource;
 
 		StageSynchronization SourcesStage;

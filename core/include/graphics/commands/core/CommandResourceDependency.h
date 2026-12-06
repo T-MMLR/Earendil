@@ -19,7 +19,7 @@ namespace Earendil::Graphics::Commands::Core
 	public:
 		explicit inline CommandResourceDependency(const Dependency& ResourceDependency) : ResourceDependency{ ResourceDependency }
 		{
-			ASSERT(ResourceDependency.Resource.Resource.IsValid());
+			ASSERT(ResourceDependency.Resource.IsValid());
 		}
 	};
 

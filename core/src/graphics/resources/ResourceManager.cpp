@@ -93,7 +93,7 @@ Earendil::EmptyResult<std::string> ResourceManager::ReleaseResource(const Earend
 		return Earendil::Error<std::string>(std::format("Resource type {} not supported.", Handle.ResourceTypeID.ToString()));
 	}
 
-	if (!Handle.Resource.IsValid())
+	if (!Handle.IsValid())
 	{
 		return Earendil::Error<std::string>("Invalid resource handle."s);
 	}
@@ -137,7 +137,7 @@ void ResourceManager::ReleaseAllResources()
 
 bool ResourceManager::HasResource(Earendil::Graphics::Resources::ResourceHandle Handle) const
 {
-	if (!Handle.Resource.IsValid())
+	if (!Handle.IsValid())
 	{
 		return false;
 	}

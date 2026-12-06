@@ -177,6 +177,13 @@ namespace Earendil::D3D12GAL
 	{
 		ASSERT_N_EQUAL(OwnerDevice, nullptr);
 
+		// The Resource field is allowed to be unset for GLOBAL barriers. If set, check that the resource identified by this handle exists.
+		if (ResourceDependency.Resource.IsValid() && !OwnerDevice->GetResourceManager().HasResource(ResourceDependency.Resource))
+		{
+			LOG_ERROR_BREAK(D3D12_COMMAND_LOGGER, "Tried to insert a dependency on non-existing resource of type {}.", ResourceDependency.Resource.ResourceTypeID);
+			return;
+		}
+
 		// The translation of all commands happens in ICommandList::Close, before calling our overridden CloseImpl, we need to create the D3D12 command list here
 		if (!T::IsImmediate() && !CommandList)
 		{
@@ -208,6 +215,11 @@ namespace Earendil::D3D12GAL
 		}
 
 		const bool enhanced_barriers{ dxgi_device.SupportsEnhancedBarriers() };
+
+		if (enhanced_barriers)
+		{
+			
+		}
 		// CommandList->ResourceBarrier()
 	}
 

@@ -94,6 +94,13 @@ namespace Earendil::Graphics::Resources
 	public:
 		Earendil::Handle Resource;
 		Earendil::Guid ResourceTypeID;
+
+	public:
+		constexpr bool IsValid() const
+		{
+			// Since there is no notion of invalid Guid, this is just a wrapper over the resource Handle IsValid() method
+			return Resource.IsValid();
+		}
 	};
 
 	class SubResourceRange final

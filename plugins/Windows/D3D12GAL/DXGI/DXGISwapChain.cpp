@@ -1314,7 +1314,7 @@ void DXGISwapChain::DeinitializeBackBufferResources()
 		// First release resource handle from ResourceManager (doesn't actually release ID3D12Resource)
 		ASSERT_EQUAL(BackBuffers.size(), BackBuffersResourceHandles.size());
 		ResourceHandle& handle{ BackBuffersResourceHandles[index] };
-		ASSERT(handle.Resource.IsValid());
+		ASSERT(handle.IsValid());
 		ASSERT(resource_manager.HasResource(handle));
 		Earendil::EmptyResult<std::string> result{ resource_manager.ReleaseResource(handle, ExternalAllocationRelease::NO_RELEASE_EXTERNAL_RESOURCE) };
 		if (result.IsError())
