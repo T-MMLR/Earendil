@@ -19,3 +19,13 @@ const std::string& BaseCreationDesc::GetResourceName() const
 	return NAME;
 #endif
 }
+
+const std::underlying_type_t<ResourceFlags> BaseCreationDesc::GetResourceFlags() const
+{
+	return Flags;
+}
+
+const ResourceMemoryVisibility BaseCreationDesc::GetResourceMemoryVisibility() const
+{
+	return MemoryVisibilityHint;
+}

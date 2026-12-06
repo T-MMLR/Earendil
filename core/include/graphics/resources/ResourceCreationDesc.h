@@ -7,11 +7,12 @@
 #include <common/GeneratedPlatformDefines.h> // EARENDIL_DEBUG
 #include <common/Guid.h> // Guid
 #include <common/Handle.h> // Handle
+#include <common/Bitflag.h> // ENUM_BITFLAG_OPERATORS, BitFlag
 
 #include <string> // std::string
 #include <concepts> // std::same_as, std::derived_from
 #include <cstdint> // std::uint8_t
-#include <type_traits> // std::is_polymorphic_v, std::remove_cvref_t
+#include <type_traits> // std::is_polymorphic_v, std::remove_cvref_t, std::underlying_type_t
 #include <cstddef> // std::size_t
 
 namespace Earendil::Graphics::Resources
@@ -79,11 +80,13 @@ namespace Earendil::Graphics::Resources
 		BaseCreationDesc([[maybe_unused]] std::string ResourceDebugName) noexcept;
 
 		const std::string& GetResourceName() const;
+		const std::underlying_type_t<ResourceFlags> GetResourceFlags() const;
+		const ResourceMemoryVisibility GetResourceMemoryVisibility() const;
 	private:
 #if defined(EARENDIL_DEBUG)
 		std::string ResourceDebugName;
 #endif
-		ResourceFlags Flags;
+		std::underlying_type_t<ResourceFlags> Flags;
 		// TODO : use in implementations
 		ResourceMemoryVisibility MemoryVisibilityHint;
 
@@ -146,5 +149,10 @@ namespace Earendil::Graphics::Resources
 		}
 	};
 }
+
+// Global namespace
+ENUM_BITFLAG_OPERATORS(Earendil::Graphics::Resources::ResourceFlags)
+
+static_assert(Earendil::BitFlag<Earendil::Graphics::Resources::ResourceFlags>);
 
 #endif // EARENDIL_CORE_GRAPHICS_RESOURCES_RESOURCE_CREATION_DESC_H

@@ -2,6 +2,7 @@
 
 #include <common/Asserts.h> // ASSERT, ASSERT_N_EQUAL, ASSERT_EQUAL
 #include <common/Logger.h> // LOG_ERROR_BREAK, LOG_INFO
+#include <common/Bitflag.h> // HasFlag
 #include <graphics/resources/private/ResourcePool.h> // ResourcePool for ResourceTypeRegistry
 #include <graphics/resources/ResourceTypeRegistry.h> // ResourceTypeRegistry
 #include <graphics/resources/ResourceManager.h> // ResourceTypeRegistry
@@ -144,6 +145,8 @@ void* D3D12ResourceTypes::CreateBuffer(Earendil::Graphics::IGraphicsLogicalDevic
 
 	D3D12MA::ALLOCATION_DESC allocation_desc{};
 	allocation_desc.HeapType = ::D3D12_HEAP_TYPE_DEFAULT;
+	// TODO : implement the other flags
+	allocation_desc.Flags = HasFlag<ResourceFlags>(buffer_desc->GetResourceFlags(), ResourceFlags::DEDICATED_ALLOCATION) ? D3D12MA::ALLOCATION_FLAG_COMMITTED : D3D12MA::ALLOCATION_FLAG_NONE;
 
 	D3D12MA::Allocation* allocation;
 	::HRESULT hr{ self.D3D12MemoryAllocator->CreateResource(
