@@ -152,6 +152,19 @@ bool ResourceManager::HasResource(Earendil::Graphics::Resources::ResourceHandle 
 	return it->second.get()->HasResource(Handle.Resource);
 }
 
+bool ResourceManager::IsResourceOfType(Earendil::Graphics::Resources::ResourceHandle Handle, Earendil::Graphics::Resources::ResourceKind Kind) const
+{
+	// Slow !!
+	ASSERT_DEBUG(HasResource(Handle));
+
+	if (GetResourceTypeRegistry().IsResourceTypeRegistered(Handle.ResourceTypeID))
+	{
+		const ResourceTypeInfo& info{ GetResourceTypeRegistry().GetResourceTypeInfo(Handle.ResourceTypeID) };
+		return info.Kind == Kind;
+	}
+	return false;
+}
+
 ResourceTypeRegistry& ResourceManager::GetResourceTypeRegistry() const
 {
 	return *TypeRegistry.get();

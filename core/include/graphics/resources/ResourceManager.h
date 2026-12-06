@@ -10,7 +10,7 @@
 #include <common/Handle.h> // Handle
 #include <common/Guid.h> // Guid
 
-#include <graphics/resources/ResourceCreationDesc.h> // ResourceDescConcept, BaseCreationDesc, TypedResourceHandle
+#include <graphics/resources/ResourceCreationDesc.h> // ResourceDescConcept, BaseCreationDesc, TypedResourceHandle, ResourceKind
 #include <graphics/resources/private/IResourcePool.h> // IResourcePool, ResourcePool for ResourceTypeRegistry
 
 
@@ -61,6 +61,16 @@ namespace Earendil::Graphics::Resources
 		 */
 		EARENDIL_API void ReleaseAllResources();
 		EARENDIL_API bool HasResource(Earendil::Graphics::Resources::ResourceHandle Handle) const;
+		/**
+		 * @brief Doesn't check if the resource actually exists (execpt in Debug builds with an ASSERT_DEBUG).
+		 * Doesn't check that the resource type is actually supported.
+		 * If the resource type couldn't be found, will return false.
+		 * This is just a shortcut method and should not be used unless all the other properties have been checked
+		 * @param Handle 
+		 * @param Kind 
+		 * @return 
+		 */
+		EARENDIL_API bool IsResourceOfType(Earendil::Graphics::Resources::ResourceHandle Handle, Earendil::Graphics::Resources::ResourceKind Kind) const;
 		[[nodiscard]] EARENDIL_API ResourceTypeRegistry& GetResourceTypeRegistry() const;
 
 		/**

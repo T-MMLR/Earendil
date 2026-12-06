@@ -137,7 +137,7 @@ namespace Earendil::D3D12GAL
 	}
 
 	template<typename T> requires std::derived_from<T, Earendil::Graphics::ICommandList> && (!std::is_same_v<T, Earendil::Graphics::ICommandList>)
-	inline void D3D12CommandListCommon<T>::ExecuteCommandPacketImpl(Earendil::Graphics::CommandID ID, std::span<const std::byte> PacketData)
+		inline void D3D12CommandListCommon<T>::ExecuteCommandPacketImpl(Earendil::Graphics::CommandID ID, std::span<const std::byte> PacketData)
 	{
 		using namespace Earendil::Graphics::Commands;
 
@@ -163,7 +163,7 @@ namespace Earendil::D3D12GAL
 		case CommandInsertDebugMarker::TypeID:
 		{
 			ASSERT(PacketData.size_bytes() == sizeof(CommandInsertDebugMarker));
-			const CommandInsertDebugMarker *insert_debug_marker{ reinterpret_cast<const CommandInsertDebugMarker*>(PacketData.data()) };
+			const CommandInsertDebugMarker *insert_debug_marker{ reinterpret_cast<const CommandInsertDebugMarker *>(PacketData.data()) };
 			CommandList->SetMarker(0u, insert_debug_marker->NonOwningData.data(), static_cast<::UINT>(insert_debug_marker->NonOwningData.size()));
 			break;
 		}
@@ -174,7 +174,7 @@ namespace Earendil::D3D12GAL
 	}
 
 	template<typename T> requires std::derived_from<T, Earendil::Graphics::ICommandList> && (!std::is_same_v<T, Earendil::Graphics::ICommandList>)
-	inline void D3D12CommandListCommon<T>::ExecuteResourceDependencyImpl(const Earendil::Graphics::Dependency& ResourceDependency)
+		inline void D3D12CommandListCommon<T>::ExecuteResourceDependencyImpl(const Earendil::Graphics::Dependency &ResourceDependency)
 	{
 		ASSERT_N_EQUAL(OwnerDevice, nullptr);
 
@@ -200,11 +200,11 @@ namespace Earendil::D3D12GAL
 		// If we are in immediate execution mode, then the D3D12 command list must have been created in the constructor
 		// If we are in non-immediate (deferred) execution mode, then the D3D12 command list must have been created in the first ExecuteCommandPacketImpl call
 
-		DXGIGraphicsDevice& dxgi_device{ dynamic_cast<DXGIGraphicsDevice&>(OwnerDevice->GetUnderlyingGraphicsDevice()) };
+		DXGIGraphicsDevice &dxgi_device{ dynamic_cast<DXGIGraphicsDevice &>(OwnerDevice->GetUnderlyingGraphicsDevice()) };
 
 		if (ResourceDependency.IsSplit())
 		{
-			const Earendil::Graphics::GraphicsFeature<bool>& supports_split_dependency{ dxgi_device.GetDeviceFeatures().SupportsSplitResourceBarriers };
+			const Earendil::Graphics::GraphicsFeature<bool> &supports_split_dependency{ dxgi_device.GetDeviceFeatures().SupportsSplitResourceBarriers };
 			// Check feature support for split barriers
 			if (!supports_split_dependency.IsSet() || !supports_split_dependency.GetValue())
 			{
@@ -235,6 +235,15 @@ namespace Earendil::D3D12GAL
 			}
 			else
 			{
+				if (OwnerDevice->GetResourceManager().IsResourceOfType(ResourceDependency.Resource, Earendil::Graphics::Resources::ResourceKind::TEXTURE))
+				{
+					// TEXTURE
+				}
+				else
+				{
+					// BUFFER
+				}
+
 				if (SubResourceRangeToD3D12ValueTruncated(ResourceDependency.SubResource))
 				{
 					LOG_WARN(D3D12_COMMAND_LOGGER, "A subresource range will be truncated when converting between platform agnostic wrapper and D3D12_BARRIER_SUBRESOURCE_RANGE.");
