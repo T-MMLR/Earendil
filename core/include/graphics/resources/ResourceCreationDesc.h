@@ -38,7 +38,7 @@ namespace Earendil::Graphics::Resources
 	 * https://therealmjp.github.io/posts/gpu-memory-pool/
 	 * https://asawicki.info/news_1755_untangling_direct3d_12_memory_heap_types_and_pools
 	 * 
-	 * D3D12 : D3D12_HEAP_TYPE
+	 * D3D12 : D3D12_HEAP_TYPE. See ResourceMemoryVisibilityToD3D12_HEAP_TYPE in D3D12ResourceTypes.cpp
 	 * Vulkan : VkMemoryPropertyFlagBits
 	 * Vulkan Memory Allocator library : VmaMemoryUsage, VmaAllocationCreateFlagBits
 	 */
@@ -46,18 +46,34 @@ namespace Earendil::Graphics::Resources
 	{
 		/**
 		 * @brief Allocation implementation chooses the best/most performant.
+		 * 
+		 * D3D12 : D3D12_HEAP_TYPE_DEFAULT
 		 */
 		FASTEST_DEFAULT,
 		/**
 		 * @brief Fastest GPU memory, not accessible to CPU
+		 * 
+		 * D3D12 : D3D12_HEAP_TYPE_DEFAULT
 		 */
 		FASTEST_GPU_ONLY,
 		/**
 		 * @brief Upload, staging
+		 * 
+		 * D3D12 : D3D12_HEAP_TYPE_UPLOAD
 		 */
 		UPLOAD_CPU_TO_GPU,
+		/**
+		 * @brief
+		 * 
+		 * D3D12 : D3D12_HEAP_TYPE_READBACK
+		 */
 		READBACK_GPU_TO_CPU,
-		CPU_VISIBLE_FASTEST_GPU // ReBAR / UMA friendly / Host-visible VRAM
+		/**
+		 * @brief ReBAR / UMA friendly / Host-visible VRAM
+		 * 
+		 * D3D12 : D3D12_HEAP_TYPE_GPU_UPLOAD
+		 */
+		CPU_VISIBLE_FASTEST_GPU
 	};
 
 	/**

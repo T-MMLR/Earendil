@@ -1,6 +1,6 @@
 #include "D3D12ResourceTypes.h"
 
-#include <common/Asserts.h> // ASSERT, ASSERT_N_EQUAL, ASSERT_EQUAL
+#include <common/Asserts.h> // ASSERT, ASSERT_N_EQUAL, ASSERT_EQUAL, UNREACHEABLE
 #include <common/Logger.h> // LOG_ERROR_BREAK, LOG_INFO
 #include <common/Bitflag.h> // HasFlag
 #include <graphics/resources/private/ResourcePool.h> // ResourcePool for ResourceTypeRegistry
@@ -27,9 +27,31 @@ using namespace Earendil::D3D12GAL::Resources;
 using namespace Earendil::Graphics::Resources;
 using namespace std::string_literals;
 
-static bool AlwaysTrue()
+namespace
 {
-	return true;
+	static bool AlwaysTrue()
+	{
+		return true;
+	}
+
+	static ::D3D12_HEAP_TYPE ResourceMemoryVisibilityToD3D12_HEAP_TYPE(ResourceMemoryVisibility MemoryVisibilityHint)
+	{
+		switch (MemoryVisibilityHint)
+		{
+		case ResourceMemoryVisibility::FASTEST_DEFAULT:
+		case ResourceMemoryVisibility::FASTEST_GPU_ONLY:
+			return ::D3D12_HEAP_TYPE_DEFAULT;
+		case ResourceMemoryVisibility::UPLOAD_CPU_TO_GPU:
+			return ::D3D12_HEAP_TYPE_UPLOAD;
+		case ResourceMemoryVisibility::READBACK_GPU_TO_CPU:
+			return ::D3D12_HEAP_TYPE_READBACK;
+		case ResourceMemoryVisibility::CPU_VISIBLE_FASTEST_GPU:
+			return ::D3D12_HEAP_TYPE_GPU_UPLOAD;
+		default:
+			UNREACHEABLE();
+			return ::D3D12_HEAP_TYPE_DEFAULT;
+		}
+	}
 }
 
 
@@ -144,7 +166,7 @@ void* D3D12ResourceTypes::CreateBuffer(Earendil::Graphics::IGraphicsLogicalDevic
 	resource_desc.Flags = ::D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS;
 
 	D3D12MA::ALLOCATION_DESC allocation_desc{};
-	allocation_desc.HeapType = ::D3D12_HEAP_TYPE_DEFAULT;
+	allocation_desc.HeapType = ResourceMemoryVisibilityToD3D12_HEAP_TYPE(buffer_desc->GetResourceMemoryVisibility());
 	// TODO : implement the other flags
 	allocation_desc.Flags = HasFlag<ResourceFlags>(buffer_desc->GetResourceFlags(), ResourceFlags::DEDICATED_ALLOCATION) ? D3D12MA::ALLOCATION_FLAG_COMMITTED : D3D12MA::ALLOCATION_FLAG_NONE;
 
@@ -221,7 +243,7 @@ void* D3D12ResourceTypes::CreateTexture1D(Earendil::Graphics::IGraphicsLogicalDe
 	resource_desc.Flags = ::D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS;
 
 	D3D12MA::ALLOCATION_DESC allocation_desc{};
-	allocation_desc.HeapType = ::D3D12_HEAP_TYPE_DEFAULT;
+	allocation_desc.HeapType = ResourceMemoryVisibilityToD3D12_HEAP_TYPE(texture1D_desc->GetResourceMemoryVisibility());
 
 	D3D12MA::Allocation *allocation;
 	::HRESULT hr{ self.D3D12MemoryAllocator->CreateResource(
@@ -307,7 +329,7 @@ void* D3D12ResourceTypes::CreateTexture2D(Earendil::Graphics::IGraphicsLogicalDe
 	resource_desc.Flags = ::D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS;
 
 	D3D12MA::ALLOCATION_DESC allocation_desc{};
-	allocation_desc.HeapType = ::D3D12_HEAP_TYPE_DEFAULT;
+	allocation_desc.HeapType = ResourceMemoryVisibilityToD3D12_HEAP_TYPE(texture2D_desc->GetResourceMemoryVisibility());
 
 	D3D12MA::Allocation *allocation;
 	::HRESULT hr{ self.D3D12MemoryAllocator->CreateResource(
