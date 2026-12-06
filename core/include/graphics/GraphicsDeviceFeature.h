@@ -146,6 +146,19 @@ namespace Earendil::Graphics
 		 */
 		GraphicsFeature<bool> SupportsMultisampling{ "Device Supports Multisampling" };
 		GraphicsFeature<bool> TileBasedRenderer{ "Tile Based Renderer" };
+		/**
+		 * @brief 
+		 * 
+		 * See SynchronizationCommon.h Dependency::DependencyType
+		 * 
+		 * D3D : always true, whether Enhanced Barriers or Legacy Barriers is supported.
+		 * Vulkan : 1.0+ uses vkCmdSetEvent/vkCmdWaitEvents and VK_KHR_Synchronization2 (Vulkan 1.3) introduces vkCmdSetEvent2/vkCmdWaitEvents2 which can be tested with 
+		 *          VkPhysicalDeviceVulkan13Features::synchronization2 (Vulkan 1.3) or VK_KHR_Synchronization2 in vkEnumerateDeviceExtensionProperties (Vulkan 1.1 or 1.2)
+		 *          Not supported for transfer only (copy) queues.
+		 * 
+		 * Metal4 : always true, barriers
+		 */
+		GraphicsFeature<bool> SupportsSplitResourceBarriers{ "Supports Split Resource Barriers" };
 	};
 
 	// TODO : look at this https://d3d12infodb.boolka.dev/

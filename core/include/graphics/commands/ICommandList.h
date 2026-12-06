@@ -247,6 +247,9 @@ namespace Earendil::Graphics
 		 * @param PacketData The packet (type matches concept CommandPacket), temporary data.
 		 */
 		virtual void ExecuteCommandPacketImpl(Earendil::Graphics::CommandID ID, std::span<const std::byte> PacketData) = 0;
+		// Comes from the core command CommandResourceDependency which is not exposed to the implementations
+		virtual void ExecuteResourceDependencyImpl(const Dependency& ResourceDependency) = 0;
+
 		/**
 		 * @brief Called by Begin, allows each implementation to add its own checks and initialization
 		 */

@@ -72,7 +72,7 @@ Earendil::EmptyResult<std::string> ICommandList::EmplaceResourceDependency(const
 
 Earendil::Result<Dependency, std::string> ICommandList::BeginSplitResourceDependency(const Dependency& ResourceDependency)
 {
-	// Convert from FULL to BEGIN_RELEASE split dependency
+	// Convert from FULL to SPLIT_BEGIN_RELEASE split dependency
 	Dependency begin_dependency{ ResourceDependency.ToBeginSplitDependency() };
 
 	if (Earendil::EmptyResult<std::string> res{ EmplaceResourceDependency(begin_dependency) }; res.IsError())
@@ -80,7 +80,7 @@ Earendil::Result<Dependency, std::string> ICommandList::BeginSplitResourceDepend
 		return Earendil::Error<std::string>(res.ErrorValue());
 	}
 
-	// Convert BEGIN_RELEASE to END_ACQUIRE split dependency
+	// Convert SPLIT_BEGIN_RELEASE to SPLIT_END_ACQUIRE split dependency
 	return Earendil::Valid<Dependency>(std::move(begin_dependency).ToEndSplitDependency());
 }
 

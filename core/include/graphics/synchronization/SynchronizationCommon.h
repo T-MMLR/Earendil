@@ -242,9 +242,23 @@ namespace Earendil::Graphics
 		// Split barriers are always supported on D3D12, but we can feature test for the optional enhanced barrier API
 		enum class DependencyType
 		{
+			/**
+			 * @brief This is the default mode and always supported : the dependency/barrier is executed as-is.
+			 */
 			FULL,
-			BEGIN_RELEASE, // Split barrier begin
-			END_ACQUIRE, // Split barrier end
+			/**
+			 * @brief This is the begin (a.k.a. queue release) part of a split barrier.
+			 * 
+			 * If split barriers are not supported check (GraphicsDeviceFeatures::SupportsSplitResourceBarriers), the begin part will be ignored.
+			 */
+			SPLIT_BEGIN_RELEASE,
+			/**
+			 * @brief This is the end (a.k.a. queue acquire) part of a split barrier.
+			 * 
+			 * If split barriers are not supported check (GraphicsDeviceFeatures::SupportsSplitResourceBarriers), the begin part will be ignored, only this end part will be executed,
+			 * leading to the same behavior as the default "full" dependency/barrier.
+			 */
+			SPLIT_END_ACQUIRE,
 		} Type{ DependencyType::FULL };
 
 	public:
@@ -252,30 +266,40 @@ namespace Earendil::Graphics
 		{
 			ASSERT_EQUAL(Type, DependencyType::FULL);
 			Dependency copy{ *this };
-			copy.Type = DependencyType::BEGIN_RELEASE;
+			copy.Type = DependencyType::SPLIT_BEGIN_RELEASE;
 			return copy;
 		}
 
 		[[nodiscard]] Dependency ToBeginSplitDependency()&&
 		{
 			ASSERT_EQUAL(Type, DependencyType::FULL);
-			Type = DependencyType::BEGIN_RELEASE;
+			Type = DependencyType::SPLIT_BEGIN_RELEASE;
 			return std::move(*this);
 		}
 
 		[[nodiscard]] Dependency ToEndSplitDependency() const&
 		{
-			ASSERT_EQUAL(Type, DependencyType::BEGIN_RELEASE);
+			ASSERT_EQUAL(Type, DependencyType::SPLIT_BEGIN_RELEASE);
 			Dependency copy{ *this };
-			copy.Type = DependencyType::END_ACQUIRE;
+			copy.Type = DependencyType::SPLIT_END_ACQUIRE;
 			return copy;
 		}
 
 		[[nodiscard]] Dependency ToEndSplitDependency()&&
 		{
-			ASSERT_EQUAL(Type, DependencyType::BEGIN_RELEASE);
-			Type = DependencyType::END_ACQUIRE;
+			ASSERT_EQUAL(Type, DependencyType::SPLIT_BEGIN_RELEASE);
+			Type = DependencyType::SPLIT_END_ACQUIRE;
 			return std::move(*this);
+		}
+
+		[[nodiscard]] bool IsSplit() const
+		{
+			return Type != DependencyType::FULL;
+		}
+
+		[[nodiscard]] bool IsSplitBegin() const
+		{
+			return Type == DependencyType::SPLIT_BEGIN_RELEASE;
 		}
 	};
 }

@@ -5,7 +5,7 @@ using namespace Earendil::D3D12GAL;
 using namespace Earendil::Graphics;
 using namespace Earendil::Graphics::Commands;
 
-D3D12DirectCommandList::D3D12DirectCommandList(ID3D12Device& Device, D3D12CommandBufferAllocator& InitialAllocator, bool ImmediateExecution, bool ProfilingMarkers, std::underlying_type_t<Earendil::Graphics::ExecutionDomain> DomainRestrictionMask) noexcept : D3D12CommandListCommon<Earendil::Graphics::IDirectCommandList>(Device, InitialAllocator, ImmediateExecution, ProfilingMarkers, DomainRestrictionMask)
+D3D12DirectCommandList::D3D12DirectCommandList(D3D12GraphicsLogicalDevice& Device, D3D12CommandBufferAllocator& InitialAllocator, bool ImmediateExecution, bool ProfilingMarkers, std::underlying_type_t<Earendil::Graphics::ExecutionDomain> DomainRestrictionMask) noexcept : D3D12CommandListCommon<Earendil::Graphics::IDirectCommandList>(Device, InitialAllocator, ImmediateExecution, ProfilingMarkers, DomainRestrictionMask)
 {
 }
 
@@ -34,6 +34,6 @@ void D3D12DirectCommandList::ExecuteBundledCommandList(IBundledCommandList *Targ
 	CommandList->ExecuteBundle(bundle->GetD3D12CommandList());
 }
 
-D3D12BundledCommandList::D3D12BundledCommandList(ID3D12Device& Device, D3D12CommandBufferAllocator& InitialAllocator, bool ImmediateExecution, bool ProfilingMarkers, std::underlying_type_t<Earendil::Graphics::ExecutionDomain> DomainRestrictionMask) noexcept : D3D12CommandListCommon<Earendil::Graphics::IBundledCommandList>(Device, InitialAllocator,ImmediateExecution, ProfilingMarkers, DomainRestrictionMask)
+D3D12BundledCommandList::D3D12BundledCommandList(D3D12GraphicsLogicalDevice& Device, D3D12CommandBufferAllocator& InitialAllocator, bool ImmediateExecution, bool ProfilingMarkers, std::underlying_type_t<Earendil::Graphics::ExecutionDomain> DomainRestrictionMask) noexcept : D3D12CommandListCommon<Earendil::Graphics::IBundledCommandList>(Device, InitialAllocator,ImmediateExecution, ProfilingMarkers, DomainRestrictionMask)
 {
 }
