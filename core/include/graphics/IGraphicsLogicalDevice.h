@@ -5,7 +5,7 @@
 
 #include <common/EarendilExport.h> // EARENDIL_API
 
-#include <graphics/commands/CommandCommon.h> // ExecutionDomain
+#include <graphics/commands/CommandCommon.h> // ExecutionDomain, CommandListExecutionHint
 #include <graphics/commands/ICommandList.h> // ICommandList, IDirectCommandList, CommandListType
 #include <graphics/synchronization/Fence.h> // CommandSubmissionSync
 
@@ -13,6 +13,7 @@
 #include <memory> // std::unique_ptr, std::shared_ptr
 #include <optional> // std::optional
 #include <string> // std::string
+#include <span> // std::span
 
 namespace Earendil::Graphics
 {
@@ -46,6 +47,7 @@ namespace Earendil::Graphics
 
 		[[nodiscard]] virtual std::unique_ptr<ICommandList> CreateCommandList(CommandListType Type, std::underlying_type_t<ExecutionDomain> DomainRestrictionMask = std::to_underlying(ExecutionDomain::ALL)) = 0;
 		[[nodiscard]] virtual Earendil::EmptyResult<std::string> SubmitCommandList(IDirectCommandList& CommandList, CommandListExecutionHint Hint, CommandSubmissionSync Sync) = 0;
+		// Can be called with an empty span, to just use synchornization operations
 		[[nodiscard]] virtual Earendil::EmptyResult<std::string> SubmitCommandLists(std::span<IDirectCommandList*> CommandLists, CommandListExecutionHint Hint, CommandSubmissionSync Sync) = 0;
 
 		/**

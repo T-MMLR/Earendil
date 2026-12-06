@@ -84,9 +84,14 @@ namespace Earendil::Graphics
 	 */
 	enum class CommandListExecutionHint
 	{
+		/**
+		 * @brief
+		 * Metal4 : MTLDispatchType::serial
+		 */
 		DEFAULT,
 		/**
 		 * @brief Compute workloads can be done on any compute-capable engine (including the graphics engine/queue). This lets the user hint at async compute execution.
+		 * Metal4 : MTLDispatchType::concurrent
 		 */
 		PREFER_ASYNC_COMPUTE_ENGINE,
 		/**

@@ -241,12 +241,18 @@ Create a fence with `ID3D12Device::CreateFence` :
 The enhanced barrier extension adds the following flags :
 - `D3D12_FENCE_FLAG_ALLOW_COMMAND_LIST_BARRIERS` enabled the fence to be used for tracking command-list barriers, which is a new feature of this API
 - `D3D12_FENCE_FLAG_ALLOW_QUEUE_AND_CPU_SYNC` specifies that the fence will be used for multi-queue and CPU synchronization, allowing specific optimizations and validation
-- Both require `D3D12_FENCE_BARRIERS_TIER_1`
+- Both require `D3D12_FENCE_BARRIERS_TIER_1` and `D3D12_FEATURE_FENCE_BARRIERS`
 - Fence barriers allow a fence to be signaled or waited for at a specific point in a command list while providing a regular barrier
 - These have less overhead than split barriers
+- Require `D3D12_FENCE_FLAG_ALLOW_COMMAND_LIST_BARRIERS`
 - `D3D12EnableExperimentalFeatures(1, &D3D12FenceBarriersExperiment, nullptr, 0))`
 - Use the interface `ID3D12CommandListFenceBarriers`
-- This is still experimental
+- This is still experimental (Agility SDK 1.719 preview)
+
+Allows the GPU to signal/wait on a fence, within a command list, in-between commands.
+Test for Fence Barriers (Tier 1) support (Agility SDK 1.719 preview).
+For now, Tier 1 only allows WaitBarrier to wait for fences that have to be signal in the same command list execution context (SubmitCommandLists call).
+In the future, Tier 2, should allow WaitBarrier to wait for any fence (signaled by CPU or other GPU queues or other GPU command lists).
 
 In a complex application with multiple ID3D12Device instances :
 - Create a fence on a ID3D12Device (the "creator" device), use a combination of `D3D12_FENCE_FLAG_SHARED` and `D3D12_FENCE_FLAG_SHARED_CROSS_ADAPTER` flags to allow sharing the fence across devices and adapters
@@ -385,15 +391,18 @@ These errors can result in :
 - Non deterministic (and hard to reproduce) behavior
 - Crashes
 
+## Legacy
 
 `MTL4Resource::hazardTrackingMode` :
 - Legacy system, that enables resource hazard tracking which is an automatic memory dependency system
 - It tries to delay (order later) write after reads have completed and forces subsequent operations (read/write) to wait for the write to finish
 - Can be set to "default", "tracked" or "untracked"
 - Only in "tracked" mode does the hazard tracking mechanism takes place
-- Can also be set on `MTLHeap`
+- Can also be set at a larger scope, on a `MTLHeap` instance
 - Only works when commands are submitted to `MTLCommandQueue` (not `MTL4CommandQueue`)
 - This is a legacy system that doesn't align with Metal 4 philosophy, and comes at a runtime overhead cost
+
+## Newer synchronization mechanisms
 
 For Metal 4 use explicit synchronization on the `MTL4CommandQueue`, as `hazardTrackingMode` is ignored on that type of command queue.
 
@@ -408,11 +417,11 @@ Render passes declare their attachment (`MTLRenderPassAttachmentDescriptor`) :
 
 For compute passes :
 - May run concurrently on the GPU (in parallel of main graphics work)
-- `MTLDispatchType.concurrent`
+- `MTLDispatchType.concurrent` (= async compute) VS `MTLDispatchType.serial`
 
 Several memory operations have synchronization that the system guarantees :
 - Atomic type access don't need synchronization (all passes access it serially)
-- For render passes, each load/store operation of the attachments are run in draw call order and then in primitive order
+- For render passes, each load/store operation of the attachments are run in draw call order and then in primitive order among the draw call
 - Fragment shader load operation on ROP is guaranteed to be in primitive order
 - Tile shader load/store operation are executed in the same order as tiles were dispatched
 

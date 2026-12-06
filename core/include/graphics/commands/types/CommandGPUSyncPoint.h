@@ -10,12 +10,25 @@
 
 namespace Earendil::Graphics::Commands
 {
+	/**
+	 * @brief D3D12 Enhanced Barriers : "Fence Barriers" feature. Still very experimental. Allows the GPU to signal/wait on a fence, within a command list, in-between commands.
+	 * Test for Fence Barriers (Tier 1) support (Agility SDK 1.719 preview).
+	 * 
+	 * For now, Tier 1 only allows WaitBarrier to wait for fences that have to be signal in the same command list execution context (SubmitCommandLists call).
+	 * In the future, Tier 2, should allow WaitBarrier to wait for any fence (signaled by CPU or other GPU queues or other GPU command lists).
+	 */
 	class alignas(COMMAND_ALIGNMENT) CommandGPUSyncPoint final : public CommandPacketBase<ExecutionDomain::ALL, CommandTypeName("CommandGPUSyncPoint")>
 	{
 	public:
 		enum class SyncType
 		{
+			/**
+			 * @brief D3D12 SignalBarrier
+			 */
 			SIGNAL,
+			/**
+			 * @brief D3D12 WaitBarrier
+			 */
 			WAIT
 		};
 	public:
