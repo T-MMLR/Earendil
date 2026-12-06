@@ -95,19 +95,26 @@ std::unique_ptr<ICommandList> D3D12GraphicsLogicalDevice::CreateCommandList(Comm
 
 Earendil::EmptyResult<std::string> D3D12GraphicsLogicalDevice::SubmitCommandList(IDirectCommandList& CommandList, CommandListExecutionHint Hint, CommandSubmissionSync Sync)
 {
-	/*
-	if (ExecutionHint == CommandListExecutionHint::PREFER_ASYNC_COMPUTE_ENGINE)
+	if (CommandList.HasExecutionDomainRestrictions())
+	{
+		if (Hint == CommandListExecutionHint::PREFER_ASYNC_COMPUTE_ENGINE)
 		{
-			ASSERT(HasFlag(ExecutionRestriction, ExecutionDomain::COMPUTE));
+			ASSERT(HasFlag(CommandList.GetAllowedExecutionDomains(), ExecutionDomain::COMPUTE));
 		}
-		else if (ExecutionHint == CommandListExecutionHint::PREFER_DEDICATED_TRANSFER_ENGINE)
+		else if (Hint == CommandListExecutionHint::PREFER_DEDICATED_TRANSFER_ENGINE)
 		{
-			ASSERT(HasFlag(ExecutionRestriction, ExecutionDomain::TRANSFER));
+			ASSERT(HasFlag(CommandList.GetAllowedExecutionDomains(), ExecutionDomain::TRANSFER));
 		}
-	*/
+	}
 
 	ASSERT(CommandList.IsClosed());
+	ASSERT(CommandList.GetCommandCount() > 0);
 
+	return Earendil::EmptyResult<std::string>();
+}
+
+Earendil::EmptyResult<std::string> D3D12GraphicsLogicalDevice::SubmitCommandLists(std::span<IDirectCommandList *> CommandLists, CommandListExecutionHint Hint, CommandSubmissionSync Sync)
+{
 	return Earendil::EmptyResult<std::string>();
 }
 

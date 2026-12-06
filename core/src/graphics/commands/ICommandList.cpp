@@ -12,19 +12,6 @@ ICommandList::ICommandList(bool ImmediateExecution, bool AllowProfilingMarkers, 
 {
 	// If domain restriction mask is ExecutionDomain::NONE, it will disallow all commands, which is not a valid usage
 	ASSERT(FlagsCount<ExecutionDomain>(OptionalDomainRestriction) > 0);
-
-	if (HasExecutionDomainRestrictions())
-	{
-		// TODO : add to logical device instead, in Submit
-		/*if (ExecutionHint == CommandListExecutionHint::PREFER_ASYNC_COMPUTE_ENGINE)
-		{
-			ASSERT(HasFlag(ExecutionRestriction, ExecutionDomain::COMPUTE));
-		}
-		else if (ExecutionHint == CommandListExecutionHint::PREFER_DEDICATED_TRANSFER_ENGINE)
-		{
-			ASSERT(HasFlag(ExecutionRestriction, ExecutionDomain::TRANSFER));
-		}*/
-	}
 }
 
 void ICommandList::Begin()

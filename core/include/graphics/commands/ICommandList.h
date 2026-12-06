@@ -216,8 +216,8 @@ namespace Earendil::Graphics
 		template<CommandPacket T>
 		[[nodiscard]] bool SupportsCommandType() const;
 
-		EmptyResult<std::string> EmplaceResourceDependency(const Dependency& ResourceDependency);
-		Result<Dependency, std::string> BeginSplitResourceDependency(const Dependency& ResourceDependency);
+		EARENDIL_API EmptyResult<std::string> EmplaceResourceDependency(const Dependency& ResourceDependency);
+		EARENDIL_API Result<Dependency, std::string> BeginSplitResourceDependency(const Dependency& ResourceDependency);
 
 
 		/**
@@ -360,6 +360,26 @@ namespace Earendil::Graphics
 	{
 		using namespace std::string_literals;
 
+		if (!IsRecording())
+		{
+			return Error("Command list not opened for recording. Please call Begin first (execute the command list beforehand if it was closed)."s);
+		}
+
+		// We are not using the parameterless version here as it also checks for HasExecutionDomainRestrictions/ExecutionRestriction directly, and we want detailed error message
+		// That's why the two checks are done separately
+		if (!SupportsCommandTypeImpl(T::TypeID))
+		{
+			return Error("Command type not supported."s);
+		}
+
+		if (HasExecutionDomainRestrictions())
+		{
+			if ((ExecutionRestriction & T::ExecutionCompatibility) != T::ExecutionCompatibility)
+			{
+				return Error("Command list execution domain restrictions not compatible with that command."s);
+			}
+		}
+
 #if defined(EARENDIL_DEBUG)
 		if (HasFlag(Flags, CommandPacketFlags::HAS_DEBUG_NAME))
 		{
@@ -387,26 +407,6 @@ namespace Earendil::Graphics
 			Flags = DisableFlag(Flags, CommandPacketFlags::HAS_DEBUG_NAME);
 		}
 #endif
-
-		if (!IsRecording())
-		{
-			return Error("Command list not opened for recording. Please call Begin first (execute the command list beforehand if it was closed)."s);
-		}
-
-		// We are not using the parameterless version here as it also checks for HasExecutionDomainRestrictions/ExecutionRestriction directly, and we want detailed error message
-		// That's why the two checks are done separately
-		if (!SupportsCommandTypeImpl(T::TypeID))
-		{
-			return Error("Command type not supported."s);
-		}
-
-		if (HasExecutionDomainRestrictions())
-		{
-			if ((ExecutionRestriction & T::ExecutionCompatibility) != T::ExecutionCompatibility)
-			{
-				return Error("Command list execution domain restrictions not compatible with that command."s);
-			}
-		}
 
 		EmplacedExecutionDomains |= T::ExecutionCompatibility;
 

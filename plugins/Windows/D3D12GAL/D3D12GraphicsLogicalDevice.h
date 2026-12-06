@@ -33,6 +33,7 @@ namespace Earendil::D3D12GAL
 		[[nodiscard]] Earendil::Graphics::IGraphicsDevice& GetUnderlyingGraphicsDevice() const override;
 		[[nodiscard]] std::unique_ptr<Earendil::Graphics::ICommandList> CreateCommandList(Earendil::Graphics::CommandListType Type, std::underlying_type_t<Earendil::Graphics::ExecutionDomain> OptionalDomainRestriction = std::to_underlying(Earendil::Graphics::ExecutionDomain::ALL)) override;
 		[[nodiscard]] Earendil::EmptyResult<std::string> SubmitCommandList(Earendil::Graphics::IDirectCommandList& CommandList, Earendil::Graphics::CommandListExecutionHint Hint, Earendil::Graphics::CommandSubmissionSync Sync) override;
+		[[nodiscard]] Earendil::EmptyResult<std::string> SubmitCommandLists(std::span<Earendil::Graphics::IDirectCommandList*> CommandLists, Earendil::Graphics::CommandListExecutionHint Hint, Earendil::Graphics::CommandSubmissionSync Sync) override;
 
 		bool SupportsMultisampleDesc(Earendil::Graphics::ResourceFormat& Format, Earendil::Graphics::MultisampleDesc& Desc) override;
 		std::optional<std::uint32_t> GetMaxSupportedMultisampleQuality(Earendil::Graphics::ResourceFormat& Format, std::uint32_t SamplesCount) override;
