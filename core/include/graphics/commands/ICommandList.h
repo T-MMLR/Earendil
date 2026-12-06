@@ -164,7 +164,15 @@ namespace Earendil::Graphics
 			 * Command list is created and ready to start recording commands by a call to Begin.
 			 */
 			CREATED,
+			/**
+			 * @brief Command list can record commands, synchronization dependencies and event markers. Begin has been called and Close hasn't yet been called.
+			 * 
+			 * You can use EmplaceCommand, EmplaceCommandWithDebugName, EmplaceResourceDependency and BeginSplitResourceDependency.
+			 */
 			RECORDING,
+			/**
+			 * @brief The command list has been closed after a call to Close, and can be submitted.
+			 */
 			CLOSED
 		};
 	public:
@@ -227,14 +235,14 @@ namespace Earendil::Graphics
 		EARENDIL_API std::underlying_type_t<ExecutionDomain> GetRecordedExecutionDomains() const;
 
 	protected:
-		[[nodiscard]] virtual bool SupportsCommandTypeImpl(const Earendil::Graphics::CommandID& ID) const = 0;
+		[[nodiscard]] virtual bool SupportsCommandTypeImpl(Earendil::Graphics::CommandID ID) const = 0;
 
 		/**
 		 * @brief Performs actual execution/translation of the command packet.
 		 * @param ID Command (opcode) ID.
 		 * @param PacketData The packet (type matches concept CommandPacket), temporary data.
 		 */
-		virtual void ExecuteCommandPacketImpl(const Earendil::Graphics::CommandID& ID, std::span<const std::byte> PacketData) = 0;
+		virtual void ExecuteCommandPacketImpl(Earendil::Graphics::CommandID ID, std::span<const std::byte> PacketData) = 0;
 		/**
 		 * @brief Called by Begin, allows each implementation to add its own checks and initialization
 		 */
@@ -249,16 +257,20 @@ namespace Earendil::Graphics
 		virtual void CloseImpl() = 0;
 	
 	private:
+		// Common method to emplace a command, used by the user-facing API methods EmplaceCommand, EmplaceCommandWithDebugName and EmplaceResourceDependency
 		template<CommandPacket T, typename... ArgsType>
 		EmptyResult<std::string> EmplaceCommandInternal(std::string_view OptionalDebugName, decltype(CommandHeader::PacketFlags) Flags, ArgsType&&... Args);
 
+		// Core commands execution
+		void ExecuteCoreCommandPacket(Earendil::Graphics::CommandID ID, std::span<const std::byte> PacketData);
 		void ExecuteCommandProfilingEventMarker(const Commands::CommandProfilingEventMarker& Command);
+
 		/**
-		 * @brief Performs actual execution/translation of the command packet.
+		 * @brief Performs actual execution/translation of the command packet (non-core commands). Core commands are executed through ExecuteCoreCommandPacket and not exposed to implementations.
 		 * @param ID Command (opcode) ID.
-		 * @param PacketData The packet (type matches concept CommandPacket).
+		 * @param PacketData The packet (type matches concept NonCoreCommandPacket).
 		 */
-		void ExecuteCommandPacket(const Earendil::Graphics::CommandID& ID, std::span<const std::byte> PacketData);
+		void ExecuteCommandPacket(Earendil::Graphics::CommandID ID, std::span<const std::byte> PacketData);
 		void TranslateDeferredCommands();
 
 	public:

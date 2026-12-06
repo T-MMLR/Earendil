@@ -45,8 +45,8 @@ namespace Earendil::D3D12GAL
 		ID3D12CommandAllocator *GetD3D12CommandAllocator();
 
 	protected:
-		virtual bool SupportsCommandTypeImpl(const Earendil::Graphics::CommandID& ID) const override;
-		virtual void ExecuteCommandPacketImpl(const Earendil::Graphics::CommandID& ID, std::span<const std::byte> PacketData) override;
+		virtual bool SupportsCommandTypeImpl(Earendil::Graphics::CommandID ID) const override;
+		virtual void ExecuteCommandPacketImpl(Earendil::Graphics::CommandID ID, std::span<const std::byte> PacketData) override;
 		virtual void BeginImpl() override;
 		virtual void CloseImpl() override;
 
@@ -115,7 +115,7 @@ namespace Earendil::D3D12GAL
 	}
 
 	template<typename T> requires std::derived_from<T, Earendil::Graphics::ICommandList> && (!std::is_same_v<T, Earendil::Graphics::ICommandList>)
-	inline bool D3D12CommandListCommon<T>::SupportsCommandTypeImpl(const Earendil::Graphics::CommandID& ID) const
+	inline bool D3D12CommandListCommon<T>::SupportsCommandTypeImpl(Earendil::Graphics::CommandID ID) const
 	{
 		using namespace Earendil::Graphics::Commands;
 
@@ -131,7 +131,7 @@ namespace Earendil::D3D12GAL
 	}
 
 	template<typename T> requires std::derived_from<T, Earendil::Graphics::ICommandList> && (!std::is_same_v<T, Earendil::Graphics::ICommandList>)
-	inline void D3D12CommandListCommon<T>::ExecuteCommandPacketImpl(const Earendil::Graphics::CommandID& ID, std::span<const std::byte> PacketData)
+	inline void D3D12CommandListCommon<T>::ExecuteCommandPacketImpl(Earendil::Graphics::CommandID ID, std::span<const std::byte> PacketData)
 	{
 		using namespace Earendil::Graphics::Commands;
 

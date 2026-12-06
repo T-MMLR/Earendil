@@ -17,7 +17,7 @@
 
 namespace Earendil::Graphics
 {
-	// Unique command identifier (opcode), generated from the hash of the command name
+	// Unique command identifier (opcode), generated from the hash of the command name. Lightweight enough (32 bits) so that it should always be passed by value.
 	using CommandID = std::uint32_t;
 
 	// Usually 8 bytes

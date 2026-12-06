@@ -140,6 +140,34 @@ std::underlying_type_t<ExecutionDomain> ICommandList::GetRecordedExecutionDomain
 	return EmplacedExecutionDomains;
 }
 
+void ICommandList::ExecuteCoreCommandPacket(Earendil::Graphics::CommandID ID, std::span<const std::byte> PacketData)
+{
+	ASSERT(IsCoreCommandID(ID));
+	ASSERT(!PacketData.empty());
+	ASSERT_N_EQUAL(PacketData.data(), nullptr);
+
+	switch (ID)
+	{
+	case Commands::CommandProfilingEventMarker::TypeID:
+	{
+		if (PacketData.size() < sizeof(Commands::CommandProfilingEventMarker))
+		{
+			LOG_ERROR_BREAK(COMMAND_LIST_LOGGER, "Found packet data with size {}b (instead of {}b) while executing command packet of type {}.", PacketData.size(), sizeof(Commands::CommandProfilingEventMarker), ID);
+			return;
+		}
+
+		const Commands::CommandProfilingEventMarker *const command{ reinterpret_cast<const Commands::CommandProfilingEventMarker*>(PacketData.data()) };
+		ExecuteCommandProfilingEventMarker(*command);
+		return;
+	}
+	// Add other commands here
+	default:
+		UNREACHEABLE();
+		LOG_ERROR_BREAK(COMMAND_LIST_LOGGER, "Unsupported Core command ID found.");
+		return;
+	}
+}
+
 void ICommandList::ExecuteCommandProfilingEventMarker(const Commands::CommandProfilingEventMarker& Command)
 {
 	if (!GraphicsProfiler::IsEnabled() || GraphicsProfiler::IsAnyProfilerAvailable())
@@ -165,25 +193,20 @@ void ICommandList::ExecuteCommandProfilingEventMarker(const Commands::CommandPro
 	}
 }
 
-void ICommandList::ExecuteCommandPacket(const Earendil::Graphics::CommandID& ID, std::span<const std::byte> PacketData)
+void ICommandList::ExecuteCommandPacket(Earendil::Graphics::CommandID ID, std::span<const std::byte> PacketData)
 {
 	// Normally this has already been checked
 	ASSERT_DEBUG(SupportsCommandTypeImpl(ID));
 
-	// TODO : rework how core commands are executed
-	if (ID == Commands::CommandProfilingEventMarker::TypeID)
+	if (IsCoreCommandID(ID))
 	{
-		if (PacketData.size() < sizeof(Commands::CommandProfilingEventMarker))
-		{
-			LOG_ERROR_BREAK(COMMAND_LIST_LOGGER, "Found packet data with size {}b (instead of {}b) while executing command packet of type {}.", PacketData.size(), sizeof(Commands::CommandProfilingEventMarker), ID);
-			return;
-		}
-
-		const Commands::CommandProfilingEventMarker* const command{ reinterpret_cast<const Commands::CommandProfilingEventMarker*>(PacketData.data()) };
-		ExecuteCommandProfilingEventMarker(*command);
-		return;
+		ExecuteCoreCommandPacket(ID, PacketData);
 	}
-	ExecuteCommandPacketImpl(ID, PacketData);
+	else
+	{
+		ExecuteCommandPacketImpl(ID, PacketData);
+	}
+	
 }
 
 void ICommandList::TranslateDeferredCommands()
