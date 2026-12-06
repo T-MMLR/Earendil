@@ -137,8 +137,15 @@ bool ICommandList::HasExecutionDomainRestrictions() const
 	return ExecutionRestriction != std::to_underlying(ExecutionDomain::NONE);
 }
 
+std::underlying_type_t<ExecutionDomain> ICommandList::GetAllowedExecutionDomains() const
+{
+	ASSERT_EQUAL(ExecutionRestriction & EmplacedExecutionDomains, EmplacedExecutionDomains);
+	return ExecutionRestriction;
+}
+
 std::underlying_type_t<ExecutionDomain> ICommandList::GetRecordedExecutionDomains() const
 {
+	ASSERT_EQUAL(ExecutionRestriction & EmplacedExecutionDomains, EmplacedExecutionDomains);
 	return EmplacedExecutionDomains;
 }
 

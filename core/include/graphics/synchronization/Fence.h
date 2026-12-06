@@ -54,6 +54,9 @@ namespace Earendil::Graphics
 		// Add utility methods : IsCurrentlyReached, SignalFromCPU, WaitCPU
 	};
 
+	/**
+	 * @brief List of synchronization operations between the CPU and the GPU : signal or wait on fence around a unit of work.
+	 */
 	class CommandSubmissionSync
 	{
 	public:

@@ -235,6 +235,7 @@ namespace Earendil::Graphics
 		EARENDIL_API std::size_t GetSizeInBytes() const;
 		EARENDIL_API bool AllowsProfilingMarkers() const;
 		EARENDIL_API bool HasExecutionDomainRestrictions() const;
+		EARENDIL_API std::underlying_type_t<ExecutionDomain> GetAllowedExecutionDomains() const;
 		EARENDIL_API std::underlying_type_t<ExecutionDomain> GetRecordedExecutionDomains() const;
 
 	protected:
