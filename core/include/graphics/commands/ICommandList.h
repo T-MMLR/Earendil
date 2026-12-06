@@ -11,10 +11,13 @@
 #include <common/Result.h> // EmptyResult
 #include <graphics/commands/ICommand.h> // CommandPacket
 #include <graphics/commands/CommandCommon.h> // ExecutionDomain
-#include <graphics/commands/types/CommandProfilingEventMarker.h> // CommandProfilingEventMarker
 #include <graphics/synchronization/Fence.h> // SyncPoint
 #include <graphics/synchronization/SynchronizationCommon.h> // Dependeny
 #include <graphics/commands/private/CommandRecorder.h> // CommandRecorder
+
+// Core commands
+#include <graphics/commands/core/CommandProfilingEventMarker.h> // CommandProfilingEventMarker
+#include <graphics/commands/core/CommandResourceDependency.h> // CommandResourceDependency
 
 
 #include <vector> // std::vector
@@ -59,7 +62,7 @@ namespace Earendil::Graphics
 	 * 
 	 * The array variable is inline, meaning it will not be duplicated across multiple translation units.
 	 */
-	inline constexpr std::array CORE_COMMANDS_IDS{ Commands::CommandProfilingEventMarker::TypeID, CommandID(99999), CommandID(9999999) };
+	inline constexpr std::array CORE_COMMANDS_IDS{ Commands::Core::CommandProfilingEventMarker::TypeID, CommandID(Commands::Core::CommandResourceDependency::TypeID) };
 
 	[[nodiscard]] constexpr bool IsCoreCommandID(CommandID TypeID) noexcept
 	{
@@ -263,7 +266,7 @@ namespace Earendil::Graphics
 
 		// Core commands execution
 		void ExecuteCoreCommandPacket(Earendil::Graphics::CommandID ID, std::span<const std::byte> PacketData);
-		void ExecuteCommandProfilingEventMarker(const Commands::CommandProfilingEventMarker& Command);
+		void ExecuteCommandProfilingEventMarker(const Commands::Core::CommandProfilingEventMarker& Command);
 
 		/**
 		 * @brief Performs actual execution/translation of the command packet (non-core commands). Core commands are executed through ExecuteCoreCommandPacket and not exposed to implementations.
@@ -365,7 +368,7 @@ namespace Earendil::Graphics
 			}
 
 			// Emplace a debug marker
-			if (EmptyResult<std::string> res{ EmplaceCommandInternal<Commands::CommandProfilingEventMarker>({}, std::to_underlying(CommandPacketFlags::NONE), std::string(OptionalDebugName), Commands::ProfilingEventType::MARKER) }; res.IsError())
+			if (EmptyResult<std::string> res{ EmplaceCommandInternal<Commands::Core::CommandProfilingEventMarker>({}, std::to_underlying(CommandPacketFlags::NONE), std::string(OptionalDebugName), Commands::Core::ProfilingEventType::MARKER) }; res.IsError())
 			{
 				return res;
 			}

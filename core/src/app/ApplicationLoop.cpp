@@ -13,7 +13,7 @@
 #include <graphics/resources/types/Buffer.h> // BufferCreationDesc
 #include <graphics/IWindowService.h> // IWindowService
 #include <graphics/commands/private/CommandRecorder.h>
-#include <graphics/commands/types/CommandProfilingEventMarker.h>
+#include <graphics/commands/core/CommandProfilingEventMarker.h>
 
 using namespace Earendil::App;
 using namespace Earendil::Service;
@@ -66,9 +66,9 @@ void ApplicationLoop::OnApplicationLoopInitialize()
 	}
 
 	CommandRecorder recorder{};
-	recorder.EmplaceCommand<Commands::CommandProfilingEventMarker>(std::string_view("Debug command 1!!"), 1u, std::string("MARKER NAME 1"), Commands::ProfilingEventType::MARKER);
-	recorder.EmplaceCommand<Commands::CommandProfilingEventMarker>(std::string_view("Debug command 2!!"), 1u, std::string("MARKER NAME 2"), Commands::ProfilingEventType::MARKER);
-	recorder.EmplaceCommand<Commands::CommandProfilingEventMarker>(std::string_view("Debug command 3!!"), 1u, std::string("MARKER NAME 3"), Commands::ProfilingEventType::MARKER);
+	recorder.EmplaceCommand<Commands::Core::CommandProfilingEventMarker>(std::string_view("Debug command 1!!"), 1u, std::string("MARKER NAME 1"), Commands::Core::ProfilingEventType::MARKER);
+	recorder.EmplaceCommand<Commands::Core::CommandProfilingEventMarker>(std::string_view("Debug command 2!!"), 1u, std::string("MARKER NAME 2"), Commands::Core::ProfilingEventType::MARKER);
+	recorder.EmplaceCommand<Commands::Core::CommandProfilingEventMarker>(std::string_view("Debug command 3!!"), 1u, std::string("MARKER NAME 3"), Commands::Core::ProfilingEventType::MARKER);
 	recorder.ForEachCommand([](CommandHeader& Header, std::span<std::byte> PacketData, std::string_view CommandDebugName, void *UserData) static {
 		LOG_INFO(EARENDIL_LOGGER, "Command type : {}, command name : {}, packet size in bytes : {}.", Header.TypeID, CommandDebugName, Header.PacketSizeInBytes);
 	}, nullptr);

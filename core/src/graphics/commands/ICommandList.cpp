@@ -1,8 +1,6 @@
 #include <graphics/commands/ICommandList.h>
 
 #include <common/Logger.h> // LOG_WARN, LOG_ERROR_BREAK
-#include <graphics/commands/types/CommandProfilingEventMarker.h> // CommandProfilingEventMarker
-#include <graphics/commands/types/CommandGPUSyncPoint.h> // CommandGPUSyncPoint
 #include <graphics/GraphicsProfiler.h> // GraphicsProfiler
 
 #include <utility> // std::move
@@ -146,17 +144,19 @@ void ICommandList::ExecuteCoreCommandPacket(Earendil::Graphics::CommandID ID, st
 	ASSERT(!PacketData.empty());
 	ASSERT_N_EQUAL(PacketData.data(), nullptr);
 
+	using namespace Commands::Core;
+
 	switch (ID)
 	{
-	case Commands::CommandProfilingEventMarker::TypeID:
+		case CommandProfilingEventMarker::TypeID:
 	{
-		if (PacketData.size() < sizeof(Commands::CommandProfilingEventMarker))
+		if (PacketData.size() < sizeof(CommandProfilingEventMarker))
 		{
-			LOG_ERROR_BREAK(COMMAND_LIST_LOGGER, "Found packet data with size {}b (instead of {}b) while executing command packet of type {}.", PacketData.size(), sizeof(Commands::CommandProfilingEventMarker), ID);
+			LOG_ERROR_BREAK(COMMAND_LIST_LOGGER, "Found packet data with size {}b (instead of {}b) while executing command packet of type {}.", PacketData.size(), sizeof(CommandProfilingEventMarker), ID);
 			return;
 		}
 
-		const Commands::CommandProfilingEventMarker *const command{ reinterpret_cast<const Commands::CommandProfilingEventMarker*>(PacketData.data()) };
+		const CommandProfilingEventMarker *const command{ reinterpret_cast<const CommandProfilingEventMarker*>(PacketData.data()) };
 		ExecuteCommandProfilingEventMarker(*command);
 		return;
 	}
@@ -168,22 +168,24 @@ void ICommandList::ExecuteCoreCommandPacket(Earendil::Graphics::CommandID ID, st
 	}
 }
 
-void ICommandList::ExecuteCommandProfilingEventMarker(const Commands::CommandProfilingEventMarker& Command)
+void ICommandList::ExecuteCommandProfilingEventMarker(const Commands::Core::CommandProfilingEventMarker& Command)
 {
 	if (!GraphicsProfiler::IsEnabled() || GraphicsProfiler::IsAnyProfilerAvailable())
 	{
 		return;
 	}
 
+	using namespace Commands::Core;
+
 	switch (Command.Type)
 	{
-	case Commands::ProfilingEventType::BEGIN_EVENT:
+	case ProfilingEventType::BEGIN_EVENT:
 		GraphicsProfiler::BeginGPUEvent(*this, Command.EventName);
 		break;
-	case Commands::ProfilingEventType::END_EVENT:
+	case ProfilingEventType::END_EVENT:
 		GraphicsProfiler::EndGPUEvent(*this, Command.EventName);
 		break;
-	case Commands::ProfilingEventType::MARKER:
+	case ProfilingEventType::MARKER:
 		GraphicsProfiler::SetGPUMarker(*this, Command.EventName);
 		break;
 	default:

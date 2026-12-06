@@ -11,7 +11,7 @@
 #include <string> // std::string
 #include <utility> // std::move
 
-namespace Earendil::Graphics::Commands
+namespace Earendil::Graphics::Commands::Core
 {
 	enum class ProfilingEventType : std::uint8_t
 	{
