@@ -5,7 +5,7 @@
 
 #include <common/Asserts.h> // ASSERT_EQUAL
 
-#include <graphics/resources/ResourceCreationDesc.h> // ResourceHandle
+#include <graphics/resources/ResourceCreationDesc.h> // ResourceHandle, SubResourceRange
 
 #include <utility> // std::move
 
@@ -236,6 +236,12 @@ namespace Earendil::Graphics
 		 * Test with the member method IsValid().
 		 */
 		Resources::ResourceHandle Resource;
+		/**
+		 * @brief Subresource range of the resource identified by the member field Resource.
+		 * 
+		 * Ignore if Resource is not set (test with IsValid()).
+		 */
+		Resources::SubResourceRange SubResource;
 
 		StageSynchronization SourcesStage;
 		StageSynchronization DestinationStage;

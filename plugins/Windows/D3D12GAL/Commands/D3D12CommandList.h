@@ -22,7 +22,7 @@
 #include <wrl.h> // ComPtr
 
 #include "D3D12CommandBufferAllocator.h" // D3D12CommandBufferAllocator
-#include "../D3D12Utils.h" // GetCommandListTypeByDomainRestriction
+#include "../D3D12Utils.h" // GetCommandListTypeByDomainRestriction, SubResourceRangeToD3D12ValueTruncated, SubResourceRangeToD3D12_BARRIER_SUBRESOURCE_RANGE
 #include "../D3D12GraphicsLogicalDevice.h" // D3D12GraphicsLogicalDevice
 #include "../DXGI/DXGIGraphicsDevice.h" // DXGIGraphicsDevice
 
@@ -177,8 +177,10 @@ namespace Earendil::D3D12GAL
 	{
 		ASSERT_N_EQUAL(OwnerDevice, nullptr);
 
+		const bool has_resource{ ResourceDependency.Resource.IsValid() };
+
 		// The Resource field is allowed to be unset for GLOBAL barriers. If set, check that the resource identified by this handle exists.
-		if (ResourceDependency.Resource.IsValid() && !OwnerDevice->GetResourceManager().HasResource(ResourceDependency.Resource))
+		if (has_resource && !OwnerDevice->GetResourceManager().HasResource(ResourceDependency.Resource))
 		{
 			LOG_ERROR_BREAK(D3D12_COMMAND_LOGGER, "Tried to insert a dependency on non-existing resource of type {}.", ResourceDependency.Resource.ResourceTypeID);
 			return;
@@ -218,7 +220,19 @@ namespace Earendil::D3D12GAL
 
 		if (enhanced_barriers)
 		{
-			
+			// Now we need to identify the type of barrier needed : TEXTURE, BUFFER or GLOBAL (which is just the case where there is no associated resource)
+			if (!has_resource)
+			{
+				// GLOBAL barrier
+			}
+			else
+			{
+				if (SubResourceRangeToD3D12ValueTruncated(ResourceDependency.SubResource))
+				{
+					LOG_WARN(D3D12_COMMAND_LOGGER, "A subresource range will be truncated when converting between platform agnostic wrapper and D3D12_BARRIER_SUBRESOURCE_RANGE.");
+				}
+				::D3D12_BARRIER_SUBRESOURCE_RANGE subresource{ SubResourceRangeToD3D12_BARRIER_SUBRESOURCE_RANGE(ResourceDependency.SubResource) }; 
+			}
 		}
 		// CommandList->ResourceBarrier()
 	}
