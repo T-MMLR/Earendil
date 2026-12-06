@@ -24,6 +24,7 @@
 #include "D3D12CommandBufferAllocator.h" // D3D12CommandBufferAllocator
 #include "../D3D12Utils.h" // GetCommandListTypeByDomainRestriction
 #include "../D3D12GraphicsLogicalDevice.h" // D3D12GraphicsLogicalDevice
+#include "../DXGI/DXGIGraphicsDevice.h" // DXGIGraphicsDevice
 
 using Microsoft::WRL::ComPtr;
 
@@ -189,9 +190,11 @@ namespace Earendil::D3D12GAL
 		// If we are in immediate execution mode, then the D3D12 command list must have been created in the constructor
 		// If we are in non-immediate (deferred) execution mode, then the D3D12 command list must have been created in the first ExecuteCommandPacketImpl call
 
+		DXGIGraphicsDevice& dxgi_device{ dynamic_cast<DXGIGraphicsDevice&>(OwnerDevice->GetUnderlyingGraphicsDevice()) };
+
 		if (ResourceDependency.IsSplit())
 		{
-			const Earendil::Graphics::GraphicsFeature<bool>& supports_split_dependency{ OwnerDevice->GetUnderlyingGraphicsDevice().GetDeviceFeatures().SupportsSplitResourceBarriers };
+			const Earendil::Graphics::GraphicsFeature<bool>& supports_split_dependency{ dxgi_device.GetDeviceFeatures().SupportsSplitResourceBarriers };
 			// Check feature support for split barriers
 			if (!supports_split_dependency.IsSet() || !supports_split_dependency.GetValue())
 			{
@@ -203,6 +206,8 @@ namespace Earendil::D3D12GAL
 				}
 			}
 		}
+
+		const bool enhanced_barriers{ dxgi_device.SupportsEnhancedBarriers() };
 		// CommandList->ResourceBarrier()
 	}
 

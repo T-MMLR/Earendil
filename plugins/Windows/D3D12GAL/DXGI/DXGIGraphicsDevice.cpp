@@ -167,6 +167,11 @@ std::optional<::D3D_FEATURE_LEVEL> DXGIGraphicsDevice::GetHighestSupportedD3DFea
 	return HighestSupportedD3D12FeatureLevel;
 }
 
+bool DXGIGraphicsDevice::SupportsEnhancedBarriers() const
+{
+	return SupportsEnhancedBarriersAPI;
+}
+
 void DXGIGraphicsDevice::InitializeDeviceFeatures()
 {
 	ASSERT_N_EQUAL(Adapter, nullptr);
@@ -196,7 +201,7 @@ void DXGIGraphicsDevice::InitializeDeviceFeatures()
 			// This class uses the stdlib internally. If this isn't supported, define D3DX12_NO_CHECK_FEATURE_SUPPORT_CLASS
 			// before including d3dx12.h, and this class won't be defined.
 #ifndef D3DX12_NO_CHECK_FEATURE_SUPPORT_CLASS
-			CD3DX12FeatureSupport FeatureSupport;
+			CD3DX12FeatureSupport FeatureSupport{};
 			if (FAILED(FeatureSupport.Init(Device.Get())))
 			{
 				LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "Initialize CD3DX12FeatureSupport from D3D12 temporary device to check support for device '{}' : '{}'.", GetDeviceName(), Earendil::Windows::GetLastErrorCodeString());
@@ -230,7 +235,12 @@ void DXGIGraphicsDevice::InitializeDeviceFeatures()
 			// TODO : maybe fallback to the old D3D-style CheckFeatureSupport
 
 			CachedDeviceFeatures.HardwareNodeCount.Set(Device->GetNodeCount());
-			
+			CachedDeviceFeatures.TileBasedRenderer.Set(FeatureSupport.TileBasedRenderer(0));
+			// Always true for D3D12, whether using the Enhanced Barrier API or the legagcy barriers
+			CachedDeviceFeatures.SupportsSplitResourceBarriers.Set(true);
+
+			// EnhancedBarriersSupported from D3D12_FEATURE_D3D12_OPTIONS12
+			SupportsEnhancedBarriersAPI = FeatureSupport.EnhancedBarriersSupported();
 
 			return;
 		}

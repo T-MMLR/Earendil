@@ -42,6 +42,7 @@ namespace Earendil::D3D12GAL
 
 		[[nodiscard]] Microsoft::WRL::ComPtr<IDXGIAdapter1> GetDXGIAdapter() const;
 		[[nodiscard]] std::optional<D3D_FEATURE_LEVEL> GetHighestSupportedD3DFeatureLevel() const;
+		[[nodiscard]] bool SupportsEnhancedBarriers() const;
 
 		/**
 		 * @brief This should be called during initialization (the constructor), just once.
@@ -75,6 +76,7 @@ namespace Earendil::D3D12GAL
 		// Runtime detected features support
 		Earendil::Graphics::GraphicsDeviceFeatures CachedDeviceFeatures{};
 		std::optional<D3D_FEATURE_LEVEL> HighestSupportedD3D12FeatureLevel{};
+		bool SupportsEnhancedBarriersAPI{ false };
 		Earendil::Graphics::GraphicsDeviceVendor KnownVendorId{ Earendil::Graphics::GraphicsDeviceVendor::UNKNOWN };
 		Earendil::Graphics::DeviceLUID LUID{ Earendil::Graphics::INVALID_LUID };
 	};
