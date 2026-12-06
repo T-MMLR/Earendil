@@ -9,6 +9,7 @@
 #include <graphics/commands/ICommandList.h>
 #include <graphics/GraphicsDeviceFeature.h> // GraphicsFeature
 #include <graphics/IGraphicsDevice.h> // IGraphicsDevice for D3D12GraphicsLogicalDevice.h (forward declaration)
+#include <graphics/resources/ResourceManager.h> // ResourceManager for IGraphicsLogicalDevice.h (forward declaration)
 #include <graphics/commands/types/CommandInsertDebugMarker.h> // CommandInsertDebugMarker
 
 
@@ -182,7 +183,7 @@ namespace Earendil::D3D12GAL
 		// The Resource field is allowed to be unset for GLOBAL barriers. If set, check that the resource identified by this handle exists.
 		if (has_resource && !OwnerDevice->GetResourceManager().HasResource(ResourceDependency.Resource))
 		{
-			LOG_ERROR_BREAK(D3D12_COMMAND_LOGGER, "Tried to insert a dependency on non-existing resource of type {}.", ResourceDependency.Resource.ResourceTypeID);
+			LOG_ERROR_BREAK(D3D12_COMMAND_LOGGER, "Tried to insert a dependency on non-existing resource of type {}.", ResourceDependency.Resource.ResourceTypeID.ToString());
 			return;
 		}
 

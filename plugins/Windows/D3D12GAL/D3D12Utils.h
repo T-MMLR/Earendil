@@ -82,7 +82,9 @@ namespace Earendil::D3D12GAL
 	{
 		switch (Stage)
 		{
-
+		default:
+			UNREACHEABLE();
+			return {};
 		}
 	}
 }
