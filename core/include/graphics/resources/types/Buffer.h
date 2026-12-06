@@ -20,6 +20,7 @@ namespace Earendil::Graphics::Resources
 	{
 	public:
 		static inline Earendil::Guid ResourceTypeID{ "Buffer" };
+		static inline ResourceKind Kind{ ResourceKind::BUFFER };
 
 		std::size_t SizeInBytes;
 

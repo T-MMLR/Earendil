@@ -55,7 +55,7 @@ namespace Earendil::Graphics::Resources
 	};
 
 	/**
-	 * @brief This struct describes a graphics resource type. Since we are not using C++ RTTI or reflection (C++26 feature),
+	 * @brief This struct describes a graphics resource type at runtime. Since we are not using C++ RTTI or reflection (C++26 feature),
 	 * this is a way to associate resource types Guid with functions, bypassing the need for virtual methods and vtables.
 	 * 
 	 * Any graphics API backend can register its resource type with functions for support query, creation and destruction of resources.
@@ -68,6 +68,7 @@ namespace Earendil::Graphics::Resources
 		std::string TypeDisplayName;
 #endif
 		Guid TypeUniqueID;
+		ResourceKind Kind;
 
 		// Custom vtable functions, registered per graphics API
 		ResourceTypeCallbacks Callbacks;
@@ -123,6 +124,7 @@ namespace Earendil::Graphics::Resources
 				.TypeDisplayName = is_name_empty ? std::format("RESOURCE TYPE {}", ResourceDescT::ResourceTypeID.ToString()) : TypeDisplayName,
 #endif
 				.TypeUniqueID = ResourceDescT::ResourceTypeID,
+				.Kind = ResourceDescT::Kind,
 				.Callbacks = APICallbacks,
 				.CreateResourcePool = [](IGraphicsLogicalDevice& Owner) -> std::unique_ptr<IResourcePool> { return std::make_unique<ResourcePool<ResourceDescT>>(Owner); }
 			};

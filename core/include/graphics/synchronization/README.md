@@ -141,10 +141,10 @@ Regular aliasing barriers only allow to specify one *before* and one *after* res
 
 -> AMD Radeon RGP tool is excellent to visualize GPU work, pipeline stalls, GPU flushes and wasteful barrier usages
 
-The Enhanced Barrier API aims at solving these shortcomings. It defines 3 types of barriers (`D3D12_BARRIER_TYPE`) :
-- Texture barriers (cache flush/visibility, memory layout, execution dependency synchronization features). As the name implies, only for textures. Can be applied to all subresources or just a subset.
-- Buffer barriers (cache flush/visibility, execution dependency synchronization features). Only for buffers. No notion of subresources for buffers !
-- Global barriers (cache flush/visibility, execution dependency synchronization features). For all resources. Can fullfill the role of legacy NULL UAV barriers or NULL/NULL transition barriers and do more ! Do not use on transitions that would require a texture layout change as it is unsupported.
+The Enhanced Barrier API aims at solving these shortcomings. It defines 3 types of barriers (also identified by the enum `D3D12_BARRIER_TYPE`) :
+- Texture barriers `D3D12_TEXTURE_BARRIER` (cache flush/visibility, memory layout, execution dependency synchronization features). As the name implies, only for textures. Can be applied to all subresources or just a subset.
+- Buffer barriers `D3D12_BUFFER_BARRIER` (cache flush/visibility, execution dependency synchronization features). Only for buffers. No notion of subresources for buffers !
+- Global barriers `D3D12_GLOBAL_BARRIER` (cache flush/visibility, execution dependency synchronization features). For all resources. Can fullfill the role of legacy NULL UAV barriers or NULL/NULL transition barriers and do more ! Do not use on transitions that would require a texture layout change as it is unsupported.
 
 It separates the abstract notion of "resource state" into execution synchronization, memory visibility synchronization and texture layout synchronization. 
 

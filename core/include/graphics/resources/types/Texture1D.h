@@ -28,6 +28,7 @@ namespace Earendil::Graphics::Resources
 	{
 	public:
 		static inline Earendil::Guid ResourceTypeID{ "Texture1D" };
+		static inline ResourceKind Kind{ ResourceKind::TEXTURE };
 
 		ResourceFormat Format;
 

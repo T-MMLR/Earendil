@@ -224,6 +224,13 @@ namespace Earendil::D3D12GAL
 			if (!has_resource)
 			{
 				// GLOBAL barrier
+
+				::D3D12_GLOBAL_BARRIER global_barrier{
+					.SyncBefore = {},
+					.SyncAfter = {},
+					.AccessBefore = {},
+					.AccessAfter = {},
+				};
 			}
 			else
 			{
@@ -232,6 +239,8 @@ namespace Earendil::D3D12GAL
 					LOG_WARN(D3D12_COMMAND_LOGGER, "A subresource range will be truncated when converting between platform agnostic wrapper and D3D12_BARRIER_SUBRESOURCE_RANGE.");
 				}
 				::D3D12_BARRIER_SUBRESOURCE_RANGE subresource{ SubResourceRangeToD3D12_BARRIER_SUBRESOURCE_RANGE(ResourceDependency.SubResource) }; 
+
+				// If texture and target usage is RENDER_TARGET or depth/stencil attachment, add an automatic discard with D3D12_TEXTURE_BARRIER_FLAG_DISCARD
 			}
 		}
 		// CommandList->ResourceBarrier()

@@ -39,8 +39,17 @@ namespace Earendil::Graphics
 		VERTEX_SHADER = 1 << 1,
 		PIXEL_SHADER = 1 << 2,
 		// TODO : what about mesh shaders, amplification shaders, all tesselation related shaders, geometry shaders
+		/**
+		 * D3D12 : D3D12_BARRIER_SYNC_DEPTH_STENCIL
+		 */
 		DEPTH_STENCIL_ATTACHMENT = 1 << 3,
+		/**
+		 * D3D12 : D3D12_BARRIER_SYNC_RENDER_TARGET
+		 */
 		RENDER_TARGET_ATTACHMENT = 1 << 4,
+		/**
+		 * D3D12 : D3D12_BARRIER_SYNC_COMPUTE_SHADING
+		 */
 		COMPUTE = 1 << 5,
 		RAYTRACING_SHADER = 1 << 6,
 		TRANSFER = 1 << 7,
@@ -48,6 +57,7 @@ namespace Earendil::Graphics
 		/**
 		 * @brief
 		 *
+		 * D3D12 : D3D12_BARRIER_SYNC_EXECUTE_INDIRECT
 		 * Vulkan : VK_PIPELINE_STAGE_2_DRAW_INDIRECT_BIT
 		 */
 		EXECUTE_INDIRECT = 1 << 9,

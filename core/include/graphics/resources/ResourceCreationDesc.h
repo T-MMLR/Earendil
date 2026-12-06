@@ -59,6 +59,18 @@ namespace Earendil::Graphics::Resources
 		CPU_VISIBLE_FASTEST_GPU // ReBAR / UMA friendly / Host-visible VRAM
 	};
 
+	/**
+	 * @brief I originally wanted to abstract away all notions of buffers and textures and provide a way for each implementation to add their own
+	 * resource types but many API still boil down to the differentiation between buffers and textures for resources.
+	 * 
+	 * Any resource type must declare what kind of resource it corresponds to. This is a coarse kind.
+	 */
+	enum class ResourceKind
+	{
+		BUFFER,
+		TEXTURE
+	};
+
 	// TODO : create constants for common presets
 
 	class EARENDIL_API BaseCreationDesc
@@ -72,6 +84,7 @@ namespace Earendil::Graphics::Resources
 		std::string ResourceDebugName;
 #endif
 		ResourceFlags Flags;
+		// TODO : use in implementations
 		ResourceMemoryVisibility MemoryVisibilityHint;
 
 	};
@@ -79,11 +92,15 @@ namespace Earendil::Graphics::Resources
 	/**
 	 * Concept that specifies what is a resource creation description type :
 	 * - A static variable named "ResourceTypeID", of type Guid
+	 * - A static variable named "Kind", of type ResourceKind
+	 * - Publicly derives from BaseCreationDesc
+	 * - Non polymorphic type
 	 */
 	template<typename T>
 	concept ResourceDescConcept = requires
 	{
 		requires std::same_as<std::remove_cvref_t<decltype(T::ResourceTypeID)>, Earendil::Guid>;
+		requires std::same_as<std::remove_cvref_t<decltype(T::Kind)>, ResourceKind>;
 		requires std::derived_from<T, BaseCreationDesc>;
 		// Allow inheritance but no vtable/vptr, to avoid using too much memory in the ResourcePool
 		requires !std::is_polymorphic_v<T>;

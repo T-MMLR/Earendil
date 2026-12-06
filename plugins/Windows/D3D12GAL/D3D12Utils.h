@@ -7,6 +7,7 @@
 #include <common/Bitflag.h> // HasFlag
 #include <graphics/commands/CommandCommon.h> // ExecutionDomain
 #include <graphics/resources/ResourceCreationDesc.h> // SubResourceRange
+#include <graphics/synchronization/SynchronizationCommon.h> // StageSynchronization
 #include <common/IncludeBeforeWindowsHeaders.h>
 
 #include <d3dcommon.h> // D3D_FEATURE_LEVEL
@@ -75,6 +76,14 @@ namespace Earendil::D3D12GAL
 			.FirstPlane = static_cast<::UINT>(SubResource.BasePlaneIndex),
 			.NumPlanes = static_cast<::UINT>(SubResource.NumPlanes)
 		};
+	}
+
+	constexpr ::D3D12_BARRIER_SYNC StageSynchronizationToD3D12_BARRIER_SYNC(Earendil::Graphics::StageSynchronization Stage)
+	{
+		switch (Stage)
+		{
+
+		}
 	}
 }
 
