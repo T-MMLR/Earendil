@@ -72,7 +72,7 @@ void D3D12ResourceTypes::RegisterD3D12ResourceTypes()
 	allocator_desc.pAdapter = dxgi_wrapper.GetDXGIAdapter().Get();
 	// D3D12MA_RECOMMENDED_ALLOCATOR_FLAGS doesn't seem to exist anymore
 	allocator_desc.Flags = D3D12MA::ALLOCATOR_FLAG_DEFAULT_POOLS_NOT_ZEROED | D3D12MA::ALLOCATOR_FLAG_MSAA_TEXTURES_ALWAYS_COMMITTED;
-	// The default value of 0 corresponds to D3D12MA_DEFAULT_BLOCK_SIZE (64MiB). The allocator will allocate blocks (= heaps) of that size and place resoures inside.
+	// The default value of 0 corresponds to D3D12MA_DEFAULT_BLOCK_SIZE (64MiB). The allocator will allocate blocks (= heaps) of that size and place resources inside.
 	allocator_desc.PreferredBlockSize = 0;
 
 	if (const ::HRESULT result{ D3D12MA::CreateAllocator(&allocator_desc, &D3D12MemoryAllocator) }; FAILED(result))
@@ -170,13 +170,13 @@ void* D3D12ResourceTypes::CreateBuffer(Earendil::Graphics::IGraphicsLogicalDevic
 	D3D12MA::ALLOCATION_DESC allocation_desc{};
 	allocation_desc.HeapType = ResourceMemoryVisibilityToD3D12_HEAP_TYPE(buffer_desc->GetResourceMemoryVisibility());
 	// TODO : implement the other flags
-	allocation_desc.Flags = HasFlag<ResourceFlags>(buffer_desc->GetResourceFlags(), ResourceFlags::DEDICATED_ALLOCATION) ? D3D12MA::ALLOCATION_FLAG_COMMITTED : D3D12MA::ALLOCATION_FLAG_NONE;
+	allocation_desc.Flags = FlagSelect(buffer_desc->GetResourceFlags(), ResourceFlags::DEDICATED_ALLOCATION, D3D12MA::ALLOCATION_FLAG_COMMITTED, D3D12MA::ALLOCATION_FLAG_NONE);
 
 	D3D12MA::Allocation* allocation;
 	::HRESULT hr{ self.D3D12MemoryAllocator->CreateResource(
 		&allocation_desc,
 		&resource_desc,
-		::D3D12_RESOURCE_STATE_COPY_DEST,
+		::D3D12_RESOURCE_STATE_COMMON, // Better and easier to put everything in the common state to start
 		NULL,
 		&allocation,
 		IID_NULL, NULL) };
