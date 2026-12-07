@@ -164,12 +164,8 @@ void* D3D12ResourceTypes::CreateBuffer(Earendil::Graphics::IGraphicsLogicalDevic
 	resource_desc.SampleDesc.Quality = 0;
 	// Mandatory for buffers
 	resource_desc.Layout = ::D3D12_TEXTURE_LAYOUT_ROW_MAJOR;
-	resource_desc.Flags = (HasFlag(buffer_desc->UsageMask, BufferUsageFlags::ALLOW_UNORDERED_ACCESS_VIEW) ?
-		::D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS
-		: ::D3D12_RESOURCE_FLAG_NONE)
-		| (HasFlag(buffer_desc->UsageMask, BufferUsageFlags::RAYTRACING_ACCELERATION_STRUCTURE) ?
-		::D3D12_RESOURCE_FLAG_RAYTRACING_ACCELERATION_STRUCTURE
-		: ::D3D12_RESOURCE_FLAG_NONE);
+	resource_desc.Flags = FlagSelect(buffer_desc->UsageMask, BufferUsageFlags::ALLOW_UNORDERED_ACCESS_VIEW, ::D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS, ::D3D12_RESOURCE_FLAG_NONE)
+		| FlagSelect(buffer_desc->UsageMask, BufferUsageFlags::RAYTRACING_ACCELERATION_STRUCTURE, ::D3D12_RESOURCE_FLAG_RAYTRACING_ACCELERATION_STRUCTURE, ::D3D12_RESOURCE_FLAG_NONE);
 
 	D3D12MA::ALLOCATION_DESC allocation_desc{};
 	allocation_desc.HeapType = ResourceMemoryVisibilityToD3D12_HEAP_TYPE(buffer_desc->GetResourceMemoryVisibility());

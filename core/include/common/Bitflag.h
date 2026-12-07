@@ -65,6 +65,18 @@ constexpr int FlagsCount(std::make_unsigned_t<std::underlying_type_t<T>> Value) 
 }
 
 template<Earendil::BitFlag T>
+constexpr int HasAnyFlagSet(T Value) noexcept
+{
+	return std::make_unsigned_t<std::underlying_type_t<T>>(std::to_underlying(Value)) != std::make_unsigned_t < std::underlying_type_t<T>>(0);
+}
+
+template<Earendil::BitFlag T>
+constexpr int HasAnyFlagSet(std::make_unsigned_t<std::underlying_type_t<T>> Value) noexcept
+{
+	return Value != std::make_unsigned_t < std::underlying_type_t<T>>(0);
+}
+
+template<Earendil::BitFlag T>
 constexpr bool IsSingleFlagSet(T Value) noexcept
 {
 	// Requires unsigned integers
@@ -108,6 +120,12 @@ constexpr std::underlying_type_t<T> DisableFlag(std::underlying_type_t<T> Value,
 	ASSERT(IsSingleFlagSet(SingleFlag));
 
 	return Value & ~std::to_underlying(SingleFlag);
+}
+
+template<Earendil::BitFlag T, typename V>
+constexpr const V& FlagSelect(std::underlying_type_t<T> Value, T FlagToTest, const V& ValueIfTrue, const V& ValueIfFalse) noexcept
+{
+	return HasFlag(Value, FlagToTest) ? ValueIfTrue : ValueIfFalse;
 }
 
 // Place in global namespace
