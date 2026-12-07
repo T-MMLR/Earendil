@@ -14,7 +14,9 @@ Currently supporting :
 - NVIDIA NVAPI & Aftermath
 - Intel IGCL
 - Windows Pix integration
-- Deferred command lists for multithreaded recording (commands are first encoded as platform agnostic small payload POD in a buffer, then merged and translated)
+- Deferred command lists for multithreaded recording (commands are first encoded as platform agnostic small payload POD in a buffer, then translated)
+
+Deferred command lists are not merged into a single command list because it wouldn't have a real performance benefit. Each thread will have its own command list.
 
 Work in progress :
 - Full Linux application support

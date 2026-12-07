@@ -288,6 +288,7 @@ namespace Earendil::Graphics
 		 * @param PacketData The packet (type matches concept NonCoreCommandPacket).
 		 */
 		void ExecuteCommandPacket(Earendil::Graphics::CommandID ID, std::span<const std::byte> PacketData);
+
 		void TranslateDeferredCommands();
 
 	public:
