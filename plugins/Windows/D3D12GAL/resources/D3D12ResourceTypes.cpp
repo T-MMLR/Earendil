@@ -39,11 +39,11 @@ namespace
 		switch (MemoryVisibilityHint)
 		{
 		case ResourceMemoryVisibility::FASTEST_DEFAULT:
-		case ResourceMemoryVisibility::FASTEST_GPU_ONLY:
+		case ResourceMemoryVisibility::GPU_ONLY:
 			return ::D3D12_HEAP_TYPE_DEFAULT;
-		case ResourceMemoryVisibility::UPLOAD_CPU_TO_GPU:
+		case ResourceMemoryVisibility::UPLOAD_CPU_VISIBLE_TO_GPU:
 			return ::D3D12_HEAP_TYPE_UPLOAD;
-		case ResourceMemoryVisibility::READBACK_GPU_TO_CPU:
+		case ResourceMemoryVisibility::READBACK_GPU_VISIBLE_TO_CPU:
 			return ::D3D12_HEAP_TYPE_READBACK;
 		case ResourceMemoryVisibility::CPU_VISIBLE_FASTEST_GPU:
 			return ::D3D12_HEAP_TYPE_GPU_UPLOAD;

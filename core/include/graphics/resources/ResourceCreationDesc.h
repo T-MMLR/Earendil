@@ -55,19 +55,19 @@ namespace Earendil::Graphics::Resources
 		 * 
 		 * D3D12 : D3D12_HEAP_TYPE_DEFAULT
 		 */
-		FASTEST_GPU_ONLY,
+		GPU_ONLY,
 		/**
 		 * @brief Upload, staging
 		 * 
 		 * D3D12 : D3D12_HEAP_TYPE_UPLOAD
 		 */
-		UPLOAD_CPU_TO_GPU,
+		UPLOAD_CPU_VISIBLE_TO_GPU,
 		/**
 		 * @brief
 		 * 
 		 * D3D12 : D3D12_HEAP_TYPE_READBACK
 		 */
-		READBACK_GPU_TO_CPU,
+		READBACK_GPU_VISIBLE_TO_CPU,
 		/**
 		 * @brief ReBAR / UMA friendly / Host-visible VRAM
 		 * 
@@ -87,6 +87,15 @@ namespace Earendil::Graphics::Resources
 		BUFFER,
 		TEXTURE
 	};
+
+	// In the future, also add residency hints
+	/* enum class ResourceResidency
+	{
+		DEFAULT,
+	    PREFER_GPU_LOCAL,
+		PREFER_CPU_LOCAL_GPU_VISIBLE,
+	}; */
+
 
 	// TODO : create constants for common presets
 
