@@ -135,7 +135,7 @@ namespace Earendil::Graphics
 	 * - TRHILambdaCommand is a specialization, allowing to initialize with a lambda, executed in ExecuteAndDestruct
 	 * - Some command list operations do a direct call to the underlying RHI (ex : GDynamicRHI->RHIEndUpdateTexture3D)
 	 * - Some other record and enqueue a platform agnostic command  (ALLOC_COMMAND(FRHICommandSetStaticUniformBuffers)(UniformBuffers))
-	 * - The reason why some command are recorderd directly to the underlying RHI command list while others are recorded in a platform agnostic way is unclear
+	 * - The reason why some command are recorded directly to the underlying RHI command list while others are recorded in a platform agnostic way is unclear
 	 * - Command "wrapper" are recorded in FMemStackBase MemManager (in FRHICommandListBase)
 	 * 
 	 * FRHICommandListImmediate :
@@ -238,6 +238,15 @@ namespace Earendil::Graphics
 		EARENDIL_API std::underlying_type_t<ExecutionDomain> GetAllowedExecutionDomains() const;
 		EARENDIL_API std::underlying_type_t<ExecutionDomain> GetRecordedExecutionDomains() const;
 
+		/**
+ * @brief Called by IGraphicsLogicalDevice when submitting this command list, allows each implementation to add its own checks and optimization.
+ */
+		virtual void PreSubmitImpl() {};
+		/**
+		 * @brief Called by IGraphicsLogicalDevice after submitting this command list, allows each implementation to add its own checks and optimization.
+		 */
+		virtual void PostSubmitImpl() = 0;
+
 	protected:
 		[[nodiscard]] virtual bool SupportsCommandTypeImpl(Earendil::Graphics::CommandID ID) const = 0;
 
@@ -261,7 +270,8 @@ namespace Earendil::Graphics
 		/**
 		 * @brief Called by Close, allows each implementation to add its own checks. Called after command translation, the state of the command list is CLOSED.
 		 */
-		virtual void CloseImpl() = 0;
+		virtual void PostCloseImpl() = 0;
+
 	
 	private:
 		// Common method to emplace a command, used by the user-facing API methods EmplaceCommand, EmplaceCommandWithDebugName and EmplaceResourceDependency

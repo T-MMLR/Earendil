@@ -10,8 +10,8 @@
 #include "D3D12Utils.h" // GetCommandListTypeByDomainRestriction
 #include "DXGI/DXGIGraphicsDevice.h" // DXGIGraphicsDevice
 #include "DXGI/DXGIConstants.h" // Earendil::D3D12GAL::DXGIConstants namespace
-#include "commands/D3D12CommandBufferAllocator.h" // D3D12CommandBufferAllocator
-#include "commands/D3D12CommandList.h" // D3D12DirectCommandList, D3D12BundledCommandList
+#include "Commands/D3D12CommandBufferAllocator.h" // D3D12CommandBufferAllocator
+#include "Commands/D3D12CommandList.h" // D3D12DirectCommandList, D3D12BundledCommandList
 
 #include <cstdlib> // std::malloc, std::free
 #include <d3d12sdklayers.h> // ID3D12InfoQueue, D3D12_MESSAGE, D3D12_MESSAGE_SEVERITY
@@ -109,6 +109,12 @@ Earendil::EmptyResult<std::string> D3D12GraphicsLogicalDevice::SubmitCommandList
 
 	ASSERT(CommandList.IsClosed());
 	ASSERT(CommandList.GetCommandCount() > 0);
+
+	CommandList.PreSubmitImpl();
+
+	// Submit
+
+	CommandList.PostSubmitImpl();
 
 	return Earendil::EmptyResult<std::string>();
 }

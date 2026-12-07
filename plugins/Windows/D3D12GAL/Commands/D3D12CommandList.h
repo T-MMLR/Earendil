@@ -54,7 +54,7 @@ namespace Earendil::D3D12GAL
 		virtual void ExecuteCommandPacketImpl(Earendil::Graphics::CommandID ID, std::span<const std::byte> PacketData) override;
 		virtual void ExecuteResourceDependencyImpl(const Earendil::Graphics::Dependency& ResourceDependency) override;
 		virtual void BeginImpl() override;
-		virtual void CloseImpl() override;
+		virtual void PostCloseImpl() override;
 
 		void InitializeD3D12CommandList(std::underlying_type_t<Earendil::Graphics::ExecutionDomain> ExecutionDomainMask);
 
@@ -277,7 +277,7 @@ namespace Earendil::D3D12GAL
 	}
 
 	template<typename T> requires std::derived_from<T, Earendil::Graphics::ICommandList> && (!std::is_same_v<T, Earendil::Graphics::ICommandList>)
-	inline void D3D12CommandListCommon<T>::CloseImpl()
+	inline void D3D12CommandListCommon<T>::PostCloseImpl()
 	{
 		// This is called AFTER translating all commands, in the case of a non-immediate/deferred execution mode, where the D3D12 command list must have been created
 		// The only case where CommandList will be nullptr is if no commands were recorded, in which case I still need to decide what to do

@@ -58,7 +58,7 @@ void ICommandList::Close()
 	ASSERT_EQUAL(Recorder.HasAnyCommand(), false);
 
 	CurrentState = CommandListState::CLOSED;
-	CloseImpl();
+	PostCloseImpl();
 }
 
 Earendil::EmptyResult<std::string> ICommandList::EmplaceResourceDependency(const Dependency& ResourceDependency)
