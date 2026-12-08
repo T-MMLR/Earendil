@@ -26,6 +26,12 @@ void CommandRecorder::Reset()
 		{
 			Header.Destructor(PacketData.data());
 		}
+		else
+		{
+			// Call virtual destructor manually, this is a fallback that should be removed in the future
+			ICommandPacket* base{ reinterpret_cast<ICommandPacket*>(PacketData.data()) };
+			base->~ICommandPacket();
+		}
 	}, nullptr);
 
 	Allocator.Reset(true);
