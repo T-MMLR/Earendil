@@ -355,7 +355,7 @@ namespace Earendil::Graphics
 	{
 		if (HasExecutionDomainRestrictions())
 		{
-			if ((ExecutionRestriction & T::ExecutionCompatibility) != 0)
+			if ((ExecutionRestriction & T::ExecutionCompatibility) == 0)
 			{
 				return false;
 			}
@@ -394,7 +394,7 @@ namespace Earendil::Graphics
 
 		if (HasExecutionDomainRestrictions())
 		{
-			if ((ExecutionRestriction & T::ExecutionCompatibility) != 0
+			if ((ExecutionRestriction & T::ExecutionCompatibility) == 0)
 			{
 				return Error("Command list execution domain restrictions not compatible with that command."s);
 			}
