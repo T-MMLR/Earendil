@@ -107,12 +107,14 @@ namespace Earendil::Graphics::Resources
 		const std::string& GetResourceName() const;
 		const std::underlying_type_t<ResourceFlags> GetResourceFlags() const;
 		const ResourceMemoryVisibility GetResourceMemoryVisibility() const;
+
+		// Each subclass is free to provide a static function for common validation (independent of underlying graphics API) :
+		// static EmptyResult<std::string> Validate(IGraphicsLogicalDevice& Device, Guid ResourceTypeID, const void *CreateDesc)
 	private:
 #if defined(EARENDIL_DEBUG)
 		std::string ResourceDebugName;
 #endif
 		std::underlying_type_t<ResourceFlags> Flags;
-		// TODO : use in implementations
 		ResourceMemoryVisibility MemoryVisibilityHint;
 
 	};

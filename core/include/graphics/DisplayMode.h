@@ -15,7 +15,7 @@ namespace Earendil::Graphics
 {
 	/**
 	 * @brief A refresh rate is expressed as a fraction.
-	 * The first element is the numerator while the second is the denominator
+	 * The first element is the numerator while the second is the denominator (which isn't allowed to be zero).
 	 */
 	using RefreshRate = std::pair<std::uint32_t, std::uint32_t>;
 

@@ -36,6 +36,18 @@ Earendil::EmptyResult<std::string> ResourceManager::ValidateCreationDesc(Earendi
 	ASSERT(TypeRegistry.get()->IsResourceTypeRegistered(ResourceTypeID));
 
 	const ResourceTypeInfo& info{ TypeRegistry.get()->GetResourceTypeInfo(ResourceTypeID) };
+
+	// First check the common validation function (if available) provided by the library
+	if (info.CommonValidateCreateDesc)
+	{
+		Earendil::EmptyResult<std::string> common_result{ info.CommonValidateCreateDesc(Owner, ResourceTypeID, CreationDesc) };
+		if (common_result.IsError())
+		{
+			return Earendil::Error<std::string>(common_result.ErrorValue());
+		}
+	}
+
+	// Then check the per-graphics API validation callback
 	ASSERT_N_EQUAL(info.Callbacks.ValidateCreateDesc, nullptr);
 
 	Earendil::EmptyResult<std::string> result{ info.Callbacks.ValidateCreateDesc(Owner, ResourceTypeID, CreationDesc) };

@@ -75,6 +75,8 @@ namespace Earendil::Graphics::Resources
 
 		// Generated automatically by ResourceTypeRegistry
 		CreateResourcePoolFunction CreateResourcePool;
+		// Same as ResourceTypeCallbacks::ValidateCreateDesc but provided by the core library for generic checks. Checked first (if non nullptr) and then ResourceTypeCallbacks::ValidateCreateDesc
+		ValidateCreateDescFunction CommonValidateCreateDesc{ nullptr };
 
 	public:
 		inline std::string GetDisplayName() const
@@ -118,6 +120,12 @@ namespace Earendil::Graphics::Resources
 		{
 			const bool is_name_empty{ TypeDisplayName == nullptr || std::string_view(TypeDisplayName).empty() };
 
+			ValidateCreateDescFunction pointer_common_validate{ nullptr };
+			if constexpr (requires { static_cast<ValidateCreateDescFunction>(&ResourceDescT::Validate); })
+			{
+				pointer_common_validate = static_cast<ValidateCreateDescFunction>(&ResourceDescT::Validate);
+			}
+
 			ResourceTypeInfo info
 			{
 #if defined(EARENDIL_DEBUG)
@@ -126,7 +134,8 @@ namespace Earendil::Graphics::Resources
 				.TypeUniqueID = ResourceDescT::ResourceTypeID,
 				.Kind = ResourceDescT::Kind,
 				.Callbacks = APICallbacks,
-				.CreateResourcePool = [](IGraphicsLogicalDevice& Owner) -> std::unique_ptr<IResourcePool> { return std::make_unique<ResourcePool<ResourceDescT>>(Owner); }
+				.CreateResourcePool = [](IGraphicsLogicalDevice& Owner) -> std::unique_ptr<IResourcePool> { return std::make_unique<ResourcePool<ResourceDescT>>(Owner); },
+				.CommonValidateCreateDesc = pointer_common_validate
 			};
 
 			return RegisterResourceTypeInternal(std::move(info));

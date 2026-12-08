@@ -30,8 +30,10 @@ void D3D12DirectCommandList::ExecuteBundledCommandList(IBundledCommandList *Targ
 		return;
 	}
 
-	D3D12BundledCommandList *bundle{ reinterpret_cast<D3D12BundledCommandList*>(TargetCommandList) };
-	CommandList->ExecuteBundle(bundle->GetD3D12CommandList());
+	D3D12BundledCommandList *const bundle{ reinterpret_cast<D3D12BundledCommandList*>(TargetCommandList) };
+	ID3D12GraphicsCommandList* const bundle_command_list{ bundle->GetD3D12CommandList() };
+	ASSERT_N_EQUAL(bundle_command_list, nullptr);
+	CommandList->ExecuteBundle(bundle_command_list);
 }
 
 D3D12BundledCommandList::D3D12BundledCommandList(D3D12GraphicsLogicalDevice& Device, D3D12CommandBufferAllocator& InitialAllocator, bool ImmediateExecution, bool ProfilingMarkers, std::underlying_type_t<Earendil::Graphics::ExecutionDomain> DomainRestrictionMask) noexcept : D3D12CommandListCommon<Earendil::Graphics::IBundledCommandList>(Device, InitialAllocator,ImmediateExecution, ProfilingMarkers, DomainRestrictionMask)
