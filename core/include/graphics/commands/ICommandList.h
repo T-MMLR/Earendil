@@ -379,12 +379,17 @@ namespace Earendil::Graphics
 			return Error("Command list not opened for recording. Please call Begin first (execute the command list beforehand if it was closed)."s);
 		}
 
-		// We are not using the parameterless version here as it also checks for HasExecutionDomainRestrictions/ExecutionRestriction directly, and we want detailed error message
-		// That's why the two checks are done separately
-		if (!SupportsCommandTypeImpl(T::TypeID))
+		// For non core commands, start by checking their compatibility. Core commands are always compatible.
+		if constexpr (!CoreCommandPacket<T>)
 		{
-			return Error("Command type not supported."s);
+			// We are not using the parameterless version here as it also checks for HasExecutionDomainRestrictions/ExecutionRestriction directly, and we want detailed error message
+			// That's why the two checks are done separately
+			if (!SupportsCommandTypeImpl(T::TypeID))
+			{
+				return Error("Command type not supported."s);
+			}
 		}
+
 
 		if (HasExecutionDomainRestrictions())
 		{
