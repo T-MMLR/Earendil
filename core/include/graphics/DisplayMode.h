@@ -36,7 +36,7 @@ namespace Earendil::Graphics
 		return Value.first / static_cast<float>(Value.second);
 	}
 
-	[[nodiscard]] std::string RefreshRateToString(const RefreshRate& Value, bool IncludeHertzUnit) noexcept;
+	[[nodiscard]] EARENDIL_API std::string RefreshRateToString(const RefreshRate& Value, bool IncludeHertzUnit) noexcept;
 
 	/**
 	 * @brief Drawing mode of raster images of the physical display output.
