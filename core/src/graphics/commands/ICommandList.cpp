@@ -23,7 +23,7 @@ void ICommandList::Begin()
 	ASSERT(GetCommandCount() == 0);
 
 	CurrentState = CommandListState::RECORDING;
-	EmplacedExecutionDomains = 0u;
+	EmplacedExecutionDomains = std::to_underlying(ExecutionDomain::ALL);
 	BeginImpl();
 }
 
@@ -132,8 +132,16 @@ std::underlying_type_t<ExecutionDomain> ICommandList::GetAllowedExecutionDomains
 
 std::underlying_type_t<ExecutionDomain> ICommandList::GetRecordedExecutionDomains() const
 {
-	ASSERT_EQUAL(ExecutionRestriction & EmplacedExecutionDomains, EmplacedExecutionDomains);
-	return EmplacedExecutionDomains;
+	if (GetCommandCount() > 0)
+	{
+		ASSERT_EQUAL(ExecutionRestriction & EmplacedExecutionDomains, EmplacedExecutionDomains);
+		return EmplacedExecutionDomains;
+	}
+	else
+	{
+		// It is easier for the initial value of EmplacedExecutionDomains to be ALL, but that wouldn't make any sense to return it now
+		return std::to_underlying(ExecutionDomain::NONE);
+	}
 }
 
 void ICommandList::ExecuteCoreCommandPacket(Earendil::Graphics::CommandID ID, std::span<const std::byte> PacketData)

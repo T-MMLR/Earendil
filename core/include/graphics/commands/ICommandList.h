@@ -303,7 +303,8 @@ namespace Earendil::Graphics
 		 * HasExecutionDomainRestrictions queries whether this values has non ExecutionDomain::ALL restrictions.
 		 */
 		std::underlying_type_t<ExecutionDomain> ExecutionRestriction{ std::to_underlying(ExecutionDomain::NONE) };
-		std::underlying_type_t<ExecutionDomain> EmplacedExecutionDomains{ std::to_underlying(ExecutionDomain::NONE) };
+		// Start from ALL, and mask out (intersection with &=) with each new command
+		std::underlying_type_t<ExecutionDomain> EmplacedExecutionDomains{ std::to_underlying(ExecutionDomain::ALL) };
 		CommandRecorder Recorder;
 
 		/**
@@ -430,7 +431,7 @@ namespace Earendil::Graphics
 		}
 #endif
 
-		EmplacedExecutionDomains |= T::ExecutionCompatibility;
+		EmplacedExecutionDomains &= T::ExecutionCompatibility;
 
 		if (IsImmediate())
 		{
