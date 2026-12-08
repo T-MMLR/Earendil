@@ -342,11 +342,12 @@ namespace Earendil::Graphics
 	{
 		// In non debug builds ignore DebugName
 #if defined(EARENDIL_DEBUG)
-		return EmplaceCommandInternal<T>(DebugName, std::to_underlying(CommandPacketFlags::HAS_DEBUG_NAME), std::forward<ArgsType>(Args)...);
-#else
-		return EmplaceCommandInternal<T>({}, std::to_underlying(CommandPacketFlags::NONE), std::forward<ArgsType>(Args)...);
-		
+		if (AllowsProfilingMarkers())
+		{
+			return EmplaceCommandInternal<T>(DebugName, std::to_underlying(CommandPacketFlags::HAS_DEBUG_NAME), std::forward<ArgsType>(Args)...);
+		}
 #endif
+		return EmplaceCommandInternal<T>({}, std::to_underlying(CommandPacketFlags::NONE), std::forward<ArgsType>(Args)...);
 	}
 
 	template<CommandPacket T>
@@ -402,6 +403,8 @@ namespace Earendil::Graphics
 #if defined(EARENDIL_DEBUG)
 		if (HasFlag(Flags, CommandPacketFlags::HAS_DEBUG_NAME))
 		{
+			ASSERT(AllowsProfilingMarkers());
+
 			if (OptionalDebugName.empty())
 			{
 				return Earendil::Error("Command debug name must not be empty."s);
