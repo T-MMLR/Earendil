@@ -82,7 +82,7 @@ std::unique_ptr<ICommandList> D3D12GraphicsLogicalDevice::CreateCommandList(Comm
 	{
 	case CommandListType::DIRECT:
 	{
-		return std::make_unique<D3D12DirectCommandList>(*D3D12Device.Get(), , false, true, 0);
+		return nullptr; //  std::make_unique<D3D12DirectCommandList>(*D3D12Device.Get(), , false, true, 0);
 	}
 	case CommandListType::BUNDLE:
 		return nullptr;
