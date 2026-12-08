@@ -166,7 +166,7 @@ std::optional<std::uint32_t> D3D12GraphicsLogicalDevice::GetMaxSupportedMultisam
 
 	// NOT IMPLEMENTED
 	LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "Not implemented.");
-	return false;
+	return std::nullopt;
 
 	if (!GraphicsDevice.GetDeviceFeatures().SupportsMultisampling.GetValue().value_or(false))
 	{

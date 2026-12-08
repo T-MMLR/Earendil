@@ -23,7 +23,7 @@ void ICommandList::Begin()
 	ASSERT(GetCommandCount() == 0);
 
 	CurrentState = CommandListState::RECORDING;
-	EmplacedExecutionDomains = std::to_underlying(ExecutionDomain::ALL);
+	EmplacedExecutionDomains = ExecutionRestriction; // ALL when unrestricted
 	BeginImpl();
 }
 

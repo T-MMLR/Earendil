@@ -303,8 +303,8 @@ namespace Earendil::Graphics
 		 * HasExecutionDomainRestrictions queries whether this values has non ExecutionDomain::ALL restrictions.
 		 */
 		std::underlying_type_t<ExecutionDomain> ExecutionRestriction{ std::to_underlying(ExecutionDomain::NONE) };
-		// Start from ALL, and mask out (intersection with &=) with each new command
-		std::underlying_type_t<ExecutionDomain> EmplacedExecutionDomains{ std::to_underlying(ExecutionDomain::ALL) };
+		// Initialized with ExecutionRestriction in Begin, and mask out (intersection with &=) with each new command
+		std::underlying_type_t<ExecutionDomain> EmplacedExecutionDomains{ std::to_underlying(ExecutionDomain::NONE) };
 		CommandRecorder Recorder;
 
 		/**
@@ -356,7 +356,7 @@ namespace Earendil::Graphics
 	{
 		if (HasExecutionDomainRestrictions())
 		{
-			if ((ExecutionRestriction & T::ExecutionCompatibility) == 0)
+			if ((GetRecordedExecutionDomains() & T::ExecutionCompatibility) == 0)
 			{
 				return false;
 			}
@@ -395,7 +395,8 @@ namespace Earendil::Graphics
 
 		if (HasExecutionDomainRestrictions())
 		{
-			if ((ExecutionRestriction & T::ExecutionCompatibility) == 0)
+			// Check if the new command type T's compatibility would set the flags to 0
+			if ((GetRecordedExecutionDomains() & T::ExecutionCompatibility) == 0)
 			{
 				return Error("Command list execution domain restrictions not compatible with that command."s);
 			}
@@ -443,8 +444,7 @@ namespace Earendil::Graphics
 			return {};
 		}
 
-		Recorder.EmplaceCommand<T>(OptionalDebugName, Flags, std::forward<ArgsType>(Args)...);
-		return {};
+		return Recorder.EmplaceCommand<T>(OptionalDebugName, Flags, std::forward<ArgsType>(Args)...);
 	}
 }
 
