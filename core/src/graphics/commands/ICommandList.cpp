@@ -146,7 +146,7 @@ void ICommandList::ExecuteCoreCommandPacket(Earendil::Graphics::CommandID ID, st
 
 	switch (ID)
 	{
-		case CommandProfilingEventMarker::TypeID:
+	case CommandProfilingEventMarker::TypeID:
 	{
 		if (PacketData.size() < sizeof(CommandProfilingEventMarker))
 		{
@@ -195,15 +195,14 @@ void ICommandList::ExecuteCommandProfilingEventMarker(const Commands::Core::Comm
 
 void ICommandList::ExecuteCommandPacket(Earendil::Graphics::CommandID ID, std::span<const std::byte> PacketData)
 {
-	// Normally this has already been checked
-	ASSERT_DEBUG(SupportsCommandTypeImpl(ID));
-
 	if (IsCoreCommandID(ID))
 	{
 		ExecuteCoreCommandPacket(ID, PacketData);
 	}
 	else
 	{
+		// Normally this has already been checked
+		ASSERT_DEBUG(SupportsCommandTypeImpl(ID));
 		ExecuteCommandPacketImpl(ID, PacketData);
 	}
 	

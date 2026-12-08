@@ -129,6 +129,9 @@ bool D3D12GraphicsLogicalDevice::SupportsMultisampleDesc(ResourceFormat& Format,
 	ASSERT_N_EQUAL(D3D12Device, nullptr);
 	ASSERT(Desc.IsValid());
 
+	// NOT IMPLEMENTED
+	UNREACHEABLE();
+
 	if (!GraphicsDevice.GetDeviceFeatures().SupportsMultisampling.GetValue().value_or(false))
 	{
 		return false;
@@ -136,7 +139,7 @@ bool D3D12GraphicsLogicalDevice::SupportsMultisampleDesc(ResourceFormat& Format,
 
 	::D3D12_FEATURE_DATA_MULTISAMPLE_QUALITY_LEVELS query
 	{
-		.Format = DXGI_FORMAT_UNKNOWN,
+		.Format = DXGI_FORMAT_UNKNOWN, // TODO : should pass Format corresponding D3D12 format
 		.SampleCount = static_cast<::UINT>(Desc.Samples),
 		.Flags = ::D3D12_MULTISAMPLE_QUALITY_LEVELS_FLAG_NONE, // For tiled resources use D3D12_MULTISAMPLE_QUALITY_LEVELS_FLAG_TILED_RESOURCE
 		.NumQualityLevels = static_cast<::UINT>(Desc.Quality)
@@ -147,7 +150,7 @@ bool D3D12GraphicsLogicalDevice::SupportsMultisampleDesc(ResourceFormat& Format,
 		LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "Could not check multisample support.");
 		return false;
 	}
-	return static_cast<std::uint32_t>(query.NumQualityLevels) == Desc.Quality;
+	return static_cast<std::uint32_t>(query.NumQualityLevels) >= Desc.Quality;
 }
 
 std::optional<std::uint32_t> D3D12GraphicsLogicalDevice::GetMaxSupportedMultisampleQuality(ResourceFormat& Format, std::uint32_t SamplesCount)
@@ -161,7 +164,7 @@ std::optional<std::uint32_t> D3D12GraphicsLogicalDevice::GetMaxSupportedMultisam
 
 	::D3D12_FEATURE_DATA_MULTISAMPLE_QUALITY_LEVELS query
 	{
-		.Format = DXGI_FORMAT_UNKNOWN,
+		.Format = DXGI_FORMAT_UNKNOWN, // TODO : should pass Format corresponding D3D12 format
 		.SampleCount = static_cast<::UINT>(SamplesCount),
 		.Flags = ::D3D12_MULTISAMPLE_QUALITY_LEVELS_FLAG_NONE, // For tiled resources use D3D12_MULTISAMPLE_QUALITY_LEVELS_FLAG_TILED_RESOURCE
 	};
@@ -171,7 +174,7 @@ std::optional<std::uint32_t> D3D12GraphicsLogicalDevice::GetMaxSupportedMultisam
 		LOG_ERROR_BREAK(DXGIConstants::DXGI_LOGGER, "Could not check multisample support.");
 		return std::nullopt;
 	}
-	return static_cast<std::uint32_t>(query.NumQualityLevels);
+	return static_cast<std::uint32_t>(query.NumQualityLevels - 1);
 }
 
 bool D3D12GraphicsLogicalDevice::DebugRemoveDevice()
@@ -208,6 +211,11 @@ D3D12Queue& D3D12GraphicsLogicalDevice::GetDirectQueue() const
 }
 
 Earendil::D3D12GAL::Resources::D3D12ResourceTypes& D3D12GraphicsLogicalDevice::GetResourcesAllocator()
+{
+	return ResourcesRegisterRAII;
+}
+
+const Earendil::D3D12GAL::Resources::D3D12ResourceTypes& D3D12GraphicsLogicalDevice::GetResourcesAllocator() const
 {
 	return ResourcesRegisterRAII;
 }
