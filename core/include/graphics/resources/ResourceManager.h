@@ -110,9 +110,9 @@ namespace Earendil::Graphics::Resources
 		}
 
 		template<ResourceDescConcept ResourceDescT>
-		[[nodiscard]] bool HasResource(const TypedResourceHandle<ResourceDescT>& ResourceHandle) const
+		[[nodiscard]] bool HasResource(const TypedResourceHandle<ResourceDescT>& Handle) const
 		{
-			return HasResource(ResourceHandle, ResourceDescT::ResourceTypeID);
+			return HasResource(ResourceHandle{ Handle, ResourceDescT::ResourceTypeID });
 		}
 
 	private:

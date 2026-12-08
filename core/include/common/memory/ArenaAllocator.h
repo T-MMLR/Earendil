@@ -59,7 +59,7 @@ namespace Earendil
 		T* Emplace(ArgsT&&... Args)
 		{
 			auto [ptr, integer_offset] = Allocate(sizeof(T), alignof(T));
-			return new(ptr) T(std::forward<ArgsT>(Args)...);
+			return new(ptr.data()) T(std::forward<ArgsT>(Args)...);
 		}
 
 		EARENDIL_API std::size_t GetTotalAllocatedBytes() const;

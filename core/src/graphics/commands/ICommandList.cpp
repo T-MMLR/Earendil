@@ -121,7 +121,7 @@ bool ICommandList::AllowsProfilingMarkers() const
 
 bool ICommandList::HasExecutionDomainRestrictions() const
 {
-	return ExecutionRestriction != std::to_underlying(ExecutionDomain::NONE);
+	return ExecutionRestriction != std::to_underlying(ExecutionDomain::ALL);
 }
 
 std::underlying_type_t<ExecutionDomain> ICommandList::GetAllowedExecutionDomains() const
@@ -168,7 +168,7 @@ void ICommandList::ExecuteCoreCommandPacket(Earendil::Graphics::CommandID ID, st
 
 void ICommandList::ExecuteCommandProfilingEventMarker(const Commands::Core::CommandProfilingEventMarker& Command)
 {
-	if (!GraphicsProfiler::IsEnabled() || GraphicsProfiler::IsAnyProfilerAvailable())
+	if (!GraphicsProfiler::IsEnabled() || !GraphicsProfiler::IsAnyProfilerAvailable())
 	{
 		return;
 	}

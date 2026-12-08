@@ -128,7 +128,7 @@ std::span<const std::byte> ArenaAllocator::GetSpan(ArenaElementOffset Offset)
 
 bool ArenaAllocator::CanAllocateNewBlock() const
 {
-	return Blocks.size() < DEFAULT_MAX_BLOCK_COUNT;
+	return Blocks.size() < MaxBlockCount;
 }
 
 ArenaAllocator::Block* ArenaAllocator::AllocateBlock(ArenaBlockSizeType BlockSizeInBytes)

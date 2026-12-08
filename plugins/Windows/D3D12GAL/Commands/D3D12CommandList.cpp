@@ -30,7 +30,7 @@ void D3D12DirectCommandList::ExecuteBundledCommandList(IBundledCommandList *Targ
 		return;
 	}
 
-	D3D12BundledCommandList *const bundle{ reinterpret_cast<D3D12BundledCommandList*>(TargetCommandList) };
+	D3D12BundledCommandList *const bundle{ static_cast<D3D12BundledCommandList*>(TargetCommandList) };
 	ID3D12GraphicsCommandList* const bundle_command_list{ bundle->GetD3D12CommandList() };
 	ASSERT_N_EQUAL(bundle_command_list, nullptr);
 	CommandList->ExecuteBundle(bundle_command_list);

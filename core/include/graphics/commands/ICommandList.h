@@ -400,24 +400,27 @@ namespace Earendil::Graphics
 		}
 
 #if defined(EARENDIL_DEBUG)
-		if (HasFlag(Flags, CommandPacketFlags::HAS_DEBUG_NAME))
+		if (AllowsProfilingMarkers())
 		{
-			if (OptionalDebugName.empty())
+			if (HasFlag(Flags, CommandPacketFlags::HAS_DEBUG_NAME))
 			{
-				return Earendil::Error("Command debug name must not be empty."s);
-			}
+				if (OptionalDebugName.empty())
+				{
+					return Earendil::Error("Command debug name must not be empty."s);
+				}
 
-			// Emplace a debug marker
-			if (EmptyResult<std::string> res{ EmplaceCommandInternal<Commands::Core::CommandProfilingEventMarker>({}, std::to_underlying(CommandPacketFlags::NONE), std::string(OptionalDebugName), Commands::Core::ProfilingEventType::MARKER) }; res.IsError())
-			{
-				return res;
+				// Emplace a debug marker
+				if (EmptyResult<std::string> res{ EmplaceCommandInternal<Commands::Core::CommandProfilingEventMarker>({}, std::to_underlying(CommandPacketFlags::NONE), std::string(OptionalDebugName), Commands::Core::ProfilingEventType::MARKER) }; res.IsError())
+				{
+					return res;
+				}
 			}
-		}
-		// If HAS_DEBUG_NAME flag is disabled, check non empty debug name
-		else if (!OptionalDebugName.empty())
-		{
-			// Add HAS_DEBUG_NAME
-			Flags = EnableFlag(Flags, CommandPacketFlags::HAS_DEBUG_NAME);
+			// If HAS_DEBUG_NAME flag is disabled, check non empty debug name
+			else if (!OptionalDebugName.empty())
+			{
+				// Add HAS_DEBUG_NAME
+				Flags = EnableFlag(Flags, CommandPacketFlags::HAS_DEBUG_NAME);
+			}
 		}
 #else
 		if (HasFlag(Flags, CommandPacketFlags::HAS_DEBUG_NAME))

@@ -117,7 +117,7 @@ namespace Earendil::Graphics
 		 * D3D12 : no equivalent
 		 * Vulkan : VK_ACCESS_2_COLOR_ATTACHMENT_READ_NONCOHERENT_BIT_EXT (advanced blending operations for output merger : VK_EXT_blend_operation_advanced)
 		 */
-		__TODO__READ_RENDER_TARGET,
+		// __TODO__READ_RENDER_TARGET,
 		/**
 		 * For depth/stencil attachments, both D3D12 and Vulkan make the distinction between read and write accesses.
 		 *
