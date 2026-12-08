@@ -28,18 +28,19 @@ namespace Earendil::D3D12GAL
 
 		ASSERT(FlagsCount<Earendil::Graphics::ExecutionDomain>(DomainRestrictionMask) > 0);
 
-
-		if (HasFlag(DomainRestrictionMask, ExecutionDomain::GRAPHICS))
+		// Start with the most restrictive one
+		if (HasFlag(DomainRestrictionMask, ExecutionDomain::TRANSFER))
 		{
-			return ::D3D12_COMMAND_LIST_TYPE_DIRECT;
+			return ::D3D12_COMMAND_LIST_TYPE_COPY;
 		}
+		
 		else if (HasFlag(DomainRestrictionMask, ExecutionDomain::COMPUTE) || HasFlag(DomainRestrictionMask, ExecutionDomain::MACHINE_LEARNING) || HasFlag(DomainRestrictionMask, ExecutionDomain::OPTICAL_FLOW))
 		{
 			return ::D3D12_COMMAND_LIST_TYPE_COMPUTE;
 		}
-		else if (HasFlag(DomainRestrictionMask, ExecutionDomain::TRANSFER))
+		else if (HasFlag(DomainRestrictionMask, ExecutionDomain::GRAPHICS))
 		{
-			return ::D3D12_COMMAND_LIST_TYPE_COPY;
+			return ::D3D12_COMMAND_LIST_TYPE_DIRECT;
 		}
 
 		return ::D3D12_COMMAND_LIST_TYPE_DIRECT;

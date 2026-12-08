@@ -308,9 +308,13 @@ namespace Earendil::Graphics
 		CommandRecorder Recorder;
 
 		/**
-		 * @brief Number of executed commands (only if IsImmediateExecution). When not immediate execution, this is obtained from the CommandRecorder.
+		 * @brief Number of executed commands (only if IsImmediateExecution). When not immediate execution, this is obtained from the CommandRecorder or TranslatedCommandsCount.
 		 */
 		std::size_t ImmediateCommandsCount{ 0 };
+		/**
+		 * @brief Number of executed commands (only if !IsImmediateExecution) after closing. When immediate execution, this is obtained from ImmediateCommandsCount.
+		 */
+		std::size_t TranslatedCommandsCount{ 0 };
 		CommandListState CurrentState{ CommandListState::CREATED };
 		bool ProfilingMarkers{ true };
 	};

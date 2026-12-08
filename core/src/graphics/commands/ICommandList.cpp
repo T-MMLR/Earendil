@@ -24,6 +24,8 @@ void ICommandList::Begin()
 
 	CurrentState = CommandListState::RECORDING;
 	EmplacedExecutionDomains = ExecutionRestriction; // ALL when unrestricted
+	ImmediateCommandsCount = 0;
+	TranslatedCommandsCount = 0;
 	BeginImpl();
 }
 
@@ -101,7 +103,7 @@ bool ICommandList::IsClosed() const
 
 std::size_t ICommandList::GetCommandCount() const
 {
-	return IsImmediate() ? ImmediateCommandsCount : Recorder.GetCommandCount();
+	return IsImmediate() ? ImmediateCommandsCount : (CurrentState != CommandListState::CLOSED ? Recorder.GetCommandCount() : TranslatedCommandsCount);
 }
 
 std::size_t ICommandList::GetSizeInBytes() const
@@ -220,6 +222,7 @@ void ICommandList::TranslateDeferredCommands()
 {
 	ASSERT(!IsImmediate());
 	ASSERT(IsRecording());
+	ASSERT_EQUAL(TranslatedCommandsCount, 0);
 
 	auto func = [](const CommandHeader& Header, std::span<std::byte> Packet, std::string_view OptionalDebugName, void *UserData) static {
 		ASSERT_N_EQUAL(UserData, nullptr);
@@ -237,5 +240,6 @@ void ICommandList::TranslateDeferredCommands()
 	};
 
 	Recorder.ForEachCommand(func, this);
+	TranslatedCommandsCount = Recorder.GetCommandCount();
 	Recorder.Reset();
 }
