@@ -7,6 +7,7 @@
 
 #include <cstdint> // std::uint8_t
 #include <utility> // std::to_underlying
+#include <type_traits> // std::underlying_type_t
 
 namespace Earendil::Graphics
 {
@@ -26,13 +27,12 @@ namespace Earendil::Graphics
 	// See : https://vulkan.gpuinfo.org/ for vulkan stats, compare and see Queue Families tab
 
 	/**
-	 * @brief Enum representing the type of command execution lanes/queues that can be created.
+	 * Queue types :
 	 * TRANSFER : CPU <-> GPU and cross queue data transfer, also called COPY in D3D12
 	 * COMPUTE : TRANSFER and compute capabilities
 	 * GRAPHICS : TRANSFER, COMPUTE and rendering, also called DIRECT in some APIs
-	 * ALL : corresponds to GRAPHICS, just an explicit value
 	 * 
-	 * They are ordered in increasing capability order. This is important as some code will use the numerical
+	 * When represented as an enum, they are usually ordered in increasing capability order. This is important as some code will use the numerical
 	 * values of the constant for comparisons.
 	 * A.k.a. : queue family in Vulkan, GPU engine in hardware terms, queue type in D3D12.
 	 * 
@@ -46,33 +46,6 @@ namespace Earendil::Graphics
 	 * See : https://gpuopen.com/learn/concurrent-execution-asynchronous-queues/
 	 * See : https://www.khronos.org/assets/uploads/developers/library/2016-vulkan-devday-uk/9-Asynchonous-compute.pdf
 	 */
-	enum class [[deprecated]] CommandExecutionLaneType : std::uint8_t // TODO : DEPRECATE
-	{
-		/**
-		 * @brief 
-		 * 
-		 * Can access main system memory the fastest, using DMA.
-		 * 
-		 * D3D12 : D3D12_COMMAND_LIST_TYPE_COPY
-		 * Vulkan : VK_QUEUE_TRANSFER_BIT
-		 */
-		TRANSFER,
-		/**
-		 * @brief 
-		 * 
-		 * D3D12 : D3D12_COMMAND_LIST_TYPE_COMPUTE
-		 * Vulkan : VK_QUEUE_COMPUTE_BIT
-		 */
-		COMPUTE,
-		/**
-		 * @brief 
-		 * 
-		 * D3D12 : D3D12_COMMAND_LIST_TYPE_DIRECT
-		 * Vulkan : VK_QUEUE_GRAPHICS_BIT | VK_QUEUE_COMPUTE_BIT | VK_QUEUE_TRANSFER_BIT | VK_QUEUE_SPARSE_BINDING_BIT
-		 */
-		GRAPHICS,
-		ALL = GRAPHICS
-	};
 
 	/**
 	 * @brief Used when creating a command list, to help the implementation choose an execution engine/queue.
@@ -130,5 +103,29 @@ namespace Earendil::Graphics
 ENUM_BITFLAG_OPERATORS(Earendil::Graphics::ExecutionDomain)
 
 static_assert(Earendil::BitFlag<Earendil::Graphics::ExecutionDomain>);
+
+namespace Earendil::Graphics
+{
+	/**
+	 * Certain domains imply other domains.
+	 * D3D12 : DIRECT (GRAPHICS) contains COMPUTE contains COPY.
+	 * Vulkan : graphics and compute families implicitly support transfer (spec), and an implementation exposing
+	 *          graphics must expose a graphics+compute family, which the backend picks for GRAPHICS.
+	 * Metal4 : MTL4ComputeCommandEncoder also handles blit, and the render encoder handles graphics
+	 * MACHINE_LEARNING/OPTICAL_FLOW are separate engines
+	 */
+	[[nodiscard]] constexpr std::underlying_type_t<ExecutionDomain> GetImpliedExecutionDomains(std::underlying_type_t<ExecutionDomain> Domains) noexcept
+	{
+		if (HasFlag(Domains, ExecutionDomain::GRAPHICS))
+		{
+			Domains = EnableFlag(Domains, ExecutionDomain::COMPUTE);
+		}
+		if (HasFlag(Domains, ExecutionDomain::COMPUTE))
+		{
+			Domains = EnableFlag(Domains, ExecutionDomain::TRANSFER);
+		}
+		return Domains;
+	}
+}
 
 #endif // EARENDIL_CORE_GRAPHICS_COMMANDS_COMMAND_COMMON_H

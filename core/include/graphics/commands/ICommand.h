@@ -65,7 +65,7 @@ namespace Earendil::Graphics
 	template<typename T>
 	concept CommandPacket = requires
 	{
-		requires std::same_as<std::remove_cvref_t<decltype(T::ExecutionCompatibility)>, std::underlying_type_t<ExecutionDomain>>;
+		requires std::same_as<std::remove_cvref_t<decltype(T::RequiredExecutionDomain)>, std::underlying_type_t<ExecutionDomain>>;
 		requires std::same_as<std::remove_cvref_t<decltype(T::CommandName)>, const char*>;
 		requires std::same_as<std::remove_cvref_t<decltype(T::TypeID)>, CommandID>;
 		requires std::alignment_of_v<T> == COMMAND_ALIGNMENT;
@@ -77,11 +77,11 @@ namespace Earendil::Graphics
 
 	// Unfortunately, we can't use string literals ("MyCommandName") as non-type template parameter.
 	// We need a wrapper type (CommandTypeName), which is implicitely convertible for ease of use.
-	template<ExecutionDomain CompatibleDomains, auto Name>
+	template<ExecutionDomain RequiredDomains, auto Name>
 	class alignas(COMMAND_ALIGNMENT) CommandPacketBase : public ICommandPacket
 	{
 	public:
-		static constexpr std::underlying_type_t<ExecutionDomain> ExecutionCompatibility{ std::to_underlying(CompatibleDomains) };
+		static constexpr std::underlying_type_t<ExecutionDomain> RequiredExecutionDomain{ std::to_underlying(RequiredDomains) };
 		static constexpr const char *CommandName{ Name };
 		static constexpr CommandID TypeID{ FNV1a32Hash(Name) };
 

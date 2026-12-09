@@ -20,7 +20,7 @@ namespace Earendil::Graphics::Commands::Core
 		MARKER
 	};
 
-	class alignas(COMMAND_ALIGNMENT) CommandProfilingEventMarker final : public CommandPacketBase<ExecutionDomain::ALL, CommandTypeName("ProfilingEventMarker")>
+	class alignas(COMMAND_ALIGNMENT) CommandProfilingEventMarker final : public CommandPacketBase<ExecutionDomain::NONE, CommandTypeName("ProfilingEventMarker")>
 	{
 	public:
 		std::string EventName;

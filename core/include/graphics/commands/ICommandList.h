@@ -276,7 +276,7 @@ namespace Earendil::Graphics
 	private:
 		// Common method to emplace a command, used by the user-facing API methods EmplaceCommand, EmplaceCommandWithDebugName and EmplaceResourceDependency
 		template<CommandPacket T, typename... ArgsType>
-		EmptyResult<std::string> EmplaceCommandInternal(std::string_view OptionalDebugName, decltype(CommandHeader::PacketFlags) Flags, ArgsType&&... Args);
+		EmptyResult<std::string> EmplaceCommandInternal(std::string_view OptionalDebugName, decltype(CommandHeader::PacketFlags) Flags, std::underlying_type_t<ExecutionDomain> Required, ArgsType&&... Args);
 
 		// Core commands execution
 		void ExecuteCoreCommandPacket(Earendil::Graphics::CommandID ID, std::span<const std::byte> PacketData);
@@ -303,8 +303,12 @@ namespace Earendil::Graphics
 		 * HasExecutionDomainRestrictions queries whether this values has non ExecutionDomain::ALL restrictions.
 		 */
 		std::underlying_type_t<ExecutionDomain> ExecutionRestriction{ std::to_underlying(ExecutionDomain::NONE) };
-		// Initialized with ExecutionRestriction in Begin, and mask out (intersection with &=) with each new command
-		std::underlying_type_t<ExecutionDomain> EmplacedExecutionDomains{ std::to_underlying(ExecutionDomain::NONE) };
+		
+		// Implied closure of the restriction, computed once in the constructor using ExecutionRestriction by enabling the implied flags
+		std::underlying_type_t<ExecutionDomain> AllowedExecutionDomains{ std::to_underlying(ExecutionDomain::ALL) };
+		// Initialized to NONE in Begin, union (with |=) of the domains required by the recorded commands
+		std::underlying_type_t<ExecutionDomain> RequiredExecutionDomains{ std::to_underlying(ExecutionDomain::NONE) };
+
 		CommandRecorder Recorder;
 
 		/**
@@ -339,7 +343,7 @@ namespace Earendil::Graphics
 	template<NonCoreCommandPacket T, typename ...ArgsType>
 	inline EmptyResult<std::string> ICommandList::EmplaceCommand(ArgsType&& ...Args)
 	{
-		return EmplaceCommandInternal<T>({}, std::to_underlying(CommandPacketFlags::NONE), std::forward<ArgsType>(Args)...);
+		return EmplaceCommandInternal<T>({}, std::to_underlying(CommandPacketFlags::NONE), T::RequiredExecutionDomain, std::forward<ArgsType>(Args)...);
 	}
 
 	template<NonCoreCommandPacket T, typename ...ArgsType>
@@ -352,18 +356,20 @@ namespace Earendil::Graphics
 			return EmplaceCommandInternal<T>(DebugName, std::to_underlying(CommandPacketFlags::HAS_DEBUG_NAME), std::forward<ArgsType>(Args)...);
 		}
 #endif
-		return EmplaceCommandInternal<T>({}, std::to_underlying(CommandPacketFlags::NONE), std::forward<ArgsType>(Args)...);
+		return EmplaceCommandInternal<T>({}, std::to_underlying(CommandPacketFlags::NONE), T::RequiredExecutionDomain, std::forward<ArgsType>(Args)...);
 	}
 
 	template<CommandPacket T>
 	[[nodiscard]] inline bool ICommandList::SupportsCommandType() const
 	{
-		if (HasExecutionDomainRestrictions())
+		if (HasExecutionDomainRestrictions() && (T::RequiredExecutionDomain & ~AllowedExecutionDomains))
 		{
-			if ((GetRecordedExecutionDomains() & T::ExecutionCompatibility) == 0)
+			return false;
+			// Doesn't check agains EmplacedExecutionDomains, as this method could be called before its initialization in Begin
+			/*if ((ExecutionRestriction & T::ExecutionCompatibility) == 0)
 			{
 				return false;
-			}
+			}*/
 		}
 
 		// For CommandProfilingEventMarker and others
@@ -376,7 +382,7 @@ namespace Earendil::Graphics
 	}
 
 	template<CommandPacket T, typename ...ArgsType>
-	inline EmptyResult<std::string> ICommandList::EmplaceCommandInternal([[maybe_unused]] std::string_view OptionalDebugName, decltype(CommandHeader::PacketFlags) Flags, ArgsType&& ...Args)
+	inline EmptyResult<std::string> ICommandList::EmplaceCommandInternal([[maybe_unused]] std::string_view OptionalDebugName, decltype(CommandHeader::PacketFlags) Flags, std::underlying_type_t<ExecutionDomain> Required, ArgsType&& ...Args)
 	{
 		using namespace std::string_literals;
 
@@ -396,14 +402,10 @@ namespace Earendil::Graphics
 			}
 		}
 
-
-		if (HasExecutionDomainRestrictions())
+		// Check if the new command's required domain intersects with the disallowed execution domains
+		if ((Required & ~AllowedExecutionDomains) != 0)
 		{
-			// Check if the new command type T's compatibility would set the flags to 0
-			if ((GetRecordedExecutionDomains() & T::ExecutionCompatibility) == 0)
-			{
-				return Error("Command list execution domain restrictions not compatible with that command."s);
-			}
+			return Error("Command list execution domain restrictions not compatible with that command."s);
 		}
 
 #if defined(EARENDIL_DEBUG)
@@ -417,7 +419,7 @@ namespace Earendil::Graphics
 			}
 
 			// Emplace a debug marker
-			if (EmptyResult<std::string> res{ EmplaceCommandInternal<Commands::Core::CommandProfilingEventMarker>({}, std::to_underlying(CommandPacketFlags::NONE), std::string(OptionalDebugName), Commands::Core::ProfilingEventType::MARKER) }; res.IsError())
+			if (EmptyResult<std::string> res{ EmplaceCommandInternal<Commands::Core::CommandProfilingEventMarker>({}, std::to_underlying(CommandPacketFlags::NONE), Commands::Core::CommandProfilingEventMarker::RequiredExecutionDomain, std::string(OptionalDebugName), Commands::Core::ProfilingEventType::MARKER) }; res.IsError())
 			{
 				return res;
 			}
@@ -436,7 +438,7 @@ namespace Earendil::Graphics
 		}
 #endif
 
-		EmplacedExecutionDomains &= T::ExecutionCompatibility;
+		RequiredExecutionDomains |= Required;
 
 		if (IsImmediate())
 		{

@@ -8,7 +8,7 @@
 
 using namespace Earendil::Graphics;
 
-ICommandList::ICommandList(bool ImmediateExecution, bool AllowProfilingMarkers, std::underlying_type_t<ExecutionDomain> OptionalDomainRestriction/* = std::to_underlying(ExecutionDomain::NONE)*/) noexcept : IsImmediateExecution{ ImmediateExecution }, ExecutionRestriction{ OptionalDomainRestriction }, Recorder{}, CurrentState{ CommandListState::CREATED }, ProfilingMarkers{ AllowProfilingMarkers }
+ICommandList::ICommandList(bool ImmediateExecution, bool AllowProfilingMarkers, std::underlying_type_t<ExecutionDomain> OptionalDomainRestriction/* = std::to_underlying(ExecutionDomain::NONE)*/) noexcept : IsImmediateExecution{ ImmediateExecution }, ExecutionRestriction{ OptionalDomainRestriction }, AllowedExecutionDomains{ GetImpliedExecutionDomains(OptionalDomainRestriction) }, Recorder{}, CurrentState{CommandListState::CREATED}, ProfilingMarkers{AllowProfilingMarkers}
 {
 	// If domain restriction mask is ExecutionDomain::NONE, it will disallow all commands, which is not a valid usage
 	ASSERT(FlagsCount<ExecutionDomain>(OptionalDomainRestriction) > 0);
@@ -23,7 +23,8 @@ void ICommandList::Begin()
 	ASSERT(GetCommandCount() == 0);
 
 	CurrentState = CommandListState::RECORDING;
-	EmplacedExecutionDomains = ExecutionRestriction; // ALL when unrestricted
+	// EmplacedExecutionDomains = ExecutionRestriction; // ALL when unrestricted
+	RequiredExecutionDomains = std::to_underlying(ExecutionDomain::NONE);
 	ImmediateCommandsCount = 0;
 	TranslatedCommandsCount = 0;
 	BeginImpl();
@@ -38,7 +39,7 @@ void ICommandList::Close()
 	// Check that recorded commands execution domains respects the restriction
 	if (HasExecutionDomainRestrictions())
 	{
-		ASSERT_EQUAL((GetRecordedExecutionDomains() & ExecutionRestriction), GetRecordedExecutionDomains());
+		ASSERT_EQUAL(GetRecordedExecutionDomains() & ~AllowedExecutionDomains, 0);
 	}
 
 	PreCloseImpl();
@@ -69,7 +70,7 @@ Earendil::EmptyResult<std::string> ICommandList::EmplaceResourceDependency(const
 
 	// Perform validation here
 
-	return EmplaceCommandInternal<CommandResourceDependency>({}, std::to_underlying(CommandPacketFlags::NONE), ResourceDependency);
+	return EmplaceCommandInternal<CommandResourceDependency>({}, std::to_underlying(CommandPacketFlags::NONE), ResourceDependency.GetRequiredExecutionDomains(), ResourceDependency);
 }
 
 Earendil::Result<Dependency, std::string> ICommandList::BeginSplitResourceDependency(const Dependency& ResourceDependency)
@@ -128,22 +129,14 @@ bool ICommandList::HasExecutionDomainRestrictions() const
 
 std::underlying_type_t<ExecutionDomain> ICommandList::GetAllowedExecutionDomains() const
 {
-	ASSERT_EQUAL(ExecutionRestriction & EmplacedExecutionDomains, EmplacedExecutionDomains);
-	return ExecutionRestriction;
+	return AllowedExecutionDomains;
 }
 
 std::underlying_type_t<ExecutionDomain> ICommandList::GetRecordedExecutionDomains() const
 {
-	if (GetCommandCount() > 0)
-	{
-		ASSERT_EQUAL(ExecutionRestriction & EmplacedExecutionDomains, EmplacedExecutionDomains);
-		return EmplacedExecutionDomains;
-	}
-	else
-	{
-		// It is easier for the initial value of EmplacedExecutionDomains to be ALL, but that wouldn't make any sense to return it now
-		return std::to_underlying(ExecutionDomain::NONE);
-	}
+	// NONE is a valid value for RequiredExecutionDomains (= only domain-agnostic commands were recorded or no commands at all)
+	ASSERT_EQUAL(RequiredExecutionDomains & ~AllowedExecutionDomains, 0);
+	return RequiredExecutionDomains;
 }
 
 void ICommandList::ExecuteCoreCommandPacket(Earendil::Graphics::CommandID ID, std::span<const std::byte> PacketData)

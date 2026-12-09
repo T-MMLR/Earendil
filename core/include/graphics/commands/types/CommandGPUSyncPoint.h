@@ -17,7 +17,7 @@ namespace Earendil::Graphics::Commands
 	 * For now, Tier 1 only allows WaitBarrier to wait for fences that have to be signal in the same command list execution context (SubmitCommandLists call).
 	 * In the future, Tier 2, should allow WaitBarrier to wait for any fence (signaled by CPU or other GPU queues or other GPU command lists).
 	 */
-	class alignas(COMMAND_ALIGNMENT) CommandGPUSyncPoint final : public CommandPacketBase<ExecutionDomain::ALL, CommandTypeName("CommandGPUSyncPoint")>
+	class alignas(COMMAND_ALIGNMENT) CommandGPUSyncPoint final : public CommandPacketBase<ExecutionDomain::NONE, CommandTypeName("CommandGPUSyncPoint")>
 	{
 	public:
 		enum class SyncType

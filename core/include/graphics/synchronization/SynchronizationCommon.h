@@ -4,22 +4,24 @@
 #define EARENDIL_CORE_GRAPHICS_SYNCHRONIZATION_SYNCHRONIZATION_COMMON_H
 
 #include <common/Asserts.h> // ASSERT_EQUAL
+#include <common/Bitflag.h> // ENUM_BITFLAG_OPERATORS
 
+#include <graphics/commands/CommandCommon.h> // ExecutionDomain
 #include <graphics/resources/ResourceCreationDesc.h> // ResourceHandle, SubResourceRange
 
+#include <cstdint> // std::uint16_t, std::uint32_t
 #include <utility> // std::move
+#include <type_traits> // std::underlying_type_t
 
 namespace Earendil::Graphics
 {
 	/**
 	 * @brief See : https://microsoft.github.io/DirectX-Specs/d3d/D3D12EnhancedBarriers.html#equivalent-d3d12_barrier_sync-bit-for-each-d3d12_resource_states-bit
 	 *
-	 * 
-	 * TODO : should be bitflag
 	 * D3D12 : D3D12_BARRIER_SYNC (enhanced barrier), D3D12_RESOURCE_STATE (old API)
 	 * Vulkan : VkPipelineStageFlagBits2
 	 */
-	enum class StageSynchronization
+	enum class StageSynchronizationFlags : std::uint16_t
 	{
 		/**
 		 * @brief
@@ -74,7 +76,7 @@ namespace Earendil::Graphics
 	 *
 	 * See : https://docs.vulkan.org/guide/latest/decoder_ring.html
 	 */
-	enum class MemoryAccessSynchronizationFlags
+	enum class MemoryAccessSynchronizationFlags : std::uint32_t
 	{
 		/**
 		 * D3D12 : D3D12_BARRIER_ACCESS_NO_ACCESS
@@ -117,15 +119,15 @@ namespace Earendil::Graphics
 		 * D3D12 : no equivalent
 		 * Vulkan : VK_ACCESS_2_COLOR_ATTACHMENT_READ_NONCOHERENT_BIT_EXT (advanced blending operations for output merger : VK_EXT_blend_operation_advanced)
 		 */
-		// __TODO__READ_RENDER_TARGET,
-		/**
-		 * For depth/stencil attachments, both D3D12 and Vulkan make the distinction between read and write accesses.
-		 *
-		 * Written to by depth/stencil operations during rasterization; explicit shader writes using system value semantics (SV_Depth, SV_DepthGreaterEqual, SV_DepthLessEqual, SV_StencilRef) or initial value load and store (during early or late fragment test)
-		 *
-		 * D3D12 : D3D12_BARRIER_ACCESS_DEPTH_STENCIL_WRITE
-		 * Vulkan : VK_ACCESS_2_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT
-		 */
+		 // __TODO__READ_RENDER_TARGET,
+		 /**
+		  * For depth/stencil attachments, both D3D12 and Vulkan make the distinction between read and write accesses.
+		  *
+		  * Written to by depth/stencil operations during rasterization; explicit shader writes using system value semantics (SV_Depth, SV_DepthGreaterEqual, SV_DepthLessEqual, SV_StencilRef) or initial value load and store (during early or late fragment test)
+		  *
+		  * D3D12 : D3D12_BARRIER_ACCESS_DEPTH_STENCIL_WRITE
+		  * Vulkan : VK_ACCESS_2_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT
+		  */
 		WRITE_DEPTH_STENCIL = 1 << 4,
 		/**
 		 * Read-only depth/stencil attachment.
@@ -237,6 +239,36 @@ namespace Earendil::Graphics
 		  // ALL_WRITE
 	};
 
+}
+
+// Global namespace
+ENUM_BITFLAG_OPERATORS(Earendil::Graphics::StageSynchronizationFlags)
+ENUM_BITFLAG_OPERATORS(Earendil::Graphics::MemoryAccessSynchronizationFlags)
+
+namespace Earendil::Graphics
+{
+	[[nodiscard]] constexpr std::underlying_type_t<ExecutionDomain> GetRequiredExecutionDomainMask(std::underlying_type_t<StageSynchronizationFlags> Stages) noexcept
+	{
+		using S = StageSynchronizationFlags;
+		constexpr S GRAPHICS_STAGES{ S::INPUT_ASSEMBLER | S::VERTEX_SHADER | S::PIXEL_SHADER | S::DEPTH_STENCIL_ATTACHMENT | S::RENDER_TARGET_ATTACHMENT | S::RESOLVE_MSAA };
+		constexpr S COMPUTE_STAGES{ S::COMPUTE | S::RAYTRACING_SHADER | S::EXECUTE_INDIRECT | S::PREDICATION | S::CLEAR_UAV };
+
+		ExecutionDomain domain{ ExecutionDomain::NONE };
+		if ((Stages & std::to_underlying(GRAPHICS_STAGES)) != 0)
+		{
+			domain |= ExecutionDomain::GRAPHICS;
+		}
+		if ((Stages & std::to_underlying(COMPUTE_STAGES)) != 0)
+		{
+			domain |= ExecutionDomain::COMPUTE;
+		}
+		if (HasFlag(Stages, S::TRANSFER))
+		{
+			domain |= ExecutionDomain::TRANSFER;
+		}
+		return std::to_underlying(domain);
+	}
+
 	struct Dependency
 	{
 	public:
@@ -253,11 +285,11 @@ namespace Earendil::Graphics
 		 */
 		Resources::SubResourceRange SubResource;
 
-		StageSynchronization SourcesStage;
-		StageSynchronization DestinationStage;
+		std::underlying_type_t<StageSynchronizationFlags> SourcesStage;
+		std::underlying_type_t<StageSynchronizationFlags> DestinationStage;
 
-		MemoryAccessSynchronizationFlags SourceAccess;
-		MemoryAccessSynchronizationFlags DestinationAccess;
+		std::underlying_type_t<MemoryAccessSynchronizationFlags> SourceAccess;
+		std::underlying_type_t<MemoryAccessSynchronizationFlags> DestinationAccess;
 
 	private:
 		// Split barriers are always supported on D3D12, but we can feature test for the optional enhanced barrier API
@@ -321,6 +353,15 @@ namespace Earendil::Graphics
 		[[nodiscard]] bool IsSplitBegin() const
 		{
 			return Type == DependencyType::SPLIT_BEGIN_RELEASE;
+		}
+
+		[[nodiscard]] constexpr std::underlying_type_t<ExecutionDomain> GetRequiredExecutionDomainMask() const noexcept
+		{
+			if (IsSplit())
+			{
+				return Type == DependencyType::SPLIT_BEGIN_RELEASE ? Graphics::GetRequiredExecutionDomainMask(SourcesStage) : Graphics::GetRequiredExecutionDomainMask(DestinationStage);
+			}
+			return Graphics::GetRequiredExecutionDomainMask(SourcesStage) | Graphics::GetRequiredExecutionDomainMask(DestinationStage);
 		}
 	};
 }

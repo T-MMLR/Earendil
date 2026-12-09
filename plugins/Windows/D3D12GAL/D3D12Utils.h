@@ -7,7 +7,7 @@
 #include <common/Bitflag.h> // HasFlag
 #include <graphics/commands/CommandCommon.h> // ExecutionDomain
 #include <graphics/resources/ResourceCreationDesc.h> // SubResourceRange
-#include <graphics/synchronization/SynchronizationCommon.h> // StageSynchronization
+#include <graphics/synchronization/SynchronizationCommon.h> // StageSynchronizationFlags
 #include <common/IncludeBeforeWindowsHeaders.h>
 
 #include <d3dcommon.h> // D3D_FEATURE_LEVEL
@@ -26,23 +26,21 @@ namespace Earendil::D3D12GAL
 	{
 		using namespace Earendil::Graphics;
 
-		ASSERT(FlagsCount<Earendil::Graphics::ExecutionDomain>(DomainRestrictionMask) > 0);
-
-		// Start with the most restrictive one
+		// Domains is either a required domain union (deferred command list) or a ahead of time restriction (immediate). Pick the narrowest, least capable queue type that covers it
+		if (HasFlag(DomainRestrictionMask, ExecutionDomain::GRAPHICS))
+		{
+			return ::D3D12_COMMAND_LIST_TYPE_DIRECT;
+		}
+		if (HasFlag(DomainRestrictionMask, ExecutionDomain::COMPUTE) || HasFlag(DomainRestrictionMask, ExecutionDomain::MACHINE_LEARNING) || HasFlag(DomainRestrictionMask, ExecutionDomain::OPTICAL_FLOW))
+		{
+			return ::D3D12_COMMAND_LIST_TYPE_COMPUTE;
+		}
 		if (HasFlag(DomainRestrictionMask, ExecutionDomain::TRANSFER))
 		{
 			return ::D3D12_COMMAND_LIST_TYPE_COPY;
 		}
-		
-		else if (HasFlag(DomainRestrictionMask, ExecutionDomain::COMPUTE) || HasFlag(DomainRestrictionMask, ExecutionDomain::MACHINE_LEARNING) || HasFlag(DomainRestrictionMask, ExecutionDomain::OPTICAL_FLOW))
-		{
-			return ::D3D12_COMMAND_LIST_TYPE_COMPUTE;
-		}
-		else if (HasFlag(DomainRestrictionMask, ExecutionDomain::GRAPHICS))
-		{
-			return ::D3D12_COMMAND_LIST_TYPE_DIRECT;
-		}
 
+		// In case of NONE : domain-agnostic commands only
 		return ::D3D12_COMMAND_LIST_TYPE_DIRECT;
 	}
 
@@ -79,7 +77,7 @@ namespace Earendil::D3D12GAL
 		};
 	}
 
-	constexpr ::D3D12_BARRIER_SYNC StageSynchronizationToD3D12_BARRIER_SYNC(Earendil::Graphics::StageSynchronization Stage)
+	constexpr ::D3D12_BARRIER_SYNC StageSynchronizationToD3D12_BARRIER_SYNC(Earendil::Graphics::StageSynchronizationFlags Stage)
 	{
 		switch (Stage)
 		{

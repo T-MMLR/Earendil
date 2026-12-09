@@ -11,7 +11,7 @@
 
 namespace Earendil::Graphics::Commands::Core
 {
-	class alignas(COMMAND_ALIGNMENT) CommandResourceDependency final : public CommandPacketBase<ExecutionDomain::ALL, CommandTypeName("CommandResourceDependency")>
+	class alignas(COMMAND_ALIGNMENT) CommandResourceDependency final : public CommandPacketBase<ExecutionDomain::NONE, CommandTypeName("CommandResourceDependency")>
 	{
 	public:
 		Dependency ResourceDependency;
