@@ -224,8 +224,6 @@ void ICommandList::TranslateDeferredCommands()
 
 		self->ExecuteCommandPacket(Header.TypeID, Packet);
 		// Don't bother calling the destructor manually : it will be done in Recorder.Reset() below
-		// ICommandPacket *base{ reinterpret_cast<ICommandPacket*>(Packet.data()) };
-		// base->~ICommandPacket();
 	};
 
 	Recorder.ForEachCommand(func, this);

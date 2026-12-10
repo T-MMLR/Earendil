@@ -48,8 +48,12 @@ namespace Earendil::D3D12GAL
 
 		ID3D12CommandAllocator *GetD3D12CommandAllocator();
 
+		// Command lists can only be reset with an allocator of the same type
+		[[nodiscard]] ::D3D12_COMMAND_LIST_TYPE GetType() const noexcept { return Type; }
+
 	private:
 		::ComPtr<ID3D12CommandAllocator> CommandAllocator{ nullptr };
+		::D3D12_COMMAND_LIST_TYPE Type{ ::D3D12_COMMAND_LIST_TYPE_NONE };
 	};
 }
 

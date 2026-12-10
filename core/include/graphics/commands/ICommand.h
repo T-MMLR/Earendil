@@ -25,12 +25,6 @@ namespace Earendil::Graphics
 
 	class ICommandPacket
 	{
-	public:
-		// Although this is handy, I really don't like bloating the command list with the added vptr. In the future, remove these
-		// and force each implementation to provide a DestructCommandPacket(CommandID, void *) method.
-		virtual ~ICommandPacket() noexcept = default;
-		virtual CommandID GetCommandID() const = 0;
-		virtual const char *GetCommandTypeName() const = 0;
 	};
 
 	template<std::size_t N>
@@ -84,9 +78,6 @@ namespace Earendil::Graphics
 		static constexpr std::underlying_type_t<ExecutionDomain> RequiredExecutionDomain{ std::to_underlying(RequiredDomains) };
 		static constexpr const char *CommandName{ Name };
 		static constexpr CommandID TypeID{ FNV1a32Hash(Name) };
-
-		virtual CommandID GetCommandID() const override final { return TypeID; };
-		virtual const char* GetCommandTypeName() const override final { return CommandName; };
 
 		// Each implementation can add members
 

@@ -14,7 +14,7 @@
 #include <cstddef> // std::size_t
 #include <string> // std::string
 #include <string_view> // std::string_view
-#include <type_traits> // std::alignment_of_v, std::underlying_type_t, std::is_trivially_destructible_v
+#include <type_traits> // std::alignment_of_v, std::underlying_type_t, std::is_trivially_destructible_v, std::is_trivially_copyable_v
 #include <utility> // std::to_underlying, std::forward
 #include <tuple> // std::ignore
 #include <optional> // std::optional
@@ -26,6 +26,9 @@
 
 namespace Earendil::Graphics
 {
+
+	using CommandPacketDestructor = void(*)(void*) noexcept;
+
 	/**
 	 * @brief The command header stores runtime information about a recorded command packet.
 	 */
@@ -55,9 +58,11 @@ namespace Earendil::Graphics
 		 * a linked list approach. Each command just stores the offset to the next one or an invalid offset for the last one.
 		 */
 		ArenaElementOffset OffsetToNextCommand;
-		// TODO : instead of storing this per command header (which will introduce duplicates as several commands of the same type will each store their own destructor, store at a command type registry level
-		std::move_only_function<void(void*)> Destructor;
+		CommandPacketDestructor Destructor;
 	};
+
+	static_assert(std::is_trivially_destructible_v<CommandHeader>);
+	static_assert(std::is_trivially_copyable_v<CommandHeader>);
 
 	// Type used to store the debug name length
 	using DebugNameLengthType = std::uint16_t;
@@ -182,22 +187,14 @@ namespace Earendil::Graphics
 			.TypeID = T::TypeID,
 			.PacketFlags = Flags,
 			.PacketSizeInBytes = sizeof(T),
-			.OffsetToNextCommand = {}
+			.OffsetToNextCommand = {},
+			// Since this is a captureless lambda, the unary "+" operator forces the lambda to be converted to a function pointer, removing the need for a cast
+			.Destructor = CommandPacketNeedsDestructor<T> ? +[](void* p) static noexcept { std::destroy_at(static_cast<T*>(p)); } : nullptr
 		}};
-		// Default : no destructor function (trivially destructible)
-		ASSERT(!header->Destructor);
 
 		ptr += size_command_header;
 
 		std::ignore = new (ptr) T(std::forward<ArgsType>(Args)...);
-
-		if constexpr(!std::is_trivially_destructible_v<T>)
-		{
-			header->Destructor = [](void*p) static noexcept
-			{
-				std::destroy_at(static_cast<T*>(p));
-			};
-		}
 
 #if defined(EARENDIL_DEBUG)
 		if (HasFlag(Flags, CommandPacketFlags::HAS_DEBUG_NAME))

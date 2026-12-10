@@ -57,7 +57,15 @@ namespace Earendil::D3D12GAL
 		virtual void PreCloseImpl() override;
 		virtual void PostCloseImpl() override;
 
-		void InitializeD3D12CommandList(std::underlying_type_t<Earendil::Graphics::ExecutionDomain> ExecutionDomainMask);
+		void InitializeD3D12CommandList(::D3D12_COMMAND_LIST_TYPE Type);
+		// Creates (or recreates if the type differs) the D3D12 command list and resets it to the recording state
+		void PrepareForRecording(::D3D12_COMMAND_LIST_TYPE Type);
+
+		// Not static : GetCommandListType is a virtual member function
+		[[nodiscard]] ::D3D12_COMMAND_LIST_TYPE ResolveD3D12CommandListType(std::underlying_type_t<Earendil::Graphics::ExecutionDomain> Domains) const noexcept;
+
+		// Seam for future allocator pooling : for now, only validates the allocator given at construction. Returns nullptr if the types don't match.
+		[[nodiscard]] D3D12CommandBufferAllocator *GetAllocatorForType(::D3D12_COMMAND_LIST_TYPE Type) const noexcept;
 
 	public:
 		static constexpr const char *const D3D12_COMMAND_LOGGER{ "LogD3D12Commands" };
@@ -94,7 +102,7 @@ namespace Earendil::D3D12GAL
 		if (T::IsImmediate())
 		{
 			// If in immediate execution mode, the execution domain must be provided at creation time, so that the D3D12 command list can be created
-			InitializeD3D12CommandList(OptionalDomainRestriction);
+			InitializeD3D12CommandList(ResolveD3D12CommandListType(OptionalDomainRestriction));
 			ASSERT_N_EQUAL(CommandList, nullptr);
 		}
 		else
@@ -243,19 +251,11 @@ namespace Earendil::D3D12GAL
 	{
 		if (T::IsImmediate())
 		{
+			// Created in the constructor, the type is already known
 			ASSERT_N_EQUAL(CommandList, nullptr);
-			ASSERT_N_EQUAL(CurrentCommandBufferAllocator, nullptr);
-
-			// Reset works on both direct and bundle command lists
-			// The list must be in closed state
-
-			// nullptr PSO will cause the D3D12 runtime to create a default PSO
-			if (FAILED(CommandList->Reset(CurrentCommandBufferAllocator->GetD3D12CommandAllocator(), /* initial PSO */ nullptr)))
-			{
-				LOG_ERROR_BREAK(D3D12_COMMAND_LOGGER, "Could not reset command list to recording state : '{}'.", Earendil::Windows::GetLastErrorCodeString());
-			}
+			PrepareForRecording(CommandList->GetType());
 		}
-		// If non-immediate/deferred command list, do nothing, the D3D12 command list will be created on first ExecuteCommandPacketImpl
+		// If non-immediate/deferred command list, do nothing, the D3D12 command list will be created and reset in PreCloseImpl
 	}
 
 	template<typename T> requires std::derived_from<T, Earendil::Graphics::ICommandList> && (!std::is_same_v<T, Earendil::Graphics::ICommandList>)
@@ -267,24 +267,9 @@ namespace Earendil::D3D12GAL
 			return;
 		}
 
-		const ::D3D12_COMMAND_LIST_TYPE wanted{ T::GetCommandListType() == Earendil::Graphics::CommandListType::BUNDLE
-		? ::D3D12_COMMAND_LIST_TYPE_BUNDLE
-		: GetCommandListTypeByDomainRestriction(T::GetRecordedExecutionDomains()) };
-
-		// The translation of all commands happens in ICommandList::Close, before calling our overridden CloseImpl, we need to create the D3D12 command list here
-		if (!CommandList || CommandList->GetType() != wanted)
-		{
-			CommandList = nullptr;
-			// If in non-immediate/deferred execution mode, the execution domain is obtained from the recorded commands
-			auto execution_domains{ T::GetRecordedExecutionDomains() };
-			// Can be NONE
-			InitializeD3D12CommandList(execution_domains);
-		}
-
-		if (FAILED(CommandList->Reset(CurrentCommandBufferAllocator->GetD3D12CommandAllocator(), nullptr)))
-		{
-			LOG_ERROR_BREAK(D3D12_COMMAND_LOGGER, "Could not reset command list to recording state : '{}'.", Earendil::Windows::GetLastErrorCodeString());
-		}
+		// The translation of all commands happens in ICommandList::Close, right after this call : the D3D12 command list must be created and recording here
+		// In non-immediate/deferred execution mode, the execution domain is obtained from the recorded commands (can be NONE)
+		PrepareForRecording(ResolveD3D12CommandListType(T::GetRecordedExecutionDomains()));
 	}
 
 	template<typename T> requires std::derived_from<T, Earendil::Graphics::ICommandList> && (!std::is_same_v<T, Earendil::Graphics::ICommandList>)
@@ -303,15 +288,12 @@ namespace Earendil::D3D12GAL
 	}
 
 	template<typename T> requires std::derived_from<T, Earendil::Graphics::ICommandList> && (!std::is_same_v<T, Earendil::Graphics::ICommandList>)
-	inline void D3D12CommandListCommon<T>::InitializeD3D12CommandList(std::underlying_type_t<Earendil::Graphics::ExecutionDomain> ExecutionDomainMask)
+	inline void D3D12CommandListCommon<T>::InitializeD3D12CommandList(::D3D12_COMMAND_LIST_TYPE Type)
 	{
 		using namespace Earendil::Graphics;
 
 		ASSERT_N_EQUAL(OwnerDevice, nullptr);
-
-		const ::D3D12_COMMAND_LIST_TYPE d3d12_type{ T::GetCommandListType() == CommandListType::BUNDLE ? ::D3D12_COMMAND_LIST_TYPE_BUNDLE : GetCommandListTypeByDomainRestriction(ExecutionDomainMask) };
-
-		ASSERT_N_EQUAL(d3d12_type, ::D3D12_COMMAND_LIST_TYPE_NONE);
+		ASSERT_N_EQUAL(Type, ::D3D12_COMMAND_LIST_TYPE_NONE);
 
 		constexpr ::UINT NODE_0{ 0u };
 
@@ -320,7 +302,7 @@ namespace Earendil::D3D12GAL
 		{
 			// Creates a command list in the closed state, without an initial command allocator (which needs later to be initialized with ID3D12GraphicsCommandList::Reset)
 			// No flags are available
-			if (FAILED(device_4->CreateCommandList1(NODE_0, d3d12_type, ::D3D12_COMMAND_LIST_FLAG_NONE, IID_PPV_ARGS(CommandList.GetAddressOf()))))
+			if (FAILED(device_4->CreateCommandList1(NODE_0, Type, ::D3D12_COMMAND_LIST_FLAG_NONE, IID_PPV_ARGS(CommandList.GetAddressOf()))))
 			{
 				// Log error and continue
 				LOG_ERROR(D3D12_COMMAND_LOGGER, "Could not create closed command list using ID3D12Device4 : '{}'.", Earendil::Windows::GetLastErrorCodeString());
@@ -330,10 +312,16 @@ namespace Earendil::D3D12GAL
 		// If ID3D12Device4 is not available or CreateCommandList1 didn't succeed, fallback to ID3D12Device::CreateCommandList
 		if (!CommandList)
 		{
-			ASSERT_N_EQUAL(CurrentCommandBufferAllocator, nullptr);
+			// CreateCommandList needs an allocator of the same type as the command list
+			D3D12CommandBufferAllocator *const allocator{ GetAllocatorForType(Type) };
+			if (!allocator)
+			{
+				LOG_ERROR_BREAK(D3D12_COMMAND_LOGGER, "Could not create command list of type {} : no command allocator of that type is available.", std::to_underlying(Type));
+				return;
+			}
 			// The initial PSO is optional. If nullptr, the D3D12 runtime will create a dummy PSO, which shouldn't be a noticeable overhead for direct command lists.
 			// For bundle command lists, we should try to pass a small, reusable PSO, because the cost of creating that default one will be higher (relatively, given that bundle command lists are generally smaller)
-			if (FAILED(OwnerDevice->GetD3D12Device()->CreateCommandList(NODE_0, d3d12_type, GetD3D12CommandAllocator(), /* initial PSO */ nullptr, IID_PPV_ARGS(CommandList.GetAddressOf()))))
+			if (FAILED(OwnerDevice->GetD3D12Device()->CreateCommandList(NODE_0, Type, allocator->GetD3D12CommandAllocator(), /* initial PSO */ nullptr, IID_PPV_ARGS(CommandList.GetAddressOf()))))
 			{
 				LOG_ERROR_BREAK(D3D12_COMMAND_LOGGER, "Could not create command list using ID3D12Device : '{}'.", Earendil::Windows::GetLastErrorCodeString());
 			}
@@ -346,6 +334,58 @@ namespace Earendil::D3D12GAL
 				}
 			}
 		}
+	}
+
+	template<typename T> requires std::derived_from<T, Earendil::Graphics::ICommandList> && (!std::is_same_v<T, Earendil::Graphics::ICommandList>)
+	inline void D3D12CommandListCommon<T>::PrepareForRecording(::D3D12_COMMAND_LIST_TYPE Type)
+	{
+		ASSERT_N_EQUAL(Type, ::D3D12_COMMAND_LIST_TYPE_NONE);
+
+		// The allocator must have the same type as the command list, or Reset fails with E_INVALIDARG
+		D3D12CommandBufferAllocator *const allocator{ GetAllocatorForType(Type) };
+		if (!allocator)
+		{
+			// PreCloseImpl/BeginImpl can't report failure : the following translation will trip the CommandList asserts
+			LOG_ERROR_BREAK(D3D12_COMMAND_LOGGER, "Commands require a command list of type {}, but no command allocator of that type is available.", std::to_underlying(Type));
+			return;
+		}
+
+		// A D3D12 list's type is fixed at creation
+		if (!CommandList || CommandList->GetType() != Type)
+		{
+			CommandList = nullptr;
+			InitializeD3D12CommandList(Type);
+		}
+
+		if (!CommandList)
+		{
+			return; // Error already logged by InitializeD3D12CommandList
+		}
+
+		// Reset works on both direct and bundle command lists. The list must be in closed state.
+		// nullptr PSO will cause the D3D12 runtime to create a default PSO
+		if (FAILED(CommandList->Reset(allocator->GetD3D12CommandAllocator(), /* initial PSO */ nullptr)))
+		{
+			LOG_ERROR_BREAK(D3D12_COMMAND_LOGGER, "Could not reset command list to recording state : '{}'.", Earendil::Windows::GetLastErrorCodeString());
+		}
+	}
+
+	template<typename T> requires std::derived_from<T, Earendil::Graphics::ICommandList> && (!std::is_same_v<T, Earendil::Graphics::ICommandList>)
+	inline ::D3D12_COMMAND_LIST_TYPE D3D12CommandListCommon<T>::ResolveD3D12CommandListType(std::underlying_type_t<Earendil::Graphics::ExecutionDomain> Domains) const noexcept
+	{
+		return T::GetCommandListType() == Earendil::Graphics::CommandListType::BUNDLE
+			? ::D3D12_COMMAND_LIST_TYPE_BUNDLE
+			: GetCommandListTypeByDomainRestriction(Domains);
+	}
+
+	template<typename T> requires std::derived_from<T, Earendil::Graphics::ICommandList> && (!std::is_same_v<T, Earendil::Graphics::ICommandList>)
+	inline D3D12CommandBufferAllocator *D3D12CommandListCommon<T>::GetAllocatorForType(::D3D12_COMMAND_LIST_TYPE Type) const noexcept
+	{
+		if (!CurrentCommandBufferAllocator || CurrentCommandBufferAllocator->GetType() != Type)
+		{
+			return nullptr;
+		}
+		return CurrentCommandBufferAllocator;
 	}
 }
 
