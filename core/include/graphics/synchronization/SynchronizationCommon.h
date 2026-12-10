@@ -120,14 +120,14 @@ namespace Earendil::Graphics
 		 * Vulkan : VK_ACCESS_2_COLOR_ATTACHMENT_READ_NONCOHERENT_BIT_EXT (advanced blending operations for output merger : VK_EXT_blend_operation_advanced)
 		 */
 		 // __TODO__READ_RENDER_TARGET,
-		 /**
-		  * For depth/stencil attachments, both D3D12 and Vulkan make the distinction between read and write accesses.
-		  *
-		  * Written to by depth/stencil operations during rasterization; explicit shader writes using system value semantics (SV_Depth, SV_DepthGreaterEqual, SV_DepthLessEqual, SV_StencilRef) or initial value load and store (during early or late fragment test)
-		  *
-		  * D3D12 : D3D12_BARRIER_ACCESS_DEPTH_STENCIL_WRITE
-		  * Vulkan : VK_ACCESS_2_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT
-		  */
+		/**
+		 * For depth/stencil attachments, both D3D12 and Vulkan make the distinction between read and write accesses.
+		 *
+		 * Written to by depth/stencil operations during rasterization; explicit shader writes using system value semantics (SV_Depth, SV_DepthGreaterEqual, SV_DepthLessEqual, SV_StencilRef) or initial value load and store (during early or late fragment test)
+		 *
+		 * D3D12 : D3D12_BARRIER_ACCESS_DEPTH_STENCIL_WRITE
+		 * Vulkan : VK_ACCESS_2_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT
+		 */
 		WRITE_DEPTH_STENCIL = 1 << 4,
 		/**
 		 * Read-only depth/stencil attachment.
@@ -357,10 +357,12 @@ namespace Earendil::Graphics
 
 		[[nodiscard]] constexpr std::underlying_type_t<ExecutionDomain> GetRequiredExecutionDomainMask() const noexcept
 		{
-			if (IsSplit())
+			// For the very specific case of cross queue resource ownership transfer, we can just get the domain mask from the corresponding stages
+			// As this is not yet represented, this is commented out
+			/*if (IsSplit()) // We should add a condition like && IsCrossQueueOwnershipTransfer()
 			{
 				return Type == DependencyType::SPLIT_BEGIN_RELEASE ? Graphics::GetRequiredExecutionDomainMask(SourcesStage) : Graphics::GetRequiredExecutionDomainMask(DestinationStage);
-			}
+			}*/
 			return Graphics::GetRequiredExecutionDomainMask(SourcesStage) | Graphics::GetRequiredExecutionDomainMask(DestinationStage);
 		}
 	};

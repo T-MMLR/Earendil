@@ -15,6 +15,7 @@
 
 #include <array> // std::array, std::to_array
 #include <limits> // std::numeric_limits
+#include <utility> // std::pair
 
 namespace Earendil::D3D12GAL
 {
@@ -77,14 +78,38 @@ namespace Earendil::D3D12GAL
 		};
 	}
 
-	constexpr ::D3D12_BARRIER_SYNC StageSynchronizationToD3D12_BARRIER_SYNC(Earendil::Graphics::StageSynchronizationFlags Stage)
+	constexpr ::D3D12_BARRIER_SYNC StageSynchronizationToD3D12_BARRIER_SYNC(Earendil::Graphics::StageSynchronizationFlags Stages)
 	{
-		switch (Stage)
+		using S = Earendil::Graphics::StageSynchronizationFlags;
+		constexpr std::pair<S, ::D3D12_BARRIER_SYNC> MAPPINGS[]
 		{
-		default:
-			UNREACHEABLE();
-			return {};
+			{ S::INPUT_ASSEMBLER,          ::D3D12_BARRIER_SYNC_INDEX_INPUT | ::D3D12_BARRIER_SYNC_VERTEX_SHADING },
+			{ S::VERTEX_SHADER,            ::D3D12_BARRIER_SYNC_VERTEX_SHADING },
+			{ S::PIXEL_SHADER,             ::D3D12_BARRIER_SYNC_PIXEL_SHADING },
+			{ S::DEPTH_STENCIL_ATTACHMENT, ::D3D12_BARRIER_SYNC_DEPTH_STENCIL },
+			{ S::RENDER_TARGET_ATTACHMENT, ::D3D12_BARRIER_SYNC_RENDER_TARGET },
+			{ S::COMPUTE,                  ::D3D12_BARRIER_SYNC_COMPUTE_SHADING },
+			{ S::RAYTRACING_SHADER,        ::D3D12_BARRIER_SYNC_RAYTRACING },
+			{ S::TRANSFER,                 ::D3D12_BARRIER_SYNC_COPY },
+			{ S::RESOLVE_MSAA,             ::D3D12_BARRIER_SYNC_RESOLVE },
+			{ S::EXECUTE_INDIRECT,         ::D3D12_BARRIER_SYNC_EXECUTE_INDIRECT },
+			{ S::PREDICATION,              ::D3D12_BARRIER_SYNC_PREDICATION },
+			{ S::CLEAR_UAV,                ::D3D12_BARRIER_SYNC_CLEAR_UNORDERED_ACCESS_VIEW },
+		};
+
+		::D3D12_BARRIER_SYNC result{ ::D3D12_BARRIER_SYNC_NONE };
+		S handled{ S::NO_STAGE_SYNCHRONIZATION };
+		for (const auto& [stage, d3d12_sync] : MAPPINGS)
+		{
+			if (HasFlag(Stages, stage))
+			{
+				result |= d3d12_sync;
+				handled |= stage;
+			}
 		}
+		// Triggered when a bit of  StageSynchronizationFlags is not handled
+		ASSERT(handled == Stages);
+		return result;
 	}
 }
 

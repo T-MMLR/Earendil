@@ -23,7 +23,6 @@ void ICommandList::Begin()
 	ASSERT(GetCommandCount() == 0);
 
 	CurrentState = CommandListState::RECORDING;
-	// EmplacedExecutionDomains = ExecutionRestriction; // ALL when unrestricted
 	RequiredExecutionDomains = std::to_underlying(ExecutionDomain::NONE);
 	ImmediateCommandsCount = 0;
 	TranslatedCommandsCount = 0;
@@ -37,10 +36,7 @@ void ICommandList::Close()
 	ASSERT(CurrentState == CommandListState::RECORDING);
 
 	// Check that recorded commands execution domains respects the restriction
-	if (HasExecutionDomainRestrictions())
-	{
-		ASSERT_EQUAL(GetRecordedExecutionDomains() & ~AllowedExecutionDomains, 0);
-	}
+	ASSERT_EQUAL(GetRecordedExecutionDomains() & ~AllowedExecutionDomains, 0);
 
 	PreCloseImpl();
 
@@ -70,7 +66,7 @@ Earendil::EmptyResult<std::string> ICommandList::EmplaceResourceDependency(const
 
 	// Perform validation here
 
-	return EmplaceCommandInternal<CommandResourceDependency>({}, std::to_underlying(CommandPacketFlags::NONE), ResourceDependency.GetRequiredExecutionDomains(), ResourceDependency);
+	return EmplaceCommandInternal<CommandResourceDependency>({}, std::to_underlying(CommandPacketFlags::NONE), ResourceDependency.GetRequiredExecutionDomainMask(), ResourceDependency);
 }
 
 Earendil::Result<Dependency, std::string> ICommandList::BeginSplitResourceDependency(const Dependency& ResourceDependency)

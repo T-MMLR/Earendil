@@ -353,7 +353,7 @@ namespace Earendil::Graphics
 #if defined(EARENDIL_DEBUG)
 		if (AllowsProfilingMarkers())
 		{
-			return EmplaceCommandInternal<T>(DebugName, std::to_underlying(CommandPacketFlags::HAS_DEBUG_NAME), std::forward<ArgsType>(Args)...);
+			return EmplaceCommandInternal<T>(DebugName, std::to_underlying(CommandPacketFlags::HAS_DEBUG_NAME), T::RequiredExecutionDomain, std::forward<ArgsType>(Args)...);
 		}
 #endif
 		return EmplaceCommandInternal<T>({}, std::to_underlying(CommandPacketFlags::NONE), T::RequiredExecutionDomain, std::forward<ArgsType>(Args)...);
@@ -362,14 +362,9 @@ namespace Earendil::Graphics
 	template<CommandPacket T>
 	[[nodiscard]] inline bool ICommandList::SupportsCommandType() const
 	{
-		if (HasExecutionDomainRestrictions() && (T::RequiredExecutionDomain & ~AllowedExecutionDomains))
+		if ((T::RequiredExecutionDomain & ~AllowedExecutionDomains))
 		{
 			return false;
-			// Doesn't check agains EmplacedExecutionDomains, as this method could be called before its initialization in Begin
-			/*if ((ExecutionRestriction & T::ExecutionCompatibility) == 0)
-			{
-				return false;
-			}*/
 		}
 
 		// For CommandProfilingEventMarker and others

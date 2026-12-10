@@ -14,15 +14,6 @@ void D3D12DirectCommandList::ExecuteBundledCommandList(IBundledCommandList *Targ
 {
 	ASSERT_N_EQUAL(TargetCommandList, nullptr);
 	ASSERT(TargetCommandList->IsClosed());
-
-	if (!IsImmediate() && !CommandList)
-	{
-		// If in non-immediate/deferred execution mode, the execution domain is obtained from the recorded commands
-		auto execution_domains{ GetRecordedExecutionDomains() };
-		ASSERT(FlagsCount<Earendil::Graphics::ExecutionDomain>(execution_domains) > 0);
-		InitializeD3D12CommandList(execution_domains);
-	}
-
 	ASSERT_N_EQUAL(CommandList, nullptr);
 
 	if (TargetCommandList->GetCommandCount() == 0)

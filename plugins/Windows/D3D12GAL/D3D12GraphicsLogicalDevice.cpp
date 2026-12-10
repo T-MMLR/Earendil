@@ -99,11 +99,11 @@ Earendil::EmptyResult<std::string> D3D12GraphicsLogicalDevice::SubmitCommandList
 	{
 		if (Hint == CommandListExecutionHint::PREFER_ASYNC_COMPUTE_ENGINE)
 		{
-			ASSERT(HasFlag(CommandList.GetAllowedExecutionDomains(), ExecutionDomain::COMPUTE));
+			ASSERT_EQUAL((CommandList.GetRecordedExecutionDomains() & ~GetImpliedExecutionDomains(std::to_underlying(ExecutionDomain::COMPUTE))), 0);
 		}
 		else if (Hint == CommandListExecutionHint::PREFER_DEDICATED_TRANSFER_ENGINE)
 		{
-			ASSERT(HasFlag(CommandList.GetAllowedExecutionDomains(), ExecutionDomain::TRANSFER));
+			ASSERT_EQUAL((CommandList.GetRecordedExecutionDomains() & ~GetImpliedExecutionDomains(std::to_underlying(ExecutionDomain::TRANSFER))), 0);
 		}
 	}
 

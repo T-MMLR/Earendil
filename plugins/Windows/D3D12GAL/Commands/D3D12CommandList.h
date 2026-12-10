@@ -54,6 +54,7 @@ namespace Earendil::D3D12GAL
 		virtual void ExecuteCommandPacketImpl(Earendil::Graphics::CommandID ID, std::span<const std::byte> PacketData) override;
 		virtual void ExecuteResourceDependencyImpl(const Earendil::Graphics::Dependency& ResourceDependency) override;
 		virtual void BeginImpl() override;
+		virtual void PreCloseImpl() override;
 		virtual void PostCloseImpl() override;
 
 		void InitializeD3D12CommandList(std::underlying_type_t<Earendil::Graphics::ExecutionDomain> ExecutionDomainMask);
@@ -143,16 +144,6 @@ namespace Earendil::D3D12GAL
 
 		ASSERT(!PacketData.empty());
 		ASSERT_N_EQUAL(PacketData.data(), nullptr);
-
-		// The translation of all commands happens in ICommandList::Close, before calling our overridden CloseImpl, we need to create the D3D12 command list here
-		if (!T::IsImmediate() && !CommandList)
-		{
-			// If in non-immediate/deferred execution mode, the execution domain is obtained from the recorded commands
-			auto execution_domains{ T::GetRecordedExecutionDomains() };
-			ASSERT(FlagsCount<Earendil::Graphics::ExecutionDomain>(execution_domains) > 0);
-			InitializeD3D12CommandList(execution_domains);
-		}
-
 		ASSERT_N_EQUAL(CommandList, nullptr);
 		// If we are in immediate execution mode, then the D3D12 command list must have been created in the constructor
 		// If we are in non-immediate (deferred) execution mode, then the D3D12 command list must have been created in the first ExecuteCommandPacketImpl call
@@ -185,15 +176,6 @@ namespace Earendil::D3D12GAL
 		{
 			LOG_ERROR_BREAK(D3D12_COMMAND_LOGGER, "Tried to insert a dependency on non-existing resource of type {}.", ResourceDependency.Resource.ResourceTypeID.ToString());
 			return;
-		}
-
-		// The translation of all commands happens in ICommandList::Close, before calling our overridden CloseImpl, we need to create the D3D12 command list here
-		if (!T::IsImmediate() && !CommandList)
-		{
-			// If in non-immediate/deferred execution mode, the execution domain is obtained from the recorded commands
-			auto execution_domains{ T::GetRecordedExecutionDomains() };
-			ASSERT(FlagsCount<Earendil::Graphics::ExecutionDomain>(execution_domains) > 0);
-			InitializeD3D12CommandList(execution_domains);
 		}
 
 		ASSERT_N_EQUAL(CommandList, nullptr);
@@ -274,6 +256,35 @@ namespace Earendil::D3D12GAL
 			}
 		}
 		// If non-immediate/deferred command list, do nothing, the D3D12 command list will be created on first ExecuteCommandPacketImpl
+	}
+
+	template<typename T> requires std::derived_from<T, Earendil::Graphics::ICommandList> && (!std::is_same_v<T, Earendil::Graphics::ICommandList>)
+	inline void D3D12CommandListCommon<T>::PreCloseImpl()
+	{
+		if (T::IsImmediate())
+		{
+			ASSERT_N_EQUAL(CommandList, nullptr);
+			return;
+		}
+
+		const ::D3D12_COMMAND_LIST_TYPE wanted{ T::GetCommandListType() == Earendil::Graphics::CommandListType::BUNDLE
+		? ::D3D12_COMMAND_LIST_TYPE_BUNDLE
+		: GetCommandListTypeByDomainRestriction(T::GetRecordedExecutionDomains()) };
+
+		// The translation of all commands happens in ICommandList::Close, before calling our overridden CloseImpl, we need to create the D3D12 command list here
+		if (!CommandList || CommandList->GetType() != wanted)
+		{
+			CommandList = nullptr;
+			// If in non-immediate/deferred execution mode, the execution domain is obtained from the recorded commands
+			auto execution_domains{ T::GetRecordedExecutionDomains() };
+			// Can be NONE
+			InitializeD3D12CommandList(execution_domains);
+		}
+
+		if (FAILED(CommandList->Reset(CurrentCommandBufferAllocator->GetD3D12CommandAllocator(), nullptr)))
+		{
+			LOG_ERROR_BREAK(D3D12_COMMAND_LOGGER, "Could not reset command list to recording state : '{}'.", Earendil::Windows::GetLastErrorCodeString());
+		}
 	}
 
 	template<typename T> requires std::derived_from<T, Earendil::Graphics::ICommandList> && (!std::is_same_v<T, Earendil::Graphics::ICommandList>)
