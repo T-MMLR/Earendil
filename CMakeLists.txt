@@ -33,6 +33,11 @@ if (EARENDIL_ENABLE_SANITIZERS)
         # See : https://learn.microsoft.com/en-us/cpp/build/reference/fsanitize?view=msvc-170
         add_compile_options($<$<CONFIG:Debug>:/fsanitize=address> /Zi)
         add_link_options($<$<CONFIG:Debug>:/fsanitize=address> /INCREMENTAL:NO /DEBUG)
+    elseif(CMAKE_HOST_SYSTEM MATCHES Darwin)
+        # We are before the core/CMakeLists.txt has been executed, we can't use EARENDIL_PLATFORM_MAC_OS
+        # clang doesn't support leak sanitizer on MacOS
+        add_compile_options($<$<CONFIG:Debug>:-fsanitize=address,undefined>)
+        add_link_options($<$<CONFIG:Debug>:-fsanitize=address,undefined>)
     else()
         # AddressSanitizer and MemorySanitizer can not be used together
         add_compile_options($<$<CONFIG:Debug>:-fsanitize=address,leak,undefined>)

@@ -9,20 +9,20 @@
 #  ifndef EARENDIL_API
 #    ifdef Earendil_EXPORTS
         /* We are building this library */
-#      define EARENDIL_API __declspec(dllexport)
+#      define EARENDIL_API __attribute__((visibility("default")))
 #    else
         /* We are using this library */
-#      define EARENDIL_API __declspec(dllimport)
+#      define EARENDIL_API __attribute__((visibility("default")))
 #    endif
 #  endif
 
 #  ifndef EARENDIL_NO_EXPORT
-#    define EARENDIL_NO_EXPORT 
+#    define EARENDIL_NO_EXPORT __attribute__((visibility("hidden")))
 #  endif
 #endif
 
 #ifndef EARENDIL_DEPRECATED
-#  define EARENDIL_DEPRECATED __declspec(deprecated)
+#  define EARENDIL_DEPRECATED __attribute__ ((__deprecated__))
 #endif
 
 #ifndef EARENDIL_DEPRECATED_EXPORT

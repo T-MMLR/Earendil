@@ -6,6 +6,7 @@ else(CMAKE_PROJECT_VERSION)
     set(EARENDIL_VERSION_NUMBER 1)
 endif(CMAKE_PROJECT_VERSION)
 
+# Platform identification section
 
 if(CMAKE_SYSTEM MATCHES Windows)
    set(EARENDIL_PLATFORM_NAME "Windows")
@@ -61,6 +62,11 @@ add_library(Earendil SHARED
     platform_specific/Linux/src/plugin/PluginManager_Linux.cpp
     platform_specific/Linux/src/app/Application_Linux.cpp
     platform_specific/Linux/src/app/PlatformInfo_Linux.cpp
+    >
+
+    $<$<PLATFORM_ID:Darwin>:
+    platform_specific/MacOS/src/plugin/PluginManager_MacOS.cpp
+    platform_specific/MacOS/src/app/PlatformInfo_MacOS.cpp
     >
     
     "include/plugin/CommonPlugin.h"

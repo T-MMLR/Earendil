@@ -63,3 +63,34 @@ When debugging with Visual Studio, dependencies debug symbols might not be setup
 - Click Ok and debug your project
 
 This is also important for *D3D12Core.dll* and *d3d12SDKLayers.dll*, which get copied next to the executable, without their PDB.
+
+# Adding support for a new platform
+
+## Add the new CMake configuration in CMakePresets.json
+
+Following the existing configurations, (*windows-base*, *macos-base*), add a new one.
+
+The most important part is the "condition" field : this is where you test if your desired platform matches the host configuration. This base configuration should be hidden by default.
+
+Then you can create as many specific configuration as you want :
+- Usually two : with the name *debug* and *release*
+- Set the appropriate environment variables (ex : *CMAKE_BUILD_TYPE* for debug/release builds)
+- They should inherit your base config
+- You can make the *release* config inherit the *debug* one
+
+## Add the platform to CMake
+
+Edit *core/CMakeLists.txt*, and add your platform in the "Platform identification" section.
+
+Update the template file GeneratedPlatformDefines.h.in with your new variable.
+
+## Create a TestApp entry point
+
+Add a new entry point C++ function in a file named  *ApplicationEntryPoint_(platform).cpp* in /apps/test_app/src/.
+
+Add the executable definition in /apps/test_app/CMakeLists.txt in an if statement based on your platform.
+
+## Add the required platform specific function definitions
+
+Add a PluginInfo_(platform)
+Add a PluginManager_(platform)
